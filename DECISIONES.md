@@ -346,3 +346,11 @@ de cada decisión para que Diego pueda revisarla y revertirla.
   audios para no desplazarlos. Es aproximada como el resto: el visor muestra la fuente, no el encuadre de salida. (5) Los proyectos viejos no tienen
   `x`, `y`, `desde` ni `hasta` en el logo: el exportador y la interfaz usan los valores por defecto (todo el clip). Pruebas: `prueba_composicion.py`
   (exportado medido) y `prueba_composicion_app.py` (arrastre y botón de la línea roja en la ventana real).
+
+- 2026-12-01 · **El instalador borra la versión anterior entera** (pedido de Diego, después de que la 1.2.1 rechazara una 1.2.0 en la PC del trabajo
+  con «no la creó este instalador»). Causa probable, no confirmada: la instalación 1.2.0 se cortó en el paso 6 (registro de Windows bloqueado por
+  política) y la marca `.moviola-instalado` se escribía al final. (1) Se reconoce Moviola sin la marca por `app.py` + `web\index.html` + `motor\`.
+  (2) La marca se escribe apenas se copian los archivos. (3) Registro y asociación de `.moviola`: si fallan, avisan y siguen. (4) Sin la marca, la app
+  guarda ajustes y recuperación al lado del programa: antes de borrar se rescatan a `%LOCALAPPDATA%\Moviola` (gana el más nuevo; el otro queda como
+  `.anterior`). (5) La carpeta vieja se aparta con un renombre (o sale entera o no cambia nada) y se borra recién con la nueva copiada; si robocopy
+  falla, se vuelve a poner. Pruebas en `prueba_instalador.py` (3, 3b, 3c).

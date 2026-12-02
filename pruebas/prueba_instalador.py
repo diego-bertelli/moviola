@@ -40,9 +40,19 @@ def ps(argumentos, entorno_extra=None, timeout=900):
     return r.returncode, r.stdout.decode("utf-8", "replace") + r.stderr.decode("utf-8", "replace")
 
 
+PERFIL = os.path.join(TMP, "perfil")          # hace de %LOCALAPPDATA%: el instalador rescata ahi los ajustes, sin tocar los de verdad
+DATOS = os.path.join(PERFIL, "Moviola")
+
+
 def instalar(destino, *extra):
+    os.makedirs(PERFIL, exist_ok=True)
     return ps(["-File", os.path.join(INST, "instalador", "instalar.ps1"), "-Silencioso", "-SinAccesos", "-SinWebView2", "-Destino", destino,
-               "-Whisper", os.path.join(TMP, "whisper"), "-Modelos", os.path.join(TMP, "modelos")] + list(extra))
+               "-Whisper", os.path.join(TMP, "whisper"), "-Modelos", os.path.join(TMP, "modelos")] + list(extra),
+              {"LOCALAPPDATA": PERFIL})
+
+
+def apartadas():
+    return [n for n in os.listdir(TMP) if ".anterior-" in n]
 
 
 def main():
@@ -92,10 +102,48 @@ def main():
         f.write('{"mio": true}')
     huerfano = os.path.join(destino, "motor", "viejo_que_ya_no_existe.py")
     open(huerfano, "w").write("x = 1\n")
+    os.makedirs(os.path.join(destino, "cache"))
+    open(os.path.join(destino, "cache", "algo.bin"), "wb").write(b"x")
     c, s = instalar(destino)
-    ok(c == 0 and "se actualiza" in s, "el segundo pase actualiza", "codigo %s" % c)
-    ok(open(os.path.join(destino, "ajustes.json"), encoding="utf-8").read() == '{"mio": true}', "los ajustes del usuario se conservan")
-    ok(not os.path.exists(huerfano), "y no quedan archivos viejos del programa")
+    ok(c == 0 and "la borro entera" in s and "Versión anterior" in s and "borrada" in s, "el segundo pase borra la version anterior y pone la nueva", "codigo %s" % c)
+    ok(not os.path.exists(huerfano) and not os.path.exists(os.path.join(destino, "cache")), "no queda nada de la version anterior (ni archivos viejos ni la cache)")
+    ok(os.path.isfile(os.path.join(DATOS, "ajustes.json")) and open(os.path.join(DATOS, "ajustes.json"), encoding="utf-8").read() == '{"mio": true}',
+       "los ajustes que estaban al lado del programa se rescatan en %LOCALAPPDATA%\\Moviola")
+    ok(not os.path.exists(os.path.join(destino, "ajustes.json")) and apartadas() == [], "y no queda la carpeta apartada", str(apartadas()))
+
+    print("=== 3b. una instalacion que se corto a la mitad (sin la marca) ===")
+    os.remove(os.path.join(destino, ".moviola-instalado"))
+    app_py = os.path.join(destino, "app.py")
+    viejo = re.sub(r"(?m)^VERSION\s*=\s*'[^']+'", "VERSION = '1.1.0'", open(app_py, encoding="utf-8").read())
+    open(app_py, "w", encoding="utf-8").write(viejo)
+    import time
+    time.sleep(1.1)
+    with open(os.path.join(destino, "ajustes.json"), "w", encoding="utf-8") as f:      # sin la marca, la app los guardaba aca
+        f.write('{"mio": "nuevo"}')
+    open(os.path.join(destino, "recuperacion.moviola"), "w", encoding="utf-8").write("{}")
+    c, s = instalar(destino)
+    ok(c == 0 and "Moviola 1.1.0 de una instalación que no llegó al final" in s and "la borro entera" in s,
+       "reconoce una carpeta de Moviola sin la marca y la reemplaza", "codigo %s" % c)
+    man = json.load(open(os.path.join(destino, ".moviola-instalado"), encoding="utf-8"))
+    ok(man["version"] == version and "incompleta" not in man, "al terminar deja la marca completa", str(man)[:120])
+    ok(open(os.path.join(DATOS, "ajustes.json"), encoding="utf-8").read() == '{"mio": "nuevo"}' and os.path.isfile(os.path.join(DATOS, "recuperacion.moviola")),
+       "se rescatan los ajustes mas nuevos y la copia de recuperacion")
+
+    print("=== 3c. si algo tiene tomada la carpeta, no se rompe nada ===")
+    tomado = open(os.path.join(destino, "web", "index.html"), "rb")
+    try:
+        c, s = instalar(destino)
+    finally:
+        tomado.close()
+    ok(c == 1 and "algo la está usando" in s, "avisa que la carpeta esta en uso", "codigo %s" % c)
+    ok(os.path.isfile(os.path.join(destino, ".moviola-instalado")) and os.path.isfile(app_py) and apartadas() == [],
+       "y la version anterior queda entera, como estaba")
+    c, s = instalar(destino)
+    ok(c == 0, "al soltarla, se instala bien", "codigo %s" % c)
+    texto_ps = open(os.path.join(INST, "instalador", "instalar.ps1"), encoding="utf-8-sig").read()
+    i_marca = texto_ps.find("incompleta = $true")
+    i_whisper = texto_ps.find("[3/6]")
+    ok(0 < i_marca < i_whisper, "la marca provisoria se escribe apenas se copian los archivos, antes de bajar whisper")
 
     print("=== 4. lo ajeno no se toca ===")
     ajena = os.path.join(TMP, "ajena")

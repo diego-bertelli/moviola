@@ -4,6 +4,19 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+## [1.2.2] - 2026-12-01
+
+### Cambiado
+- Al instalar sobre una versión anterior, el instalador la borra entera antes de poner la nueva.
+  - Primero la aparta con un renombre, así una carpeta en uso queda como estaba y no a medio borrar.
+  - Antes de borrarla, rescata tus ajustes y la copia de recuperación en `%LOCALAPPDATA%\Moviola`.
+
+### Corregido
+- El instalador ya no rechaza una Moviola anterior que quedó sin su marca («no la creó este instalador»). Pasaba si la instalación previa se cortaba antes del final, por ejemplo en una PC de trabajo que no deja escribir en el registro de Windows. Ahora la reconoce y la actualiza.
+- La marca se escribe apenas se copian los archivos, no al final.
+- Si Windows no deja registrar Moviola en «Aplicaciones instaladas» o asociar los archivos `.moviola`, el instalador avisa y sigue en vez de cortar.
+- Si igual rechaza una carpeta, el mensaje dice el motivo exacto.
+
 ## [1.2.1] - 2026-11-27
 
 ### Agregado

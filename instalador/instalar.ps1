@@ -68,6 +68,7 @@ $WEBVIEW2_URL = 'https://go.microsoft.com/fwlink/p/?LinkId=2124703'
 $VCREDIST_URL = 'https://aka.ms/vs/17/release/vc_redist.x64.exe'
 
 $MARCA = '.moviola-instalado'
+$MotivoMarca = ''
 $WhisperElegido = $PSBoundParameters.ContainsKey('Whisper')     # (dentro de una funcion, $PSBoundParameters seria el de la funcion)
 $ModelosElegido = $PSBoundParameters.ContainsKey('Modelos')
 $RAIZ = Split-Path -Parent $PSScriptRoot
@@ -250,9 +251,45 @@ function Probar-Programa([string]$exe, [string[]]$argumentos) {
 function Leer-Manifiesto([string]$carpeta) {
     $f = Join-Path $carpeta $MARCA
     if (Test-Path -LiteralPath $f) {
-        try { return (Get-Content -LiteralPath $f -Raw -Encoding UTF8 | ConvertFrom-Json) } catch { }
-    }
+        try { return (Get-Content -LiteralPath $f -Raw -Encoding UTF8 | ConvertFrom-Json) }
+        catch { $script:MotivoMarca = 'la marca ' + $MARCA + ' está pero no se pudo leer: ' + $_.Exception.Message }
+    } else { $script:MotivoMarca = 'no tiene la marca ' + $MARCA }
     return $null
+}
+
+# Una carpeta con Moviola adentro pero sin la marca: queda así si una instalación anterior se cortó antes del final
+# (la marca se escribía recién al terminar). Devuelve la versión que tiene, o $null si no parece Moviola.
+function Parece-Moviola([string]$carpeta) {
+    $app = Join-Path $carpeta 'app.py'
+    if (-not (Test-Path -LiteralPath $app -PathType Leaf)) { return $null }
+    if (-not (Test-Path -LiteralPath (Join-Path $carpeta 'web\index.html') -PathType Leaf)) { return $null }
+    if (-not (Test-Path -LiteralPath (Join-Path $carpeta 'motor') -PathType Container)) { return $null }
+    $texto = ''
+    try { $texto = Get-Content -LiteralPath $app -Raw -Encoding UTF8 } catch { return $null }
+    if ($texto -notmatch 'Moviola') { return $null }
+    if ($texto -match "(?m)^VERSION\s*=\s*'([0-9][0-9.]*)'") { return $Matches[1] }
+    return $null
+}
+
+# Sin la marca, Moviola guarda sus ajustes y la copia de recuperación al lado del programa (ver _carpeta_de_datos en app.py).
+# Antes de borrar la versión anterior se pasan a %LOCALAPPDATA%\Moviola, que es donde los busca una instalación con la marca.
+# Si allá ya hay uno más nuevo, se deja ese; el de la carpeta vieja queda al lado como «.anterior». La caché no se lleva (se rehace sola).
+function Rescatar-Datos([string]$carpeta) {
+    $perfil = Join-Path $env:LOCALAPPDATA 'Moviola'
+    foreach ($nombre in @('ajustes.json', 'recuperacion.moviola')) {
+        $origen = Join-Path $carpeta $nombre
+        if (-not (Test-Path -LiteralPath $origen -PathType Leaf)) { continue }
+        try {
+            New-Item -ItemType Directory -Path $perfil -Force | Out-Null
+            $destinoDato = Join-Path $perfil $nombre
+            if ((Test-Path -LiteralPath $destinoDato) -and ((Get-Item -LiteralPath $destinoDato).LastWriteTime -ge (Get-Item -LiteralPath $origen).LastWriteTime)) {
+                Copy-Item -LiteralPath $origen -Destination ($destinoDato + '.anterior') -Force -ErrorAction Stop
+            } else {
+                Copy-Item -LiteralPath $origen -Destination $destinoDato -Force -ErrorAction Stop
+                Bien ('Guardé ' + $nombre + ' de la versión anterior en ' + $perfil + '.')
+            }
+        } catch { throw ('No pude guardar ' + $nombre + ' antes de borrar la versión anterior (' + $_.Exception.Message + '): no borro nada.') }
+    }
 }
 
 # ============================================================================================================ programa
@@ -284,10 +321,19 @@ try {
     # ------------------------------------------------------------------------------------------------------- 1. Moviola
     Titulo '[1/6] Moviola'
     $anterior = Leer-Manifiesto $Destino
+    $apartada = ''
+    if (-not $anterior -and (Test-Path -LiteralPath $Destino)) {
+        $vieja = Parece-Moviola $Destino
+        if ($vieja) {
+            Info ('Encontré Moviola ' + $vieja + ' de una instalación que no llegó al final: la completo.')
+            $anterior = [pscustomobject]@{ version = $vieja }
+        }
+    }
     if (Test-Path -LiteralPath $Destino) {
         $hay = @(Get-ChildItem -LiteralPath $Destino -Force -ErrorAction SilentlyContinue)
         if ($hay.Count -gt 0 -and -not $anterior) {
-            throw ('La carpeta ' + $Destino + ' ya existe, tiene archivos y no la creó este instalador: no la toco. Elegí otra con  -Destino "C:\\otra\\carpeta".')
+            throw ('La carpeta ' + $Destino + ' ya existe, tiene archivos y no la creó este instalador: no la toco. Elegí otra con  -Destino "C:\\otra\\carpeta".' +
+                   ' (Detalle: ' + $script:MotivoMarca + '; no tiene app.py, web y motor de Moviola.)')
         }
     }
     if ($anterior) {
@@ -299,19 +345,39 @@ try {
                 Start-Sleep -Seconds 2
             } else { throw 'Cerrá Moviola y volvé a ejecutar el instalador.' }
         }
-        Info ('Ya hay una versión instalada (' + $anterior.version + '): se actualiza. Tus ajustes y tu caché se conservan (están en %LOCALAPPDATA%\Moviola).')
-        foreach ($sub in @('python', 'motor', 'web', 'licencias')) {
-            $r = Join-Path $Destino $sub
-            if (Test-Path -LiteralPath $r) { Remove-Item -LiteralPath $r -Recurse -Force }
-        }
-    } else {
-        New-Item -ItemType Directory -Path $Destino -Force | Out-Null
+        Info ('Ya hay una versión instalada (' + $anterior.version + '): la borro entera y pongo la nueva. Tus ajustes se conservan (en %LOCALAPPDATA%\Moviola).')
+        Rescatar-Datos $Destino
+        # Primero se aparta (un renombre: o sale entero o no cambia nada) y recién con la nueva copiada se borra.
+        # Así, si algo la tiene tomada, la instalación vieja queda como estaba en vez de a medio borrar.
+        $apartada = $Destino.TrimEnd('\') + '.anterior-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+        try { Rename-Item -LiteralPath $Destino -NewName (Split-Path -Leaf $apartada) -ErrorAction Stop }
+        catch { throw ('No pude sacar la versión anterior de ' + $Destino + ': algo la está usando (' + $_.Exception.Message + '). Cerrá Moviola y cualquier ventana abierta en esa carpeta, y volvé a ejecutar el instalador.') }
     }
+    New-Item -ItemType Directory -Path $Destino -Force | Out-Null
     if ((Espacio-Libre $Destino) -lt 1.2GB) { throw 'No hay lugar en el disco (Moviola ocupa unos 600 MB).' }
     Info 'Copiando los archivos...'
     & robocopy.exe $PAQUETE $Destino /E /NFL /NDL /NJH /NJS /NP /R:2 /W:2 | Out-Null
-    if ($LASTEXITCODE -ge 8) { throw ('No pude copiar los archivos (robocopy devolvió ' + $LASTEXITCODE + ').') }
+    if ($LASTEXITCODE -ge 8) {
+        $codigoCopia = $LASTEXITCODE
+        if ($apartada -and (Test-Path -LiteralPath $apartada)) {      # se vuelve a poner la anterior, que andaba
+            Remove-Item -LiteralPath $Destino -Recurse -Force -ErrorAction SilentlyContinue
+            Rename-Item -LiteralPath $apartada -NewName (Split-Path -Leaf $Destino) -ErrorAction SilentlyContinue
+        }
+        throw ('No pude copiar los archivos (robocopy devolvió ' + $codigoCopia + '). La versión anterior quedó como estaba.')
+    }
     $global:LASTEXITCODE = 0
+    if ($apartada) {
+        Remove-Item -LiteralPath $apartada -Recurse -Force -ErrorAction SilentlyContinue
+        if (Test-Path -LiteralPath $apartada) { Ojo ('No pude borrar del todo la versión anterior: quedó en ' + $apartada + ' y se puede borrar a mano.') }
+        else { Bien ('Versión anterior (' + $anterior.version + ') borrada.') }
+    }
+    # Marca provisoria: si la instalación se corta de acá al final, la próxima vez se reconoce la carpeta y se actualiza.
+    # (Se conservan los datos de la anterior para que el desinstalador sepa qué bajó.)
+    $provisoria = [ordered]@{ version = $version; fecha = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'); destino = $Destino; incompleta = $true }
+    foreach ($campo in @('whisper', 'modelo', 'ytdlp', 'accesos')) {
+        if ($anterior -and $anterior.PSObject.Properties[$campo]) { $provisoria[$campo] = $anterior.$campo }
+    }
+    [System.IO.File]::WriteAllText((Join-Path $Destino $MARCA), ($provisoria | ConvertTo-Json), (New-Object System.Text.UTF8Encoding($false)))
     $py = Join-Path $Destino 'python\python.exe'
     $c = Probar-Programa $py @('-I', '-c', 'import av, webview, PIL')
     if ($c -ne 0) { throw 'El Python de Moviola no arranca en esta PC (falta algo de Windows).' }
@@ -545,8 +611,10 @@ try {
             Nuevo-Acceso (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Moviola.lnk') $pythonw ('"' + (Join-Path $Destino 'app.py') + '"') $Destino $icono 'Editor de video y audio, local'
             Bien 'Escritorio: Moviola.lnk'
         }
-        # "Aplicaciones instaladas" de Windows
-        $tam = [int]((Get-ChildItem -LiteralPath $Destino -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum / 1KB)
+        # "Aplicaciones instaladas" de Windows. En PCs de trabajo una política puede bloquear el registro:
+        # eso no impide usar Moviola, así que avisa y sigue (antes cortaba acá y quedaba sin la marca).
+        try {
+        $tam =[int]((Get-ChildItem -LiteralPath $Destino -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum / 1KB)
         $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Moviola'
         New-Item -Path $k -Force | Out-Null
         $uni = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "' + (Join-Path $Destino 'instalador\desinstalar.ps1') + '"'
@@ -559,9 +627,13 @@ try {
         New-ItemProperty -Path $k -Name NoModify -Value 1 -PropertyType DWord -Force | Out-Null
         New-ItemProperty -Path $k -Name NoRepair -Value 1 -PropertyType DWord -Force | Out-Null
         Bien 'Registrado en «Aplicaciones instaladas» de Windows (para desinstalarlo desde ahí).'
+        } catch {
+            Ojo ('No pude registrar Moviola en «Aplicaciones instaladas» (' + $_.Exception.Message + '). Se desinstala con Desinstalar-Moviola.bat, en su carpeta.')
+        }
         # doble clic en un .moviola
         if (-not $SinAsociar) {
-            $cl = 'HKCU:\Software\Classes'
+            try {
+            $cl ='HKCU:\Software\Classes'
             New-Item -Path "$cl\.moviola" -Force | Out-Null
             Set-ItemProperty -Path "$cl\.moviola" -Name '(default)' -Value 'Moviola.Proyecto'
             New-Item -Path "$cl\Moviola.Proyecto" -Force | Out-Null
@@ -572,6 +644,9 @@ try {
             Set-ItemProperty -Path "$cl\Moviola.Proyecto\shell\open\command" -Name '(default)' -Value ('"' + $pythonw + '" "' + (Join-Path $Destino 'app.py') + '" "%1"')
             Avisar-Al-Explorador
             Bien 'Los archivos .moviola se abren con doble clic.'
+            } catch {
+                Ojo ('No pude asociar los archivos .moviola (' + $_.Exception.Message + '): se abren desde Moviola con el botón «Abrir…».')
+            }
         }
     }
     New-Item -ItemType Directory -Path (Join-Path $Destino 'instalador') -Force | Out-Null
