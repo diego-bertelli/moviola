@@ -190,6 +190,19 @@ function nombreDe(ruta) {
   return partes[partes.length - 1] || String(ruta);
 }
 
+// Pone cada dato en su propio <span>: el CSS los separa con aire (sin puntos de por medio).
+// La usan la cabecera y el panel Medios.
+function ponerDatosSeparados(elemento, trozos) {
+  elemento.textContent = '';
+  trozos.forEach((t) => {
+    const s = document.createElement('span');
+    s.textContent = t;
+    elemento.appendChild(s);
+  });
+}
+
+function ponerDatosCabecera(trozos) { ponerDatosSeparados(el.metaArchivo, trozos); }
+
 function mensajeDe(e) {
   if (!e) return 'error desconocido';
   if (typeof e === 'string') return e;
@@ -693,7 +706,7 @@ function aplicarVideo(ruta, d) {
   if (d.decodifica_con === 'gpu') trozos.push('decodifica con GPU');
   if (d.codec) trozos.push(String(d.codec));
   trozos.push(S.srcTotal + ' cuadros');
-  el.metaArchivo.textContent = trozos.join('  ·  ');
+  ponerDatosCabecera(trozos);
   if (d.hdr) {
     const b = document.createElement('span');
     b.className = 'hdr';
@@ -789,7 +802,7 @@ function aplicarAudio(ruta, d) {
   if (d.codec) trozos.push(String(d.codec));
   if (d.canales) trozos.push(d.canales + (d.canales === 1 ? ' canal' : ' canales'));
   if (d.frecuencia) trozos.push((d.frecuencia / 1000).toFixed(1).replace('.', ',') + ' kHz');
-  el.metaArchivo.textContent = trozos.join('  ·  ');
+  ponerDatosCabecera(trozos);
   el.panelAudioDatos.textContent = formatoTiempo(S.duracion);
   aplicarProyecto(d.proyecto || null, false);
 

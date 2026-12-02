@@ -4,6 +4,17 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+## [1.2.3] - 2026-12-02
+
+### Cambiado
+- Capturas del manual de usuario rehechas con el diseño nuevo.
+- Repaso del diseño de la interfaz con la guía de diseño `frontend-design` 1.1.1, sin tocar la paleta, el logo ni la película perforada.
+  - Los números y datos técnicos (tiempos, resoluciones, valores de los controles) usan la letra de los contadores, Bahnschrift, con cifras de ancho fijo. Antes eran tres familias de letra; ahora son dos.
+  - En la barra de arriba, los datos del archivo van debajo de su nombre y ya no se cortan.
+  - Los datos van separados por espacio, sin «·».
+  - La pantalla de inicio ya no tiene rótulos sobre el título ni sobre los botones: repetían lo que dice cada botón.
+  - En el panel Medios, la «×» para sacar un archivo pasa a la esquina de la tarjeta, y los datos bajan de renglón enteros.
+
 ## [1.2.2] - 2026-12-01
 
 ### Cambiado

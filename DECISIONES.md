@@ -354,3 +354,12 @@ de cada decisión para que Diego pueda revisarla y revertirla.
   guarda ajustes y recuperación al lado del programa: antes de borrar se rescatan a `%LOCALAPPDATA%\Moviola` (gana el más nuevo; el otro queda como
   `.anterior`). (5) La carpeta vieja se aparta con un renombre (o sale entera o no cambia nada) y se borra recién con la nueva copiada; si robocopy
   falla, se vuelve a poner. Pruebas en `prueba_instalador.py` (3, 3b, 3c).
+
+- 2026-12-02 · **Repaso de diseño con la guía `frontend-design` 1.1.1** (pedido de Diego). La dirección «mesa de corte» se mantiene: paleta
+  violeta/coral, logo, película perforada como firma, contadores. Lo que se corrigió son rasgos de diseño genérico que la guía señala:
+  (1) tres familias de letra pasan a dos: la monoespaciada (Cascadia Mono) en datos chicos sale y todo número usa la DIN de Windows
+  (Bahnschrift) con cifras tabulares en toda la app (`font-variant-numeric` en `body`), como el contador de una moviola; los nombres de archivo
+  van en la letra de la interfaz. (2) Los datos unidos con «·» pasan a un `<span>` cada uno, separados por aire (`ponerDatosSeparados` en
+  app.js, la usan la cabecera y Medios). (3) La cabecera apila nombre y datos (`.barra__archivo`) en vez de cortarlos. (4) Bienvenida sin rótulo
+  sobre el título ni rótulos en mayúsculas sobre los botones; las columnas conservan su `aria-label`. (5) Medios: la «×» va a la esquina.
+  Comprobado con capturas de la ventana real y las 21 pruebas `*_app.py`.

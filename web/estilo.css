@@ -9,8 +9,10 @@
    película perforada y los contadores; del editor de flujos queda el lienzo con grilla de
    puntos, los paneles redondeados y el acento coral. La película es la firma: lo único con
    perforaciones, y el único lugar donde los clips son "nodos" con puertos.
-   Tipografía: Segoe UI Variable (la del sistema) para la interfaz, DIN de Windows
-   (Bahnschrift) solo para los contadores, monoespaciada para todo número.
+   Tipografía: dos familias. Segoe UI Variable (la del sistema) para la interfaz y los nombres;
+   DIN de Windows (Bahnschrift) para todo número y dato técnico, como el contador mecánico de
+   una moviola: semicondensada en los contadores grandes, normal en los datos chicos. Cifras de
+   ancho fijo en toda la app, para que nada baile mientras corre el tiempo.
    Todo del sistema: la app no pide un solo byte a internet.
    Contraste: el texto sobre coral es oscuro a propósito (el blanco no llega a 3:1).
    ============================================================ */
@@ -52,7 +54,7 @@
   --display: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --din: "Bahnschrift SemiCondensed", "Bahnschrift", "DIN Alternate",
          "Franklin Gothic Medium", "Segoe UI Semibold", "Segoe UI", sans-serif;
-  --datos: "Cascadia Mono", Consolas, "Lucida Console", ui-monospace, monospace;
+  --datos: "Bahnschrift", "DIN Alternate", "Segoe UI Variable Text", "Segoe UI", sans-serif;
 
   /* --- forma --- */
   --r-panel: 14px;
@@ -82,6 +84,7 @@ body {
   color: var(--texto-1);
   font-family: var(--texto);
   font-size: 14px;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   user-select: none;
   cursor: default;
@@ -147,11 +150,20 @@ body {
 
 .barra__hilo { width: 1px; height: 22px; background: var(--borde); flex: 0 0 auto; margin: 0 4px; }
 
+/* el archivo abierto: el nombre y, debajo, sus datos técnicos (en una sola línea no entraban) */
+.barra__archivo {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
 #nombre-archivo {
   margin: 0;
   font-family: var(--texto);
   font-size: 14px;
   font-weight: 600;
+  line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -160,15 +172,18 @@ body {
 
 #meta-archivo {
   margin: 0;
-  flex: 1 1 auto;
   min-width: 0;
   font-family: var(--datos);
   font-size: 11.5px;
+  line-height: 1.25;
   color: var(--texto-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+#meta-archivo:empty { display: none; }
+/* los datos van separados por aire, no por puntos */
+#meta-archivo span + span { margin-left: 10px; }
 
 #meta-archivo .hdr {
   color: var(--coral);
@@ -959,7 +974,7 @@ kbd {
   background: var(--panel-alto); border: 1px solid var(--borde); border-radius: var(--r-ctrl); padding: 8px 10px;
 }
 .exp__nombre input:focus-visible { outline: 2px solid var(--coral); outline-offset: 1px; }
-.exp__archivo { margin: 0; font-family: var(--datos); font-size: 11.5px; color: var(--coral); word-break: break-all; }
+.exp__archivo { margin: 0; font-family: var(--texto); font-size: 11.5px; color: var(--coral); word-break: break-all; }
 
 .exp__nota { margin: 0; font-size: 12px; line-height: 1.5; color: var(--texto-3); }
 .exp__nota[hidden], .exp__error[hidden] { display: none; }
@@ -1123,7 +1138,7 @@ kbd {
 
 /* efectos con archivo (LUT) */
 #props .campo--archivo { flex-wrap: nowrap; justify-content: flex-start; gap: 8px; }
-.fx__archivo { flex: 1 1 auto; min-width: 0; font-family: var(--datos); font-size: 11.5px; color: var(--texto-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx__archivo { flex: 1 1 auto; min-width: 0; font-family: var(--texto); font-size: 11.5px; color: var(--texto-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* insignia de transicion en el borde izquierdo del clip */
 .clip__trans {
@@ -1193,7 +1208,6 @@ kbd {
 .bienvenida__logo { display: block; margin: 0 0 14px; border-radius: 20px; }
 .bienvenida__botones { display: grid; grid-template-columns: repeat(3, minmax(0, max-content)); gap: 14px 22px; align-items: start; }
 .bienvenida__columna { display: grid; gap: 10px; justify-items: stretch; }
-.bienvenida__rotulo { margin: 0 0 2px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--texto-3); }
 .bienvenida__columna .boton { white-space: nowrap; }
 @media (max-width: 760px) { .bienvenida__botones { grid-template-columns: minmax(0, 1fr); } }
 .recuperar { margin: 16px 0 0; padding: 10px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--texto-1); background: var(--panel-alto); border-left: 3px solid var(--coral); border-radius: 6px; }
@@ -1205,7 +1219,7 @@ kbd {
 .reciente__abrir:hover { border-color: var(--borde-fuerte); }
 .reciente__abrir:focus-visible, .reciente__olvidar:focus-visible { outline: 2px solid var(--coral); outline-offset: 1px; }
 .reciente__nombre { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.reciente__carpeta { font-family: var(--datos); font-size: 11px; color: var(--texto-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reciente__carpeta { font-family: var(--texto); font-size: 11px; color: var(--texto-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .reciente__tipo { margin-right: 6px; padding: 0 6px; font-size: 10.5px; font-weight: 700; color: #240F14; background: var(--menta); border-radius: 4px; }
 .reciente__olvidar { width: 26px; height: 26px; padding: 0; font: inherit; color: var(--texto-3); background: transparent; border: 0; border-radius: 6px; cursor: pointer; }
 .reciente__olvidar:hover { color: var(--rosa); }
@@ -1286,12 +1300,15 @@ kbd {
 
 /* panel de medios: varios videos en el proyecto */
 #medios-lista { display: grid; gap: 6px; max-height: 260px; overflow: auto; }
-.medio-item { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 4px 8px; align-items: start; padding: 6px; background: var(--panel-alto); border: 1px solid var(--borde); border-radius: 8px; }
+.medio-item { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 4px 8px; align-items: start; padding: 6px; background: var(--panel-alto); border: 1px solid var(--borde); border-radius: 8px; }
+/* sacar del panel: en la esquina, aparte de las acciones (antes quedaba solo en un renglón) */
+.medio-item .medio__btn--quitar { position: absolute; top: 5px; right: 5px; padding: 0; width: 21px; height: 21px; line-height: 1; border-color: transparent; color: var(--texto-3); }
 .medio__mini { grid-row: span 2; width: 56px; height: 40px; display: grid; place-items: center; font-size: 16px; color: var(--texto-3); background: #000 no-repeat; border-radius: 4px; overflow: hidden; }
 .medio__mini--audio { background: var(--panel); color: var(--coral); }
 .medio__datos { display: grid; gap: 1px; min-width: 0; }
-.medio__nombre { font-size: 12.5px; font-weight: 600; color: var(--texto-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.medio__meta { font-family: var(--datos); font-size: 10.5px; color: var(--texto-3); }
+.medio__nombre { padding-right: 20px; font-size: 12.5px; font-weight: 600; color: var(--texto-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.medio__meta { display: flex; flex-wrap: wrap; gap: 0 9px; font-family: var(--datos); font-size: 10.5px; color: var(--texto-3); }
+.medio__meta span { white-space: nowrap; }                    /* si no entra, baja un dato entero, nunca la mitad */
 .medio__marca { justify-self: start; padding: 0 6px; font-size: 10px; font-weight: 700; color: #240F14; background: var(--menta); border-radius: 4px; }
 .medio__preparando { font-size: 10.5px; color: var(--texto-2); }
 .medio__error { font-size: 10.5px; color: var(--rosa); }
@@ -1411,7 +1428,7 @@ body { grid-template-columns: minmax(0, 1fr); height: 100vh; height: 100dvh; }
 #barra, #espacio, #zona-tiempo, #centro, #escena { min-width: 0; }
 #barra > * { min-width: 0; }
 #barra .boton, #barra .acel, #barra .marca, #barra .barra__hilo, #barra .marca-proyecto { flex: none; }
-#nombre-archivo { flex: 0 1 auto; max-width: 26ch; }
+#nombre-archivo { max-width: 48ch; }
 dialog { max-width: 94vw; }
 dialog[open] { max-height: 94vh; max-height: 94dvh; }
 
@@ -1426,7 +1443,7 @@ dialog[open] { max-height: 94vh; max-height: 94dvh; }
 }
 
 /* el encabezado: de a poco se saca lo que no es imprescindible, y si igual no entra pasa a dos filas */
-@media (max-width: 1250px) { #meta-archivo, .barra__hilo { display: none; } }
+@media (max-width: 1250px) { .barra__hilo { display: none; } }        /* los datos del archivo siguen: van debajo del nombre */
 @media (max-width: 1000px) {
   #barra { flex-wrap: wrap; height: auto; min-height: 54px; padding: 6px 12px; row-gap: 6px; }
   #nombre-archivo { max-width: 18ch; }

@@ -262,7 +262,7 @@ def _dialogo_tkinter():
         filetypes=[('Video y audio', ' '.join('*.' + e for e in _TODAS)), ('Todos los archivos', '*.*')]))
 
 
-VERSION = '1.2.2'
+VERSION = '1.2.3'
 _FFMPEG_VERSION = []
 
 

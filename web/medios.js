@@ -136,7 +136,7 @@ function pintarMedios() {
     trozos.push(duracionCorta(f.duracion));
     const usos = usosDe(f.id);
     if (usos) trozos.push('en uso' + (usos > 1 ? ' ×' + usos : ''));
-    meta.textContent = trozos.join(' · ');
+    ponerDatosSeparados(meta, trozos);                                        // (app.js)
     datos.appendChild(nombre);
     datos.appendChild(meta);
     if (f.id === S.fidPrincipal) {

@@ -17,8 +17,10 @@
 <header id="barra">
   <span class="marca" aria-label="Moviola"><img class="marca__logo" src="logo-256.png" alt="" width="32" height="32"><img class="marca__palabra" src="marca.png" alt="Moviola" height="40"></span>
   <span class="barra__hilo" aria-hidden="true"></span>
-  <h1 id="nombre-archivo">Ningún video abierto</h1>
-  <p id="meta-archivo"></p>
+  <div class="barra__archivo">
+    <h1 id="nombre-archivo">Ningún video abierto</h1>
+    <p id="meta-archivo"></p>
+  </div>
   <span id="marca-proyecto" class="marca-proyecto" hidden></span>
   <button id="btn-abrir-barra" class="boton" type="button">Abrir…</button>
   <button id="btn-guardar" class="boton" type="button" hidden title="Guardar el proyecto en su archivo (Ctrl+S)">Guardar</button>
@@ -129,23 +131,19 @@
         <div class="perf" aria-hidden="true"></div>
         <div class="bienvenida__cuerpo">
           <img class="bienvenida__logo" src="logo.png" alt="Moviola" width="96" height="96">
-          <p class="rotulo">Editor de video y audio</p>
           <h2 class="titular">Tu mesa de montaje.</h2>
           <p class="bajada">Armá proyectos con varios videos, cortalos como si fueran un texto, subtitulá y exportá en el formato que necesites.
             Todo corre en tu computadora: no sube nada.</p>
           <div class="bienvenida__botones">
             <div class="bienvenida__columna" role="group" aria-label="Proyectos">
-              <p class="bienvenida__rotulo">Proyectos</p>
               <button id="btn-crear-proyecto" class="boton boton--grande" type="button" title="Elegir varios videos y armar un proyecto con todos, uno detrás de otro">Crear un proyecto</button>
               <button id="btn-abrir-proyecto" class="boton boton--grande" type="button">Abrir un proyecto</button>
             </div>
             <div class="bienvenida__columna" role="group" aria-label="Editar">
-              <p class="bienvenida__rotulo">Editar</p>
               <button id="btn-abrir" class="boton boton--primario boton--grande" type="button">Editar un video</button>
               <button id="btn-lote" class="boton boton--grande" type="button" title="Aplicar un preset (cortar silencios, subtitular, nivelar, exportar) a varios videos de una vez">Procesar varios</button>
             </div>
             <div class="bienvenida__columna" role="group" aria-label="YouTube">
-              <p class="bienvenida__rotulo">YouTube</p>
               <button id="btn-youtube" class="boton boton--grande" type="button" title="Bajar un video de YouTube para editarlo (libre difusión o tuyo)">Bajar de YouTube</button>
             </div>
           </div>
@@ -312,7 +310,7 @@
 <!-- ============ línea de tiempo: lienzo con la película, el espectro y los audios extra ============ -->
 <section id="zona-tiempo" hidden>
   <div id="lt-barra" role="toolbar" aria-label="Zoom e imán de la línea de tiempo">
-    <span class="lt__ayuda">Arrastrá un clip para moverlo · tirá de sus bordes para recortarlo · <kbd>Ctrl</kbd> + rueda para el zoom</span>
+    <span class="lt__ayuda">Arrastrá un clip para moverlo, o sus bordes para recortarlo. <kbd>Ctrl</kbd> + rueda: zoom.</span>
     <button id="lt-iman" class="boton boton--chico lt__iman" type="button" aria-pressed="true" title="Imán: los bordes se pegan al cursor, a las marcas y a los demás clips (con Alt apretado se apaga mientras arrastrás)">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v8a6 6 0 0 0 12 0V3"/><path d="M6 7h4"/><path d="M14 7h4"/></svg>Imán</button>
     <button id="lt-menos" class="boton boton--chico" type="button" title="Alejar (−)" aria-label="Alejar">−</button>
