@@ -44,6 +44,8 @@
   </div>
   <button id="btn-acerca" class="boton boton--fantasma boton--icono" type="button" title="Acerca de Moviola (F1)" aria-label="Acerca de Moviola">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.01"/></svg></button>
+  <button id="btn-presets" class="boton" type="button" disabled
+          title="Reel en un clic: cortar silencios, subtitular, nivelar el volumen y exportar, todo junto">Con un preset…</button>
   <button id="btn-exportar" class="boton boton--primario" type="button" disabled
           title="Guardar lo editado como un archivo nuevo (Ctrl+E)">Exportar…</button>
 </header>
@@ -51,77 +53,8 @@
 <!-- ============ avisos ============ -->
 <div id="avisos" role="status" aria-live="polite"></div>
 
-<!-- ============ espacio de trabajo: herramientas | visor y transporte | propiedades ============ -->
+<!-- ============ espacio de trabajo: visor y transporte | panel (Clip, Efectos, Archivos) ============ -->
 <div id="espacio">
-
-  <!-- herramientas (riel izquierdo): solo con un proyecto abierto -->
-  <section id="edicion" aria-label="Herramientas de edición" hidden>
-    <div id="herramientas">
-      <div class="herr__grupo" role="group" aria-label="Marcar un tramo">
-        <p class="herr__titulo">Marcar</p>
-        <button id="btn-entrada" class="herr" type="button" title="Marcar entrada en el cursor (I)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5v16h4"/><path d="M11 12h9"/><path d="M17 9l3 3-3 3"/></svg>
-          <span class="herr__txt">Entrada</span></button>
-        <button id="btn-salida" class="herr" type="button" title="Marcar salida en el cursor (O)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4"/><path d="M4 12h9"/><path d="M10 9l3 3-3 3"/></svg>
-          <span class="herr__txt">Salida</span></button>
-        <button id="btn-limpiar-marcas" class="herr" type="button" title="Sacar las marcas (Esc)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>
-          <span class="herr__txt">Sacar marcas</span></button>
-      </div>
-      <div class="herr__grupo" role="group" aria-label="Cortar">
-        <p class="herr__titulo">Cortar</p>
-        <button id="btn-dividir" class="herr" type="button" title="Cortar en el cursor (S)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"/><path d="M8 8l-4 4 4 4"/><path d="M16 8l4 4-4 4"/></svg>
-          <span class="herr__txt">Dividir</span></button>
-        <button id="btn-borrar" class="herr" type="button" title="Borrar el clip elegido, o el tramo marcado, y cerrar el hueco (Supr)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14"/><path d="M10 7V4h4v3"/><path d="M7 7l1 13h8l1-13"/></svg>
-          <span class="herr__txt" id="btn-borrar-txt">Borrar</span></button>
-        <button id="btn-recortar" class="herr" type="button" title="Quedarse solo con el tramo marcado">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v14h14"/><path d="M3 7h14v14"/></svg>
-          <span class="herr__txt">Recortar al tramo</span></button>
-      </div>
-      <div class="herr__grupo" role="group" aria-label="Historial">
-        <p class="herr__titulo">Historial</p>
-        <button id="btn-deshacer" class="herr" type="button" title="Deshacer (Ctrl+Z)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
-          <span class="herr__txt">Deshacer</span></button>
-        <button id="btn-rehacer" class="herr" type="button" title="Rehacer (Ctrl+Y)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>
-          <span class="herr__txt">Rehacer</span></button>
-      </div>
-      <div class="herr__grupo" role="group" aria-label="Limpiar">
-        <p class="herr__titulo">Limpiar</p>
-        <button id="btn-silencios" class="herr" type="button" title="Buscar los silencios del audio y cortarlos de una vez">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2"/><path d="M7 8v8"/><path d="M11 5v14"/><path d="M15 9v6"/><path d="M19 12h2"/></svg>
-          <span class="herr__txt">Cortar silencios…</span></button>
-      </div>
-      <div class="herr__grupo" role="group" aria-label="Subtítulos y escenas">
-        <p class="herr__titulo">Texto y escenas</p>
-        <button id="btn-subtitulos" class="herr" type="button" title="Transcribir lo que se dice y editar los subtítulos">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 13h4"/><path d="M13 13h4"/><path d="M7 16h2"/><path d="M11 16h6"/></svg>
-          <span class="herr__txt">Subtítulos…</span></button>
-        <button id="btn-texto" class="herr" type="button" title="Editar el video como si fuera un texto: borrar palabras, muletillas y pausas">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 10h10"/><path d="M4 14h16"/><path d="M4 18h7"/><path d="M15 17l5-5"/><path d="M15 17v3h3"/></svg>
-          <span class="herr__txt">Editar por texto…</span></button>
-        <button id="btn-escenas" class="herr" type="button" title="Buscar cambios de escena, tramos negros y tramos congelados">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="7" height="12" rx="1"/><rect x="14" y="6" width="7" height="12" rx="1"/><path d="M12 4v16"/></svg>
-          <span class="herr__txt">Escenas…</span></button>
-      </div>
-      <div class="herr__grupo" role="group" aria-label="Exportar rápido">
-        <p class="herr__titulo">Rápido</p>
-        <button id="btn-presets" class="herr" type="button" title="Reel en un clic: cortar silencios, subtitular, nivelar el volumen y exportar, todo junto">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>
-          <span class="herr__txt">Con un preset…</span></button>
-      </div>
-      <div class="herr__grupo" role="group" aria-label="Audio">
-        <p class="herr__titulo">Audio</p>
-        <button id="btn-agregar-audio" class="herr" type="button" title="Poner un audio (música, locución) en el cursor">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg>
-          <span class="herr__txt">Agregar audio…</span></button>
-      </div>
-    </div>
-  </section>
 
   <!-- centro: visor y transporte -->
   <div id="centro">
@@ -130,7 +63,7 @@
       <section id="bienvenida">
         <div class="perf" aria-hidden="true"></div>
         <div class="bienvenida__cuerpo">
-          <img class="bienvenida__logo" src="logo.png" alt="Moviola" width="96" height="96">
+          <video class="bienvenida__logo logo-animado" src="logo-animado.webm" poster="logo.png" width="96" height="96" autoplay loop muted playsinline disablepictureinpicture aria-label="Moviola"></video>
           <h2 class="titular">Tu mesa de montaje.</h2>
           <p class="bajada">Armá proyectos con varios videos, cortalos como si fueran un texto, subtitulá y exportá en el formato que necesites.
             Todo corre en tu computadora: no sube nada.</p>
@@ -143,7 +76,8 @@
               <button id="btn-abrir" class="boton boton--primario boton--grande" type="button">Editar un video</button>
               <button id="btn-lote" class="boton boton--grande" type="button" title="Aplicar un preset (cortar silencios, subtitular, nivelar, exportar) a varios videos de una vez">Procesar varios</button>
             </div>
-            <div class="bienvenida__columna" role="group" aria-label="YouTube">
+            <div class="bienvenida__columna" role="group" aria-label="Desde otras cosas">
+              <button id="btn-fotos" class="boton boton--grande" type="button" title="Elegir fotos y armar un video con ellas, una detrás de otra">Video con fotos</button>
               <button id="btn-youtube" class="boton boton--grande" type="button" title="Bajar un video de YouTube para editarlo (libre difusión o tuyo)">Bajar de YouTube</button>
             </div>
           </div>
@@ -165,6 +99,7 @@
       <div id="visor" hidden>
         <img id="capa-cuadro" class="medio" alt="Cuadro actual del video">
         <video id="capa-video" class="medio" hidden playsinline preload="auto"></video>
+        <div id="objetos-visor"></div>
         <div id="logos-visor"></div>
         <div id="fundido-visor" aria-hidden="true"></div>
         <p id="subtitulo-visor" aria-hidden="true" hidden></p>
@@ -228,22 +163,27 @@
   </div>
 
   <!-- propiedades del clip elegido (panel derecho): las secciones crecen con las funciones nuevas -->
-  <aside id="props" aria-label="Propiedades" hidden>
-    <details class="sec sec--medios" id="sec-medios" open>
+  <aside id="props" aria-label="Propiedades" data-pestana="clip" hidden>
+    <div class="pestanas" role="tablist" aria-label="Qué mostrar en el panel">
+      <button id="pest-clip" class="pestana" role="tab" type="button" aria-selected="true" aria-controls="props" data-pestana="clip">Clip</button>
+      <button id="pest-efectos" class="pestana" role="tab" type="button" aria-selected="false" aria-controls="props" data-pestana="efectos" tabindex="-1">Efectos <span id="pest-efectos-n" class="pestana__n"></span></button>
+      <button id="pest-archivos" class="pestana" role="tab" type="button" aria-selected="false" aria-controls="props" data-pestana="archivos" tabindex="-1">Archivos <span id="pest-archivos-n" class="pestana__n"></span></button>
+    </div>
+    <details class="sec sec--medios solo-archivos" id="sec-medios" open>
       <summary>Medios <span id="medios-cuenta"></span></summary>
       <div class="sec__cuerpo">
         <div id="medios-lista" role="list"></div>
         <p id="medios-vacio" class="fx__nota" hidden>Todavía no hay archivos en el proyecto.</p>
         <button id="btn-agregar-videos" class="herr herr--ancho" type="button" title="Sumar otros videos al proyecto (también podés soltarlos acá)">Agregar videos…</button>
+        <button id="btn-agregar-audio" class="herr herr--ancho" type="button" title="Poner un audio (música, locución) en el cursor, en una pista nueva">Agregar audio…</button>
         <button id="btn-youtube-medios" class="herr herr--ancho" type="button" title="Bajar un video de YouTube (libre difusión o tuyo) y sumarlo al proyecto" hidden>Bajar de YouTube…</button>
         <p id="medios-aviso" class="fx__nota" hidden></p>
       </div>
     </details>
-    <h2 class="props__titulo">Propiedades</h2>
     <p id="props-vacio" class="props__vacio">Elegí un clip con un clic en la línea de tiempo para ver y cambiar sus propiedades.</p>
     <div id="inspector" hidden>
       <p class="inspector__titulo" id="inspector-titulo">Clip</p>
-      <details class="sec" id="sec-fundidos" open>
+      <details class="sec solo-clip" id="sec-fundidos" open>
         <summary>Fundidos</summary>
         <div class="sec__cuerpo">
           <label class="campo">Entrada
@@ -259,7 +199,7 @@
             <select id="fade-color"><option value="negro">Negro</option><option value="blanco">Blanco</option></select></label>
         </div>
       </details>
-      <details class="sec" id="sec-audio" open>
+      <details class="sec solo-clip" id="sec-audio" open>
         <summary>Audio</summary>
         <div class="sec__cuerpo">
           <label class="campo" id="campo-volumen">Volumen
@@ -269,34 +209,38 @@
           <p id="medida-volumen" class="fx__nota" hidden></p>
         </div>
       </details>
-      <details class="sec" id="sec-velocidad" open>
+      <details class="sec solo-clip" id="sec-velocidad" open>
         <summary>Velocidad y tiempo</summary>
         <div class="sec__cuerpo" id="vel-cuerpo"></div>
       </details>
-      <details class="sec" id="sec-ducking" open>
+      <details class="sec solo-clip" id="sec-ducking" open>
         <summary>Música y voz</summary>
         <div class="sec__cuerpo" id="duck-cuerpo"></div>
       </details>
-      <details class="sec" id="sec-transicion" open>
+      <details class="sec solo-clip" id="sec-sincro" open hidden>
+        <summary>Sincronizar</summary>
+        <div class="sec__cuerpo" id="sincro-cuerpo"></div>
+      </details>
+      <details class="sec solo-efectos" id="sec-transicion" open>
         <summary>Transición de entrada</summary>
         <div class="sec__cuerpo" id="trans-cuerpo"></div>
       </details>
-      <details class="sec" id="sec-fx-video" open>
+      <details class="sec solo-efectos" id="sec-fx-video" open>
         <summary>Efectos de video</summary>
         <div class="sec__cuerpo" id="fx-video"></div>
       </details>
-      <details class="sec" id="sec-fx-audio" open>
+      <details class="sec solo-efectos" id="sec-fx-audio" open>
         <summary>Efectos de audio</summary>
         <div class="sec__cuerpo" id="fx-audio"></div>
       </details>
-      <details class="sec" id="sec-orden" open hidden>
+      <details class="sec solo-clip" id="sec-orden" open hidden>
         <summary>Orden</summary>
         <div class="sec__cuerpo">
           <button id="btn-mover-antes" class="herr herr--ancho" type="button" title="Poner este clip antes del anterior (cambia el orden de los videos)">◀ Mover antes</button>
           <button id="btn-mover-despues" class="herr herr--ancho" type="button" title="Poner este clip después del siguiente (cambia el orden de los videos)">Mover después ▶</button>
         </div>
       </details>
-      <details class="sec" id="sec-enlace" open>
+      <details class="sec solo-clip" id="sec-enlace" open>
         <summary>Clip</summary>
         <div class="sec__cuerpo">
           <button id="btn-separar" class="herr herr--ancho" type="button" title="Separar el audio del video para poder editarlos por separado">Separar audio</button>
@@ -309,14 +253,69 @@
 
 <!-- ============ línea de tiempo: lienzo con la película, el espectro y los audios extra ============ -->
 <section id="zona-tiempo" hidden>
+  <div class="mesa">
+    <!-- herramientas: la franja de la mesa, pegada a lo que cortan (solo con un proyecto abierto) -->
+    <section id="edicion" aria-label="Herramientas de edición" hidden>
+      <div id="herramientas">
+      <div class="herr__grupo" role="group" aria-label="Marcar un tramo">
+        <button id="btn-entrada" class="herr" type="button" title="Marcar entrada en el cursor (I)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5v16h4"/><path d="M11 12h9"/><path d="M17 9l3 3-3 3"/></svg>
+          <span class="herr__txt">Entrada</span></button>
+        <button id="btn-salida" class="herr" type="button" title="Marcar salida en el cursor (O)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4"/><path d="M4 12h9"/><path d="M10 9l3 3-3 3"/></svg>
+          <span class="herr__txt">Salida</span></button>
+        <button id="btn-limpiar-marcas" class="herr" type="button" title="Sacar las marcas (Esc)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>
+          <span class="herr__txt">Sacar marcas</span></button>
+      </div>
+      <div class="herr__grupo" role="group" aria-label="Cortar">
+        <button id="btn-dividir" class="herr" type="button" title="Cortar en el cursor (S)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"/><path d="M8 8l-4 4 4 4"/><path d="M16 8l4 4-4 4"/></svg>
+          <span class="herr__txt">Dividir</span></button>
+        <button id="btn-borrar" class="herr" type="button" title="Borrar el clip elegido, o el tramo marcado, y cerrar el hueco (Supr)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14"/><path d="M10 7V4h4v3"/><path d="M7 7l1 13h8l1-13"/></svg>
+          <span class="herr__txt" id="btn-borrar-txt">Borrar</span></button>
+        <button id="btn-recortar" class="herr" type="button" title="Quedarse solo con el tramo marcado">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v14h14"/><path d="M3 7h14v14"/></svg>
+          <span class="herr__txt">Recortar</span></button>
+      </div>
+      <div class="herr__grupo" role="group" aria-label="Historial">
+        <button id="btn-deshacer" class="herr" type="button" title="Deshacer (Ctrl+Z)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+          <span class="herr__txt">Deshacer</span></button>
+        <button id="btn-rehacer" class="herr" type="button" title="Rehacer (Ctrl+Y)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>
+          <span class="herr__txt">Rehacer</span></button>
+      </div>
+      <div class="herr__grupo" role="group" aria-label="Lo que se dice">
+        <button id="btn-silencios" class="herr" type="button" title="Buscar los silencios del audio y cortarlos de una vez">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2"/><path d="M7 8v8"/><path d="M11 5v14"/><path d="M15 9v6"/><path d="M19 12h2"/></svg>
+          <span class="herr__txt">Silencios…</span></button>
+        <button id="btn-subtitulos" class="herr" type="button" title="Transcribir lo que se dice y editar los subtítulos">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 13h4"/><path d="M13 13h4"/><path d="M7 16h2"/><path d="M11 16h6"/></svg>
+          <span class="herr__txt">Subtítulos…</span></button>
+        <button id="btn-texto" class="herr" type="button" title="Editar el video como si fuera un texto: borrar palabras, muletillas y pausas">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 10h10"/><path d="M4 14h16"/><path d="M4 18h7"/><path d="M15 17l5-5"/><path d="M15 17v3h3"/></svg>
+          <span class="herr__txt">Por texto…</span></button>
+      </div>
+      <div class="herr__grupo" role="group" aria-label="Imagen">
+        <button id="btn-escenas" class="herr" type="button" title="Buscar cambios de escena, tramos negros y tramos congelados">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="7" height="12" rx="1"/><rect x="14" y="6" width="7" height="12" rx="1"/><path d="M12 4v16"/></svg>
+          <span class="herr__txt">Escenas…</span></button>
+        <button id="btn-medidores" class="herr" type="button" aria-pressed="false" title="Forma de onda, vectorscopio e histograma del cuadro que se ve, con los efectos aplicados">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M6 16c2-6 4-8 6-4s4 2 6-5"/></svg>
+          <span class="herr__txt">Medidores</span></button>
+      </div>
+      </div>
+    </section>
   <div id="lt-barra" role="toolbar" aria-label="Zoom e imán de la línea de tiempo">
-    <span class="lt__ayuda">Arrastrá un clip para moverlo, o sus bordes para recortarlo. <kbd>Ctrl</kbd> + rueda: zoom.</span>
     <button id="lt-iman" class="boton boton--chico lt__iman" type="button" aria-pressed="true" title="Imán: los bordes se pegan al cursor, a las marcas y a los demás clips (con Alt apretado se apaga mientras arrastrás)">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v8a6 6 0 0 0 12 0V3"/><path d="M6 7h4"/><path d="M14 7h4"/></svg>Imán</button>
     <button id="lt-menos" class="boton boton--chico" type="button" title="Alejar (−)" aria-label="Alejar">−</button>
     <output id="lt-zoom" class="lt__zoom" aria-live="polite">Ajustado</output>
     <button id="lt-mas" class="boton boton--chico" type="button" title="Acercar (+)" aria-label="Acercar">+</button>
     <button id="lt-ajustar" class="boton boton--chico" type="button" title="Ver todo el proyecto (0)">Ajustar</button>
+  </div>
   </div>
   <div id="lt-desplazador">
   <div id="carriles">
@@ -326,6 +325,8 @@
       <div id="tira" data-carril="V1"></div>
       <div class="perf" aria-hidden="true"></div>
     </div>
+    <!-- claves (fase 20): un carril por ajuste animado del clip abierto con el triángulo, con rombos que se arrastran -->
+    <div id="kf-carriles" role="group" aria-label="Claves del clip" hidden></div>
     <div id="pista-audio" data-carril="A1">
       <span class="carril__rotulo">A1</span>
       <canvas id="onda"></canvas>
@@ -341,6 +342,47 @@
 </section>
 
 <!-- ============ cortar silencios ============ -->
+<!-- ============ video con fotos (fase 21) ============ -->
+<dialog id="dlg-fotos" aria-labelledby="fo-titulo">
+  <form method="dialog" id="fo-form" novalidate>
+    <h2 id="fo-titulo" class="exp__titulo">Video con fotos</h2>
+    <p id="fo-cuantas" class="exp__nota"></p>
+    <div id="fo-campos">
+      <label class="campo campo--lista">Formato
+        <select id="fo-formato">
+          <option value="horizontal">Horizontal 16:9 (YouTube)</option>
+          <option value="vertical">Vertical 9:16 (Reels, TikTok)</option>
+          <option value="cuadrado">Cuadrado 1:1</option>
+          <option value="foto">Como la primera foto</option>
+        </select></label>
+      <label class="campo">Cada foto dura
+        <input type="range" id="fo-segundos" min="1" max="15" step="0.5" value="4"><output id="fo-segundos-valor">4 s</output></label>
+      <label class="campo campo--lista">Lo que sobra a los costados
+        <select id="fo-fondo">
+          <option value="difuminar">La misma foto, difuminada</option>
+          <option value="negro">Negro</option>
+        </select></label>
+      <label class="campo campo--lista">Entre una foto y otra
+        <select id="fo-transicion">
+          <option value="disolver">Disolvencia</option>
+          <option value="fundido_negro">Fundido por negro</option>
+          <option value="">Corte directo</option>
+        </select></label>
+      <label class="exp__check"><input type="checkbox" id="fo-zoom" checked><span>Zoom lento en cada foto <i>(se acerca o se aleja de a poco, como en los documentales)</i></span></label>
+      <p class="exp__nota">Después cada foto es un clip más: se alarga tirando del borde, se le ponen efectos y se suma música en Archivos.</p>
+    </div>
+    <div id="fo-progreso" hidden>
+      <p id="fo-progreso-texto" class="exp__estado" role="status">Preparando las fotos…</p>
+      <div class="exp__riel" aria-hidden="true"><span id="fo-barra"></span></div>
+    </div>
+    <p id="fo-error" class="exp__error" role="alert" hidden></p>
+    <div class="exp__pie">
+      <button id="fo-cancelar" class="boton" type="button">Cancelar</button>
+      <button id="fo-armar" class="boton boton--primario" type="button">Armar el video</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="dlg-silencios" aria-labelledby="sil-titulo">
   <form method="dialog" id="sil-form" novalidate>
     <h2 id="sil-titulo" class="exp__titulo">Cortar silencios</h2>
@@ -418,7 +460,7 @@
 <dialog id="dlg-acerca" aria-labelledby="ac-titulo">
   <form method="dialog" id="ac-form" novalidate>
     <div class="ac__cab">
-      <img class="ac__logo" src="logo.png" alt="" width="72" height="72">
+      <video class="ac__logo logo-animado" src="logo-animado.webm" poster="logo.png" width="72" height="72" autoplay loop muted playsinline disablepictureinpicture aria-hidden="true"></video>
       <div>
         <h2 id="ac-titulo" class="exp__titulo"><img class="ac__palabra" src="marca.png" alt="Moviola" height="34"></h2>
         <p id="ac-version" class="ac__version"></p>
@@ -631,6 +673,24 @@
       </div>
     </fieldset>
 
+    <fieldset id="sub-traducir" hidden>
+      <legend class="rotulo">Traducir</legend>
+      <p class="exp__nota">Cambia el texto de cada frase por la traducción, sin tocar los tiempos. Traduce en esta computadora, sin internet. «Deshacer» (Ctrl+Z) vuelve al original.</p>
+      <div id="sub-campos-trad">
+        <label class="campo campo--lista">De
+          <select id="sub-trad-de"></select></label>
+        <label class="campo campo--lista">A
+          <select id="sub-trad-a"></select></label>
+      </div>
+      <p id="sub-trad-motivo" class="exp__nota" hidden></p>
+      <p id="sub-trad-progreso" class="exp__estado" role="status" hidden></p>
+      <div class="exp__riel" id="sub-trad-riel" aria-hidden="true" hidden><span id="sub-trad-barra"></span></div>
+      <div class="exp__pie exp__pie--suelto">
+        <button id="sub-trad-cancelar" class="boton" type="button" hidden>Cancelar</button>
+        <button id="sub-trad-ya" class="boton" type="button">Traducir las frases</button>
+      </div>
+    </fieldset>
+
     <fieldset id="sub-estilo-campo">
       <legend class="rotulo">Cómo se ven</legend>
       <div id="sub-estilo"></div>
@@ -641,6 +701,23 @@
       <button id="sub-cerrar" class="boton boton--primario" type="button">Listo</button>
     </div>
   </form>
+</dialog>
+
+<!-- ============ medidores (no modal: se sigue moviendo el cursor con el panel abierto) ============ -->
+<dialog id="dlg-medidores" aria-labelledby="med-titulo">
+  <div class="med__cabeza">
+    <h2 id="med-titulo" class="med__titulo">Medidores</h2>
+    <button id="med-cerrar" class="med__cerrar" type="button" aria-label="Cerrar los medidores" title="Cerrar">×</button>
+  </div>
+  <div class="med__pestanas" role="tablist" aria-label="Qué medir">
+    <button type="button" role="tab" id="med-tab-onda" data-medidor="onda" aria-selected="true" aria-controls="med-cuerpo">Forma de onda</button>
+    <button type="button" role="tab" id="med-tab-vectorscopio" data-medidor="vectorscopio" aria-selected="false" aria-controls="med-cuerpo" tabindex="-1">Vectorscopio</button>
+    <button type="button" role="tab" id="med-tab-histograma" data-medidor="histograma" aria-selected="false" aria-controls="med-cuerpo" tabindex="-1">Histograma</button>
+  </div>
+  <div id="med-cuerpo" role="tabpanel" aria-labelledby="med-tab-onda">
+    <div class="med__lamina"><img id="med-imagen" alt=""><p id="med-estado" class="med__estado" role="status"></p></div>
+    <p id="med-nota" class="exp__nota"></p>
+  </div>
 </dialog>
 
 <!-- ============ escenas ============ -->
@@ -661,6 +738,20 @@
       <p id="esc-resumen" class="exp__estado" role="status"></p>
       <canvas id="esc-mapa" height="34" aria-label="Dónde están en la línea de tiempo"></canvas>
       <ul id="esc-lista"></ul>
+      <section id="esc-cap" aria-labelledby="esc-cap-titulo">
+        <h3 id="esc-cap-titulo" class="rotulo">Capítulos para YouTube</h3>
+        <p class="exp__nota">Pegalos en la descripción del video y YouTube divide la barra en partes con nombre. El título de cada capítulo sale de lo primero que se dice en él; corregilo antes de copiar si hace falta.</p>
+        <label class="campo campo--lista">Cortar en
+          <select id="esc-cap-base">
+            <option value="escenas">los cambios de escena</option>
+            <option value="pausas">las pausas de lo que se dice</option>
+          </select></label>
+        <label class="campo">Cada capítulo dura al menos
+          <input type="range" id="esc-cap-largo" min="10" max="600" step="10" value="60"><output id="esc-cap-largo-valor">1 min</output></label>
+        <textarea id="esc-cap-texto" rows="6" spellcheck="false" aria-label="Texto de los capítulos"></textarea>
+        <p id="esc-cap-nota" class="exp__nota" role="status"></p>
+        <div class="esc-cap__pie"><button id="esc-cap-copiar" class="boton" type="button">Copiar los capítulos</button></div>
+      </section>
     </div>
     <p id="esc-error" class="exp__error" role="alert" hidden></p>
     <div class="exp__pie">
@@ -722,10 +813,12 @@
 
       <div id="exp-encuadre" hidden>
         <p class="rotulo">Si la proporción no coincide</p>
-        <div class="exp__opciones exp__opciones--2" role="radiogroup" aria-label="Qué hacer si la proporción no coincide">
+        <div class="exp__opciones exp__opciones--3" role="radiogroup" aria-label="Qué hacer si la proporción no coincide">
           <button type="button" role="radio" class="exp__op" data-encuadre="recortar" aria-checked="true">Recortar</button>
+          <button type="button" role="radio" class="exp__op" data-encuadre="seguir" aria-checked="false">Seguir a la persona</button>
           <button type="button" role="radio" class="exp__op" data-encuadre="barras" aria-checked="false">Dejar barras</button>
         </div>
+        <p class="exp__nota" id="exp-seguir-nota" hidden></p>
         <div id="exp-foco">
           <label class="campo">Posición horizontal
             <input type="range" id="exp-foco-x" min="0" max="100" step="1" value="50"><output id="exp-foco-x-valor">50 %</output></label>
@@ -796,7 +889,12 @@
 
 <script src="app.js"></script>
 <script src="edicion.js"></script>
+<script src="claves.js"></script>
 <script src="efectos.js"></script>
+<script src="objetos.js"></script>
+<script src="pestanas.js"></script>
+<script src="franja.js"></script>
+<script src="fotos.js"></script>
 <script src="silencios.js"></script>
 <script src="subtitulos.js"></script>
 <script src="acerca.js"></script>
@@ -808,5 +906,7 @@
 <script src="presets.js"></script>
 <script src="escenas.js"></script>
 <script src="exportar.js"></script>
+<script src="sincro.js"></script>
+<script src="medidores.js"></script>
 </body>
 </html>

@@ -1,0 +1,63 @@
+/* Moviola
+ * Copyright (C) 2026 Diego Bertelli y Claude (Anthropic, Claude Opus 5.5)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
+ */
+/* ============================================================
+   Moviola — la franja de herramientas se adapta al lugar que hay (fase 20).
+   No usa cortes fijos por resolución: mide si los botones entran en la franja y, si no, les va sacando el rótulo de a
+   tandas, de lo menos necesario a lo más. Así anda igual en el TV de 1360×768, en una ventana sin maximizar o con la
+   escala de Windows en 125 % o 150 % (que achica los píxeles que ve la página).
+   Orden: 1) los de ícono conocido (sacar marcas, deshacer, rehacer); 2) marcar y cortar; 3) todos.
+   Si ni con íconos entra, la franja se desplaza de costado.
+   ============================================================ */
+'use strict';
+
+const franja = {
+  mesa: document.querySelector('.mesa'),
+  caja: $('edicion'),
+  botones: $('herramientas'),
+  tandas: [
+    ['btn-limpiar-marcas', 'btn-deshacer', 'btn-rehacer'],
+    ['btn-entrada', 'btn-salida', 'btn-dividir', 'btn-borrar', 'btn-recortar'],
+    null                                      // null: todos los que quedan
+  ],
+  nivel: -1,
+  pedido: 0
+};
+
+function plegarFranja(nivel) {
+  const todos = [...franja.botones.querySelectorAll('.herr')];
+  const plegar = new Set();
+  for (let i = 0; i < nivel; i++) {
+    const t = franja.tandas[i];
+    (t ? t.map((id) => $(id)).filter(Boolean) : todos).forEach((b) => plegar.add(b));
+  }
+  todos.forEach((b) => b.classList.toggle('herr--solo-icono', plegar.has(b)));
+  franja.caja.dataset.plegado = String(nivel);
+}
+
+function sobraEnFranja() { return franja.botones.scrollWidth - franja.caja.clientWidth; }
+
+function ajustarFranja() {
+  franja.pedido = 0;
+  if (!franja.caja || franja.caja.hidden || !franja.caja.offsetParent) return;
+  let nivel = 0;
+  plegarFranja(0);
+  while (sobraEnFranja() > 1 && nivel < franja.tandas.length) plegarFranja(++nivel);
+  franja.nivel = nivel;
+}
+
+function pedirAjusteFranja() {
+  if (!franja.pedido) franja.pedido = requestAnimationFrame(ajustarFranja);
+}
+
+if (franja.mesa && franja.caja) {
+  // la mesa cambia de tamaño con la ventana, y de alto cuando la franja aparece (al abrir un proyecto)
+  if (typeof ResizeObserver === 'function') new ResizeObserver(pedirAjusteFranja).observe(franja.mesa);
+  window.addEventListener('resize', pedirAjusteFranja);
+  // un rótulo que cambia (Borrar → Borrar tramo) puede hacer que deje de entrar
+  new MutationObserver(pedirAjusteFranja).observe(franja.botones, { subtree: true, characterData: true, childList: true });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(pedirAjusteFranja);
+  pedirAjusteFranja();
+}

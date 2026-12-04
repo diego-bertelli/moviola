@@ -67,7 +67,8 @@ def esperar(w, condicion, tiempo=30.0, paso=0.2):
 MEDIR = """(() => {
   const r = (id) => { const n = document.getElementById(id); if (!n) return null; const b = n.getBoundingClientRect(); return {l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom), w: Math.round(b.width), h: Math.round(b.height)}; };
   return {iw: window.innerWidth, ih: window.innerHeight, sw: document.documentElement.scrollWidth, bsw: document.body.scrollWidth,
-          barra: r('barra'), exportar: r('btn-exportar'), visor: r('visor'), escena: r('escena'), tiempo: r('zona-tiempo'), carriles: r('carriles'), props: r('props'), edicion: r('edicion'), play: r('btn-play'), transporte: r('transporte')};
+          barra: r('barra'), exportar: r('btn-exportar'), visor: r('visor'), escena: r('escena'), tiempo: r('zona-tiempo'), carriles: r('carriles'), props: r('props'), edicion: r('edicion'), play: r('btn-play'), transporte: r('transporte'),
+          franja: document.getElementById('herramientas').scrollWidth - document.getElementById('edicion').clientWidth};
 })()"""
 
 
@@ -110,12 +111,14 @@ def _correr(w, src):
         ok(m["play"]["r"] <= m["iw"] + 1 and m["play"]["l"] >= 0, etiqueta + ": el boton de reproducir se ve")
         if modo == "columnas":
             ok(m["props"]["r"] <= m["iw"] + 1 and m["edicion"]["l"] >= 0, etiqueta + ": las herramientas y las propiedades entran en la ventana", "props hasta %s, ventana %s" % (m["props"]["r"], m["iw"]))
+            ok(m["edicion"]["r"] <= m["carriles"]["r"] + 1 and m["edicion"]["b"] <= m["carriles"]["t"], etiqueta + ": la franja de herramientas va sobre la linea de tiempo (fase 20)", str(m["edicion"]))
+            ok(m["franja"] <= 1, etiqueta + ": las herramientas entran en la franja sin desplazarse (se pliegan solas)", "sobran %s px" % m["franja"])
             ok(m["visor"]["h"] >= 90 and m["visor"]["w"] >= 160, etiqueta + ": el visor tiene lugar de verdad", "%sx%s" % (m["visor"]["w"], m["visor"]["h"]))
             ok(m["tiempo"]["b"] <= m["ih"] + 1, etiqueta + ": la linea de tiempo entra en la altura (no hay que desplazarse)", "hasta %s de %s" % (m["tiempo"]["b"], m["ih"]))
         else:
             ok(m["visor"]["h"] >= 120 and m["escena"]["w"] >= m["iw"] - 50, etiqueta + ": apilado: el visor ocupa el ancho y tiene altura", "%sx%s" % (m["escena"]["w"], m["visor"]["h"]))
             ok(m["props"]["l"] >= 0 and m["props"]["r"] <= m["iw"] + 1, etiqueta + ": las propiedades van abajo, a todo el ancho")
-            ok(m["props"]["t"] > m["carriles"]["t"] and m["edicion"]["t"] > m["carriles"]["t"], etiqueta + ": en este orden: visor, linea de tiempo, herramientas, propiedades")
+            ok(m["props"]["t"] > m["carriles"]["t"] and m["visor"]["b"] <= m["edicion"]["t"] < m["carriles"]["t"], etiqueta + ": en este orden: visor, herramientas, linea de tiempo, propiedades")
     w.resize(1400, 900)
     time.sleep(0.8)
 

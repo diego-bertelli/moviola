@@ -13,8 +13,14 @@
     2. whisper.cpp (whisper-cli), para transcribir subtitulos.        -> %LOCALAPPDATA%\Programs\whisper.cpp
     3. Un modelo de whisper (ggml-*.bin), a eleccion.                   -> %USERPROFILE%\whisper-modelos
     4. yt-dlp, para bajar videos o audio de YouTube.                    -> <carpeta de Moviola>\bin
-    5. WebView2 (la ventana de Moviola), si Windows no lo trae.
-    6. Accesos directos, "Aplicaciones instaladas" de Windows y doble clic en los archivos .moviola.
+    5. DeepFilterNet (deep-filter), para «Limpiar la voz (IA)».       -> %LOCALAPPDATA%\Programs\DeepFilterNet
+    6. Real-ESRGAN y RIFE, para «Mejorar la resolución (IA)» y la cámara lenta con IA.
+                                                                        -> %LOCALAPPDATA%\Programs\Real-ESRGAN y \RIFE
+       Y los modelos de caras (YuNet), de quitar el fondo (RVM), de separar la voz de la música (Demucs) y de seguir objetos (SAM 2).
+                                                                        -> %LOCALAPPDATA%\Programs\YuNet, \RVM y \Demucs, \SAM2
+       Y los de traducir subtítulos entre español e inglés (Argos Translate).  -> %LOCALAPPDATA%\Programs\Argos
+    7. WebView2 (la ventana de Moviola), si Windows no lo trae.
+    8. Accesos directos, "Aplicaciones instaladas" de Windows y doble clic en los archivos .moviola.
   Lo que ya esta instalado en la PC no se vuelve a bajar. Todo lo que se baja se verifica con su suma SHA-256.
 
 .EXAMPLE
@@ -30,6 +36,21 @@ param(
     [string]$Modelos = (Join-Path $env:USERPROFILE 'whisper-modelos'),
     [switch]$SinWhisper,
     [switch]$SinYtdlp,
+    [string]$DeepFilter = (Join-Path $env:LOCALAPPDATA 'Programs\DeepFilterNet'),
+    [switch]$SinVoz,
+    [string]$RealESRGAN = (Join-Path $env:LOCALAPPDATA 'Programs\Real-ESRGAN'),
+    [string]$RIFE = (Join-Path $env:LOCALAPPDATA 'Programs\RIFE'),
+    [switch]$SinIAImagen,
+    [string]$Caras = (Join-Path $env:LOCALAPPDATA 'Programs\YuNet'),
+    [switch]$SinCaras,
+    [string]$Fondo = (Join-Path $env:LOCALAPPDATA 'Programs\RVM'),
+    [switch]$SinFondo,
+    [string]$Demucs = (Join-Path $env:LOCALAPPDATA 'Programs\Demucs'),
+    [switch]$SinDemucs,
+    [string]$Traducir = (Join-Path $env:LOCALAPPDATA 'Programs\Argos'),
+    [switch]$SinTraducir,
+    [string]$Objetos = (Join-Path $env:LOCALAPPDATA 'Programs\SAM2\sam2.1-tiny-w8'),
+    [switch]$SinObjetos,
     [switch]$SinWebView2,
     [switch]$SinAccesos,
     [switch]$SinEscritorio,
@@ -64,6 +85,47 @@ $WHISPER_ZIP = @{ url = 'https://github.com/ggml-org/whisper.cpp/releases/downlo
 # yt-dlp: siempre la ultima (YouTube cambia seguido); se verifica con el archivo de sumas de esa misma version
 $YTDLP_URL = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe'
 $YTDLP_SUMAS = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/SHA2-256SUMS'
+# DeepFilterNet (limpiar la voz): una version fija, la que se probo con Moviola. (Ojo: PowerShell no distingue mayusculas, por eso
+# esta constante no se puede llamar como el parametro $DeepFilter.)
+$DF_EXE = @{ url = 'https://github.com/Rikorose/DeepFilterNet/releases/download/v0.5.6/deep-filter-0.5.6-x86_64-pc-windows-msvc.exe'
+             sha = '75e11fa16445f560cb6b021521ddb89e89270d13b83089705d98776f58fd7915'; version = '0.5.6'; bytes = 26912256 }
+# IA para la imagen: versiones fijas, las que se probaron con Moviola. De cada .zip se saca solo lo que hace falta (del de RIFE, que trae
+# muchos modelos, solo rife-v4.6). (Las constantes no se pueden llamar como los parametros $RealESRGAN y $RIFE.)
+$ESRGAN_ZIP = @{ url = 'https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-windows.zip'
+                 sha = 'abc02804e17982a3be33675e4d471e91ea374e65b70167abc09e31acb412802d'; version = '0.2.5.0'; bytes = 45474481 }
+$RIFE_ZIP = @{ url = 'https://github.com/nihui/rife-ncnn-vulkan/releases/download/20221029/rife-ncnn-vulkan-20221029-windows.zip'
+               sha = 'd8e4d772d26cd8006ef0ad0bc82eb191b53c68677d1ae2f42506d74cbbbea606'; version = '20221029'; bytes = 431540241 }
+# Caras (difuminar caras, seguir a la persona): el modelo YuNet de OpenCV Zoo (MIT), un archivo de 230 KB. (La constante no se puede
+# llamar como el parametro $Caras.)
+$YUNET = @{ url = 'https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx'
+            sha = '8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4'; archivo = 'face_detection_yunet_2023mar.onnx'; bytes = 232589 }
+# Quitar el fondo: RobustVideoMatting MobileNetV3 (Peter Lin y otros, GPL-3.0), 15 MB, de la version 1.0.0 publicada por sus autores.
+$RVM = @{ url = 'https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_mobilenetv3_fp32.onnx'
+          sha = '88d4531297118f595bf2fd60f6f566aec2e559393802d1f436c380f0cbbd2828'; archivo = 'rvm_mobilenetv3_fp32.onnx'; bytes = 14975696 }
+# Separar voz y musica: HT-Demucs (Meta, MIT) pasado a ONNX por StemSplit (MIT), 166 MB, una revision fija. (La constante no se
+# puede llamar como el parametro $Demucs.)
+$SEPARADOR = @{ url = 'https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/d54ed9eb60e258ea82131c6ee14578628816456a/htdemucs_fp16weights.onnx'
+                sha = 'd05c269d0178d2a72ad484b10b11dd370193fc923201c3b27a99f848745db70a'; archivo = 'htdemucs_fp16weights.onnx'; bytes = 165612636 }
+# Traducir subtitulos: modelos de Argos Translate (CTranslate2), uno por direccion. El de espanol a ingles deriva de OPUS-MT
+# (CC-BY 4.0). De cada .argosmodel (un .zip) se saca solo lo que usa Moviola (no la carpeta stanza). (La constante no se puede
+# llamar como el parametro $Traducir.)
+$TRADUCTORES = @(
+    @{ url = 'https://argos-net.com/v1/translate-es_en-1_9.argosmodel'; sha = 'c54df2b62fceaf54a3ce5d97db6bf56efd7940063329f6778f4212d2acb370d4'
+       carpeta = 'translate-es_en-1_9'; quitar = 'translate-es_en-1_9/'; bytes = 285208831; texto = 'español a inglés' },
+    @{ url = 'https://argos-net.com/v1/translate-en_es-1_0.argosmodel'; sha = 'd698d0ef87ad70d5d184b7fa6965905bf4368f09a2bb9ffb165a79bac96af0c4'
+       carpeta = 'translate-en_es-1_0'; quitar = 'en_es/'; bytes = 87503191; texto = 'inglés a español' }
+)
+ # Seguir objetos (difuminar un objeto, pegar un logo): SAM 2.1 Hiera-Tiny (Meta, Apache-2.0) pasado a ONNX y cuantizado a int8 por
+# auiphc (Apache-2.0), 74 MB en 6 archivos, una revision fija. (La constante no se puede llamar como el parametro $Objetos.)
+$SAM2_BASE = 'https://huggingface.co/auiphc/sam2.1-tiny-video-onnx/resolve/9c0fe421b91085029b6fa896471b93c7336c8758/'
+$SAM2 = @(
+    @{ ruta = 'int8/w8/vision_encoder.onnx'; archivo = 'vision_encoder.onnx'; sha = '946b521f869e1db916d915a7dbb7dfd031149ab8b46ccf8b1898f5ee63744007'; bytes = 53065217 },
+    @{ ruta = 'int8/w8/mask_decoder.onnx'; archivo = 'mask_decoder.onnx'; sha = 'f52a359227f83e18046de798ca1b59d806d8c8c62e70c95966a1bf2e5e233bef'; bytes = 4775969 },
+    @{ ruta = 'int8/w8/memory_attention.onnx'; archivo = 'memory_attention.onnx'; sha = '1480d10d79d3cf87c7b26572ad1f93adf4f728494e63967eebdfad8467228420'; bytes = 14659629 },
+    @{ ruta = 'int8/w8/memory_encoder.onnx'; archivo = 'memory_encoder.onnx'; sha = '4a5356ffa889c0d90d57d008b3444f284ce266ec368a71eb7e9377b997c2360f'; bytes = 1506814 },
+    @{ ruta = 'int8/w8/pointer_tpos.onnx'; archivo = 'pointer_tpos.onnx'; sha = 'c1534704701e19df26ea1a75c838ed1f4ed3fe6d05990cadcd9ca56c9bc5a958'; bytes = 18917 },
+    @{ ruta = 'constants.json'; archivo = 'constants.json'; sha = '172edc70e892aab0aef6caedf97b8e4091fbf6c5d26dac5fd9ea69d093d927d3'; bytes = 9922 }
+)
 $WEBVIEW2_URL = 'https://go.microsoft.com/fwlink/p/?LinkId=2124703'
 $VCREDIST_URL = 'https://aka.ms/vs/17/release/vc_redist.x64.exe'
 
@@ -149,6 +211,26 @@ function Descomprimir([string]$zip, [string]$carpeta) {
     [System.IO.Compression.ZipFile]::ExtractToDirectory($zip, $carpeta)
 }
 
+function Extraer-Partes([string]$zip, [string]$carpeta, [string]$quitar, [string[]]$quedarse) {
+    # Saca del .zip solo las entradas que empiezan con alguno de $quedarse (despues de sacarles el prefijo $quitar)
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $z = [System.IO.Compression.ZipFile]::OpenRead($zip)
+    $n = 0
+    try {
+        foreach ($e in $z.Entries) {
+            if (-not $e.Name) { continue }
+            $rel = $e.FullName
+            if ($quitar -and $rel.StartsWith($quitar)) { $rel = $rel.Substring($quitar.Length) }
+            if (-not ($quedarse | Where-Object { $rel -eq $_ -or $rel.StartsWith($_ + '/') })) { continue }
+            $destino = Join-Path $carpeta ($rel -replace '/', '\')
+            New-Item -ItemType Directory -Path (Split-Path -Parent $destino) -Force | Out-Null
+            [System.IO.Compression.ZipFileExtensions]::ExtractToFile($e, $destino, $true)
+            $n++
+        }
+    } finally { $z.Dispose() }
+    return $n
+}
+
 function Nuevo-Acceso([string]$ruta, [string]$objetivo, [string]$argumentos, [string]$carpeta, [string]$icono, [string]$descripcion) {
     $sh = New-Object -ComObject WScript.Shell
     $a = $sh.CreateShortcut($ruta)
@@ -215,6 +297,26 @@ function Buscar-Ytdlp {
                 if (Test-Path -LiteralPath $c) { return $c }
             }
         }
+    }
+    return $null
+}
+
+function Buscar-DeepFilter {
+    if (-not $Forzar) {
+        $g = Get-Command deep-filter -ErrorAction SilentlyContinue
+        if ($g) { return $g.Source }
+        $c = Join-Path $DeepFilter 'deep-filter.exe'
+        if (Test-Path -LiteralPath $c) { return $c }
+    }
+    return $null
+}
+
+function Buscar-IAImagen([string]$carpeta, [string]$exe) {
+    if (-not $Forzar) {
+        $g = Get-Command ($exe -replace '\.exe$', '') -ErrorAction SilentlyContinue
+        if ($g) { return $g.Source }
+        $c = Join-Path $carpeta $exe
+        if (Test-Path -LiteralPath $c) { return $c }
     }
     return $null
 }
@@ -319,7 +421,7 @@ try {
     function Conexion { if ($null -eq $script:internet) { $script:internet = (Hay-Internet) }; return $script:internet }
 
     # ------------------------------------------------------------------------------------------------------- 1. Moviola
-    Titulo '[1/6] Moviola'
+    Titulo '[1/8] Moviola'
     $anterior = Leer-Manifiesto $Destino
     $apartada = ''
     if (-not $anterior -and (Test-Path -LiteralPath $Destino)) {
@@ -374,18 +476,20 @@ try {
     # Marca provisoria: si la instalación se corta de acá al final, la próxima vez se reconoce la carpeta y se actualiza.
     # (Se conservan los datos de la anterior para que el desinstalador sepa qué bajó.)
     $provisoria = [ordered]@{ version = $version; fecha = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'); destino = $Destino; incompleta = $true }
-    foreach ($campo in @('whisper', 'modelo', 'ytdlp', 'accesos')) {
+    foreach ($campo in @('whisper', 'modelo', 'ytdlp', 'deepfilter', 'realesrgan', 'rife', 'caras', 'accesos')) {
         if ($anterior -and $anterior.PSObject.Properties[$campo]) { $provisoria[$campo] = $anterior.$campo }
     }
     [System.IO.File]::WriteAllText((Join-Path $Destino $MARCA), ($provisoria | ConvertTo-Json), (New-Object System.Text.UTF8Encoding($false)))
     $py = Join-Path $Destino 'python\python.exe'
-    $c = Probar-Programa $py @('-I', '-c', 'import av, webview, PIL')
+    $c = Probar-Programa $py @('-I', '-c', 'import av, webview, PIL, numpy')
     if ($c -ne 0) { throw 'El Python de Moviola no arranca en esta PC (falta algo de Windows).' }
-    Bien ('Moviola ' + $version + ' copiado y probado (Python, PyAV, pywebview, Pillow).')
+    Bien ('Moviola ' + $version + ' copiado y probado (Python, PyAV, pywebview, Pillow, NumPy).')
+    $c = Probar-Programa $py @('-I', '-c', 'import onnxruntime')
+    if ($c -ne 0) { Ojo 'ONNX Runtime no arranca en esta PC: «Difuminar caras» y «Seguir a la persona» no van a andar.' }
     Resumir 'Moviola' 'ok' ($version + ' en ' + $Destino)
 
     # FFmpeg: viene en el paquete; si el paquete se armó sin él, se busca en la PC
-    Titulo '[2/6] FFmpeg'
+    Titulo '[2/8] FFmpeg'
     $ffmpegPropio = Join-Path $Destino 'bin\ffmpeg.exe'
     if ((Test-Path -LiteralPath $ffmpegPropio) -and (Test-Path -LiteralPath (Join-Path $Destino 'bin\ffprobe.exe'))) {
         $v = ''
@@ -419,7 +523,7 @@ try {
     }
 
     # ------------------------------------------------------------------------------------------------------- 3. whisper
-    Titulo '[3/6] Transcripción (whisper.cpp y un modelo)'
+    Titulo '[3/8] Transcripción (whisper.cpp y un modelo)'
     $whisperExe = $null
     $whisperNuevo = $false
     $whisperCarpetaPropia = $false
@@ -524,7 +628,7 @@ try {
     }
 
     # ------------------------------------------------------------------------------------------------------- 4. yt-dlp
-    Titulo '[4/6] YouTube (yt-dlp)'
+    Titulo '[4/8] YouTube (yt-dlp)'
     $ytdlp = $null
     $ytdlpNuevo = $false
     if ($SinYtdlp) {
@@ -562,8 +666,179 @@ try {
         } else { Resumir 'Bajar de YouTube (yt-dlp)' 'falta' 'no se pudo instalar' }
     }
 
-    # ------------------------------------------------------------------------------------------------------- 5. WebView2
-    Titulo '[5/6] La ventana (WebView2)'
+    # ------------------------------------------------------------------------------------------------------- 5. DeepFilterNet
+    Titulo '[5/8] Limpiar la voz (DeepFilterNet)'
+    $df = $null
+    $dfNuevo = $false
+    $dfCarpetaPropia = $false
+    if ($SinVoz) {
+        Info 'Se omite (-SinVoz). El efecto «Limpiar la voz (IA)» va a avisar que falta.'
+        Resumir 'Limpiar la voz (DeepFilterNet)' 'omitido' 'con -SinVoz'
+    } else {
+        $df = Buscar-DeepFilter
+        if ($df) {
+            Bien ('DeepFilterNet ya está: ' + $df)
+        } elseif (-not (Conexion)) {
+            Ojo 'No hay conexión: no puedo bajar DeepFilterNet.'
+        } else {
+            Info ('Bajando DeepFilterNet ' + $DF_EXE.version + ' (' + (Formato-Tamano $DF_EXE.bytes) + ')...')
+            $dfCarpetaPropia = (-not (Test-Path -LiteralPath $DeepFilter)) -or (@(Get-ChildItem -LiteralPath $DeepFilter -Force -ErrorAction SilentlyContinue).Count -eq 0)
+            $nuevo = Join-Path $DeepFilter 'deep-filter.exe'
+            if (Descargar $DF_EXE.url $nuevo $DF_EXE.sha) {
+                $df = $nuevo
+                $dfNuevo = $true
+                Bien ('DeepFilterNet instalado y verificado: ' + $nuevo)
+            } else { Ojo 'No pude bajar DeepFilterNet (la verificación falló o se cortó la conexión).' }
+        }
+        if ($df) {
+            $c = Probar-Programa $df @('--version')
+            if ($c -ne 0) { Ojo ('DeepFilterNet no responde bien (código ' + $c + ').') }
+            else { Bien 'DeepFilterNet responde.' }
+            Resumir 'Limpiar la voz (DeepFilterNet)' 'ok' $df
+        } else { Resumir 'Limpiar la voz (DeepFilterNet)' 'falta' 'no se pudo instalar' }
+    }
+
+    # ------------------------------------------------------------------------------------------------------- 6. IA para la imagen
+    Titulo '[6/8] IA para la imagen, el sonido y los subtítulos (Real-ESRGAN, RIFE, caras, fondo, voz y traducción)'
+    $iaNuevos = @{}
+    if ($SinIAImagen) {
+        Info 'Se omite (-SinIAImagen). «Mejorar la resolución (IA)» y la cámara lenta con IA van a avisar que falta.'
+        Resumir 'IA para la imagen (Real-ESRGAN y RIFE)' 'omitido' 'con -SinIAImagen'
+    } else {
+        $partes = @(
+            @{ clave = 'realesrgan'; nombre = 'Real-ESRGAN'; carpeta = $RealESRGAN; exe = 'realesrgan-ncnn-vulkan.exe'; zip = $ESRGAN_ZIP; quitar = ''
+               quedarse = @('realesrgan-ncnn-vulkan.exe', 'vcomp140.dll', 'models', 'README_windows.md') },
+            @{ clave = 'rife'; nombre = 'RIFE'; carpeta = $RIFE; exe = 'rife-ncnn-vulkan.exe'; zip = $RIFE_ZIP; quitar = 'rife-ncnn-vulkan-20221029-windows/'
+               quedarse = @('rife-ncnn-vulkan.exe', 'vcomp140.dll', 'LICENSE', 'README.md', 'rife-v4.6') }
+        )
+        foreach ($pa in $partes) { $ya = Buscar-IAImagen $pa.carpeta $pa.exe; if ($ya) { Bien ($pa.nombre + ' ya está: ' + $ya) } }
+        $faltan = @($partes | Where-Object { -not (Buscar-IAImagen $_.carpeta $_.exe) })
+        if ($faltan.Count -and -not (Conexion)) {
+            Ojo 'No hay conexión: no puedo bajar la IA para la imagen.'
+        } elseif ($faltan.Count) {
+            $total = ($faltan | ForEach-Object { $_.zip.bytes } | Measure-Object -Sum).Sum
+            Info 'Agrandan la imagen y arman la cámara lenta con la placa de video (cualquier placa, con Vulkan).'
+            if (Preguntar-SiNo ('Los bajo? Son ' + (Formato-Tamano $total) + ' de descarga y quedan unos 70 MB instalados.') $true) {
+                foreach ($pa in $faltan) {
+                    Info ('Bajando ' + $pa.nombre + ' ' + $pa.zip.version + ' (' + (Formato-Tamano $pa.zip.bytes) + ')...')
+                    $propia = (-not (Test-Path -LiteralPath $pa.carpeta)) -or (@(Get-ChildItem -LiteralPath $pa.carpeta -Force -ErrorAction SilentlyContinue).Count -eq 0)
+                    $zip = Join-Path $env:TEMP ('moviola-' + $pa.clave + '.zip')
+                    if (Descargar $pa.zip.url $zip $pa.zip.sha) {
+                        try {
+                            [void](Extraer-Partes $zip $pa.carpeta $pa.quitar $pa.quedarse)
+                            Bien ($pa.nombre + ' instalado y verificado: ' + $pa.carpeta)
+                            if ($propia) { $iaNuevos[$pa.clave] = $pa.carpeta }
+                        } catch { Ojo ('No pude descomprimir ' + $pa.nombre + ': ' + $_.Exception.Message) }
+                        Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
+                    } else { Ojo ('No pude bajar ' + $pa.nombre + ' (la verificación falló o se cortó la conexión).') }
+                }
+            } else { Info 'No se baja. Se puede volver a ejecutar el instalador más adelante.' }
+        }
+        $listos = @($partes | Where-Object { Buscar-IAImagen $_.carpeta $_.exe })
+        if ($listos.Count -eq $partes.Count) { Resumir 'IA para la imagen (Real-ESRGAN y RIFE)' 'ok' ($RealESRGAN + ' y ' + $RIFE) }
+        else { Resumir 'IA para la imagen (Real-ESRGAN y RIFE)' 'falta' 'no quedó instalada' }
+    }
+    # Modelos sueltos (un archivo cada uno, que corre con el ONNX Runtime que ya trae Moviola). Los chicos se bajan sin preguntar;
+    # el de separar la voz (166 MB) pregunta. Cada uno se puede omitir con su -Sin...
+    $sueltos = @(
+        @{ clave = 'caras'; omitir = $SinCaras; opcion = '-SinCaras'; carpeta = $Caras; m = $YUNET; preguntar = $false
+           nombre = 'Caras (YuNet)'; de = 'el modelo de caras'; para = '«Difuminar caras» y «Seguir a la persona»' },
+        @{ clave = 'fondo'; omitir = $SinFondo; opcion = '-SinFondo'; carpeta = $Fondo; m = $RVM; preguntar = $false
+           nombre = 'Quitar el fondo (RobustVideoMatting)'; de = 'el modelo para quitar el fondo'; para = '«Quitar el fondo (IA)»' },
+        @{ clave = 'demucs'; omitir = $SinDemucs; opcion = '-SinDemucs'; carpeta = $Demucs; m = $SEPARADOR; preguntar = $true
+           nombre = 'Separar voz y música (Demucs)'; de = 'el modelo para separar la voz de la música'; para = '«Separar voz y música (IA)»' }
+    )
+    $sueltosNuevos = @{}
+    foreach ($su in $sueltos) {
+        if ($su.omitir) {
+            Info ($su.nombre + ': se omite (' + $su.opcion + '). ' + $su.para + ' va a avisar que falta.')
+            Resumir $su.nombre 'omitido' ('con ' + $su.opcion)
+            continue
+        }
+        $ar = Join-Path $su.carpeta $su.m.archivo
+        if ((-not $Forzar) -and (Test-Path -LiteralPath $ar) -and ((Get-FileHash -LiteralPath $ar -Algorithm SHA256).Hash -eq $su.m.sha.ToUpper())) {
+            Bien ('Ya está ' + $su.de + ': ' + $ar)
+        } elseif (-not (Conexion)) {
+            Ojo ('No hay conexión: no puedo bajar ' + $su.de + '.')
+        } elseif ($su.preguntar -and -not (Preguntar-SiNo ('Para ' + $su.para + ' hace falta ' + $su.de + '. Lo bajo? Son ' + (Formato-Tamano $su.m.bytes) + '.') $true)) {
+            Info 'No se baja. Se puede volver a ejecutar el instalador más adelante.'
+        } else {
+            Info ('Bajando ' + $su.de + ' (' + (Formato-Tamano $su.m.bytes) + ')...')
+            $propia = (-not (Test-Path -LiteralPath $su.carpeta)) -or (@(Get-ChildItem -LiteralPath $su.carpeta -Force -ErrorAction SilentlyContinue).Count -eq 0)
+            if (Descargar $su.m.url $ar $su.m.sha) {
+                Bien ($su.nombre + ': instalado y verificado: ' + $ar)
+                if ($propia) { $sueltosNuevos[$su.clave] = $su.carpeta }
+            } else { Ojo ('No pude bajar ' + $su.de + ' (la verificación falló o se cortó la conexión).') }
+        }
+        if (Test-Path -LiteralPath $ar) { Resumir $su.nombre 'ok' $ar } else { Resumir $su.nombre 'falta' 'no se pudo instalar' }
+    }
+
+    # Traducir subtítulos: dos modelos (español a inglés y al revés). Son grandes: pregunta.
+    $traducirNuevo = $false
+    if ($SinTraducir) {
+        Info 'Traducir subtítulos: se omite (-SinTraducir). La traducción de los subtítulos va a avisar que falta.'
+        Resumir 'Traducir subtítulos (Argos Translate)' 'omitido' 'con -SinTraducir'
+    } else {
+        $faltanT = @($TRADUCTORES | Where-Object { $Forzar -or -not (Test-Path -LiteralPath (Join-Path (Join-Path (Join-Path $Traducir $_.carpeta) 'model') 'model.bin')) })
+        if (-not $faltanT.Count) {
+            Bien ('Ya están los modelos para traducir subtítulos: ' + $Traducir)
+        } elseif (-not (Conexion)) {
+            Ojo 'No hay conexión: no puedo bajar los modelos para traducir.'
+        } else {
+            $totalT = ($faltanT | ForEach-Object { $_.bytes } | Measure-Object -Sum).Sum
+            if (Preguntar-SiNo ('Para traducir los subtítulos entre español e inglés hacen falta dos modelos. Los bajo? Son ' + (Formato-Tamano $totalT) + '.') $true) {
+                $propiaT = (-not (Test-Path -LiteralPath $Traducir)) -or (@(Get-ChildItem -LiteralPath $Traducir -Force -ErrorAction SilentlyContinue).Count -eq 0)
+                foreach ($t in $faltanT) {
+                    Info ('Bajando el modelo de ' + $t.texto + ' (' + (Formato-Tamano $t.bytes) + ')...')
+                    $zip = Join-Path $env:TEMP ('moviola-' + $t.carpeta + '.zip')
+                    if (Descargar $t.url $zip $t.sha) {
+                        try {
+                            [void](Extraer-Partes $zip (Join-Path $Traducir $t.carpeta) $t.quitar @('metadata.json', 'README.md', 'model', 'sentencepiece.model', 'bpe.model'))
+                            Bien ('Modelo de ' + $t.texto + ' instalado y verificado.')
+                            if ($propiaT) { $traducirNuevo = $true }
+                        } catch { Ojo ('No pude descomprimir el modelo de ' + $t.texto + ': ' + $_.Exception.Message) }
+                        Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
+                    } else { Ojo ('No pude bajar el modelo de ' + $t.texto + ' (la verificación falló o se cortó la conexión).') }
+                }
+            } else { Info 'No se baja. Se puede volver a ejecutar el instalador más adelante.' }
+        }
+        $listosT = @($TRADUCTORES | Where-Object { Test-Path -LiteralPath (Join-Path (Join-Path (Join-Path $Traducir $_.carpeta) 'model') 'model.bin') })
+        if ($listosT.Count -eq $TRADUCTORES.Count) { Resumir 'Traducir subtítulos (Argos Translate)' 'ok' $Traducir }
+        else { Resumir 'Traducir subtítulos (Argos Translate)' 'falta' 'no quedaron instalados' }
+    }
+
+    # Seguir objetos: SAM 2 (seis archivos, 74 MB). Pregunta.
+    $objetosNuevo = $false
+    $okObj = { param($a) (Test-Path -LiteralPath (Join-Path $Objetos $a.archivo)) -and ((Get-FileHash -LiteralPath (Join-Path $Objetos $a.archivo) -Algorithm SHA256).Hash -eq $a.sha.ToUpper()) }
+    if ($SinObjetos) {
+        Info 'Seguir objetos: se omite (-SinObjetos). «Difuminar un objeto» y pegar un logo a un objeto van a avisar que falta.'
+        Resumir 'Seguir objetos (SAM 2)' 'omitido' 'con -SinObjetos'
+    } else {
+        $faltanO = @($SAM2 | Where-Object { $Forzar -or -not (& $okObj $_) })
+        if (-not $faltanO.Count) {
+            Bien ('Ya está el modelo para seguir objetos: ' + $Objetos)
+        } elseif (-not (Conexion)) {
+            Ojo 'No hay conexión: no puedo bajar el modelo para seguir objetos.'
+        } else {
+            $totalO = ($faltanO | ForEach-Object { $_.bytes } | Measure-Object -Sum).Sum
+            if (Preguntar-SiNo ('Para «Difuminar un objeto» y pegar un logo a un objeto hace falta el modelo SAM 2. Lo bajo? Son ' + (Formato-Tamano $totalO) + '.') $true) {
+                $propiaO = (-not (Test-Path -LiteralPath $Objetos)) -or (@(Get-ChildItem -LiteralPath $Objetos -Force -ErrorAction SilentlyContinue).Count -eq 0)
+                [void](New-Item -ItemType Directory -Force -Path $Objetos)
+                Info ('Bajando el modelo para seguir objetos (' + (Formato-Tamano $totalO) + ')...')
+                $bien = $true
+                foreach ($a in $faltanO) {
+                    if (-not (Descargar ($SAM2_BASE + $a.ruta) (Join-Path $Objetos $a.archivo) $a.sha)) { $bien = $false; break }
+                }
+                if ($bien) { Bien ('Seguir objetos (SAM 2): instalado y verificado: ' + $Objetos); if ($propiaO) { $objetosNuevo = $true } }
+                else { Ojo 'No pude bajar el modelo para seguir objetos (la verificación falló o se cortó la conexión).' }
+            } else { Info 'No se baja. Se puede volver a ejecutar el instalador más adelante.' }
+        }
+        if (@($SAM2 | Where-Object { & $okObj $_ }).Count -eq $SAM2.Count) { Resumir 'Seguir objetos (SAM 2)' 'ok' $Objetos }
+        else { Resumir 'Seguir objetos (SAM 2)' 'falta' 'no quedó instalado' }
+    }
+
+    # ------------------------------------------------------------------------------------------------------- 7. WebView2
+    Titulo '[7/8] La ventana (WebView2)'
     if ($SinWebView2) {
         Info 'Se omite (-SinWebView2).'
         Resumir 'Ventana (WebView2)' 'omitido' 'con -SinWebView2'
@@ -587,13 +862,21 @@ try {
         else { Ojo 'WebView2 no quedó instalado: Moviola va a abrirse en el navegador (funciona igual).'; Resumir 'Ventana (WebView2)' 'navegador' 'se abre en el navegador' }
     }
 
-    # ------------------------------------------------------------------------------------------------------- 6. accesos y registro
-    Titulo '[6/6] Accesos directos y Windows'
+    # ------------------------------------------------------------------------------------------------------- 7. accesos y registro
+    Titulo '[8/8] Accesos directos y Windows'
     $manifiesto = [ordered]@{
         version = $version; fecha = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'); destino = $Destino
         whisper = $(if ($whisperNuevo -and $whisperCarpetaPropia) { $Whisper } elseif ($anterior -and $anterior.PSObject.Properties['whisper']) { $anterior.whisper } else { '' })
         modelo = $(if ($modeloNuevo) { $modeloRuta } elseif ($anterior -and $anterior.PSObject.Properties['modelo']) { $anterior.modelo } else { '' })
         ytdlp = $(if ($ytdlpNuevo) { $ytdlp } elseif ($anterior -and $anterior.PSObject.Properties['ytdlp']) { $anterior.ytdlp } else { '' })
+        deepfilter = $(if ($dfNuevo -and $dfCarpetaPropia) { $DeepFilter } elseif ($anterior -and $anterior.PSObject.Properties['deepfilter']) { $anterior.deepfilter } else { '' })
+        realesrgan = $(if ($iaNuevos.ContainsKey('realesrgan')) { $iaNuevos.realesrgan } elseif ($anterior -and $anterior.PSObject.Properties['realesrgan']) { $anterior.realesrgan } else { '' })
+        rife = $(if ($iaNuevos.ContainsKey('rife')) { $iaNuevos.rife } elseif ($anterior -and $anterior.PSObject.Properties['rife']) { $anterior.rife } else { '' })
+        caras = $(if ($sueltosNuevos.ContainsKey('caras')) { $sueltosNuevos.caras } elseif ($anterior -and $anterior.PSObject.Properties['caras']) { $anterior.caras } else { '' })
+        fondo = $(if ($sueltosNuevos.ContainsKey('fondo')) { $sueltosNuevos.fondo } elseif ($anterior -and $anterior.PSObject.Properties['fondo']) { $anterior.fondo } else { '' })
+        traducir = $(if ($traducirNuevo) { $Traducir } elseif ($anterior -and $anterior.PSObject.Properties['traducir']) { $anterior.traducir } else { '' })
+        demucs = $(if ($sueltosNuevos.ContainsKey('demucs')) { $sueltosNuevos.demucs } elseif ($anterior -and $anterior.PSObject.Properties['demucs']) { $anterior.demucs } else { '' })
+        objetos = $(if ($objetosNuevo) { $Objetos } elseif ($anterior -and $anterior.PSObject.Properties['objetos']) { $anterior.objetos } else { '' })
         accesos = (-not $SinAccesos)
     }
     if ($SinAccesos) {

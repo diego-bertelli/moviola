@@ -695,7 +695,7 @@ function aplicarVideo(ruta, d) {
   S.tiraAltoMini = Math.max(1, parseInt(d.tira_alto_mini, 10) || 1);
 
   // --- cabecera ---
-  el.nombreArchivo.textContent = nombreDe(ruta);
+  el.nombreArchivo.textContent = (typeof d.nombre === 'string' && d.nombre) ? d.nombre : nombreDe(ruta);
   el.nombreArchivo.title = ruta;
   el.metaArchivo.textContent = '';
   const trozos = [];
@@ -704,8 +704,14 @@ function aplicarVideo(ruta, d) {
   if (d.rotacion) trozos.push('girado ' + d.rotacion + '°');
   if (d.entrelazado) trozos.push('entrelazado');
   if (d.decodifica_con === 'gpu') trozos.push('decodifica con GPU');
-  if (d.codec) trozos.push(String(d.codec));
-  trozos.push(S.srcTotal + ' cuadros');
+  if (d.es_foto) {
+    trozos.length = 0;                     // una foto: lo que importa es el cuadro, no el video que se armó por dentro
+    if (d.ancho && d.alto) trozos.push(d.ancho + '×' + d.alto);
+    trozos.push('foto');
+  } else {
+    if (d.codec) trozos.push(String(d.codec));
+    trozos.push(S.srcTotal + ' cuadros');
+  }
   ponerDatosCabecera(trozos);
   if (d.hdr) {
     const b = document.createElement('span');
@@ -796,7 +802,7 @@ function aplicarAudio(ruta, d) {
   S.tiraAnchoMini = 0;
   S.tiraAltoMini = 1;
 
-  el.nombreArchivo.textContent = nombreDe(ruta);
+  el.nombreArchivo.textContent = (typeof d.nombre === 'string' && d.nombre) ? d.nombre : nombreDe(ruta);
   el.nombreArchivo.title = ruta;
   const trozos = ['solo audio'];
   if (d.codec) trozos.push(String(d.codec));
@@ -1365,3 +1371,14 @@ llamar('inicial').then((r) => { if (r && r.ruta) abrir(r.ruta); }).catch(() => {
 window.abrirDesdePython = function (ruta) {
   if (typeof ruta === 'string' && ruta) abrir(ruta);
 };
+
+// El logo animado se queda quieto si Windows pide menos animaciones (se ve el póster, logo.png).
+(() => {
+  const quieto = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const aplicar = () => document.querySelectorAll('video.logo-animado').forEach(v => {
+    if (quieto.matches) { v.pause(); v.removeAttribute('autoplay'); v.load(); }
+    else { v.play().catch(() => {}); }
+  });
+  aplicar();
+  quieto.addEventListener('change', aplicar);
+})();

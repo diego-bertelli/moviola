@@ -47,7 +47,20 @@ QUE INSTALA
   whisper.cpp (whisper-cli)   para transcribir subtitulos      -> %LOCALAPPDATA%\\Programs\\whisper.cpp
   un modelo de whisper        a eleccion (de 141 MB a 1,5 GB)   -> %USERPROFILE%\\whisper-modelos
   yt-dlp                      para bajar de YouTube            -> carpeta de Moviola, bin\\
-  WebView2                    la ventana de Moviola, solo si Windows no lo trae (Windows 11 lo trae)
+  DeepFilterNet (27 MB)       para limpiar la voz con IA       -> %LOCALAPPDATA%\\Programs\\DeepFilterNet
+  Real-ESRGAN y RIFE          para agrandar la imagen y la cámara lenta con IA (pregunta antes: 477 MB de descarga, ~70 MB
+                              instalados)                      -> %LOCALAPPDATA%\\Programs\\Real-ESRGAN y \\RIFE
+  Caras (YuNet, 230 KB)       para «Difuminar caras» y «Seguir a la persona»
+                                                               -> %LOCALAPPDATA%\\Programs\\YuNet
+  Quitar el fondo (RVM, 15 MB)  para «Quitar el fondo (IA)», sin pantalla verde
+                                                               -> %LOCALAPPDATA%\\Programs\\RVM
+  Separar voz y música (Demucs) para «Separar voz y música (IA)» (pregunta antes: 166 MB)
+                                                               -> %LOCALAPPDATA%\\Programs\\Demucs
+  Traducir subtítulos (Argos)   español <-> inglés, sin internet (pregunta antes: 373 MB)
+                                                               -> %LOCALAPPDATA%\\Programs\\Argos
+  Seguir objetos (SAM 2)        para «Difuminar un objeto» y pegar un logo a un objeto (pregunta antes: 74 MB)
+                                                               -> %LOCALAPPDATA%\\Programs\\SAM2
+  WebView2                   la ventana de Moviola, solo si Windows no lo trae (Windows 11 lo trae)
   accesos directos (Inicio y Escritorio), «Aplicaciones instaladas» y doble clic en los archivos .moviola
 
   Lo que ya tengas instalado en la PC no se vuelve a bajar. Todo lo que se baja se verifica con su suma SHA-256: si no coincide, no
@@ -57,12 +70,17 @@ QUE INSTALA
 SIN PREGUNTAS (para varias PC o para un script)
   Instalar-Moviola.bat -Silencioso                      instala todo con las opciones recomendadas
   Instalar-Moviola.bat -Silencioso -Modelo small        otro modelo: turbo, turbo-q5, small, base o ninguno
-  Otras opciones:  -SinWhisper  -SinYtdlp  -SinWebView2  -SinAccesos  -SinEscritorio  -SinAsociar
-                   -Destino "D:\\Programas\\Moviola"  -Whisper "carpeta"  -Modelos "carpeta"  -Forzar (vuelve a bajar todo)
+  Otras opciones:  -SinWhisper  -SinYtdlp  -SinVoz  -SinIAImagen  -SinCaras  -SinFondo  -SinDemucs  -SinTraducir  -SinObjetos
+                   -SinWebView2  -SinAccesos  -SinEscritorio  -SinAsociar
+                   -Destino "D:\\Programas\\Moviola"  -Whisper "carpeta"  -Modelos "carpeta"  -DeepFilter "carpeta"
+                   -RealESRGAN "carpeta"  -RIFE "carpeta"  -Caras "carpeta"  -Fondo "carpeta"  -Demucs "carpeta"
+                   -Traducir "carpeta"  -Objetos "carpeta"
+                   -Forzar (vuelve a bajar todo)
 
 PARA DESINSTALAR
   Configuracion de Windows > Aplicaciones > Moviola > Desinstalar, o el acceso «Desinstalar Moviola» del menu Inicio, o
-  Desinstalar-Moviola.bat en la carpeta de Moviola. Tus videos y tus proyectos no se tocan. Lo que se bajo aparte (whisper y el modelo)
+  Desinstalar-Moviola.bat en la carpeta de Moviola. Tus videos y tus proyectos no se tocan. Lo que se bajo aparte (whisper, el modelo, DeepFilterNet,
+  Real-ESRGAN, RIFE y los modelos de caras, de quitar el fondo, de separar la voz y de traducir)
   se pregunta uno por uno, porque otros programas pueden usarlo.
 
 SI ALGO FALLA
@@ -71,7 +89,7 @@ SI ALGO FALLA
   (es un script de texto: se puede leer entero en instalador\\instalar.ps1).
 
 LICENCIA
-  Moviola es software libre (GNU GPL v3 o posterior), sin ninguna garantia. Mira paquete\\LICENSE, paquete\\LICENCIA.md y
+  Moviola es software libre (GNU GPL v3 o posterior), sin ninguna garantia. Mira paquete\\LICENSE.txt, paquete\\LICENCIA.md y
   paquete\\licencias\\. Autores: Diego Bertelli y Claude (Anthropic, Claude Sonnet 5.5).
 """
 

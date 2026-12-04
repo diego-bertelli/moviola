@@ -77,6 +77,8 @@ def con_efecto(src, tipo, params=None, nombre="x"):
 
 
 def main():
+    # Otras exportaciones (Moviola abierto en esta PC, otra prueba) no cuentan: solo lo que deje esta prueba.
+    previos = set(glob.glob(os.path.join(tempfile.gettempdir(), "moviola-export-*")))
     # ------------------------------------------------------------------ 1. catalogo
     print("=== 1. el catalogo de efectos de video ===")
     cat = efectos.catalogo()
@@ -142,7 +144,7 @@ def main():
     inv = cuadro_n(exportar(p, "i_lut")[0], 50)
     ok(dif_media(inv, ImageChops.invert(base50)) < 12 and dif_media(inv, base50) > 60, "LUT (.cube) en una ruta con espacios: aplica el look (aqui, invertir colores)",
        f"contra el negativo {dif_media(inv, ImageChops.invert(base50)):.1f}, contra el original {dif_media(inv, base50):.1f}")
-    ok(not glob.glob(os.path.join(tempfile.gettempdir(), "moviola-export-*")), "y la carpeta de trabajo temporal se borra al terminar")
+    ok(not (set(glob.glob(os.path.join(tempfile.gettempdir(), "moviola-export-*"))) - previos), "y la carpeta de trabajo temporal se borra al terminar")
     for malo, ruta in (("un archivo que no existe", os.path.join(TMP, "no_hay.cube")), ("un archivo de otro tipo", src)):
         p2, cid2, _, _ = con_efecto(src, "lut", {"archivo": lut})
         try:
@@ -233,7 +235,7 @@ def main():
     t_b = temblor(posiciones(arch))
     ok(t_b[0] < 0.25 * t_base[0], "estabilizar: el marcador casi deja de temblar", f"{t_base[0]:.1f} -> {t_b[0]:.1f} px")
     ok(len(todos_los_cuadros(arch)) == len(todos_los_cuadros(exportar(ex.armar(tembloroso)[0], "i_tembloroso_base2")[0])), "y sigue teniendo los mismos cuadros")
-    ok(not glob.glob(os.path.join(tempfile.gettempdir(), "moviola-export-*")), "los archivos del analisis no quedan en ningun lado")
+    ok(not (set(glob.glob(os.path.join(tempfile.gettempdir(), "moviola-export-*"))) - previos), "los archivos del analisis no quedan en ningun lado")
     # el analisis ve el clip YA cortado: cortar y estabilizar solo una parte
     p, fid, tiempos = ex.armar(tembloroso)
     p.dividir(2.0)

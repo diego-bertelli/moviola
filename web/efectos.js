@@ -29,6 +29,13 @@ async function cargarCatalogoEfectos() {
     const r = await llamar('efectos_catalogo');
     fx.catalogo = r && r.efectos ? r.efectos : {};
     fx.transiciones = r && r.transiciones ? r.transiciones : {};
+    fx.faltaRife = (r && r.falta_rife) || '';
+    fx.faltaCaras = (r && r.falta_caras) || '';
+    fx.faltaFondo = (r && r.falta_fondo) || '';
+    fx.faltaDemucs = (r && r.falta_demucs) || '';
+    fx.faltaObjetos = (r && r.falta_objetos) || '';
+    fx.tasasObjetos = (r && r.tasas_objetos) || [];
+    fx.tasaObjetos = (r && r.tasa_objetos) || 3;
   } catch (e) {
     fx.catalogo = {};
     fx.transiciones = {};
@@ -43,13 +50,14 @@ function formatoNumero(valor, spec) {
 }
 
 /* ---------- la vista previa en el visor (aproximada: lo exportado es el exacto) ---------- */
-function filtroCssDe(clip, sobre) {
-  // sobre: {eid, id, valor}: un ajuste que se esta moviendo y todavia no se guardo
+function filtroCssDe(clip, sobre, tl) {
+  // sobre: {eid, id, valor}: un ajuste que se esta moviendo y todavia no se guardo. tl: el segundo (para lo animado con claves)
   const filtros = [];
   let voltear = [1, 1];
+  if (tl === undefined) tl = lineaRoja();
   ((clip && clip.efectos) || []).forEach((e) => {
     if (!e.activo) return;
-    const p = Object.assign({}, e.params);
+    const p = Object.assign({}, paramsAnimados(clip, e, tl));
     if (sobre && sobre.eid === e.id) p[sobre.id] = sobre.valor;
     if (e.tipo === 'color_basico') {
       // ffmpeg suma el brillo y multiplica el contraste; el navegador multiplica los dos: de ahi lo aproximado
@@ -63,10 +71,10 @@ function filtroCssDe(clip, sobre) {
   return { filtro: filtros.length ? filtros.join(' ') : 'none', volteo: (voltear[0] === 1 && voltear[1] === 1) ? 'none' : 'scale(' + voltear[0] + ', ' + voltear[1] + ')' };
 }
 
-function aplicarEfectosVisor(clip, sobre) {
+function aplicarEfectosVisor(clip, sobre, tl) {
   const visor = $('visor');
   if (!visor) return;
-  const f = filtroCssDe(clip, sobre);
+  const f = filtroCssDe(clip, sobre, tl);
   visor.style.setProperty('--filtro', f.filtro);
   visor.style.setProperty('--volteo', f.volteo);
 }
@@ -99,8 +107,8 @@ function urlLogo(cid, e) {
 
 function medioVisor() { return $('capa-video').hidden ? $('capa-cuadro') : $('capa-video'); }
 
-function paramsLogo(e) {
-  let p = Object.assign({ x: 50, y: 50, desde: 0, hasta: 0, margen: 0, opacidad: 1, tamano: 20 }, e.params);
+function paramsLogo(e, c, tl) {
+  let p = Object.assign({ x: 50, y: 50, desde: 0, hasta: 0, margen: 0, opacidad: 1, tamano: 20 }, c ? paramsAnimados(c, e, tl) : e.params);
   if (logos.soltado && logos.soltado.eid === e.id) p = Object.assign(p, logos.soltado.params);
   if (logos.arrastre && logos.arrastre.eid === e.id && logos.arrastre.params) p = Object.assign(p, logos.arrastre.params);
   if (logos.sobre && logos.sobre.eid === e.id) p[logos.sobre.id] = logos.sobre.valor;
@@ -143,7 +151,7 @@ function pintarLogosVisor() {
     const local = tl - c.inicio;
     (c.efectos || []).forEach((e) => {
       if (!e.activo || e.tipo !== 'superponer' || !e.params.archivo) return;
-      const p = paramsLogo(e);
+      const p = paramsLogo(e, c, tl);
       const arrastrado = logos.arrastre && logos.arrastre.eid === e.id;
       if (!arrastrado && (local < p.desde - 1e-6 || (p.hasta > 0 && local >= Math.max(p.hasta, p.desde + 0.1) - 1e-6))) return;
       const url = urlLogo(c.id, e);
@@ -194,7 +202,13 @@ function crearLogo(eid) {
     if (a.movio && a.params) {
       // hasta que el motor confirma, se queda donde se solto (si no, saltaria un instante al lugar viejo)
       logos.soltado = { eid: a.eid, params: a.params };
-      operar('cambiar_efecto', [a.cid, a.eid, a.params]).finally(() => {
+      // si el lugar tiene claves, soltar pone (o cambia) la clave de x e y en la linea roja, en un solo paso de «Deshacer»
+      const h = buscarClip(a.cid);
+      const ef = h ? (h.clip.efectos || []).find((x) => x.id === a.eid) : null;
+      const animado = ef && ef.claves && (ef.claves.x || ef.claves.y);
+      const pedido = animado ? operar('claves_poner', [a.cid, a.eid, lineaRoja(), { x: a.params.x, y: a.params.y }])
+                             : operar('cambiar_efecto', [a.cid, a.eid, a.params]);
+      Promise.resolve(pedido).finally(() => {
         if (logos.soltado && logos.soltado.params === a.params) logos.soltado = null;
         pintarLogosVisor();
       });
@@ -305,6 +319,8 @@ function crearTarjeta(cid, e, def) {
       });
       campo.appendChild(nombre);
       campo.appendChild(elegir);
+    } else if (spec.tipo === 'objeto') {
+      campoObjeto(campo, cid, e, spec, valor);
     } else if (spec.tipo === 'texto') {
       campo.classList.add('campo--texto');
       const caja = document.createElement('textarea');
@@ -329,10 +345,14 @@ function crearTarjeta(cid, e, def) {
       rango.min = String(spec.min);
       rango.max = String(spec.max);
       rango.step = String(spec.paso);
-      rango.value = String(valor);
+      const hallado0 = buscarClip(cid);
+      const conClaves = !!(spec.animable && e.claves && e.claves[spec.id] && e.claves[spec.id].length);
+      // con claves, el deslizador muestra el valor en la linea roja
+      const valorVisto = conClaves && hallado0 ? valorAnimado(hallado0.clip, e, spec.id, lineaRoja(), valor) : valor;
+      rango.value = String(valorVisto);
       rango.dataset.fxk = e.id + ':' + spec.id;
       const salida = document.createElement('output');
-      salida.textContent = formatoNumero(valor, spec);
+      salida.textContent = formatoNumero(valorVisto, spec);
       // mientras se arrastra: solo el numero y la vista previa; se guarda UN cambio al soltar (no llenar el historial)
       rango.addEventListener('input', () => {
         salida.textContent = formatoNumero(rango.value, spec);
@@ -344,10 +364,25 @@ function crearTarjeta(cid, e, def) {
       });
       rango.addEventListener('change', () => {
         logos.sobre = null;
-        operar('cambiar_efecto', [cid, e.id, { [spec.id]: Number(rango.value) }]);
+        const v = Number(rango.value);
+        if (!guardarAjuste(cid, e.id, spec.id, e, v, () => operar('cambiar_efecto', [cid, e.id, { [spec.id]: v }]))) pintarEfectos();
       });
       campo.appendChild(salida);
       campo.appendChild(rango);
+      if (spec.animable) {
+        campo.classList.add('campo--kf');
+        const ctl = crearControlClaves({
+          cid, eid: e.id, id: spec.id, nombre: spec.nombre,
+          dueno: () => { const h = buscarClip(cid); return h ? (h.clip.efectos || []).find((x) => x.id === e.id) : null; },
+          valor: () => Number(rango.value),
+          al_mover: (v) => {
+            if (v === null || document.activeElement === rango) return;
+            rango.value = String(v);
+            salida.textContent = formatoNumero(v, spec);
+          }
+        });
+        campo.appendChild(ctl.caja);
+      }
       if (spec.unidad === 's') {
         // «Aparece a los» / «Desaparece a los»: se puede tomar el tiempo de donde esta parada la linea roja
         const aca = document.createElement('button');
@@ -377,6 +412,7 @@ function crearTarjeta(cid, e, def) {
     if (spec.solo_si && Object.keys(spec.solo_si).some((k) => (e.params[k] !== undefined ? e.params[k] : null) !== spec.solo_si[k])) campo.hidden = true;
     cuerpo.appendChild(campo);
   });
+  if (e.tipo === 'superponer') cuerpo.appendChild(filaPegarLogo(cid, e));
   tarjeta.appendChild(cuerpo);
   const notas = [];
   if (def.aviso) notas.push(def.aviso);
@@ -387,7 +423,96 @@ function crearTarjeta(cid, e, def) {
     nota.textContent = txt;
     tarjeta.appendChild(nota);
   });
+  if (e.tipo === 'difuminar_caras' && !fx.faltaCaras) tarjeta.appendChild(pruebaCaras(cid, e));
+  if (e.tipo === 'quitar_fondo_ia' && !fx.faltaFondo) tarjeta.appendChild(pruebaFondo(cid, e));
   return tarjeta;
+}
+
+/* «Ver las caras en este cuadro»: la vista previa no tapa las caras (se hace al exportar), así que se muestra el cuadro de la
+   línea roja con cada cara que encuentra el detector marcada en un recuadro. */
+function pruebaCaras(cid, e) {
+  const caja = document.createElement('div');
+  caja.className = 'fx__caras';
+  const boton = document.createElement('button');
+  boton.type = 'button';
+  boton.className = 'boton boton--chico';
+  boton.textContent = 'Ver las caras en este cuadro';
+  boton.dataset.fxk = e.id + ':ver-caras';
+  const estado = document.createElement('p');
+  estado.className = 'fx__nota';
+  estado.setAttribute('role', 'status');
+  const img = document.createElement('img');
+  img.className = 'fx__caras-img';
+  img.alt = 'El cuadro de la línea roja, con las caras encontradas marcadas';
+  img.hidden = true;
+  boton.addEventListener('click', async (ev) => {
+    ev.preventDefault();
+    boton.disabled = true;
+    estado.textContent = 'Buscando caras…';
+    let r;
+    try {
+      r = await llamar('caras_cuadro', [tiempoDe(S.cuadro), e.params.sensibilidad, !!e.params.chicas]);
+    } catch (err) {
+      r = { error: 'No pude buscar caras: ' + mensajeDe(err) };
+    }
+    boton.disabled = false;
+    if (r && r.png) {
+      img.src = r.png;
+      img.hidden = false;
+      estado.textContent = r.cantidad === 0 ? 'No encontré ninguna cara en este cuadro.'
+        : (r.cantidad === 1 ? 'Encontré 1 cara: es la del recuadro.' : 'Encontré ' + r.cantidad + ' caras: son las de los recuadros.');
+    } else {
+      img.hidden = true;
+      estado.textContent = (r && r.error) || 'No pude buscar caras.';
+    }
+  });
+  caja.appendChild(boton);
+  caja.appendChild(img);
+  caja.appendChild(estado);
+  return caja;
+}
+
+/* «Ver cómo queda en este cuadro»: la vista previa no quita el fondo (se hace al exportar, cuadro por cuadro), así que se
+   muestra el cuadro de la línea roja con el fondo cambiado. */
+function pruebaFondo(cid, e) {
+  const caja = document.createElement('div');
+  caja.className = 'fx__caras';
+  const boton = document.createElement('button');
+  boton.type = 'button';
+  boton.className = 'boton boton--chico';
+  boton.textContent = 'Ver cómo queda en este cuadro';
+  boton.dataset.fxk = e.id + ':ver-fondo';
+  const estado = document.createElement('p');
+  estado.className = 'fx__nota';
+  estado.setAttribute('role', 'status');
+  const img = document.createElement('img');
+  img.className = 'fx__caras-img';
+  img.alt = 'El cuadro de la línea roja, con el fondo cambiado';
+  img.hidden = true;
+  boton.addEventListener('click', async (ev) => {
+    ev.preventDefault();
+    boton.disabled = true;
+    estado.textContent = 'Separando a la persona del fondo…';
+    let r;
+    try {
+      r = await llamar('fondo_cuadro', [tiempoDe(S.cuadro), e.params]);
+    } catch (err) {
+      r = { error: 'No pude quitar el fondo: ' + mensajeDe(err) };
+    }
+    boton.disabled = false;
+    if (r && r.png) {
+      img.src = r.png;
+      img.hidden = false;
+      estado.textContent = 'Así queda este cuadro. En el video el borde se asienta mejor, porque el modelo aprende de los cuadros anteriores.';
+    } else {
+      img.hidden = true;
+      estado.textContent = (r && r.error) || 'No pude quitar el fondo.';
+    }
+  });
+  caja.appendChild(boton);
+  caja.appendChild(img);
+  caja.appendChild(estado);
+  return caja;
 }
 
 function pintarSeccionEfectos(contenedor, seccion, categoria, entrada) {
@@ -518,7 +643,8 @@ function pintarVelocidad(cs) {
   const hayAudio = cs.some((x) => x.pista.tipo === 'audio');
   const hayVideo = cs.some((x) => x.pista.tipo === 'video');
 
-  const aplicar = (nueva) => operar('velocidad', [grupo, nueva, mantener.checked, interpolar.checked]);
+  const valorLenta = () => (interpolar.value === 'ia' ? 'ia' : interpolar.value === 'ffmpeg');
+  const aplicar = (nueva) => operar('velocidad', [grupo, nueva, mantener.checked, valorLenta()]);
 
   // la velocidad se mueve en escala logaritmica: de ¼× a 4× con el 1× en el medio
   const campo = document.createElement('label');
@@ -567,7 +693,29 @@ function pintarVelocidad(cs) {
     return i;
   };
   const mantener = caja('Mantener el tono del audio', c.mantener_tono !== false, hayAudio && v !== 1, () => aplicar(v), 'vel:tono');
-  const interpolar = caja('Cámara lenta suave (más lento al exportar)', !!c.interpolar, hayVideo && v < 1, () => aplicar(v), 'vel:suave');
+  // camara lenta: repetir cuadros (lo de siempre), inventarlos con FFmpeg (minterpolate) o con IA (RIFE, motor/ia_video.py)
+  const campoLenta = document.createElement('label');
+  campoLenta.className = 'campo campo--lista';
+  campoLenta.appendChild(document.createTextNode('Cámara lenta'));
+  const interpolar = document.createElement('select');
+  interpolar.dataset.fxk = 'vel:suave';
+  [['no', 'Repetir cuadros'], ['ffmpeg', 'Inventar cuadros (rápido)'], ['ia', 'Inventar cuadros con IA (mejor, lento)']].forEach(([val, txt]) => {
+    const o = document.createElement('option');
+    o.value = val;
+    o.textContent = txt;
+    interpolar.appendChild(o);
+  });
+  interpolar.value = c.interpolar === 'ia' ? 'ia' : (c.interpolar ? 'ffmpeg' : 'no');
+  interpolar.addEventListener('change', () => aplicar(v));
+  campoLenta.appendChild(interpolar);
+  campoLenta.hidden = !(hayVideo && v < 1);
+  cuerpo.appendChild(campoLenta);
+  if (!campoLenta.hidden && c.interpolar === 'ia') {
+    const nota = document.createElement('p');
+    nota.className = 'fx__nota';
+    nota.textContent = fx.faltaRife || 'Los cuadros los inventa RIFE al exportar, con la placa de video: tarda. La vista previa repite cuadros.';
+    cuerpo.appendChild(nota);
+  }
   caja('Al revés', !!c.reversa, true, (si) => operar('reversa', [grupo, si]), 'vel:reves');
 
   const repetir = document.createElement('div');

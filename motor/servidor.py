@@ -41,6 +41,7 @@ _TIPOS_ESTATICOS = {
     '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml',
     '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json; charset=utf-8',
     '.woff2': 'font/woff2', '.woff': 'font/woff',
+    '.webm': 'video/webm',          # el logo animado (los rodillos que giran), 50 KB
 }
 
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "

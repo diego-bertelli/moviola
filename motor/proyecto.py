@@ -28,6 +28,7 @@ import json
 import os
 from bisect import bisect_left
 
+from motor import claves as _cl
 from motor import efectos as _fx
 from motor import subtitulos as _sub
 
@@ -54,21 +55,25 @@ class Proyecto:
         self.fuentes = {}
         self.pistas = []
         self.salida = {"formato": "original"}
-        self._n = {"clip": 0, "grupo": 0, "fuente": 0, "efecto": 0, "sub": 0, "pal": 0}
+        self._n = {"clip": 0, "grupo": 0, "fuente": 0, "efecto": 0, "sub": 0, "pal": 0, "objeto": 0}
         self.subtitulos = {"frases": [], "estilo": _sub.estilo_por_defecto(), "huella": "", "palabras": []}
+        self.objetos = {}          # objetos seguidos (fase 19, motor/objetos.py): {id: {id, nombre, fuente, marca, tasa, pista}}
         self._deshacer = []
         self._rehacer = []
 
     # ------------------------------------------------------------ historial
 
     def _estado(self):
-        return {"pistas": copy.deepcopy(self.pistas), "n": dict(self._n), "salida": dict(self.salida), "subtitulos": copy.deepcopy(self.subtitulos)}
+        return {"pistas": copy.deepcopy(self.pistas), "n": dict(self._n), "salida": dict(self.salida), "subtitulos": copy.deepcopy(self.subtitulos),
+                "objetos": copy.deepcopy(self.objetos)}
 
     def _restaurar(self, e):
         self.pistas = copy.deepcopy(e["pistas"])
         self._n = dict(e["n"])
         self.salida = dict(e["salida"])
         self.subtitulos = copy.deepcopy(e["subtitulos"])
+        # un objeto de un archivo que se sacó del proyecto después no vuelve con «Deshacer»
+        self.objetos = {k: o for k, o in copy.deepcopy(e.get("objetos", {})).items() if o.get("fuente") in self.fuentes}
 
     def _transaccion(self):
         return _Transaccion(self)
@@ -114,10 +119,24 @@ class Proyecto:
         grupo = self._nuevo_grupo()
         if f["tipo"] == "video":
             self.pistas.append({"id": "V1", "tipo": "video", "nombre": "Video", "silenciada": False,
-                                "clips": [self._clip(fid, 0.0, f["duracion"], 0.0, grupo)]})
+                                "clips": [self._clip(fid, *self._tramo_inicial(f), 0.0, grupo)]})
         if f["pistas_audio"] > 0 or f["tipo"] == "audio":
             self.pistas.append({"id": "A1", "tipo": "audio", "nombre": "Audio", "silenciada": False,
-                                "clips": [self._clip(fid, 0.0, f["duracion"], 0.0, grupo, pista_audio=0)]})
+                                "clips": [self._clip(fid, *self._tramo_inicial(f), 0.0, grupo, pista_audio=0)]})
+
+    @staticmethod
+    def _tramo_inicial(f):
+        """(desde, hasta) del clip de una fuente al ponerla entera: toda, salvo una foto (fase 21). Su video dura un minuto y es
+        siempre la misma imagen: el clip dura `largo` (LARGO_INICIAL si no dice) y empieza MARGEN segundos adentro, así hay
+        material antes del corte para una transición y para alargarlo tirando del borde de la izquierda."""
+        if isinstance(f.get("foto"), dict):
+            from motor import fotos as _fotos
+            largo = f["foto"].get("largo")
+            if isinstance(largo, bool) or not isinstance(largo, (int, float)) or not largo > 0:
+                largo = _fotos.LARGO_INICIAL
+            desde = min(_fotos.MARGEN, f["duracion"] / 4.0)
+            return desde, min(f["duracion"], desde + float(largo))
+        return 0.0, f["duracion"]
 
     # ---------------------------------------------------------------- ids
 
@@ -249,6 +268,8 @@ class Proyecto:
         self._n["clip"] += 1
         der = dict(c, id="c%d" % self._n["clip"], inicio=_r(t), grupo=nuevo_g,
                    fade_in=0.0, efectos=self._copiar_efectos(c.get("efectos", [])), transicion=None)
+        if c.get("claves"):
+            der["claves"] = copy.deepcopy(c["claves"])       # las claves van en segundos de la fuente: sirven igual en las dos mitades
         if c.get("reversa"):
             # al reves, lo que pasa PRIMERO en la linea de tiempo es el final de la fuente: la mitad izquierda se queda
             # con el tramo de adelante (corte..hasta) y la derecha con el de atras (desde..corte)
@@ -472,6 +493,7 @@ class Proyecto:
                 valores = _fx.limpiar_params(tipo, params or {}, comprobar_archivos=True)
             except _fx.ErrorEfecto as e:
                 raise ErrorEdicion(str(e))
+            self._comprobar_objeto(c, valores)
             e = {"id": self._nuevo_efecto_id(), "tipo": tipo, "activo": True, "params": valores}
             c["efectos"].append(e)
             return e["id"]
@@ -490,6 +512,18 @@ class Proyecto:
                 e["params"] = _fx.limpiar_params(e["tipo"], params, base=e["params"], comprobar_archivos=True)
             except _fx.ErrorEfecto as err:
                 raise ErrorEdicion(str(err))
+            self._comprobar_objeto(c, e["params"])
+
+    def _comprobar_objeto(self, c, valores):
+        """Un efecto que usa un objeto seguido (fase 19) tiene que apuntar a uno que exista y que sea del video del clip."""
+        oid = valores.get("objeto")
+        if not oid:
+            return
+        o = self.objetos.get(oid)
+        if o is None:
+            raise ErrorEdicion("Ese objeto ya no está: elegí otro o marcá uno nuevo.")
+        if o["fuente"] != c["fuente"]:
+            raise ErrorEdicion("Ese objeto se marcó en otro video: elegí uno de este clip.")
 
     def activar_efecto(self, cid, eid, si=True):
         """Prende o apaga un efecto sin perder sus valores."""
@@ -507,6 +541,230 @@ class Proyecto:
             if not 0 <= j < len(c["efectos"]):
                 raise ErrorEdicion("Ya está en el extremo de la lista.")
             c["efectos"][i], c["efectos"][j] = c["efectos"][j], c["efectos"][i]
+
+    # ------------------------------------------------------------ claves (keyframes)
+
+    def _lugar_clave(self, cid, eid, param):
+        """(clip, dict de claves donde va el parámetro, spec del parámetro, dueño del dict) para poner o quitar claves."""
+        p, c = self._clip_con_efectos(cid)
+        if eid:
+            e = self._efecto(c, eid)
+            spec = _fx.animables(e["tipo"]).get(param)
+            if spec is None:
+                raise ErrorEdicion("Ese ajuste no se puede animar.")
+            return c, e, spec
+        if param != "volumen":
+            raise ErrorEdicion("Ese ajuste no se puede animar.")
+        if p["tipo"] != "audio":
+            raise ErrorEdicion("El volumen es de los clips de audio.")
+        return c, c, {"id": "volumen", "min": 0.0, "max": 4.0, "defecto": 1.0}
+
+    def _segundo_de_clave(self, c, t):
+        if isinstance(t, bool) or not isinstance(t, (int, float)) or not math.isfinite(t):
+            raise ErrorEdicion("El lugar de la clave no es válido.")
+        if not c["inicio"] - TOL <= t <= self.fin(c) + TOL:
+            raise ErrorEdicion("La clave tiene que caer dentro del clip.")
+        return self.a_fuente(c, min(max(float(t), c["inicio"]), self.fin(c)))
+
+    def clave_poner(self, cid, eid, param, t, valor):
+        """Pone una clave (keyframe) en el segundo t de la LINEA DE TIEMPO: el ajuste `param` vale `valor` ahí. eid: el efecto
+        (o vacío para el volumen del clip de audio). Si ya había una clave en ese lugar, le cambia el valor.
+        Se guarda en segundos de la fuente (ver motor/claves.py). Devuelve la lista de claves del ajuste."""
+        with self._transaccion():
+            c, dueno, spec = self._lugar_clave(cid, eid, param)
+            if eid and param in ("x", "y") and dueno["params"].get("posicion") != "libre":
+                raise ErrorEdicion("Para mover el logo con claves, elegí antes la posición «Donde la deje con el mouse».")
+            if isinstance(valor, bool) or not isinstance(valor, (int, float)) or not math.isfinite(valor):
+                raise ErrorEdicion("El valor de la clave tiene que ser un número.")
+            if not spec["min"] - 1e-9 <= valor <= spec["max"] + 1e-9:
+                raise ErrorEdicion("El valor va de %s a %s." % (_fx._coma(spec["min"]), _fx._coma(spec["max"])))
+            valor = round(float(valor), 4) if isinstance(spec["defecto"], float) else int(round(valor))
+            ts = self._segundo_de_clave(c, t)
+            claves = dueno.setdefault("claves", {})
+            lista = _cl.poner(claves.get(param), ts, valor)
+            if len(lista) > _cl.MAX_CLAVES:
+                raise ErrorEdicion("Ya hay demasiadas claves en ese ajuste (hasta %d)." % _cl.MAX_CLAVES)
+            claves[param] = lista
+            return [list(x) for x in lista]
+
+    def claves_poner(self, cid, eid, t, valores):
+        """Varias claves en el mismo lugar y en un solo paso de «Deshacer» (al soltar el logo en el visor: x e y juntas).
+        valores: {param: valor}. Si uno de los ajustes todavía no tiene claves y otro sí (se animó x y se arrastra el logo, que
+        también cambia y), antes se le pone una clave con su valor fijo donde empieza la animación del otro: así lo que ya
+        estaba hasta ahí no cambia."""
+        if not isinstance(valores, dict) or not valores:
+            raise ErrorEdicion("No hay valores para las claves.")
+        with self._transaccion():
+            _, c = self._clip_con_efectos(cid)
+            dueno = self._efecto(c, eid) if eid else c
+            existentes = dueno.get("claves") or {}
+            primeras = [existentes[k][0][0] for k in valores if existentes.get(k)]
+            if primeras:
+                s0 = min(primeras)
+                for k in valores:
+                    if not existentes.get(k):
+                        fijo = dueno["params"].get(k) if eid else c["volumen"]
+                        if fijo is not None and abs(s0 - self._segundo_de_clave(c, t)) >= _cl.JUNTAR:
+                            self.clave_poner(cid, eid, k, min(max(self.a_linea(c, s0), c["inicio"]), self.fin(c)), fijo)
+            for k, v in valores.items():
+                self.clave_poner(cid, eid, k, t, v)
+
+    def clave_quitar(self, cid, eid, param, t):
+        """Quita la clave más cercana al segundo t de la línea de tiempo (a menos de medio cuadro de 25 fps de la fuente)."""
+        with self._transaccion():
+            c, dueno, _ = self._lugar_clave(cid, eid, param)
+            ts = self._segundo_de_clave(c, t)
+            lista = _cl.quitar((dueno.get("claves") or {}).get(param), ts, cerca=0.02 * c.get("velocidad", 1.0) + 1e-6)
+            if lista is None:
+                raise ErrorEdicion("Ahí no hay ninguna clave.")
+            if lista:
+                dueno["claves"][param] = lista
+            else:
+                del dueno["claves"][param]
+            if not dueno["claves"]:
+                del dueno["claves"]
+
+    def clave_mover(self, cid, eid, param, t, t_nuevo):
+        """Lleva la clave más cercana al segundo t de la línea de tiempo al segundo t_nuevo (los dos dentro del clip), con el
+        mismo valor: es arrastrar el rombo en el carril de claves (fase 20). Un paso de «Deshacer». Devuelve la lista."""
+        with self._transaccion():
+            c, dueno, _ = self._lugar_clave(cid, eid, param)
+            lista = (dueno.get("claves") or {}).get(param)
+            ts = self._segundo_de_clave(c, t)
+            sin = _cl.quitar(lista, ts, cerca=0.02 * c.get("velocidad", 1.0) + 1e-6)
+            if sin is None:
+                raise ErrorEdicion("Ahí no hay ninguna clave.")
+            i = min(range(len(lista)), key=lambda k: abs(lista[k][0] - ts))
+            tn = round(self._segundo_de_clave(c, t_nuevo), 4)
+            if any(abs(p[0] - tn) < _cl.JUNTAR for p in sin):
+                raise ErrorEdicion("Ahí ya hay otra clave de ese ajuste.")
+            nueva = sorted(sin + [[tn, lista[i][1]]], key=lambda p: p[0])
+            dueno["claves"][param] = nueva
+            return [list(x) for x in nueva]
+
+    def claves_borrar(self, cid, eid, param=None):
+        """Saca todas las claves de un ajuste (o de todo el efecto / el volumen, si param es None): vuelve al valor fijo."""
+        with self._transaccion():
+            if param is None:
+                p, c = self._clip_con_efectos(cid)
+                dueno = self._efecto(c, eid) if eid else c
+                if not dueno.get("claves"):
+                    raise ErrorEdicion("No tiene claves.")
+                del dueno["claves"]
+                return
+            _, dueno, _ = self._lugar_clave(cid, eid, param)
+            if not (dueno.get("claves") or {}).get(param):
+                raise ErrorEdicion("Ese ajuste no tiene claves.")
+            del dueno["claves"][param]
+            if not dueno["claves"]:
+                del dueno["claves"]
+
+    def valor_animado(self, cid, eid, param, t):
+        """El valor del ajuste en el segundo t de la línea de tiempo (interpolado entre las claves, o el fijo)."""
+        c, dueno, _ = self._lugar_clave(cid, eid, param)
+        fijo = dueno["params"].get(param) if eid else c["volumen"]
+        return _cl.valor_en((dueno.get("claves") or {}).get(param), self.a_fuente(c, t), fijo)
+
+    # ------------------------------------------------------------ objetos seguidos (fase 19)
+
+    def objeto_poner(self, fuente, marca, pista, tasa, nombre=None):
+        """Guarda un objeto ya seguido (motor/objetos.py hace el trabajo pesado; esto solo lo anota, en un paso de «Deshacer»).
+        marca: {"s", "puntos": [[x, y, positivo]]} (fracciones del cuadro); pista: [[s, x0, y0, x1, y1] | [s]] en segundos de la
+        fuente. Devuelve el id."""
+        from motor import objetos as _obj
+        with self._transaccion():
+            if fuente not in self.fuentes or self.fuentes[fuente]["tipo"] != "video":
+                raise ErrorEdicion("Ese video no está en el proyecto.")
+            try:
+                pista = _obj.limpiar_pista(pista)
+            except _obj.ErrorObjetos as e:
+                raise ErrorEdicion(str(e))
+            if not any(len(p) == 5 for p in pista):
+                raise ErrorEdicion("El objeto no aparece en ningún cuadro: probá marcarlo de nuevo.")
+            if (not isinstance(marca, dict) or not isinstance(marca.get("puntos"), list) or not marca["puntos"]
+                    or isinstance(marca.get("s"), bool) or not isinstance(marca.get("s"), (int, float))):
+                raise ErrorEdicion("La marca del objeto no es válida.")
+            if tasa not in _obj.TASAS:
+                raise ErrorEdicion("Esa cantidad de cuadros por segundo no se puede elegir.")
+            self._n["objeto"] = self._n.get("objeto", 0) + 1
+            oid = "o%d" % self._n["objeto"]
+            if not isinstance(nombre, str) or not nombre.strip():
+                nombre = "Objeto %d" % self._n["objeto"]
+            self.objetos[oid] = {"id": oid, "nombre": nombre.strip()[:60], "fuente": fuente, "tasa": tasa,
+                                 "marca": {"s": round(float(marca["s"]), 4),
+                                           "puntos": [[round(float(x), 5), round(float(y), 5), bool(b)] for x, y, b in marca["puntos"]][:20]},
+                                 "pista": pista}
+            return oid
+
+    def objeto_nombre(self, oid, nombre):
+        with self._transaccion():
+            if oid not in self.objetos:
+                raise ErrorEdicion("Ese objeto ya no está.")
+            if not isinstance(nombre, str) or not nombre.strip():
+                raise ErrorEdicion("Escribí un nombre.")
+            self.objetos[oid]["nombre"] = nombre.strip()[:60]
+
+    def objeto_quitar(self, oid):
+        """Saca el objeto y los efectos que lo usan (si no, quedarían apuntando a algo que no existe)."""
+        with self._transaccion():
+            if oid not in self.objetos:
+                raise ErrorEdicion("Ese objeto ya no está.")
+            del self.objetos[oid]
+            for p in self.pistas:
+                for c in p["clips"]:
+                    c["efectos"] = [e for e in c.get("efectos", []) if e["params"].get("objeto") != oid]
+
+    def objeto_pegar_logo(self, cid, eid, oid, aspecto_cuadro, aspecto_logo):
+        """«Pegar el logo al objeto»: el logo (efecto superponer `eid` del clip `cid`) sigue al objeto `oid` con claves de lugar
+        (x e y), una por cuadro analizado del objeto dentro del clip, en un solo paso de «Deshacer». Las claves de lugar que
+        hubiera se reemplazan. aspecto_cuadro: ancho/alto de la imagen del video tal como se ve (antes de sus efectos);
+        aspecto_logo: ancho/alto de la imagen del logo. El centro del logo va al centro del objeto (lo que no entra, al borde).
+        Donde el objeto no se ve, el logo se queda donde estaba. Devuelve cuántas claves puso."""
+        for v in (aspecto_cuadro, aspecto_logo):
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not 0.05 <= v <= 20:
+                raise ErrorEdicion("No pude medir la imagen del logo o del video.")
+        with self._transaccion():
+            _, c = self._clip_con_efectos(cid)
+            e = self._efecto(c, eid)
+            if e["tipo"] != "superponer":
+                raise ErrorEdicion("Solo un logo (una imagen encima) se puede pegar a un objeto.")
+            o = self.objetos.get(oid)
+            if o is None:
+                raise ErrorEdicion("Ese objeto ya no está.")
+            if o["fuente"] != c["fuente"]:
+                raise ErrorEdicion("Ese objeto se marcó en otro video: elegí uno de este clip.")
+            # la caja se marcó sobre la fuente; el logo va sobre la imagen ya girada o recortada por los efectos 'antes'
+            antes = [x for x in c.get("efectos", []) if x.get("activo", True) and _fx.categoria(x["tipo"]) == "video"
+                     and _fx.etapa(x["tipo"]) == "antes"]
+            w, h = 1000.0 * aspecto_cuadro, 1000.0
+            for x in antes:
+                w, h = _fx.dims_tras(x["tipo"], x["params"], w, h)
+            asp = w / float(h)
+            lo, hi = min(c["desde"], c["hasta"]), max(c["desde"], c["hasta"])
+            muestras = [q for q in o["pista"] if len(q) == 5 and lo - 1e-6 <= q[0] <= hi + 1e-6]
+            if not muestras:
+                raise ErrorEdicion("El objeto no aparece en este clip.")
+            if len(muestras) > _cl.MAX_CLAVES:
+                paso = len(muestras) / float(_cl.MAX_CLAVES)
+                muestras = [muestras[min(len(muestras) - 1, int(i * paso))] for i in range(_cl.MAX_CLAVES)]
+            tam_claves = (e.get("claves") or {}).get("tamano")
+            xs, ys = [], []
+            for q in muestras:
+                caja = list(q[1:])
+                for x in antes:
+                    caja = _fx.caja_tras(x["tipo"], x["params"], caja)
+                cx, cy = (caja[0] + caja[2]) / 2.0, (caja[1] + caja[3]) / 2.0
+                wf = float(_cl.valor_en(tam_claves, q[0], e["params"].get("tamano", 20))) / 100.0
+                hf = wf * asp / aspecto_logo
+                vx = 50.0 if wf >= 0.999 else (cx - wf / 2.0) / (1.0 - wf) * 100.0
+                vy = 50.0 if hf >= 0.999 else (cy - hf / 2.0) / (1.0 - hf) * 100.0
+                xs.append([round(q[0], 4), round(min(100.0, max(0.0, vx)), 4)])
+                ys.append([round(q[0], 4), round(min(100.0, max(0.0, vy)), 4)])
+            e["params"]["posicion"] = "libre"
+            claves = e.setdefault("claves", {})
+            claves["x"] = _cl.limpiar(xs, 0.0, 100.0)
+            claves["y"] = _cl.limpiar(ys, 0.0, 100.0)
+            return len(xs)
 
     # ------------------------------------------------------------ tiempo
 
@@ -543,7 +801,7 @@ class Proyecto:
             for _, c in clips:
                 c["velocidad"] = valor
                 c["mantener_tono"] = bool(mantener_tono)
-                c["interpolar"] = bool(interpolar)
+                c["interpolar"] = "ia" if interpolar == "ia" else bool(interpolar)     # True: FFmpeg; "ia": RIFE
             self._correr(fin_viejo, max(self.largo(c) for _, c in clips) - largo_viejo, {grupo})
             for _, c in clips:
                 self._acotar_fundidos(c)
@@ -633,20 +891,21 @@ class Proyecto:
                 v1 = self.pista("V1")
                 bordes = {0.0, fin_v} | {c["inicio"] for c in v1["clips"]}
                 destino = min(sorted(bordes), key=lambda b: abs(b - t))
-            dur = f["duracion"]
+            desde, hasta = self._tramo_inicial(f)
+            dur = hasta - desde
             if destino < (fin_v if fin_v is not None else self.duracion()) - TOL:
                 self._correr(destino, dur, set())                  # se abre el lugar
             grupo = self._nuevo_grupo()
             if fin_v is None:
                 self.pistas.insert(0, {"id": "V1", "tipo": "video", "nombre": "Video", "silenciada": False, "clips": []})
-            cv = self._clip(fid, 0.0, dur, destino, grupo)
+            cv = self._clip(fid, desde, hasta, destino, grupo)
             self.pista("V1")["clips"].append(cv)
             self.pista("V1")["clips"].sort(key=lambda x: x["inicio"])
             if f["pistas_audio"] > 0:
                 if not any(p["id"] == "A1" for p in self.pistas):
                     i = next(i for i, p in enumerate(self.pistas) if p["id"] == "V1") + 1
                     self.pistas.insert(i, {"id": "A1", "tipo": "audio", "nombre": "Audio", "silenciada": False, "clips": []})
-                ca = self._clip(fid, 0.0, dur, destino, grupo, pista_audio=0)
+                ca = self._clip(fid, desde, hasta, destino, grupo, pista_audio=0)
                 self.pista("A1")["clips"].append(ca)
                 self.pista("A1")["clips"].sort(key=lambda x: x["inicio"])
             self._sin_pisarse()
@@ -745,6 +1004,7 @@ class Proyecto:
         if any(c["fuente"] == fid for p in self.pistas for c in p["clips"]):
             raise ErrorEdicion("Ese archivo se usa en la línea de tiempo: borrá sus clips antes de sacarlo.")
         del self.fuentes[fid]                                      # no es una edicion de la linea de tiempo: no entra al historial
+        self.objetos = {k: o for k, o in self.objetos.items() if o["fuente"] != fid}
 
     # ----------------------------------------------------------- subtitulos
 
@@ -972,6 +1232,29 @@ class Proyecto:
             f["inicio"], f["fin"], f["texto"] = n["inicio"], n["fin"], n["texto"]
             self._ordenar_frases()
 
+    def subtitulos_traducidos(self, cambios):
+        """Pone la traduccion (motor/traducir.py) en un solo paso del historial. cambios = [{id, texto, fin?}] o [{id, quitar: True}]:
+        cada frase conserva sus tiempos (salvo `fin`, cuando absorbe a una que quedo sin palabras). Las frases traducidas ya no
+        coinciden con las palabras medidas: pierden el karaoke, como al cambiarles el texto a mano."""
+        if not isinstance(cambios, list) or not cambios or len(cambios) > _sub.FRASES_MAX:
+            raise ErrorEdicion("No hay nada traducido para poner.")
+        with self._transaccion():
+            por_id = {x["id"]: x for x in self.subtitulos["frases"]}
+            quitar = set()
+            for c in cambios:
+                if not isinstance(c, dict) or c.get("id") not in por_id:
+                    raise ErrorEdicion("Los subtítulos cambiaron mientras se traducían. Volvé a traducir.")
+                f = por_id[c["id"]]
+                if c.get("quitar"):
+                    quitar.add(c["id"])
+                    continue
+                n = self._frase(f["inicio"], c.get("fin", f["fin"]), c.get("texto"))
+                f.pop("palabras", None)
+                f["fin"], f["texto"] = n["fin"], n["texto"]
+            self.subtitulos["frases"] = [x for x in self.subtitulos["frases"] if x["id"] not in quitar]
+            self._ordenar_frases()
+            return {"frases": len(self.subtitulos["frases"])}
+
     def subtitulo_quitar(self, sid):
         with self._transaccion():
             antes = len(self.subtitulos["frases"])
@@ -1112,24 +1395,55 @@ class Proyecto:
             if hasta - desde < TOL:
                 raise ErrorEdicion("Ese tramo de audio no tiene duración.")
             inicio = max(0.0, float(inicio))
-            fin = inicio + (hasta - desde)
-            destino = None
-            for p in self.pistas:
-                if p["tipo"] == "audio" and p["id"] != "A1" and not any(
-                        c["inicio"] < fin - TOL and inicio < self.fin(c) - TOL for c in p["clips"]):
-                    destino = p
-                    break
-            if destino is None:
-                usados = {p["id"] for p in self.pistas}
-                n = 2
-                while "A%d" % n in usados:
-                    n += 1
-                destino = {"id": "A%d" % n, "tipo": "audio", "nombre": "Audio %d" % n, "silenciada": False, "clips": []}
-                self.pistas.append(destino)
+            destino = self._pista_extra_libre(inicio, inicio + (hasta - desde))
             c = self._clip(fid, desde, hasta, inicio, self._nuevo_grupo(), pista_audio=0)
             destino["clips"].append(c)
             destino["clips"].sort(key=lambda x: x["inicio"])
             return c["id"]
+
+    def _pista_extra_libre(self, inicio, fin, preferida=None, excepto=None):
+        """Una pista de audio extra donde el tramo inicio..fin no pisa nada (la preferida primero); si no hay, una nueva."""
+        def libre(p):
+            return not any(c is not excepto and c["inicio"] < fin - TOL and inicio < self.fin(c) - TOL for c in p["clips"])
+        extras = [p for p in self.pistas if p["tipo"] == "audio" and p["id"] != "A1"]
+        if preferida is not None:
+            extras.sort(key=lambda p: p is not preferida)
+        for p in extras:
+            if libre(p):
+                return p
+        usados = {p["id"] for p in self.pistas}
+        n = 2
+        while "A%d" % n in usados:
+            n += 1
+        destino = {"id": "A%d" % n, "tipo": "audio", "nombre": "Audio %d" % n, "silenciada": False, "clips": []}
+        self.pistas.append(destino)
+        return destino
+
+    def colocar_audio(self, cid, inicio):
+        """Pone un audio extra en un lugar exacto (lo usa «Sincronizar por el sonido»). Si el lugar queda antes del cero
+        (la grabación arrancó antes que la cámara), se le recorta el principio. Si pisa otro audio de su pista, pasa a otra.
+        Devuelve lo que se recortó, en segundos."""
+        with self._transaccion():
+            p, c = self.clip(cid)
+            if p["tipo"] != "audio" or p["id"] == "A1" or len(self.clips_del_grupo(c["grupo"])) > 1:
+                raise ErrorEdicion("Solo se puede colocar un audio de una pista extra que no esté enlazado al video.")
+            inicio = float(inicio)
+            recorte = 0.0
+            if inicio < 0:
+                recorte = -inicio
+                if c["desde"] + recorte * c.get("velocidad", 1.0) >= c["hasta"] - TOL:
+                    raise ErrorEdicion("Ese audio termina antes de que empiece el video: no hay nada en común.")
+                c["desde"] = _r(c["desde"] + recorte * c.get("velocidad", 1.0))
+                self._acotar_fundidos(c)
+                inicio = 0.0
+            c["inicio"] = _r(inicio)
+            destino = self._pista_extra_libre(c["inicio"], self.fin(c), preferida=p, excepto=c)
+            if destino is not p:
+                p["clips"].remove(c)
+                destino["clips"].append(c)
+            destino["clips"].sort(key=lambda x: x["inicio"])
+            self._podar_pistas()
+            return _r(recorte)
 
     def mover_clip(self, cid, inicio):
         """Mueve un audio extra (solo los que no estan enlazados a video)."""
@@ -1177,6 +1491,8 @@ class Proyecto:
             if (not isinstance(f, dict) or f.get("tipo") not in ("video", "audio") or not isinstance(f.get("ruta"), str)
                     or not numero(f.get("duracion")) or not 0 <= f["duracion"] <= 1e6):
                 malos.append("fuente %s: datos invalidos" % fid)
+            elif "foto" in f and (not isinstance(f["foto"], dict) or not isinstance(f["foto"].get("ruta"), str)):
+                malos.append("fuente %s: la foto no es valida" % fid)
         for p in self.pistas:
             if not isinstance(p, dict) or p.get("tipo") not in ("video", "audio") or not isinstance(p.get("clips"), list):
                 malos.append("pista invalida")
@@ -1192,6 +1508,14 @@ class Proyecto:
                     malos.append("%s: volumen fuera de rango" % c["id"])
                 if numero(c.get("fade_in")) and numero(c.get("fade_out")) and (c["fade_in"] < 0 or c["fade_out"] < 0):
                     malos.append("%s: fundido negativo" % c["id"])
+                if "claves" in c:
+                    try:
+                        cl = c["claves"]
+                        if (not isinstance(cl, dict) or not cl or set(cl) != {"volumen"} or p["tipo"] != "audio"
+                                or _cl.limpiar(cl["volumen"], 0.0, 4.0) != cl["volumen"] or not cl["volumen"]):
+                            malos.append("%s: claves invalidas" % c["id"])
+                    except _cl.ErrorClaves:
+                        malos.append("%s: claves invalidas" % c["id"])
                 if "pista_audio" in c and (isinstance(c["pista_audio"], bool) or not isinstance(c["pista_audio"], int) or not 0 <= c["pista_audio"] < 64):
                     malos.append("%s: pista de audio invalida" % c["id"])
         if malos:
@@ -1241,6 +1565,8 @@ class Proyecto:
                         if _fx.categoria(e["tipo"]) != p["tipo"]:
                             malos.append("%s: el efecto %s no es de %s" % (c["id"], e["tipo"], p["tipo"]))
                         _fx.limpiar_params(e["tipo"], e["params"], base=_fx.defectos(e["tipo"]))
+                        if "claves" in e and (not e["claves"] or _fx.limpiar_claves(e["tipo"], e["claves"]) != e["claves"]):
+                            malos.append("%s: claves del efecto %s mal guardadas" % (c["id"], e["id"]))
                     except _fx.ErrorEfecto as err:
                         malos.append("%s: efecto %s invalido (%s)" % (c["id"], e.get("tipo"), err))
         for p in self.pistas:
@@ -1267,6 +1593,19 @@ class Proyecto:
                         malos.append("grupo %s: los clips enlazados no coinciden" % g)
                     if o["fuente"] == base["fuente"] and abs(o["desde"] - base["desde"]) > TOL:
                         malos.append("grupo %s: el video y el audio salen de instantes distintos de la fuente" % g)
+        from motor import objetos as _obj
+        for oid, o in self.objetos.items():
+            try:
+                if (not isinstance(o, dict) or o.get("id") != oid or o.get("fuente") not in self.fuentes
+                        or _obj.limpiar_pista(o.get("pista")) != o["pista"]):
+                    malos.append("objeto %s invalido" % oid)
+            except _obj.ErrorObjetos:
+                malos.append("objeto %s con la pista mala" % oid)
+        for p in self.pistas:
+            for c in p["clips"]:
+                for e in c.get("efectos", []):
+                    if e["params"].get("objeto") and e["params"]["objeto"] not in self.objetos:
+                        malos.append("%s: el efecto %s usa un objeto que no existe" % (c["id"], e["id"]))
         vistas = set()
         for f in self.subtitulos["frases"]:
             if f["id"] in vistas:
@@ -1302,6 +1641,7 @@ class Proyecto:
                 "fuentes": {k: {a: b for a, b in v.items() if a != "tiempos"} for k, v in self.fuentes.items()},
                 "pistas": copy.deepcopy(self.pistas), "duracion": self.duracion(), "salida": dict(self.salida),
                 "n": dict(self._n), "subtitulos": copy.deepcopy(self.subtitulos), "subtitulos_desactualizados": self.subtitulos_desactualizados(),
+                "objetos": copy.deepcopy(self.objetos),
                 "puede_deshacer": self.puede_deshacer(), "puede_rehacer": self.puede_rehacer()}
 
     def guardar(self, ruta):
@@ -1344,12 +1684,16 @@ class Proyecto:
                 clip.setdefault("velocidad", 1.0)
                 clip.setdefault("mantener_tono", True)
                 clip.setdefault("interpolar", False)
+                if clip["interpolar"] not in (False, True, "ia"):
+                    clip["interpolar"] = False
                 clip.setdefault("reversa", False)
         p.salida = d.get("salida", {"formato": "original"})
         p._n = d["n"]
         p._n.setdefault("efecto", 0)
         p._n.setdefault("sub", 0)
         p._n.setdefault("pal", 0)
+        p._n.setdefault("objeto", 0)
+        p.objetos = d.get("objetos") if isinstance(d.get("objetos"), dict) else {}
         sub = d.get("subtitulos")
         if sub:
             p.subtitulos = {"frases": list(sub.get("frases", [])), "estilo": _sub.limpiar_estilo(sub.get("estilo", {})), "huella": sub.get("huella", ""),

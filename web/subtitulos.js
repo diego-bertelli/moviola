@@ -37,6 +37,18 @@ const sb = {
   error:     $('sub-error'),
   cerrar:    $('sub-cerrar'),
   visor:     $('subtitulo-visor'),
+  trad:      $('sub-traducir'),
+  tradCampos: $('sub-campos-trad'),
+  tradDe:    $('sub-trad-de'),
+  tradA:     $('sub-trad-a'),
+  tradMotivo: $('sub-trad-motivo'),
+  tradProg:  $('sub-trad-progreso'),
+  tradRiel:  $('sub-trad-riel'),
+  tradBarra: $('sub-trad-barra'),
+  tradYa:    $('sub-trad-ya'),
+  tradCancelar: $('sub-trad-cancelar'),
+  tradCat:   null,          // {disponible, motivo, nombres, destinos}
+  tradTemporizador: 0,
   cat:       null,          // catalogo del motor (estilo, idiomas, letras)
   puede:     false,         // esta PC puede transcribir
   temporizador: 0,
@@ -181,6 +193,7 @@ function pintarFrases() {
   sb.vacio.hidden = s.frases.length > 0;
   sb.cuenta.textContent = s.frases.length ? '(' + s.frases.length + ')' : '';
   sb.borrarTodas.disabled = !s.frases.length;
+  sb.trad.hidden = !s.frases.length;
   sb.desact.hidden = !(S.proy && S.proy.subtitulos_desactualizados);
   s.frases.forEach((f) => {
     const li = document.createElement('li');
@@ -289,6 +302,83 @@ async function cancelarTranscripcion() {
   try { await llamar('transcribir_cancelar'); } catch (e) { /* sigue */ }
 }
 
+/* ---------- traducir ---------- */
+function opcionTrad(select, codigo) {
+  const op = document.createElement('option');
+  op.value = codigo;
+  op.textContent = (sb.tradCat.nombres[codigo] || codigo).replace(/^./, (c) => c.toUpperCase());
+  select.appendChild(op);
+}
+
+function llenarDestinosTrad() {
+  const antes = sb.tradA.value;
+  sb.tradA.textContent = '';
+  const ds = (sb.tradCat.destinos[sb.tradDe.value] || []);
+  ds.forEach((c) => opcionTrad(sb.tradA, c));
+  sb.tradA.value = ds.includes(antes) ? antes : (ds.includes('en') ? 'en' : (ds.includes('es') ? 'es' : (ds[0] || '')));
+}
+
+function prepararTraduccion(cat) {
+  sb.tradCat = cat || { disponible: false, motivo: 'La traducción no está disponible.', nombres: {}, destinos: {} };
+  const puede = !!sb.tradCat.disponible;
+  sb.tradMotivo.hidden = puede;
+  sb.tradMotivo.textContent = puede ? '' : sb.tradCat.motivo;
+  sb.tradCampos.hidden = !puede;
+  sb.tradYa.disabled = !puede;
+  if (!puede) return;
+  const antes = sb.tradDe.value;
+  sb.tradDe.textContent = '';
+  const origenes = Object.keys(sb.tradCat.destinos);
+  origenes.forEach((c) => opcionTrad(sb.tradDe, c));
+  // de: lo que se eligió antes, o el idioma con que se transcribió
+  sb.tradDe.value = origenes.includes(antes) ? antes : (origenes.includes(sb.idioma.value) ? sb.idioma.value : origenes[0]);
+  llenarDestinosTrad();
+}
+
+function mostrarTraduccion(estado) {
+  const activa = estado && estado.estado === 'traduciendo';
+  sb.tradProg.hidden = !activa;
+  sb.tradRiel.hidden = !activa;
+  sb.tradCancelar.hidden = !activa;
+  sb.tradYa.hidden = activa;
+  if (sb.tradCat && sb.tradCat.disponible) sb.tradCampos.hidden = activa;
+  if (activa) {
+    const pct = Math.round((estado.progreso || 0) * 100);
+    sb.tradProg.textContent = 'Traduciendo… ' + pct + ' %. La primera vez tarda un poco más (carga el modelo).';
+    sb.tradBarra.style.width = pct + '%';
+  }
+}
+
+async function sondearTraduccion() {
+  clearTimeout(sb.tradTemporizador);
+  sb.tradTemporizador = 0;
+  let e;
+  try { e = await llamar('traducir_estado'); } catch (err) { e = { estado: 'error', error: 'Perdí la conexión con el motor.' }; }
+  if (e.estado === 'traduciendo') {
+    mostrarTraduccion(e);
+    sb.tradTemporizador = setTimeout(sondearTraduccion, 500);
+    return;
+  }
+  mostrarTraduccion(null);
+  if (e.estado === 'listo') {
+    const nombre = (sb.tradCat && sb.tradCat.nombres[e.a]) || e.a;
+    const r = await operar('subtitulos_traducidos', [e.cambios]);
+    if (r) avisar('Listo: las frases quedaron en ' + nombre + '. Revisalas en la lista. «Deshacer» (Ctrl+Z) vuelve al original.', 'info');
+  } else if (e.estado === 'error') {
+    errorSub(e.error || 'No pude traducir.');
+  }
+}
+
+async function iniciarTraduccion() {
+  errorSub('');
+  let r;
+  try { r = await llamar('traducir_iniciar', [sb.tradDe.value, sb.tradA.value]); }
+  catch (e) { r = { error: 'No pude empezar: ' + mensajeDe(e) }; }
+  if (!r || r.error) { errorSub((r && r.error) || 'No pude empezar a traducir.'); return; }
+  mostrarTraduccion({ estado: 'traduciendo', progreso: 0 });
+  sondearTraduccion();
+}
+
 /* ---------- abrir y cerrar ---------- */
 async function abrirSubtitulos() {
   if (!S.info || !S.proy || sb.dlg.open) return;
@@ -316,11 +406,15 @@ async function abrirSubtitulos() {
   sb.motivo.textContent = sb.puede ? '' : r.transcripcion.motivo;
   sb.transcribir.disabled = !sb.puede;
   sb.rutaAlAbrir = S.ruta;
+  prepararTraduccion(r.traduccion);
   construirEstilo();
   pintarFrases();
   const estado = await llamar('transcribir_estado').catch(() => null);
   mostrarTranscripcion(estado && estado.estado === 'transcribiendo' ? estado : null);
   if (estado && estado.estado === 'transcribiendo') sondearTranscripcion();
+  const estadoT = await llamar('traducir_estado').catch(() => null);
+  mostrarTraduccion(estadoT && estadoT.estado === 'traduciendo' ? estadoT : null);
+  if (estadoT && estadoT.estado === 'traduciendo') sondearTraduccion();
   sb.dlg.showModal();
   (sb.puede ? sb.transcribir : sb.agregar).focus();
 }
@@ -334,6 +428,9 @@ sb.boton.addEventListener('click', () => { abrirSubtitulos(); sb.boton.blur(); }
 sb.cerrar.addEventListener('click', cerrarSubtitulos);
 sb.transcribir.addEventListener('click', iniciarTranscripcion);
 sb.cancelarT.addEventListener('click', cancelarTranscripcion);
+sb.tradYa.addEventListener('click', iniciarTraduccion);
+sb.tradCancelar.addEventListener('click', () => { llamar('traducir_cancelar').catch(() => null); });
+sb.tradDe.addEventListener('change', llenarDestinosTrad);
 sb.letras.addEventListener('input', () => { sb.letrasVal.textContent = sb.letras.value; });
 sb.alDia.addEventListener('click', () => operar('subtitulos_al_dia', []));
 sb.borrarTodas.addEventListener('click', () => operar('subtitulos_borrar', []));

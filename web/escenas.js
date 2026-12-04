@@ -32,6 +32,13 @@ const esc = {
   cortar:    $('esc-cortar'),
   sacarNegros: $('esc-sacar-negros'),
   sacarCongelados: $('esc-sacar-congelados'),
+  capBase:   $('esc-cap-base'),
+  capLargo:  $('esc-cap-largo'),
+  capLargoVal: $('esc-cap-largo-valor'),
+  capTexto:  $('esc-cap-texto'),
+  capNota:   $('esc-cap-nota'),
+  capCopiar: $('esc-cap-copiar'),
+  capPedido: 0,
   hallados:  null,
   rutaAlAbrir: null,
   ocupado:   false
@@ -44,6 +51,8 @@ function pintarValoresEsc() {
   esc.umbralVal.textContent = String(esc.umbral.value);
   esc.negroVal.textContent = comaEsc(esc.negro.value, 1) + ' s';
   esc.congeladoVal.textContent = comaEsc(esc.congelado.value, 1) + ' s';
+  const l = Number(esc.capLargo.value);
+  esc.capLargoVal.textContent = l < 60 ? l + ' s' : (l % 60 ? Math.floor(l / 60) + ' min ' + (l % 60) + ' s' : (l / 60) + ' min');
 }
 
 function errorEsc(texto) {
@@ -105,6 +114,7 @@ function mostrarEscenas(r) {
   esc.hallados = r;
   esc.resultado.hidden = false;
   const ne = r.escenas.length, nn = r.negros.length, nc = r.congelados.length;
+  armarCapitulos();
   if (!ne && !nn && !nc) {
     esc.resumen.textContent = 'No se encontró nada con estos valores. Probá bajar la sensibilidad o la duración mínima.';
     esc.mapa.hidden = true;
@@ -154,6 +164,45 @@ function dibujarMapaEsc(r) {
   r.escenas.forEach((t) => ctx.fillRect(Math.floor(t / dur * w) - 1, 0, 2, h));
 }
 
+/* --- capitulos para YouTube: los arma el motor (motor/capitulos.py) con los cambios hallados o con las pausas de la transcripcion --- */
+async function armarCapitulos() {
+  if (!esc.hallados) return;
+  const pedido = ++esc.capPedido;
+  let r;
+  try {
+    r = await llamar('capitulos_youtube', [esc.hallados.escenas, esc.capBase.value, Number(esc.capLargo.value)]);
+  } catch (e) {
+    r = { error: 'No pude armar los capítulos: ' + mensajeDe(e) };
+  }
+  if (pedido !== esc.capPedido || !esc.hallados) return;      // llego tarde: ya se pidio otro
+  const err = !r || r.error;
+  esc.capTexto.value = err ? '' : r.texto;
+  esc.capCopiar.disabled = !!err || !r.texto;
+  esc.capBase.querySelector('option[value="pausas"]').disabled = !(r && r.hay_transcripcion) && esc.capBase.value !== 'pausas';
+  let nota;
+  if (err) nota = (r && r.error) || 'No pude armar los capítulos.';
+  else if (!r.valido) nota = r.motivo;
+  else nota = plural(r.capitulos.length, 'capítulo', 'capítulos') + '. YouTube los muestra si los pegás tal cual en la descripción.';
+  esc.capNota.textContent = nota;
+  esc.capNota.classList.toggle('es-aviso', !!err || !r.valido);
+}
+
+async function copiarCapitulos() {
+  const texto = esc.capTexto.value.trim();
+  if (!texto) return;
+  let listo = false;
+  try {
+    await navigator.clipboard.writeText(texto);
+    listo = true;
+  } catch (e) {
+    esc.capTexto.focus();
+    esc.capTexto.select();
+    try { listo = document.execCommand('copy'); } catch (e2) { listo = false; }
+  }
+  esc.capNota.classList.toggle('es-aviso', !listo);
+  esc.capNota.textContent = listo ? 'Copiados. Pegalos en la descripción del video en YouTube.' : 'No pude copiar: seleccioná el texto y copialo con Ctrl+C.';
+}
+
 async function aplicarEsc(nombre, args, mensaje) {
   if (esc.ocupado || !esc.hallados) return;
   esc.ocupado = true;
@@ -184,6 +233,9 @@ esc.analizar.addEventListener('click', buscarEscenas);
 esc.cortar.addEventListener('click', cortarEnCambios);
 esc.sacarNegros.addEventListener('click', sacarNegros);
 esc.sacarCongelados.addEventListener('click', sacarCongelados);
+esc.capBase.addEventListener('change', armarCapitulos);
+esc.capLargo.addEventListener('input', () => { pintarValoresEsc(); armarCapitulos(); });
+esc.capCopiar.addEventListener('click', copiarCapitulos);
 [esc.umbral, esc.negro, esc.congelado].forEach((r) => {
   r.addEventListener('input', () => { pintarValoresEsc(); descartarEsc(); errorEsc(''); });
 });

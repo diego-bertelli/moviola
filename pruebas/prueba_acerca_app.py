@@ -29,6 +29,10 @@ import app  # noqa: E402
 import prueba_exportar as ex  # noqa: E402
 
 fallos = []
+HERRAMIENTAS = ["FFmpeg", "Transcribir (whisper)", "Bajar de YouTube (yt-dlp)", "Limpiar la voz (DeepFilterNet)",
+                "Mejorar la resolución (Real-ESRGAN)", "Cámara lenta con IA (RIFE)", "Caras (YuNet)",
+                "Quitar el fondo (RobustVideoMatting)", "Separar voz y música (Demucs)",
+                "Traducir subtítulos (Argos Translate)", "Seguir objetos (SAM 2)"]
 abiertos = []
 
 
@@ -72,8 +76,8 @@ def _correr(w, api):
     d = api.acerca_de()
     ok(d["nombre"] == "Moviola" and d["version"] == app.VERSION and d["licencia"].startswith("GNU GPL v3") and "Diego Bertelli" in d["autores"] and "Claude" in d["autores"],
        "nombre, version, licencia y autores", "%s %s" % (d["nombre"], d["version"]))
-    ok([h["nombre"] for h in d["herramientas"]] == ["FFmpeg", "Transcribir (whisper)", "Bajar de YouTube (yt-dlp)"] and all(isinstance(h["hay"], bool) and h["detalle"] for h in d["herramientas"]),
-       "dice si estan FFmpeg, whisper y yt-dlp (y por que no, si faltan)", str([(h["nombre"], h["hay"]) for h in d["herramientas"]]))
+    ok([h["nombre"] for h in d["herramientas"]] == HERRAMIENTAS and all(isinstance(h["hay"], bool) and h["detalle"] for h in d["herramientas"]),
+       "dice si estan FFmpeg, whisper, yt-dlp, DeepFilterNet, Real-ESRGAN y RIFE (y por que no, si faltan)", str([(h["nombre"], h["hay"]) for h in d["herramientas"]]))
     ok(d["herramientas"][0]["hay"], "FFmpeg esta (si no, nada de esto andaria)", d["herramientas"][0]["detalle"])
     ok(any("PyAV" in c["nombre"] for c in d["componentes"]) and any("pywebview" in c["nombre"] for c in d["componentes"]) and all(c["licencia"] for c in d["componentes"]), "lista los componentes libres con su licencia")
     ok(os.path.isfile(os.path.join(app.AQUI, "LICENSE")), "el archivo LICENSE esta junto al programa")
@@ -84,7 +88,7 @@ def _correr(w, api):
     ok(esperar(w, "document.getElementById('dlg-acerca').open"), "el boton «i» abre «Acerca de»")
     e = js(w, "({v: document.getElementById('ac-version').textContent, a: document.getElementById('ac-autores').textContent, l: document.getElementById('ac-licencia').textContent, g: document.getElementById('ac-garantia').textContent, items: [...document.querySelectorAll('#ac-herramientas li')].map(x => [x.className.includes('--si'), x.querySelector('b').textContent]), comp: document.getElementById('ac-componentes').textContent})")
     ok(e["v"].startswith("Versión " + app.VERSION) and "Diego Bertelli" in e["a"] and "GPL" in e["l"] and "SIN NINGUNA GARANTÍA" in e["g"], "muestra la version, quien lo hizo, la licencia y que no tiene garantia", str(e["v"]))
-    ok([x[1] for x in e["items"]] == ["FFmpeg", "Transcribir (whisper)", "Bajar de YouTube (yt-dlp)"] and [x[0] for x in e["items"]] == [h["hay"] for h in d["herramientas"]], "y que herramientas hay en esta PC, igual que dice el motor", str(e["items"]))
+    ok([x[1] for x in e["items"]] == HERRAMIENTAS and [x[0] for x in e["items"]] == [h["hay"] for h in d["herramientas"]], "y que herramientas hay en esta PC, igual que dice el motor", str(e["items"]))
     ok("PyAV" in e["comp"] and "(BSD)" in e["comp"], "con los componentes que usa", e["comp"][:60])
     w.evaluate_js("document.body.dispatchEvent(new KeyboardEvent('keydown', {key: 'F1', bubbles: true, cancelable: true}))")
     time.sleep(0.5)
@@ -93,15 +97,20 @@ def _correr(w, api):
     ok(esperar(w, "document.getElementById('dlg-acerca').open"), "y F1 lo abre")
 
     print("=== 3. ver la licencia ===")
+    # desde el codigo fuente solo esta LICENSE (sin extension): va al Bloc de notas, no al «¿con que lo abro?» de Windows
     real = getattr(os, "startfile", None)
+    real_popen = app.subprocess.Popen
     os.startfile = lambda ruta: abiertos.append(ruta)
+    app.subprocess.Popen = lambda args, *a, **k: abiertos.append(list(args))
     try:
         w.evaluate_js("document.getElementById('ac-licencia-ver').click()")
         time.sleep(0.8)
     finally:
+        app.subprocess.Popen = real_popen
         if real is not None:
             os.startfile = real
-    ok(abiertos == [os.path.join(app.AQUI, "LICENSE")], "«Ver la licencia» abre el archivo LICENSE del programa (y solo ese)", str(abiertos))
+    ok(len(abiertos) == 1 and isinstance(abiertos[0], list) and abiertos[0][0].lower().endswith("notepad.exe")
+       and abiertos[0][1:] == [os.path.join(app.AQUI, "LICENSE")], "«Ver la licencia» abre LICENSE del programa (y solo ese) con el Bloc de notas", str(abiertos))
     ok(js(w, "document.getElementById('ac-error').hidden"), "(sin error)")
     w.evaluate_js("document.getElementById('ac-cerrar').click()")
     time.sleep(0.4)

@@ -29,6 +29,7 @@ const ex = {
   gifFps:    $('exp-gif-fps'),
   rotuloAudio: $('exp-rotulo-audio'),
   encuadre:  $('exp-encuadre'),
+  seguirNota: $('exp-seguir-nota'),
   foco:      $('exp-foco'),
   focoX:     $('exp-foco-x'),
   focoXVal:  $('exp-foco-x-valor'),
@@ -109,15 +110,32 @@ function pintarFormato() {
   ex.perfilNota.textContent = pf ? pf.nota : '';
   ex.calidadCampo.hidden = !(pf && pf.calidad);
   ex.gifCampo.hidden = !(pf && pf.gif);
+  // «Seguir a la persona» necesita el detector de caras: sin él, el botón queda apagado y dice qué falta
+  const faltaCaras = (typeof fx !== 'undefined' && fx.faltaCaras) || '';
+  if (faltaCaras && X.encuadre === 'seguir') X.encuadre = 'recortar';
   ex.dlg.querySelectorAll('[data-encuadre]').forEach((b) => {
     const activo = b.dataset.encuadre === X.encuadre;
     b.setAttribute('aria-checked', activo ? 'true' : 'false');
     b.classList.toggle('exp__op--activo', activo);
+    if (b.dataset.encuadre === 'seguir') {
+      b.disabled = !!faltaCaras;
+      b.title = faltaCaras || 'Recorta siguiendo las caras: la toma se mueve suave detrás de la persona.';
+    }
   });
   const proporcion = esVideoConProporcion(X.formato);
   ex.encuadre.hidden = !proporcion;
-  ex.foco.hidden = X.encuadre !== 'recortar';
+  ex.foco.hidden = X.encuadre !== 'recortar' && X.encuadre !== 'seguir';
+  ex.seguirNota.hidden = !(X.encuadre === 'seguir' || faltaCaras);
+  ex.seguirNota.textContent = faltaCaras
+    ? 'Para «Seguir a la persona»: ' + faltaCaras
+    : 'La toma se mueve suave detrás de las caras (quieta si no hace falta moverla). Cuando no aparece nadie, usa la posición de abajo. Tarda más: busca las caras antes de exportar.';
   ex.gpu.hidden = !(X.op && X.op.gpu && !esAudio(X.formato) && pf && pf.gpu);
+  // Sin recodificar: solo cortes, asi que no hay volumen nivelado ni subtitulos (se correrian con los cuadros clave)
+  const copia = !!(video && pf && pf.copia);
+  ex.campoNorm.hidden = !(X.op && X.op.tiene_audio) || copia;
+  ex.campoSubs.hidden = !X.hayFrases || copia;
+  if (copia) ex.encuadre.hidden = true;
+  ex.iniciar.disabled = X.ocupado || (copia && !pf.posible);
 }
 
 function perfilActual() {
@@ -168,6 +186,7 @@ function prepararFormulario(op) {
   if (!conAudio) ex.norm.checked = false;
   // los subtitulos solo se ofrecen si hay frases; quemarlos, solo si se exporta video
   const hayFrases = !!(S.proy && S.proy.subtitulos && S.proy.subtitulos.frases.length);
+  X.hayFrases = hayFrases;
   ex.campoSubs.hidden = !hayFrases;
   if (!hayFrases) { ex.subsQuemar.checked = false; ex.subsSrt.checked = false; ex.subsVtt.checked = false; }
 
@@ -306,12 +325,16 @@ function mostrarResultado(e) {
   if (e.dimensiones) {
     linea('Imagen', e.dimensiones[0] + ' × ' + e.dimensiones[1] + (e.fps ? ' a ' + String(Math.round(e.fps * 100) / 100).replace('.', ',') + ' cuadros por segundo' : ''));
   }
-  if (e.perfil) linea('Tipo', e.perfil + (e.perfil.indexOf('ProRes') < 0 && e.perfil.indexOf('GIF') < 0 ? ' · calidad ' + e.calidad : ''));
+  if (e.copia) linea('Tipo', 'Sin recodificar: copia exacta de los tramos');
+  else if (e.perfil) linea('Tipo', e.perfil + (e.perfil.indexOf('ProRes') < 0 && e.perfil.indexOf('GIF') < 0 ? ' · calidad ' + e.calidad : ''));
   if (e.normalizado) linea('Volumen', 'normalizado a −14 LUFS');
   if (e.subtitulos && e.subtitulos.length) linea('Subtítulos', e.subtitulos.join(', '), true);
 
   const avisos = [];
   if (e.respaldo) avisos.push((e.motivo_respaldo || 'La GPU no funcionó.') + ' Se exportó con el procesador, con el mismo resultado.');
+  if (e.copia && e.adelanto_max > 0.001) avisos.push('Los tramos empiezan en un cuadro clave: alguno arranca hasta ' + String(e.adelanto_max.toFixed(2)).replace('.', ',') + ' s antes de lo marcado.');
+  if (e.ia_cpu) avisos.push('La placa de video no pudo con la IA: se usó el procesador, por eso tardó tanto.');
+  if (e.sin_caras) avisos.push((e.sin_caras === 1 ? 'En un clip con «Difuminar caras» no encontré ninguna cara' : 'En ' + e.sin_caras + ' clips con «Difuminar caras» no encontré ninguna cara') + ': revisá el video antes de publicarlo.');
   if (e.pidio_normalizar && !e.normalizado) avisos.push('El volumen no se normalizó: no se encontró sonido que medir.');
   ex.resAviso.hidden = !avisos.length;
   ex.resAviso.textContent = avisos.join(' ');

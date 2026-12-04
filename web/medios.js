@@ -123,17 +123,20 @@ function pintarMedios() {
     const nombre = document.createElement('span');
     nombre.className = 'medio__nombre';
     nombre.textContent = f.nombre || f.ruta;
-    nombre.title = f.ruta;
+    const foto = (f.foto && typeof f.foto.ruta === 'string') ? f.foto : null;
+    nombre.title = foto ? foto.ruta : f.ruta;
     const meta = document.createElement('span');
     meta.className = 'medio__meta';
     const trozos = [];
-    if (f.tipo === 'video') {
+    if (foto) {
+      trozos.push('foto');                  // el video que se armó por dentro (60 s) no le dice nada a la persona
+    } else if (f.tipo === 'video') {
       if (f.ancho && f.alto) trozos.push(f.ancho + '×' + f.alto);
       if (f.fps) trozos.push(String(Math.round(f.fps * 100) / 100).replace('.', ',') + ' fps');
     } else {
       trozos.push('audio');
     }
-    trozos.push(duracionCorta(f.duracion));
+    if (!foto) trozos.push(duracionCorta(f.duracion));
     const usos = usosDe(f.id);
     if (usos) trozos.push('en uso' + (usos > 1 ? ' ×' + usos : ''));
     ponerDatosSeparados(meta, trozos);                                        // (app.js)
@@ -234,8 +237,8 @@ async function sumarRutas(rutas) {
     if (!r.repetido) nuevos++;
     else avisar('«' + nombreDe(ruta) + '» ya estaba en el panel.', 'info');
   }
-  if (nuevos) avisar(nuevos === 1 ? 'Se agregó un video al panel. Ponelo en la línea de tiempo con «Al final» o «En el cursor».'
-                                  : 'Se agregaron ' + nuevos + ' videos al panel. Ponelos en la línea de tiempo con «Al final» o «En el cursor».', 'info');
+  if (nuevos) avisar(nuevos === 1 ? 'Se agregó un archivo al panel. Ponelo en la línea de tiempo con «Al final» o «En el cursor».'
+                                  : 'Se agregaron ' + nuevos + ' archivos al panel. Ponelos en la línea de tiempo con «Al final» o «En el cursor».', 'info');
 }
 
 /* ---------- conexiones ---------- */

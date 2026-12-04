@@ -258,13 +258,34 @@ def cmd_herramientas(a):
         y = descargas.buscar_ytdlp()
     except Exception:
         y = None
-    r = {"ffmpeg": ffm or "", "ffprobe": ffp or "", "whisper": w or "", "modelo_whisper": m or "", "yt_dlp": y or ""}
+    from motor import limpiar_voz
+    d = limpiar_voz.buscar()
+    from motor import ia_video
+    esr, rif = ia_video.buscar("realesrgan"), ia_video.buscar("rife")
+    from motor import caras
+    cf = caras.buscar() if not caras.falta() else None
+    from motor import fondo, separar
+    fo = fondo.buscar() if not fondo.falta() else None
+    se = separar.buscar() if not separar.falta() else None
+    from motor import traducir
+    tr = ", ".join("%s>%s" % par for par in sorted(traducir.modelos())) if not traducir.falta() else None
+    from motor import objetos
+    ob = objetos.buscar() if not objetos.falta() else None
+    r = {"ffmpeg": ffm or "", "ffprobe": ffp or "", "whisper": w or "", "modelo_whisper": m or "", "yt_dlp": y or "", "deep_filter": d or "",
+         "realesrgan": esr or "", "rife": rif or "", "caras": cf or "",
+         "fondo": fo or "", "demucs": se or "", "traducir": tr or "", "objetos": ob or ""}
     if a.json:
         _escribir(json.dumps(r, ensure_ascii=False, indent=1))
         return 0
     for k, v, nota in (("ffmpeg", ffm, "hace falta para todo"), ("ffprobe", ffp, "hace falta para todo"),
                        ("whisper-cli", w, "para transcribir y subtitular"), ("modelo de whisper", m, "para transcribir y subtitular"),
-                       ("yt-dlp", y, "solo para bajar de YouTube desde la ventana")):
+                       ("yt-dlp", y, "solo para bajar de YouTube desde la ventana"),
+                       ("deep-filter", d, "para «Limpiar la voz (IA)»"),
+                       ("realesrgan", esr, "para «Mejorar la resolución (IA)»"), ("rife", rif, "para la cámara lenta con IA"),
+                       ("caras", cf, "para «Difuminar caras» y «Seguir a la persona»"),
+                       ("fondo", fo, "para «Quitar el fondo (IA)»"), ("demucs", se, "para «Separar voz y música (IA)»"),
+                       ("traducir", tr, "para traducir los subtítulos"),
+                       ("objetos (SAM 2)", ob, "para «Difuminar un objeto» y pegar un logo a un objeto")):
         _escribir("  %-18s %s" % (k, ("sí: " + v) if v else "NO (" + nota + ")"))
     return 0 if (ffm and ffp) else 1
 
@@ -309,7 +330,7 @@ def armar():
     g.add_argument("--normalizar", dest="normalizar", action="store_const", const=True, default=None, help="nivelar el volumen a -14 LUFS")
     g.add_argument("--no-normalizar", dest="normalizar", action="store_const", const=False, help="dejar el volumen como está")
     p.add_argument("--formato", choices=list(ex.FORMATOS_VIDEO) + list(ex.FORMATOS_AUDIO))
-    p.add_argument("--encuadre", choices=("recortar", "barras"))
+    p.add_argument("--encuadre", choices=("recortar", "barras", "seguir"))
     p.add_argument("--perfil", choices=list(ex.PERFILES))
     p.add_argument("--calidad", choices=list(ex.CALIDADES))
     p.add_argument("--parar-si-falla", action="store_true", help="en un lote, detenerse en el primer archivo que falle")
@@ -320,7 +341,7 @@ def armar():
     p = sp.add_parser("exportar", help="exporta un video, audio o proyecto .moviola tal cual está (sin recetas)")
     p.add_argument("entrada")
     p.add_argument("--formato", default="original", choices=list(ex.FORMATOS_VIDEO) + list(ex.FORMATOS_AUDIO))
-    p.add_argument("--encuadre", default="recortar", choices=("recortar", "barras"))
+    p.add_argument("--encuadre", default="recortar", choices=("recortar", "barras", "seguir"))
     p.add_argument("--perfil", default="mp4_h264", choices=list(ex.PERFILES))
     p.add_argument("--calidad", default="alta", choices=list(ex.CALIDADES))
     p.add_argument("--normalizar", action="store_true", help="nivelar el volumen a -14 LUFS")

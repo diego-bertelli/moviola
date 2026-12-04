@@ -109,8 +109,8 @@ def _correr(w):
                    calidad: !document.getElementById('exp-calidad-campo').hidden, gif: !document.getElementById('exp-gif-campo').hidden,
                    nota: document.getElementById('exp-perfil-nota').textContent, valor: document.getElementById('exp-perfil').value,
                    audio: [...document.querySelectorAll('[data-formato]')].map(b => b.dataset.formato).filter(f => ['wav','mp3','flac','m4a','opus','ogg'].includes(f))})""")
-    ok(e["opciones"] == ["mp4_h264", "mp4_h265", "mp4_av1", "webm_vp9", "mov_prores", "mkv_h264", "gif"] and e["campo"] and e["calidad"] and not e["gif"] and e["valor"] == "mp4_h264",
-       "la lista trae los 7 tipos, empieza en MP4 H.264, con calidad y sin opciones de GIF", str(e))
+    ok(e["opciones"] == ["mp4_h264", "mp4_h265", "mp4_av1", "webm_vp9", "mov_prores", "mkv_h264", "gif", "copia"] and e["campo"] and e["calidad"] and not e["gif"] and e["valor"] == "mp4_h264",
+       "la lista trae los 8 tipos (con «sin recodificar»), empieza en MP4 H.264, con calidad y sin opciones de GIF", str(e))
     ok("compatible" in e["nota"], "y cada tipo muestra su nota (aqui: el mas compatible)", e["nota"])
     ok(e["audio"] == ["wav", "mp3", "flac", "m4a", "opus", "ogg"], "el audio ofrece los 6 formatos (con Opus y OGG)", str(e["audio"]))
     elegir(w, "mov_prores")

@@ -105,8 +105,8 @@ def _correr(w):
     ok(esperar(w, "typeof fx !== 'undefined' && fx.catalogo && Object.keys(fx.catalogo).length >= 20", 10), "el catalogo llega (video y audio)")
     elegir_clip(w, "V1")
     opciones = js(w, "[...document.querySelectorAll('#fx-video select option')].map(o => o.value)")
-    ok(set(["color_basico", "voltear", "temperatura", "curvas_luz", "lut", "reducir_ruido_imagen", "enfocar", "estabilizar", "rotar", "recortar_bordes", "lente", "enderezar", "superponer", "quitar_fondo", "texto", "zoom_lento"]) == set(opciones),
-       "la lista de efectos de video trae los 16", str(opciones))
+    ok(set(["color_basico", "voltear", "temperatura", "curvas_luz", "lut", "reducir_ruido_imagen", "enfocar", "estabilizar", "mejorar_resolucion", "difuminar_caras", "rotar", "recortar_bordes", "lente", "enderezar", "superponer", "quitar_fondo", "texto", "zoom_lento", "difuminar_objeto", "quitar_fondo_ia"]) == set(opciones),
+       "la lista de efectos de video trae los 20 (con «Mejorar la resolución» y «Difuminar caras»)", str(opciones))
     agregar(w, "video", "rotar")
     e = js(w, """({n: S.proy.pistas[0].clips[0].efectos.length, selects: document.querySelectorAll('#fx-video .fx select').length,
                    opciones: [...document.querySelectorAll('#fx-video .fx select option')].map(o => o.textContent), nota: !!document.querySelector('#fx-video .fx .fx__nota')})""")

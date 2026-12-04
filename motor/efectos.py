@@ -27,6 +27,8 @@ exportar) y "aviso" con una nota para la persona (por ejemplo, que es lento).
 import math
 import os
 
+from motor import claves as _cl
+
 CATEGORIAS = ("video", "audio")
 ETAPAS = ("antes", "despues")      # antes o despues de ENCUADRAR (llevar la imagen al tamano de salida)
 EXTENSIONES_LUT = (".cube", ".3dl")
@@ -55,9 +57,9 @@ EFECTOS = {
         "vista_previa": True,
         "neutro": {"brillo": 0.0, "contraste": 1.0, "saturacion": 1.0},
         "params": [
-            {"id": "brillo", "nombre": "Brillo", "tipo": "num", "min": -0.5, "max": 0.5, "paso": 0.01, "defecto": 0.0, "unidad": ""},
-            {"id": "contraste", "nombre": "Contraste", "tipo": "num", "min": 0.5, "max": 2.0, "paso": 0.01, "defecto": 1.0, "unidad": "×"},
-            {"id": "saturacion", "nombre": "Saturación", "tipo": "num", "min": 0.0, "max": 2.0, "paso": 0.01, "defecto": 1.0, "unidad": "×"},
+            {"id": "brillo", "nombre": "Brillo", "tipo": "num", "min": -0.5, "max": 0.5, "paso": 0.01, "defecto": 0.0, "unidad": "", "animable": True},
+            {"id": "contraste", "nombre": "Contraste", "tipo": "num", "min": 0.5, "max": 2.0, "paso": 0.01, "defecto": 1.0, "unidad": "×", "animable": True},
+            {"id": "saturacion", "nombre": "Saturación", "tipo": "num", "min": 0.0, "max": 2.0, "paso": 0.01, "defecto": 1.0, "unidad": "×", "animable": True},
         ],
     },
     "voltear": {
@@ -128,6 +130,72 @@ EFECTOS = {
             {"id": "fuerza", "nombre": "Fuerza", "tipo": "num", "min": 1, "max": 30, "paso": 1, "defecto": 10, "unidad": ""},
         ],
     },
+    "mejorar_resolucion": {
+        "nombre": "Mejorar la resolución (IA)",
+        "categoria": "video",
+        "etapa": "antes",
+        "descripcion": "Agranda la imagen y recupera detalle con una red neuronal (Real-ESRGAN): para un video chico o viejo. Con «Original» el video sale más grande; con otro formato, se ve más nítido.",
+        "aviso": "Se calcula al exportar, cuadro por cuadro con la placa de video: puede tardar mucho. La vista previa no lo muestra.",
+        "requiere": "realesrgan",
+        "params": [
+            {"id": "escala", "nombre": "Agrandar", "tipo": "opcion", "defecto": "2",
+             "opciones": [{"valor": "2", "nombre": "2 veces"}, {"valor": "3", "nombre": "3 veces"}, {"valor": "4", "nombre": "4 veces"}]},
+            {"id": "tipo", "nombre": "La imagen es", "tipo": "opcion", "defecto": "filmacion",
+             "opciones": [{"valor": "filmacion", "nombre": "Filmación (mejor, más lento)"}, {"valor": "animacion", "nombre": "Dibujos o animación (rápido)"}]},
+        ],
+    },
+    "difuminar_caras": {
+        "nombre": "Difuminar caras",
+        "categoria": "video",
+        "etapa": "antes",
+        "descripcion": "Busca las caras en cada cuadro y las tapa: para publicar un video sin mostrar quién aparece. Una cara que se pierde un instante sigue tapada un rato.",
+        "aviso": "Se calcula al exportar, cuadro por cuadro, y la vista previa no lo muestra: usá «Ver las caras en este cuadro» y revisá el resultado. Ningún detector encuentra todas las caras: las de perfil, muy chicas o tapadas se le pueden escapar.",
+        "requiere": "caras",
+        "params": [
+            {"id": "forma", "nombre": "Tapar con", "tipo": "opcion", "defecto": "difuminar",
+             "opciones": [{"valor": "difuminar", "nombre": "Difuminado"}, {"valor": "pixelar", "nombre": "Pixelado"}, {"valor": "tapar", "nombre": "Negro"}]},
+            {"id": "margen", "nombre": "Agrandar la mancha", "tipo": "num", "min": 0, "max": 100, "paso": 5, "defecto": 30, "unidad": "%"},
+            {"id": "sensibilidad", "nombre": "Buscar", "tipo": "opcion", "defecto": "alta",
+             "opciones": [{"valor": "normal", "nombre": "Solo caras claras"}, {"valor": "alta", "nombre": "También dudosas"},
+                          {"valor": "maxima", "nombre": "Todo lo que parezca una cara"}]},
+            {"id": "chicas", "nombre": "Caras lejanas (más lento)", "tipo": "bool", "defecto": False},
+        ],
+    },
+    "difuminar_objeto": {
+        "nombre": "Difuminar un objeto",
+        "categoria": "video",
+        "etapa": "antes",
+        "descripcion": "Tapa algo que marcás con un clic en el visor (una patente, un cartel, una persona) y lo sigue por todo el clip.",
+        "aviso": "Marcar y seguir el objeto lleva su tiempo (unos segundos por cada cuadro analizado). El visor muestra dónde va la mancha; el difuminado de verdad se hace al exportar.",
+        "requiere": "objetos",
+        "vista_previa": True,
+        "neutro": {"objeto": ""},
+        "params": [
+            {"id": "objeto", "nombre": "Objeto", "tipo": "objeto", "defecto": ""},
+            {"id": "forma", "nombre": "Tapar con", "tipo": "opcion", "defecto": "difuminar",
+             "opciones": [{"valor": "difuminar", "nombre": "Difuminado"}, {"valor": "pixelar", "nombre": "Pixelado"}, {"valor": "tapar", "nombre": "Negro"}]},
+            {"id": "margen", "nombre": "Agrandar la mancha", "tipo": "num", "min": 0, "max": 100, "paso": 5, "defecto": 15, "unidad": "%"},
+            {"id": "ovalo", "nombre": "Mancha ovalada (si no, rectangular)", "tipo": "bool", "defecto": False},
+        ],
+    },
+    "quitar_fondo_ia": {
+        "nombre": "Quitar el fondo (IA)",
+        "categoria": "video",
+        "etapa": "antes",
+        "descripcion": "Separa a la persona del fondo sin pantalla verde y pone otro atrás: el mismo fondo difuminado, un color o una imagen.",
+        "aviso": "Se calcula al exportar, cuadro por cuadro, y la vista previa no lo muestra: usá «Ver cómo queda en este cuadro». Funciona mejor con personas; con cosas que se mueven rápido o pelo suelto el borde puede quedar imperfecto.",
+        "requiere": "fondo",
+        "params": [
+            {"id": "fondo", "nombre": "Poner atrás", "tipo": "opcion", "defecto": "difuminar",
+             "opciones": [{"valor": "difuminar", "nombre": "El mismo fondo, difuminado"}, {"valor": "negro", "nombre": "Negro"},
+                          {"valor": "blanco", "nombre": "Blanco"}, {"valor": "gris", "nombre": "Gris"},
+                          {"valor": "verde", "nombre": "Verde (para recortar en otro programa)"}, {"valor": "imagen", "nombre": "Una imagen"}]},
+            {"id": "cuanto", "nombre": "Cuánto difuminar", "tipo": "num", "min": 10, "max": 100, "paso": 5, "defecto": 60, "unidad": "%",
+             "solo_si": {"fondo": "difuminar"}},
+            {"id": "imagen", "nombre": "Imagen de fondo", "tipo": "archivo", "extensiones": list(EXTENSIONES_IMAGEN), "defecto": "",
+             "solo_si": {"fondo": "imagen"}},
+        ],
+    },
     "rotar": {
         "nombre": "Rotar",
         "categoria": "video",
@@ -182,11 +250,11 @@ EFECTOS = {
             {"id": "archivo", "nombre": "Imagen", "tipo": "archivo", "extensiones": list(EXTENSIONES_IMAGEN), "defecto": ""},
             {"id": "posicion", "nombre": "Posición", "tipo": "opcion", "defecto": "abajo_derecha", "opciones": POSICIONES_LOGO},
             {"id": "x", "nombre": "Lugar: de izquierda a derecha", "tipo": "num", "min": 0.0, "max": 100.0, "paso": 0.5, "defecto": 50.0, "unidad": "%",
-             "solo_si": {"posicion": "libre"}},
+             "solo_si": {"posicion": "libre"}, "animable": True},
             {"id": "y", "nombre": "Lugar: de arriba a abajo", "tipo": "num", "min": 0.0, "max": 100.0, "paso": 0.5, "defecto": 50.0, "unidad": "%",
-             "solo_si": {"posicion": "libre"}},
-            {"id": "tamano", "nombre": "Tamaño (del ancho)", "tipo": "num", "min": 3, "max": 100, "paso": 1, "defecto": 20, "unidad": "%"},
-            {"id": "opacidad", "nombre": "Opacidad", "tipo": "num", "min": 0.05, "max": 1.0, "paso": 0.05, "defecto": 1.0, "unidad": ""},
+             "solo_si": {"posicion": "libre"}, "animable": True},
+            {"id": "tamano", "nombre": "Tamaño (del ancho)", "tipo": "num", "min": 3, "max": 100, "paso": 1, "defecto": 20, "unidad": "%", "animable": True},
+            {"id": "opacidad", "nombre": "Opacidad", "tipo": "num", "min": 0.05, "max": 1.0, "paso": 0.05, "defecto": 1.0, "unidad": "", "animable": True},
             {"id": "margen", "nombre": "Margen", "tipo": "num", "min": 0, "max": 20, "paso": 1, "defecto": 3, "unidad": "%"},
             {"id": "desde", "nombre": "Aparece a los", "tipo": "num", "min": 0.0, "max": 3600.0, "paso": 0.1, "defecto": 0.0, "unidad": "s"},
             {"id": "hasta", "nombre": "Desaparece a los (0 = al final)", "tipo": "num", "min": 0.0, "max": 3600.0, "paso": 0.1, "defecto": 0.0, "unidad": "s"},
@@ -274,6 +342,25 @@ EFECTOS = {
         "params": [
             {"id": "reduccion", "nombre": "Cuánto bajarlo", "tipo": "num", "min": 1, "max": 40, "paso": 1, "defecto": 12, "unidad": "dB"},
             {"id": "piso", "nombre": "Nivel del ruido", "tipo": "num", "min": -80, "max": -20, "paso": 1, "defecto": -50, "unidad": "dB"},
+        ],
+    },
+    "limpiar_voz": {
+        "nombre": "Limpiar la voz (IA)",
+        "categoria": "audio",
+        "descripcion": "Saca el ruido de fondo y deja la voz, con una red neuronal (DeepFilterNet). Sirve también con ruidos que cambian: tránsito, gente, viento. Tarda un poco más al exportar.",
+        "requiere": "deep-filter",
+        "params": [
+            {"id": "cuanto", "nombre": "Cuánto ruido sacar", "tipo": "num", "min": 6, "max": 100, "paso": 1, "defecto": 100, "unidad": "dB"},
+        ],
+    },
+    "separar_voz": {
+        "nombre": "Separar voz y música (IA)",
+        "categoria": "audio",
+        "descripcion": "Separa la voz de la música con una red neuronal (Demucs): dejá solo la voz, solo la música, o bajá una de las dos. Tarda un poco al exportar.",
+        "requiere": "demucs",
+        "params": [
+            {"id": "voz", "nombre": "Volumen de la voz", "tipo": "num", "min": 0, "max": 200, "paso": 5, "defecto": 100, "unidad": "%"},
+            {"id": "musica", "nombre": "Volumen de la música", "tipo": "num", "min": 0, "max": 200, "paso": 5, "defecto": 0, "unidad": "%"},
         ],
     },
     "quitar_clics": {
@@ -383,7 +470,7 @@ def catalogo():
     """El catálogo completo, listo para mandar a la interfaz (JSON)."""
     return {tipo: {"nombre": d["nombre"], "categoria": d["categoria"], "descripcion": d["descripcion"],
                    "aviso": d.get("aviso", ""), "vista_previa": bool(d.get("vista_previa")),
-                   "etapa": d.get("etapa", "despues"),
+                   "etapa": d.get("etapa", "despues"), "requiere": d.get("requiere", ""),
                    "params": [dict(p) for p in d["params"]]} for tipo, d in EFECTOS.items()}
 
 
@@ -429,6 +516,11 @@ def limpiar_params(tipo, nuevos, base=None, comprobar_archivos=False):
             if not isinstance(v, str) or len(v) > s["max"] or "\x00" in v:
                 raise ErrorEfecto("«%s» tiene que ser un texto de hasta %d letras." % (s["nombre"], s["max"]))
             out[k] = v
+        elif s["tipo"] == "objeto":
+            # el id de un objeto seguido del proyecto ("" = ninguno); que exista lo revisa el proyecto
+            if not isinstance(v, str) or len(v) > 20 or (v and not (v[0] == "o" and v[1:].isdigit())):
+                raise ErrorEfecto("«%s» no es un objeto válido." % s["nombre"])
+            out[k] = v
         elif s["tipo"] == "archivo":
             if not isinstance(v, str):
                 raise ErrorEfecto("«%s» tiene que ser un archivo." % s["nombre"])
@@ -454,6 +546,40 @@ def etapa(tipo):
 
 def es_complejo(tipo):
     return tipo in COMPLEJOS
+
+
+def animables(tipo):
+    """Los parámetros del efecto que se pueden animar con claves (keyframes): {id: spec}."""
+    return {p["id"]: p for p in definicion(tipo)["params"] if p.get("animable")}
+
+
+def limpiar_claves(tipo, claves):
+    """Valida el dict de claves de un efecto ({id: [[s, valor], ...]}) y lo devuelve limpio (sin listas vacías)."""
+    if claves is None:
+        return {}
+    if not isinstance(claves, dict):
+        raise ErrorEfecto("Las claves del efecto no son válidas.")
+    specs = animables(tipo)
+    out = {}
+    for k, lista in claves.items():
+        s = specs.get(k)
+        if s is None:
+            raise ErrorEfecto("«%s» no se puede animar." % k)
+        try:
+            lista = _cl.limpiar(lista, s["min"], s["max"], entero=not isinstance(s["defecto"], float))
+        except _cl.ErrorClaves as e:
+            raise ErrorEfecto(str(e))
+        if lista:
+            out[k] = lista
+    return out
+
+
+def _anim(ctx, pid, var="t"):
+    """La expresión de FFmpeg del parámetro animado `pid` (o None si no tiene claves). `var`: la variable de tiempo del filtro."""
+    lista = ((ctx or {}).get("claves") or {}).get(pid)
+    if not lista:
+        return None
+    return _cl.expresion(lista, ctx["fuente_t"](var))
 
 
 def _x(pos, margen):
@@ -492,14 +618,32 @@ def subgrafo(tipo, params, ctx, entrada, etiqueta):
         logo, salida = etiqueta("lg"), etiqueta("vo")
         if params["posicion"] == "libre":
             # x, y en % del lugar que sobra: 0 = pegado al borde izquierdo (o de arriba), 100 = al otro; la imagen nunca se sale
-            x = "(W-w)*%.4f" % (float(params.get("x", 50.0)) / 100.0)
-            y = "(H-h)*%.4f" % (float(params.get("y", 50.0)) / 100.0)
+            ax, ay = _anim(ctx, "x"), _anim(ctx, "y")
+            x = "(W-w)*(%s)/100" % ax if ax else "(W-w)*%.4f" % (float(params.get("x", 50.0)) / 100.0)
+            y = "(H-h)*(%s)/100" % ay if ay else "(H-h)*%.4f" % (float(params.get("y", 50.0)) / 100.0)
         else:
             x, y = _xy(params["posicion"], mx, ("W", "w"), ("H", "h"))
-        alfa = ",colorchannelmixer=aa=%.3f" % params["opacidad"] if params["opacidad"] < 0.999 else ""
+        at, ao = _anim(ctx, "tamano"), _anim(ctx, "opacidad", "T")
+        if at or ao:
+            # con claves de tamaño u opacidad la imagen se repite en cada cuadro (loop=0), con el mismo reloj que el video,
+            # y se escala (eval=frame) o se le baja el alfa (geq) cuadro por cuadro
+            cad = "movie=%s:loop=0,setpts=N/((%s)*TB),format=rgba" % (ctx["copiar"](params["archivo"]), ctx["fps"])
+            if at:
+                cad += ",scale=w='max(2,trunc(%d*(%s)/200)*2)':h=-2:eval=frame" % (ancho, at)
+            else:
+                cad += ",scale=%d:-2" % w
+            if ao:
+                cad += ",geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='alpha(X,Y)*clip(%s,0,1)'" % ao
+            elif params["opacidad"] < 0.999:
+                cad += ",colorchannelmixer=aa=%.3f" % params["opacidad"]
+            fin = ":shortest=1"
+        else:
+            alfa = ",colorchannelmixer=aa=%.3f" % params["opacidad"] if params["opacidad"] < 0.999 else ""
+            cad = "movie=%s,scale=%d:-2,format=rgba%s" % (ctx["copiar"](params["archivo"]), w, alfa)
+            fin = ""
         tramo = _tramo(params, ctx.get("t0", 0.0))
-        return ["movie=%s,scale=%d:-2,format=rgba%s[%s]" % (ctx["copiar"](params["archivo"]), w, alfa, logo),
-                "[%s][%s]overlay=x='%s':y='%s':format=auto%s[%s]" % (entrada, logo, x, y, ":" + tramo if tramo else "", salida)], salida
+        return ["%s[%s]" % (cad, logo),
+                "[%s][%s]overlay=x='%s':y='%s':format=auto%s%s[%s]" % (entrada, logo, x, y, fin, ":" + tramo if tramo else "", salida)], salida
     if tipo == "quitar_fondo":
         fg, bg, salida = etiqueta("fg"), etiqueta("bg"), etiqueta("vq")
         color = {"verde": "0x00FF00", "azul": "0x0000FF"}[params["color"]]
@@ -521,6 +665,21 @@ def subgrafo(tipo, params, ctx, entrada, etiqueta):
     raise ErrorEfecto("Ese efecto no arma un subgrafo.")
 
 
+def es_preparado(tipo):
+    """True si el efecto de AUDIO no es un filtro: cambia la entrada del clip por un archivo preparado antes de exportar."""
+    return tipo in ("limpiar_voz", "separar_voz")
+
+
+def es_preparado_video(tipo):
+    """True si el efecto de VIDEO no es un filtro: cambia la entrada del clip por un video preparado antes de exportar (IA)."""
+    return tipo == "mejorar_resolucion"
+
+
+def es_caras(tipo):
+    """True si el efecto de VIDEO lo hace la pasada cuadro a cuadro de motor/caras.py (caras, fondo y objetos), no un filtro."""
+    return tipo in ("difuminar_caras", "quitar_fondo_ia", "difuminar_objeto")
+
+
 def necesita_preparacion(tipo, params):
     """True si, con estos valores, el efecto necesita una pasada de análisis ANTES de exportar (estabilizar bien)."""
     return tipo == "estabilizar"
@@ -534,6 +693,9 @@ def dims_tras(tipo, params, ancho, alto):
     """Tamaño de la imagen después de un efecto 'antes' (los demás no la cambian)."""
     if es_neutro(tipo, params):
         return ancho, alto
+    if tipo == "mejorar_resolucion":
+        s = int(params.get("escala", "2"))
+        return _par(ancho * s), _par(alto * s)
     if tipo == "rotar" and params.get("grados") in ("90", "270"):
         return alto, ancho
     if tipo == "recortar_bordes":
@@ -542,11 +704,36 @@ def dims_tras(tipo, params, ancho, alto):
     return ancho, alto
 
 
-def es_neutro(tipo, params):
+def caja_tras(tipo, params, caja):
+    """Una caja [x0, y0, x1, y1] en fracciones de la imagen, después de un efecto 'antes' (rotar, recortar bordes); los demás
+    no la mueven. Sirve para llevar la pista de un objeto (marcada sobre la fuente) a la imagen que llega a la pasada."""
+    if es_neutro(tipo, params):
+        return caja
+    x0, y0, x1, y1 = caja
+    if tipo == "rotar":
+        g = params.get("grados")
+        if g == "90":                       # transpose=1: a la derecha
+            return [1 - y1, x0, 1 - y0, x1]
+        if g == "270":                      # transpose=2: a la izquierda
+            return [y0, 1 - x1, y1, 1 - x0]
+        if g == "180":
+            return [1 - x1, 1 - y1, 1 - x0, 1 - y0]
+    if tipo == "recortar_bordes":
+        iz, de, ar, ab = (params["izquierda"] / 100.0, params["derecha"] / 100.0, params["arriba"] / 100.0, params["abajo"] / 100.0)
+        aw, ah = max(1e-6, 1 - iz - de), max(1e-6, 1 - ar - ab)
+        f = lambda v, a, b: min(1.0, max(0.0, (v - a) / b))
+        return [f(x0, iz, aw), f(y0, ar, ah), f(x1, iz, aw), f(y1, ar, ah)]
+    return caja
+
+
+def es_neutro(tipo, params, claves=None):
     """True si con estos valores el efecto no cambia nada (no hace falta ponerlo en el grafo). Cada efecto declara
-    en su entrada de EFECTOS los valores que lo vuelven neutro («neutro»); sin esa clave, siempre actúa."""
+    en su entrada de EFECTOS los valores que lo vuelven neutro («neutro»); sin esa clave, siempre actúa.
+    claves: las del efecto; si un parámetro que decide lo neutro está animado, el efecto actúa."""
     neutro = definicion(tipo).get("neutro")
     if not neutro:
+        return False
+    if _cl.tiene(claves) and any(claves.get(k) for k in neutro):
         return False
     def igual(k, v):
         x = params.get(k, v)
@@ -566,9 +753,13 @@ def filtro_video(tipo, params, ctx=None):
     sin carpetas, para no tener que escapar rutas dentro del filtro) y {"preparacion": f(tipo, params) -> nombre}
     (registra una pasada de análisis previa y devuelve el nombre del archivo que produce)."""
     ctx = ctx or {}
-    if categoria(tipo) != "video" or es_neutro(tipo, params):
+    if categoria(tipo) != "video" or es_neutro(tipo, params, ctx.get("claves")):
         return None
     if tipo == "color_basico":
+        anim = [_anim(ctx, k) for k in ("brillo", "contraste", "saturacion")]
+        if any(anim):
+            v = ["'%s'" % a if a else "%.4f" % params[k] for a, k in zip(anim, ("brillo", "contraste", "saturacion"))]
+            return "eq=brightness=%s:contrast=%s:saturation=%s:eval=frame" % tuple(v)
         return "eq=brightness=%.4f:contrast=%.4f:saturation=%.4f" % (params["brillo"], params["contraste"], params["saturacion"])
     if tipo == "voltear":
         partes = (["hflip"] if params.get("horizontal") else []) + (["vflip"] if params.get("vertical") else [])
@@ -586,6 +777,8 @@ def filtro_video(tipo, params, ctx=None):
         return "hqdn3d=luma_spatial=%.2f:chroma_spatial=%.2f:luma_tmp=%.2f:chroma_tmp=%.2f" % (f, f * 0.75, f * 1.5, f * 1.1)
     if tipo == "enfocar":
         return "unsharp=luma_msize_x=5:luma_msize_y=5:luma_amount=%.2f" % params["cantidad"]
+    if tipo in ("mejorar_resolucion", "difuminar_caras", "quitar_fondo_ia", "difuminar_objeto"):
+        return None                     # no es un filtro: la entrada del clip pasa a ser un video preparado (motor/ia_video.py)
     if tipo == "estabilizar":
         return "vidstabtransform=input=%s:smoothing=%d:zoom=0:optzoom=1:interpol=bilinear" % (
             ctx["preparacion"](tipo, params), int(params["fuerza"]))
@@ -673,4 +866,4 @@ def filtro_audio(tipo, params):
 def firma(efectos):
     """Lo que hace un grupo de efectos, sin los ids: dos clips con la misma firma se ven y suenan igual
     (el exportador la usa para unir clips contiguos)."""
-    return tuple((e["tipo"], bool(e["activo"]), tuple(sorted(e["params"].items()))) for e in efectos)
+    return tuple((e["tipo"], bool(e["activo"]), tuple(sorted(e["params"].items())), _cl.firma(e.get("claves"))) for e in efectos)

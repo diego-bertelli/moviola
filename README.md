@@ -112,11 +112,12 @@ consola, todo lo que Moviola necesita:
   dejar archivos a medias, y al terminar *Mostrar en la carpeta* abre el explorador con el archivo elegido. Nunca pisa
   un archivo: numera `nombre-v1`, `nombre-v2`...
 
-- **Presets y lotes** («Reel en un clic»): el botón *Con un preset…* del riel (o *Procesar varios* en la pantalla de inicio) aplica una receta
+- **Presets y lotes** («Reel en un clic»): el botón *Con un preset…* de la barra de arriba (o *Procesar varios* en la pantalla de inicio) aplica una receta
   —cortar silencios, subtitular, nivelar el volumen, exportar— al proyecto abierto (sin tocarlo) o a muchos archivos de una vez. Recetas: `reel`
   (vertical con subtítulos), `youtube` (horizontal con `.srt`), `podcast` (MP3), `whatsapp` (liviano) y `clase`. Si falta whisper, el resto se hace igual.
 
 - **Crear un proyecto**: en la pantalla de inicio, elegís varios videos y Moviola los pone uno detrás de otro en la línea de tiempo y te deja guardar el proyecto (`.moviola`).
+- **Video con fotos**: en la pantalla de inicio, elegís fotos y Moviola arma un video con ellas (formato, duración de cada foto, fondo, transición y zoom lento). Cada foto queda como un clip más.
 - **Línea de tiempo con el mouse**: arrastrá un clip para ponerlo antes o después de otro; tirá de sus bordes para recortarlo (si sobra material de la
   fuente, también para estirarlo; lo que sigue se corre solo); arrastrá la música adonde quieras. `Ctrl` + rueda (o `+` / `−` / `0`) hace zoom; el imán pega los
   bordes al cursor, a las marcas y a los demás cortes (`Alt` lo apaga mientras arrastrás; `Esc` cancela). Todo se deshace con `Ctrl+Z`.
@@ -479,7 +480,7 @@ El H.265 puede usar la placa de video si la elegiste en la aceleración por GPU 
 
 ### Subtítulos y escenas (fase 5)
 
-- **Subtítulos…** (riel izquierdo, *Texto y escenas*): *Transcribir* escribe lo que se dice en la pista de voz (A1) **tal como quedó el montaje**, con el idioma que elijas y un máximo de letras por frase. Cada frase se corrige a mano (texto, inicio,
+- **Subtítulos…** (franja de herramientas, *Lo que se dice*): *Transcribir* escribe lo que se dice en la pista de voz (A1) **tal como quedó el montaje**, con el idioma que elijas y un máximo de letras por frase. Cada frase se corrige a mano (texto, inicio,
   final), se agregan o se quitan, y se elige cómo se ven (letra, tamaño, color, contorno, fondo oscuro, mayúsculas, posición). La frase actual se ve sobre el visor. Si después cambiás el montaje, avisa que pueden estar corridas.
 - Al **exportar**, si hay frases aparecen las opciones *Quemarlos sobre el video*, *.srt* y *.vtt* (los archivos quedan al lado del video con el mismo nombre).
 - La transcripción usa el **whisper que ya tengas instalado** (`whisper-cli` y un modelo `ggml-*.bin`, por ejemplo en `~/whisper-modelos`); Moviola **no descarga nada**. Si falta, el dialogo lo dice y podés escribir las frases a mano.
@@ -517,7 +518,7 @@ Cuatro efectos nuevos en *Efectos de video* (se ven **al exportar**, la vista pr
 
 ### Cortar silencios y medir el volumen (`motor/silencios.py`, `web/silencios.js`)
 
-- **Cortar silencios…** (riel izquierdo, grupo *Limpiar*): se elige desde qué nivel es silencio, cuánto tiene que durar y cuánto margen dejar; *Buscar silencios* muestra
+- **Silencios…** (franja de herramientas, *Lo que se dice*): se elige desde qué nivel es silencio, cuánto tiene que durar y cuánto margen dejar; *Buscar silencios* muestra
   cuántos hay, dónde, cuánto sumarían y cómo quedaría el proyecto, **sin cambiar nada**; *Cortar* los borra todos cerrando cada hueco en todas las pistas, así que el video,
   el audio y la música siguen sincronizados, y **un solo Deshacer los devuelve todos**.
 - Se analiza el audio **original** de la pista A1 (una pasada de ffmpeg por archivo) y los silencios se llevan a la línea de tiempo clip por clip: sirve aunque ya se hayan
@@ -563,21 +564,24 @@ desentrelazados y con el 5.1 mezclado a estéreo.
 **No verificado:** que el audio *suene* bien al oído (se mide por frecuencia y nivel, no se escucha); la calidad visual
 del tonemap de HDR (solo se verifica que deje de ser HDR); un codificador de GPU que sí funcione (ver más arriba).
 
-### Cómo está ordenada la interfaz (fase 0 del plan de `IDEAS.md`)
+### Cómo está ordenada la interfaz (rehecha en la fase 20)
 
 ```
-┌ barra superior: marca · nombre del archivo · [Abrir…] [Aceleración] [Exportar…] ┐
-├ herramientas ┬ visor ──────────────────────────────┬ propiedades ┤
-│ Marcar       │                                     │ del clip    │
-│ Cortar       ├ transporte: contador · mandos ──────┤ elegido     │
-│ Historial    │                                     │ (secciones) │
-│ Audio        │                                     │             │
-├──────────────┴─ línea de tiempo (lienzo con grilla de puntos) ───┴─────────────┤
+┌ barra superior: marca · archivo · [Abrir…] [Guardar] · [Con un preset…] [Exportar…] ┐
+├ visor ─────────────────────────────────────────────┬ panel: [Clip|Efectos|Archivos] ┤
+│                                                    │ lo del clip elegido, o los      │
+├ transporte: contador · mandos · atajos ────────────┤ archivos del proyecto           │
+├ franja: Marcar │ Cortar │ Historial │ Lo que se dice │ Imagen ········ zoom · imán ──┤
+├ línea de tiempo: V1 (con ▸ para abrir los carriles de claves), A1, A2… ─────────────┤
 ```
 
-- **Herramientas** (riel izquierdo): agrupadas por lo que hacen. Cada función nueva se suma a un grupo.
-- **Propiedades** (panel derecho): muestra lo del clip elegido en secciones plegables (Fundidos, Audio, Clip). Es la base de las fases
-  siguientes: cada efecto nuevo agrega una sección; una sección sin contenido para ese clip se oculta sola.
+- **Franja de herramientas** (`#edicion`, arriba de la línea de tiempo): cinco grupos. Se adapta al lugar que hay, sin cortes fijos
+  por resolución: `web/franja.js` mide y, si no entra, saca rótulos de a tandas (el rótulo sigue para los lectores de pantalla y
+  el título lo dice al pasar el mouse). El panel derecho mide `clamp(248px, 21vw, 360px)`.
+- **Panel** (`#props`, derecha): tres pestañas (`web/pestanas.js`). Cada sección dice dónde va con `solo-clip`, `solo-efectos` o
+  `solo-archivos`, y el CSS esconde las otras según `#props[data-pestana]`. La pestaña elegida se recuerda.
+- **Carriles de claves** (`#kf-carriles`, en `web/claves.js`): el triángulo de un clip con claves abre una fila por ajuste animado
+  del clip y de su audio, con la curva del valor y un rombo por clave. Arrastrar un rombo llama a `clave_mover`.
 - **Línea de tiempo**: la película perforada es la firma de Moviola (solo la tira de video la lleva); al elegir un clip aparecen
   sus puertos, como en un editor de nodos. La grilla de puntos va en el marco y no en el contenedor de los carriles, para no mover el eje de tiempo.
 - **Estilo**: violeta de noche con acento coral; tipografía del sistema (Segoe UI Variable) y DIN solo para los contadores. El texto sobre

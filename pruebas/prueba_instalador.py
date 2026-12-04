@@ -75,24 +75,31 @@ def main():
     ok(os.path.isfile(os.path.join(INST, "paquete", "moviola.ico")) and os.path.isfile(os.path.join(INST, "LEEME-INSTALADOR.txt")), "trae el icono y el LEEME")
     texto = open(os.path.join(INST, "instalador", "instalar.ps1"), encoding="utf-8-sig").read()
     shas = re.findall(r"sha\s*=\s*'([0-9a-f]+)'", texto)
-    ok(len(shas) == 5 and all(re.fullmatch(r"[0-9a-f]{64}", s) for s in shas), "las 5 sumas SHA-256 fijadas (4 modelos y whisper) tienen forma de SHA-256", str(len(shas)))
+    ok(len(shas) == 19 and all(re.fullmatch(r"[0-9a-f]{64}", s) for s in shas), "las 19 sumas SHA-256 fijadas (4 modelos, whisper, DeepFilterNet, Real-ESRGAN, RIFE, YuNet, RVM, Demucs, 2 de traducir y 6 de SAM 2) tienen forma de SHA-256", str(len(shas)))
     leeme = open(os.path.join(INST, "LEEME-INSTALADOR.txt"), encoding="utf-8-sig").read()
-    documentadas = set(re.findall(r"(?<![\w-])-(Silencioso|SinWhisper|SinYtdlp|SinWebView2|SinAccesos|SinEscritorio|SinAsociar|Forzar|Destino|Whisper|Modelos|Modelo)", leeme))
+    documentadas = set(re.findall(r"(?<![\w-])-(Silencioso|SinWhisper|SinYtdlp|SinVoz|SinIAImagen|SinCaras|SinFondo|SinDemucs|SinTraducir|SinObjetos|SinWebView2|SinAccesos|SinEscritorio|SinAsociar|Forzar|Destino|Whisper|Modelos|Modelo|DeepFilter|RealESRGAN|RIFE|Caras|Fondo|Demucs|Traducir|Objetos)", leeme))
     declaradas = set(re.findall(r"\[(?:switch|string|ValidateSet[^\]]*\]\[string)\]\$(\w+)", texto))
-    ok(len(documentadas) == 12 and documentadas <= declaradas, "todas las opciones que explica el LEEME existen en instalar.ps1", str(sorted(documentadas - declaradas)))
+    ok(len(documentadas) == 27 and documentadas <= declaradas, "todas las opciones que explica el LEEME existen en instalar.ps1", str(sorted(documentadas - declaradas)))
 
     print("=== 2. instalar (sin internet) ===")
     destino = os.path.join(TMP, "Moviola")
     c, s = instalar(destino)
     ok(c == 0, "termina bien aunque no haya conexion", "codigo %s" % c)
     ok("No hay conexión" in s and "falta whisper-cli" in s, "avisa que sin conexion no pudo bajar whisper, el modelo ni yt-dlp y lo deja dicho")
-    ok(all(os.path.exists(os.path.join(destino, x)) for x in ("app.py", "moviola.py", "motor", "web", "python/pythonw.exe", "bin/ffmpeg.exe", "bin/ffprobe.exe", "LICENSE", "licencias", "Desinstalar-Moviola.bat", "instalador/desinstalar.ps1", ".moviola-instalado")),
+    ok("no puedo bajar DeepFilterNet" in s and "Limpiar la voz (DeepFilterNet)" in s, "ni DeepFilterNet, y lo dice en el resumen")
+    ok("no puedo bajar la IA para la imagen" in s and "IA para la imagen (Real-ESRGAN y RIFE)" in s, "ni Real-ESRGAN y RIFE, y también lo dice")
+    ok("no puedo bajar el modelo de caras" in s and "Caras (YuNet)" in s, "ni el modelo de caras, y también lo dice")
+    ok("no puedo bajar el modelo para quitar el fondo" in s and "no puedo bajar el modelo para separar la voz" in s
+       and "Quitar el fondo (RobustVideoMatting)" in s and "Separar voz y música (Demucs)" in s, "ni los de quitar el fondo y separar la voz")
+    ok("no puedo bajar el modelo para seguir objetos" in s and "Seguir objetos (SAM 2)" in s, "ni el de seguir objetos")
+    ok("no puedo bajar los modelos para traducir" in s and "Traducir subtítulos (Argos Translate)" in s, "ni los de traducir")
+    ok(all(os.path.exists(os.path.join(destino, x)) for x in ("app.py", "moviola.py", "motor", "web", "python/pythonw.exe", "bin/ffmpeg.exe", "bin/ffprobe.exe", "LICENSE.txt", "licencias", "Desinstalar-Moviola.bat", "instalador/desinstalar.ps1", ".moviola-instalado")),
        "quedan el programa, su Python, FFmpeg, las licencias y el desinstalador")
     import json
     man = json.load(open(os.path.join(destino, ".moviola-instalado"), encoding="utf-8"))
     version = re.search(r"^VERSION\s*=\s*'([^']+)'", open(os.path.join(RAIZ, "app.py"), encoding="utf-8").read(), re.M).group(1)
     ok(man["version"] == version, "la marca anota la version instalada", man["version"])
-    r = subprocess.run([os.path.join(destino, "python", "python.exe"), "-I", "-c", "import av, webview, PIL; print('importa')"], capture_output=True, text=True)
+    r = subprocess.run([os.path.join(destino, "python", "python.exe"), "-I", "-c", "import av, webview, PIL, numpy; print('importa')"], capture_output=True, text=True)
     ok("importa" in r.stdout, "el Python instalado importa av, pywebview y Pillow", (r.stderr or r.stdout)[-100:])
     r = subprocess.run([os.path.join(destino, "python", "python.exe"), os.path.join(destino, "moviola.py"), "herramientas"], capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=destino)
     ok(destino.lower() in r.stdout.lower() and "ffmpeg" in r.stdout.lower(), "moviola.py herramientas encuentra el FFmpeg incluido", r.stdout.strip().splitlines()[0][:100] if r.stdout.strip() else r.stderr[-100:])
@@ -142,7 +149,7 @@ def main():
     ok(c == 0, "al soltarla, se instala bien", "codigo %s" % c)
     texto_ps = open(os.path.join(INST, "instalador", "instalar.ps1"), encoding="utf-8-sig").read()
     i_marca = texto_ps.find("incompleta = $true")
-    i_whisper = texto_ps.find("[3/6]")
+    i_whisper = texto_ps.find("[3/8]")
     ok(0 < i_marca < i_whisper, "la marca provisoria se escribe apenas se copian los archivos, antes de bajar whisper")
 
     print("=== 4. lo ajeno no se toca ===")
@@ -162,11 +169,25 @@ def main():
     ok("whisper-cli ya está" in s and "Ya hay un modelo de whisper: ggml-base.bin" in s, "si whisper y un modelo ya estan, no los baja")
 
     print("=== 6. desinstalar ===")
+    # los accesos de la Moviola instalada de verdad (si hay) no se tocan: antes desinstalar una copia los borraba
+    _ps = lambda: [os.path.join(os.environ.get("APPDATA", ""), r"Microsoft\Windows\Start Menu\Programs\Moviola")]
+    def accesos_reales():
+        out = []
+        for d in _ps():
+            if os.path.isdir(d):
+                out += sorted(os.path.join(d, x) for x in os.listdir(d))
+        c0, esc = ps(["-NoProfile", "-Command", "[Environment]::GetFolderPath('Desktop')"])
+        lnk = os.path.join(esc.strip(), "Moviola.lnk")
+        if os.path.isfile(lnk):
+            out.append(lnk)
+        return out
+    antes_accesos = accesos_reales()
     c, s = ps(["-File", os.path.join(INST, "instalador", "desinstalar.ps1"), "-Destino", ajena, "-Silencioso"])      # el del instalador (no el instalado: ese siempre quita su propia carpeta)
     ok(c == 1 and os.path.isfile(os.path.join(ajena, "mis-cosas.txt")), "no borra una carpeta que no tiene la marca del instalador")
     c, s = ps(["-File", os.path.join(destino, "instalador", "desinstalar.ps1"), "-Silencioso"])
     ok(c == 0 and not os.path.exists(destino), "desinstalar desde la carpeta instalada la borra entera (aunque el script viva adentro)", "codigo %s" % c)
     ok(os.path.isdir(os.path.join(TMP, "Moviola2")) and os.path.isfile(os.path.join(TMP, "modelos", "ggml-base.bin")), "y no toca otra instalacion ni los modelos")
+    ok(accesos_reales() == antes_accesos, "y no borra los accesos del menu Inicio ni del Escritorio de otra instalacion", "%s -> %s" % (antes_accesos, accesos_reales()))
 
     print("=== 7. basura ===")
     ok(not os.path.exists(os.path.join(RAIZ, "ultimo-error.log")), "no se escribio ultimo-error.log")

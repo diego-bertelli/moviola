@@ -211,8 +211,22 @@ function renderizarVideo() {
       fx.title = c.efectos.length + (c.efectos.length === 1 ? ' efecto' : ' efectos');
       bloque.appendChild(fx);
     }
-    // los fundidos se ven como un degradado en el borde del clip
+    // las claves (keyframes) de sus efectos: un rombo chico abajo, en el lugar de cada una
     const largo = Math.max(largoClip(c), 1e-6);
+    const marcas = new Set();
+    (c.efectos || []).forEach((e) => Object.values(e.claves || {}).forEach((l) => clavesEnLinea(c, l).forEach((t) => marcas.add(Math.round((t - c.inicio) * 1000)))));
+    marcas.forEach((ms) => {
+      const k = document.createElement('span');
+      k.className = 'clip__kf';
+      k.style.left = Math.min(100, Math.max(0, ms / 1000 / largo * 100)).toFixed(2) + '%';
+      bloque.appendChild(k);
+    });
+    // el triángulo abre los carriles de claves del clip (y de su audio) debajo de la película (claves.js, fase 20)
+    if (typeof botonCarrilesClaves === 'function') {
+      const abrir = botonCarrilesClaves(c);
+      if (abrir) bloque.appendChild(abrir);
+    }
+    // los fundidos se ven como un degradado en el borde del clip
     ['in', 'out'].forEach((lado) => {
       const seg = lado === 'in' ? c.fade_in : c.fade_out;
       if (seg > 1e-6) {
@@ -311,7 +325,8 @@ function dibujarPistaAudio(lienzo, pista) {
           if (par[0] < mn) mn = par[0];
         }
         // la altura refleja el volumen y los fundidos del clip
-        const g = Math.min(c.volumen, 1.6) * gananciaFundido(c, c.inicio + ((c.reversa ? 1 - (f0 + f1) / 2 : (f0 + f1) / 2)) * largoClip(c));
+        const tg = c.inicio + ((c.reversa ? 1 - (f0 + f1) / 2 : (f0 + f1) / 2)) * largoClip(c);
+        const g = Math.min(valorAnimado(c, c, 'volumen', tg, c.volumen), 1.6) * gananciaFundido(c, tg);
         const arriba = Math.min(1, mx * g) * amp;
         const abajo = Math.min(1, -mn * g) * amp;
         ctx.fillRect(x, medio - arriba, 1, Math.max(1, arriba + abajo));
@@ -566,10 +581,25 @@ function pintarInspector() {
   ed.campoColor.hidden = !video;
   ed.color.value = base.color_fundido || 'negro';
   ed.campoVol.hidden = !audio;
+  if (ed.kfVol) { ed.kfVol.caja.remove(); ed.kfVol = null; }
   if (audio) {
-    const v = Math.round(audio.clip.volumen * 100);
+    // con claves, el deslizador muestra el volumen en la linea roja (claves.js)
+    const v = Math.round(valorAnimado(audio.clip, audio.clip, 'volumen', lineaRoja(), audio.clip.volumen) * 100);
     ed.volumen.value = String(v);
     ed.volumenVal.textContent = v + ' %';
+    const cid = audio.clip.id;
+    ed.kfVol = crearControlClaves({
+      cid, eid: '', id: 'volumen', nombre: 'Volumen',
+      dueno: () => { const h = buscarClip(cid); return h ? h.clip : null; },
+      valor: () => parseInt(ed.volumen.value, 10) / 100,
+      al_mover: (x) => {
+        if (x === null || document.activeElement === ed.volumen) return;
+        ed.volumen.value = String(Math.round(x * 100));
+        ed.volumenVal.textContent = Math.round(x * 100) + ' %';
+      }
+    });
+    ed.campoVol.classList.add('campo--kf');
+    ed.campoVol.appendChild(ed.kfVol.caja);
     ed.btnSilenciar.hidden = audio.pista.id !== 'A1';
     ed.btnSilenciar.textContent = audio.pista.silenciada ? 'Activar el audio' : 'Silenciar el audio';
   } else {
@@ -615,7 +645,13 @@ ed.fadeOut.addEventListener('change', () => { aplicarFundido('out'); });
 ed.volumen.addEventListener('input', () => { ed.volumenVal.textContent = ed.volumen.value + ' %'; });
 ed.volumen.addEventListener('change', async () => {
   const a = elegidos().find((x) => x.pista.tipo === 'audio');
-  if (a) { await operar('volumen', [a.clip.id, parseInt(ed.volumen.value, 10) / 100]); pintarInspector(); }
+  if (!a) return;
+  const v = parseInt(ed.volumen.value, 10) / 100;
+  // con claves pone (o cambia) la clave de la linea roja; sin claves cambia el volumen fijo
+  let pedido = null;
+  guardarAjuste(a.clip.id, '', 'volumen', a.clip, v, () => { pedido = operar('volumen', [a.clip.id, v]); });
+  if (pedido) await pedido;
+  pintarInspector();
 });
 ed.btnSilenciar.addEventListener('click', async () => {
   const a = elegidos().find((x) => x.pista.id === 'A1');
@@ -723,7 +759,7 @@ function aplicarFundidoVisor(tl) {
   const g = c ? gananciaFundido(c, tl) : 1;
   ed.fundido.style.opacity = String(1 - g);
   ed.fundido.style.background = (c && c.color_fundido === 'blanco') ? '#fff' : '#000';
-  if (typeof aplicarEfectosVisor === 'function') aplicarEfectosVisor(c);
+  if (typeof aplicarEfectosVisor === 'function') aplicarEfectosVisor(c, null, tl);
 }
 
 function previaEstatica(tl) {
@@ -754,7 +790,7 @@ function previaTick(tl) {
   const a1 = pistaDe('A1');
   const ca = clipEn(a1, tl);
   video.muted = !ca || !!(a1 && a1.silenciada);
-  if (ca) video.volume = clamp01(ca.volumen * gananciaFundido(ca, tl));
+  if (ca) video.volume = clamp01(valorAnimado(ca, ca, 'volumen', tl, ca.volumen) * gananciaFundido(ca, tl));
   // los audios extra
   S.proy.pistas.forEach((p) => {
     if (p.tipo !== 'audio' || p.id === 'A1') return;
@@ -763,7 +799,7 @@ function previaTick(tl) {
       if (!a) return;
       const activo = !p.silenciada && tl >= c.inicio && tl < finClip(c);
       if (activo) {
-        a.volume = clamp01(c.volumen * gananciaFundido(c, tl));
+        a.volume = clamp01(valorAnimado(c, c, 'volumen', tl, c.volumen) * gananciaFundido(c, tl));
         if (a.paused) {
           try { a.currentTime = c.desde + (tl - c.inicio); } catch (e) { /* todavia no cargo */ }
           a.play().catch(() => {});

@@ -150,8 +150,8 @@ def preparar_preset(clave, cambios=None):
 def _validar_receta(r):
     if r["formato"] not in _ex.FORMATOS_VIDEO and r["formato"] not in _ex.FORMATOS_AUDIO:
         raise ErrorLote("Ese formato no existe: %s." % r["formato"])
-    if r["encuadre"] not in ("recortar", "barras"):
-        raise ErrorLote("El encuadre es «recortar» o «barras».")
+    if r["encuadre"] not in ("recortar", "barras", "seguir"):
+        raise ErrorLote("El encuadre es «recortar», «barras» o «seguir».")
     if r["perfil"] not in _ex.PERFILES:
         raise ErrorLote("Ese tipo de archivo no existe: %s." % r["perfil"])
     if r["calidad"] not in _ex.CALIDADES:
@@ -188,11 +188,11 @@ def _datos_audio(ruta):
     with av.open(ruta, options={"protocol_whitelist": "file"}) as c:
         pistas = list(c.streams.audio)
         if not pistas:
-            raise ErrorLote("El archivo no tiene ni video ni audio que se pueda leer.")
+            raise ErrorLote("%s no tiene ni video ni audio que se pueda leer." % os.path.basename(ruta))
         p = pistas[0]
         dur = float(c.duration) / av.time_base if c.duration else (float(p.duration * p.time_base) if p.duration is not None and p.time_base else 0.0)
         if dur <= 0:
-            raise ErrorLote("El archivo no tiene duración.")
+            raise ErrorLote("%s no tiene duración." % os.path.basename(ruta))
         return {"duracion": dur, "pistas": len(pistas), "codec": (p.codec_context.name or "").lower()}
 
 

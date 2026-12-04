@@ -16,6 +16,7 @@ Lo que NO se prueba aca (abre dialogos del sistema): elegir_*, guardar_proyecto_
 """
 
 import copy
+import glob
 import json
 import os
 import random
@@ -40,7 +41,7 @@ import prueba_exportar as ex  # noqa: E402
 ok = ex.ok
 
 # metodos que abren dialogos del sistema o arrancan trabajos largos de verdad: no se fuzzean con basura
-SALTEAR = {"elegir_archivo", "elegir_lut", "elegir_carpeta", "elegir_proyecto", "elegir_videos", "guardar_proyecto_como", "mostrar_en_carpeta",
+SALTEAR = {"elegir_archivo", "elegir_fotos", "elegir_lut", "elegir_carpeta", "elegir_proyecto", "elegir_videos", "guardar_proyecto_como", "mostrar_en_carpeta",
            "descarga_mostrar", "latido", "exportar_iniciar", "transcribir_iniciar", "descargar_iniciar", "gpu_comprobar", "gpu_modo",
            "abrir", "abrir_proyecto", "abrir_recuperacion", "agregar_audio", "agregar_medio", "inicial"}
 
@@ -61,6 +62,8 @@ def main():
     src = ex.crear_fuente(os.path.join(ex.TMP, "src.mp4"), dur=6)
     otro = ex.crear_fuente(os.path.join(ex.TMP, "otro.mp4"), dur=3, w=320, h=180, fps=25)
     musica = ex.crear_musica(os.path.join(ex.TMP, "musica.mp3"), 4, 700)
+    # Otras exportaciones (Moviola abierto en esta PC, otra prueba) no cuentan: solo lo que deje esta prueba.
+    previos = set(glob.glob(os.path.join(tempfile.gettempdir(), "moviola-export-*")) + glob.glob(os.path.join(tempfile.gettempdir(), "moviola-voz-*")))
     api = app.API()
     api.cache = os.path.join(TMPA, "cache")
     app.crear_servidor(api)
@@ -243,8 +246,7 @@ def main():
     # ------------------------------------------------------------------ 4. limpieza
     print("=== 4. sin restos ===")
     api.cerrar()
-    import glob
-    restos = glob.glob(os.path.join(tempfile.gettempdir(), "moviola-export-*")) + glob.glob(os.path.join(tempfile.gettempdir(), "moviola-voz-*"))
+    restos = sorted(set(glob.glob(os.path.join(tempfile.gettempdir(), "moviola-export-*")) + glob.glob(os.path.join(tempfile.gettempdir(), "moviola-voz-*"))) - previos)
     ok(not restos, "no quedan carpetas temporales de exportar ni de transcribir", str(restos[:3]))
     colgados = [t for t in threading.enumerate() if t.ident not in hilos_antes and t.is_alive() and not t.daemon]
     ok(not colgados, "no queda ningun hilo no-daemon colgado", str([t.name for t in colgados]))

@@ -31,7 +31,9 @@ import time
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 MARCA = ".moviola-portatil"           # dentro de lo que arma este script: solo se borra una carpeta que tenga esta marca
-PAQUETES_RAIZ = ("av", "pillow", "pywebview")
+PAQUETES_RAIZ = ("av", "numpy", "pillow", "pywebview", "onnxruntime-directml", "ctranslate2", "sentencepiece")
+# Lo que un paquete pide pero Moviola no usa: ctranslate2 pide PyYAML solo para CONVERTIR modelos, y Moviola los usa ya convertidos.
+NO_HACEN_FALTA = {"pyyaml"}
 
 # Que NO se copia de la biblioteca estandar (pesan y la app no los usa)
 SIN_COPIAR_LIB = {"test", "idlelib", "turtledemo", "lib2to3", "ensurepip", "site-packages", "__pycache__", "venv", "pydoc_data"}
@@ -58,7 +60,7 @@ def cierre_de_paquetes():
     listos = {}
     while pendientes:
         n = nombre_normal(pendientes.pop())
-        if n in listos:
+        if n in listos or n in NO_HACEN_FALTA:
             continue
         d = por_nombre.get(n)
         if d is None:
@@ -191,7 +193,7 @@ TUS ARCHIVOS
   se puede escribir aca, usa %LOCALAPPDATA%\\Moviola. Se puede borrar la carpeta "cache" cuando quieras.
 
 LICENCIAS
-  Moviola es software libre (GNU GPL v3 o posterior): archivos LICENSE, LICENCIA.md y AUTHORS. Se puede usar y
+  Moviola es software libre (GNU GPL v3 o posterior): archivos LICENSE.txt, LICENCIA.md y AUTHORS.txt. Se puede usar y
   compartir libremente, pero quien lo reparta tiene que mantener esas licencias y la carpeta "licencias", y ofrecer
   el codigo fuente de FFmpeg (ver licencias\\LEEME-LICENCIAS.txt y LICENCIA.md).
 """
@@ -201,7 +203,7 @@ LEEME_LICENCIAS = """LICENCIAS DE LO QUE VIENE EN ESTA CARPETA
 
 Esta carpeta junta programas de terceros. Cada uno conserva su licencia, copiada en esta misma carpeta.
 
-  FFmpeg (bin\\ffmpeg.exe, ffprobe.exe)  GPL v3 (compilacion "full" de gyan.dev, con x264 y x265). Texto: FFmpeg-LICENSE.
+  FFmpeg (bin\\ffmpeg.exe, ffprobe.exe)  GPL v3 (compilacion "full" de gyan.dev, con x264 y x265). Texto: FFmpeg-LICENSE.txt
                                Codigo fuente: https://ffmpeg.org/download.html y https://www.gyan.dev/ffmpeg/builds/
   PyAV (paquete "av")          BSD (el codigo de PyAV). Su paquete trae ademas bibliotecas de FFmpeg 9 (carpeta
                                python\\Lib\\site-packages\\av.libs) con libx264 y libx265 (GPL), libvpx, libopus, libwebp,
@@ -212,6 +214,10 @@ Esta carpeta junta programas de terceros. Cada uno conserva su licencia, copiada
   Pillow                       MIT-CMU (HPND)
   pythonnet, clr_loader        MIT
   bottle, proxy_tools, cffi, pycparser   MIT / BSD
+  NumPy                        BSD
+  ONNX Runtime (DirectML)      MIT (con flatbuffers, protobuf, sympy, mpmath, packaging: Apache-2.0 / BSD / MIT)
+  CTranslate2                  MIT (traducir subtitulos)
+  SentencePiece                Apache-2.0 (traducir subtitulos)
 
 QUE SIGNIFICA PARA VOS
   * Usar el programa en tu trabajo o en tu casa: sin restricciones.
@@ -221,7 +227,7 @@ QUE SIGNIFICA PARA VOS
     FFmpeg. Alcanza con dejar escrito, junto al programa, el enlace de arriba y el numero de version
     (se ve ejecutando  bin\\ffmpeg.exe -version).
   * El codigo de Moviola (app.py, motor\\, web\\) es software libre: GNU GPL version 3 o posterior
-    (archivo LICENSE en la carpeta de arriba). Autores: Diego Bertelli y Claude (Anthropic, Claude Sonnet 5.5). Las
+    (archivo LICENSE.txt en la carpeta de arriba). Autores: Diego Bertelli y Claude (Anthropic, Claude Sonnet 5.5). Las
     aclaraciones (autoria, marca, patentes, que hacer si lo repartis) estan en LICENCIA.md.
   * "Moviola" es tambien el nombre historico de una marca de mesas de montaje de cine. Para uso interno y para
     compartirlo gratis no suele haber problema; antes de venderlo o publicarlo con ese nombre conviene una busqueda
@@ -282,14 +288,16 @@ def main():
         carpeta_ff = os.path.dirname(os.path.dirname(ff))
         for nombre in ("LICENSE", "README.txt"):
             if os.path.isfile(os.path.join(carpeta_ff, nombre)):
-                shutil.copy2(os.path.join(carpeta_ff, nombre), os.path.join(lic, "FFmpeg-" + nombre))
+                # con extension .txt: un archivo sin extension Windows no sabe con que abrirlo
+                shutil.copy2(os.path.join(carpeta_ff, nombre), os.path.join(lic, "FFmpeg-" + (nombre if "." in nombre else nombre + ".txt")))
 
     print("Textos y lanzadores...")
-    for nombre in ("LICENSE", "LICENCIA.md", "AUTHORS"):       # la licencia propia viaja con el programa
+    # la licencia propia viaja con el programa; LICENSE y AUTHORS salen como .txt para que Windows los abra con un doble clic
+    for nombre, final in (("LICENSE", "LICENSE.txt"), ("LICENCIA.md", "LICENCIA.md"), ("AUTHORS", "AUTHORS.txt")):
         origen = os.path.join(AQUI, nombre)
         if not os.path.isfile(origen):
             raise SystemExit("Falta %s: sin la licencia no se arma el paquete." % nombre)
-        shutil.copy2(origen, os.path.join(destino, nombre))
+        shutil.copy2(origen, os.path.join(destino, final))
     with open(os.path.join(destino, "LEEME.txt"), "w", encoding="utf-8-sig", newline="\r\n") as f:
         f.write(LEEME)
     with open(os.path.join(lic, "LEEME-LICENCIAS.txt"), "w", encoding="utf-8-sig", newline="\r\n") as f:

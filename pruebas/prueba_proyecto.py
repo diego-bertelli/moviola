@@ -438,7 +438,7 @@ def main():
                               "audio", "mover", "deshacer", "rehacer", "silenciar", "pista",
                               "fx_agregar", "fx_agregar", "fx_cambiar", "fx_quitar", "fx_mover", "fx_activar",
                               "trans_poner", "trans_poner", "trans_poner", "trans_quitar",
-                              "insertar", "insertar", "mover_grupo", "mover_grupo"])
+                              "insertar", "insertar", "mover_grupo", "mover_grupo", "clave", "clave", "clave_quitar"])
             antes = estado(p)
             esperado = None
             try:
@@ -483,6 +483,22 @@ def main():
                     p.poner_transicion(g, azar.choice(list(efectos.TRANSICIONES)), azar.uniform(0.05, 3.2))
                 elif op == "trans_quitar":
                     p.quitar_transicion(azar.choice(p.pista("V1")["clips"])["grupo"])
+                elif op in ("clave", "clave_quitar"):
+                    # claves (fase 18): en un efecto animable o en el volumen; a veces fuera del clip o de rango (error limpio)
+                    pp = azar.choice([x for x in p.pistas if x["clips"]])
+                    cl = azar.choice(pp["clips"])
+                    opciones = [(e["id"], k, sp) for e in cl.get("efectos", []) for k, sp in efectos.animables(e["tipo"]).items()]
+                    if pp["tipo"] == "audio":
+                        opciones.append(("", "volumen", {"min": 0.0, "max": 4.0}))
+                    if opciones:
+                        eid, k, sp = azar.choice(opciones)
+                        t = azar.uniform(cl["inicio"] - 0.2, p.fin(cl) + 0.2)
+                        if op == "clave":
+                            p.clave_poner(cl["id"], eid, k, t, azar.uniform(sp["min"] - 0.05, sp["max"] + 0.05))
+                        elif azar.random() < 0.7:
+                            p.clave_quitar(cl["id"], eid, k, t)
+                        else:
+                            p.claves_borrar(cl["id"], eid, k)
                 elif op.startswith("fx_"):
                     pp = azar.choice([x for x in p.pistas if x["clips"]])
                     cl = azar.choice(pp["clips"])
@@ -497,6 +513,8 @@ def main():
                                 valores[s["id"]] = azar.choice(s["opciones"])["valor"]
                             elif s["tipo"] == "archivo":
                                 pass                                              # sin archivo (no hay archivos reales en esta prueba)
+                            elif s["tipo"] == "objeto":
+                                valores[s["id"]] = azar.choice([""] + list(p.objetos) + ["o99"])     # o99 no existe: error limpio
                             elif s["tipo"] == "texto":
                                 valores[s["id"]] = azar.choice(["", "Hola", "Ñandú ¿qué? %{n} \\ ' :"])
                             elif azar.random() < 0.7:
@@ -514,6 +532,8 @@ def main():
                                 v = azar.choice(s["opciones"] + [{"valor": "no_existe"}])["valor"]    # a veces una opcion que no hay: error limpio
                             elif s["tipo"] == "archivo":
                                 v = ""
+                            elif s["tipo"] == "objeto":
+                                v = azar.choice([""] + list(p.objetos) + ["o99", "x;"])
                             elif s["tipo"] == "texto":
                                 v = azar.choice(["Título", "x" * (s["max"] + 1), "", 7])     # a veces demasiado largo o que no es texto: error limpio
                             else:

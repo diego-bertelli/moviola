@@ -5,7 +5,7 @@
 # Editor de video local. Arranca la ventana nativa (o el navegador) y expone el motor.
 # Uso:  python app.py [archivo]          ventana nativa (WebView2)
 #       python app.py --navegador [archivo]   en el navegador, si falta WebView2
-import base64, copy, json, math, os, shutil, subprocess, sys, tempfile, threading, time, traceback
+import base64, copy, io, json, math, os, shutil, subprocess, sys, tempfile, threading, time, traceback
 
 # Con pythonw lanzado por `start`, sys.stdout y sys.stderr son None: sin esta
 # guarda, la app muere en esta linea y no queda ni rastro, porque no hay consola.
@@ -117,6 +117,16 @@ from motor.servidor import ServidorLocal
 
 from motor.proyecto import Proyecto, ErrorEdicion
 from motor import efectos as efectos_mod
+from motor import fotos as fotos_mod
+from motor import limpiar_voz as limpiar_voz_mod
+try:
+    from motor import sin_recodificar as sin_recodificar_mod
+except ImportError:
+    sin_recodificar_mod = None
+try:
+    from motor import sincronizar as sincro_mod
+except ImportError:                       # sin numpy: la sincronizacion por el sonido no esta
+    sincro_mod = None
 try:
     from motor import silencios as silencios_mod
 except Exception as _e:        # sin esto se puede editar y exportar igual
@@ -129,6 +139,41 @@ except Exception as _e:
     descargas_mod = None
     _registrar('no pude cargar motor.descargas: ' + repr(_e))
 try:
+    from motor import ia_video as ia_video_mod
+except Exception as _e:
+    ia_video_mod = None
+    _registrar('no pude cargar motor.ia_video: ' + repr(_e))
+try:
+    from motor import caras as caras_mod
+except Exception as _e:
+    caras_mod = None
+    _registrar('no pude cargar motor.caras: ' + repr(_e))
+try:
+    from motor import objetos as objetos_mod
+except Exception as _e:
+    objetos_mod = None
+    _registrar('no pude cargar motor.objetos: ' + repr(_e))
+try:
+    from motor import fondo as fondo_mod
+except Exception as _e:
+    fondo_mod = None
+    _registrar('no pude cargar motor.fondo: ' + repr(_e))
+try:
+    from motor import separar as separar_mod
+except Exception as _e:
+    separar_mod = None
+    _registrar('no pude cargar motor.separar: ' + repr(_e))
+try:
+    from motor import medidores as medidores_mod
+except Exception as _e:
+    medidores_mod = None
+    _registrar('no pude cargar motor.medidores: ' + repr(_e))
+try:
+    from motor import capitulos as capitulos_mod
+except Exception as _e:
+    capitulos_mod = None
+    _registrar('no pude cargar motor.capitulos: ' + repr(_e))
+try:
     from motor import escenas as escenas_mod
 except Exception as _e:
     escenas_mod = None
@@ -138,6 +183,11 @@ try:
 except Exception as _e:
     subtitulos_mod = None
     _registrar('no pude cargar motor.subtitulos: ' + repr(_e))
+try:
+    from motor import traducir as traducir_mod
+except Exception as _e:
+    traducir_mod = None
+    _registrar('no pude cargar motor.traducir: ' + repr(_e))
 try:
     from motor import lotes as lotes_mod
 except Exception as _e:
@@ -179,20 +229,34 @@ _EXT_VIDEO = 'mp4;mov;m4v;mkv;avi;webm;mpg;mpeg;ts;mts;m2ts;wmv;flv;3gp;mxf;ogv;
 _EXT_AUDIO = 'mp3;wav;flac;m4a;aac;ogg;oga;opus;wma;aiff;aif;ac3;amr;mka'
 _TODAS = (_EXT_VIDEO + ';' + _EXT_AUDIO).split(';')
 EXT_PROYECTO = '.moviola'
+_EXT_FOTO = ';'.join(fotos_mod.EXTENSIONES)
 TIPOS = (
-    'Video audio y proyectos (' + ';'.join('*.' + e for e in _TODAS + ['moviola']) + ')',
+    'Video audio fotos y proyectos (' + ';'.join('*.' + e for e in _TODAS + list(fotos_mod.EXTENSIONES) + ['moviola']) + ')',
     'Video y audio (' + ';'.join('*.' + e for e in _TODAS) + ')',
     'Todos los archivos (*.*)',
 )
+TIPOS_MEDIOS = (
+    'Videos y fotos (' + ';'.join('*.' + e for e in _EXT_VIDEO.split(';') + list(fotos_mod.EXTENSIONES)) + ')',
+    'Video y audio (' + ';'.join('*.' + e for e in _TODAS) + ')',
+    'Todos los archivos (*.*)',
+)
+TIPOS_FOTOS = (
+    'Fotos (' + ';'.join('*.' + e for e in fotos_mod.EXTENSIONES) + ')',
+    'Todos los archivos (*.*)',
+)
+# el cuadro del video cuando se arma desde fotos (fase 21)
+FORMATOS_FOTOS = {'horizontal': (1920, 1080), 'vertical': (1080, 1920), 'cuadrado': (1080, 1080)}
+FPS_FOTOS = 30.0
 
 # Lo que la interfaz puede pedirle al modelo de edicion (motor/proyecto.py).
 OPERACIONES_EDICION = ('dividir', 'borrar_rango', 'borrar_rangos', 'borrar_grupo', 'recortar_a', 'fade', 'fade_grupo', 'volumen',
-                       'silenciar', 'mover_clip', 'eliminar_clip', 'desenlazar', 'cambiar_pista_audio',
+                       'silenciar', 'mover_clip', 'colocar_audio', 'eliminar_clip', 'desenlazar', 'cambiar_pista_audio',
                        'agregar_efecto', 'quitar_efecto', 'cambiar_efecto', 'activar_efecto', 'mover_efecto',
                        'poner_transicion', 'quitar_transicion', 'velocidad', 'reversa', 'repetir_grupo', 'ducking',
-                       'insertar_fuente', 'mover_grupo', 'subtitulos_poner', 'subtitulo_agregar', 'subtitulo_cambiar', 'subtitulo_quitar', 'subtitulos_borrar',
+                       'insertar_fuente', 'mover_grupo', 'subtitulos_poner', 'subtitulo_agregar', 'subtitulo_cambiar', 'subtitulo_quitar', 'subtitulos_borrar', 'subtitulos_traducidos',
                        'subtitulos_estilo', 'subtitulos_al_dia', 'dividir_varios', 'palabras_borrar', 'palabras_acortar_pausas', 'palabra_cambiar', 'recortar_borde',
-                       'deshacer', 'rehacer')
+                       'clave_poner', 'claves_poner', 'clave_quitar', 'clave_mover', 'claves_borrar',
+                       'objeto_poner', 'objeto_nombre', 'objeto_quitar', 'deshacer', 'rehacer')
 
 # Lo que el elemento <audio>/<video> del WebView puede reproducir sin convertir.
 _AUDIO_WEB_EXT = {'.mp3', '.m4a', '.aac', '.wav', '.ogg', '.oga', '.opus', '.flac'}
@@ -286,6 +350,8 @@ def _version_ffmpeg():
 class API:
     def __init__(self):
         self.video = None
+        self._detector_caras = None
+        self._recortador = None       # el modelo que quita el fondo, para «Ver cómo queda en este cuadro»   # el modelo de caras queda cargado entre un «Ver las caras» y otro
         self.ruta = None
         self.ruta_proyecto = None     # el archivo .moviola donde se guardo (o de donde se abrio) este proyecto
         self._cambios = 0             # cuantas veces cambio el proyecto desde que se abrio
@@ -316,6 +382,18 @@ class API:
         self.transcripcion = {'estado': 'ninguna', 'progreso': 0.0}
         self._lock_transcripcion = threading.Lock()
         self._cancelar_transcripcion = None
+        self.traduccion = {'estado': 'ninguna', 'progreso': 0.0}
+        self._lock_traduccion = threading.Lock()
+        self._cancelar_traduccion = None
+        self._traductor = None        # los modelos de traducción quedan cargados entre una traducción y otra
+        self.fotos = {'estado': 'ninguno', 'progreso': 0.0}             # armar un proyecto desde fotos (fase 21)
+        self._lock_fotos = threading.Lock()
+        self._cancelar_fotos = None
+        self.seguimiento = {'estado': 'ninguno', 'progreso': 0.0}      # seguir un objeto (fase 19)
+        self._lock_seguimiento = threading.Lock()
+        self._cancelar_seguimiento = None
+        self._rastreador = None         # SAM 2 queda cargado entre una marca y otra
+        self._lock_rastreador = threading.Lock()
         self._ultimo_export = None
         self.lote = {'estado': 'ninguno', 'progreso': 0.0}
         self._lock_lote = threading.Lock()
@@ -363,6 +441,9 @@ class API:
         with self._lock_transcripcion:
             if self.transcripcion.get('estado') == 'transcribiendo':
                 return True
+        with self._lock_seguimiento:
+            if self.seguimiento.get('estado') == 'siguiendo':
+                return True
         with self._lock_descarga:
             return self.descarga.get('estado') == 'bajando'
 
@@ -370,7 +451,8 @@ class API:
         """Al cerrar: se cancela lo que este corriendo y se espera un poco a que cada trabajo mate su programa (ffmpeg, whisper, yt-dlp) y
         borre su archivo a medias. Sin esto quedaba un ffmpeg trabajando solo y un «.parcial» en la carpeta de la persona."""
         for candado, evento in ((self._lock_export, '_cancelar_export'), (self._lock_lote, '_cancelar_lote'),
-                                (self._lock_transcripcion, '_cancelar_transcripcion'), (self._lock_descarga, '_cancelar_descarga')):
+                                (self._lock_transcripcion, '_cancelar_transcripcion'), (self._lock_descarga, '_cancelar_descarga'),
+                                (self._lock_seguimiento, '_cancelar_seguimiento'), (self._lock_fotos, '_cancelar_fotos')):
             with candado:
                 e = getattr(self, evento)
             if e is not None:
@@ -391,6 +473,7 @@ class API:
              'proyecto_estado': self.proyecto_estado, 'agregar_audio': self.agregar_audio,
              'picos_fuente': self.picos_fuente, 'efectos_catalogo': self.efectos_catalogo,
              'analizar_silencios': self.analizar_silencios, 'medir_volumen': self.medir_volumen,
+             'sincronizar_audio': self.sincronizar_audio,
              'elegir_lut': self.elegir_lut, 'imagen_efecto': self.imagen_efecto,
              'guardar_proyecto': self.guardar_proyecto, 'guardar_proyecto_como': self.guardar_proyecto_como,
              'agregar_medio': self.agregar_medio, 'medio_info': self.medio_info, 'medio_estado': self.medio_estado, 'quitar_medio': self.quitar_medio,
@@ -399,9 +482,15 @@ class API:
              'descartar_recuperacion': self.descartar_recuperacion, 'elegir_proyecto': self.elegir_proyecto, 'olvidar_reciente': self.olvidar_reciente,
              'descarga_herramienta': self.descarga_herramienta, 'descargar_iniciar': self.descargar_iniciar, 'descargar_estado': self.descargar_estado,
              'descargar_cancelar': self.descargar_cancelar, 'descarga_mostrar': self.descarga_mostrar,
-             'analizar_escenas': self.analizar_escenas, 'subtitulos_catalogo': self.subtitulos_catalogo,
+             'analizar_escenas': self.analizar_escenas, 'capitulos_youtube': self.capitulos_youtube, 'medidor': self.medidor, 'caras_cuadro': self.caras_cuadro, 'fondo_cuadro': self.fondo_cuadro, 'subtitulos_catalogo': self.subtitulos_catalogo,
              'transcribir_iniciar': self.transcribir_iniciar, 'transcribir_estado': self.transcribir_estado,
              'transcribir_cancelar': self.transcribir_cancelar,
+             'traducir_iniciar': self.traducir_iniciar, 'traducir_estado': self.traducir_estado, 'traducir_cancelar': self.traducir_cancelar,
+             'objeto_probar': self.objeto_probar, 'objeto_seguir_iniciar': self.objeto_seguir_iniciar,
+             'objeto_seguir_estado': self.objeto_seguir_estado, 'objeto_seguir_cancelar': self.objeto_seguir_cancelar,
+             'objeto_pegar_logo': self.objeto_pegar_logo,
+             'elegir_fotos': self.elegir_fotos, 'fotos_iniciar': self.fotos_iniciar, 'fotos_estado': self.fotos_estado,
+             'fotos_cancelar': self.fotos_cancelar, 'fotos_abrir': self.fotos_abrir,
              'exportar_opciones': self.exportar_opciones,
              'exportar_destino': self.exportar_destino, 'exportar_iniciar': self.exportar_iniciar,
              'exportar_estado': self.exportar_estado, 'exportar_cancelar': self.exportar_cancelar,
@@ -484,10 +573,14 @@ class API:
 
     # --- proyecto de edicion ---
 
-    def _armar_proyecto(self, ruta, info, tabla):
-        """Un proyecto nuevo con el archivo entero: V1 (video) y A1 (audio) enlazados."""
+    def _armar_proyecto(self, ruta, info, tabla, foto=None):
+        """Un proyecto nuevo con el archivo entero: V1 (video) y A1 (audio) enlazados. foto: si el video sale de una foto (fase 21),
+        {'ruta', 'fondo', 'largo'}: el clip dura `largo` y el nombre que se ve es el de la foto."""
         p = Proyecto()
-        if info.get('solo_audio'):
+        if foto:
+            fid = p.agregar_fuente(ruta, 'video', info['duracion'], tabla, 0, inicio=info['inicio'], ancho=info['ancho'],
+                                   alto=info['alto'], fps=info['fps'], vfr=False, rotacion=0, foto=dict(foto))
+        elif info.get('solo_audio'):
             fid = p.agregar_fuente(ruta, 'audio', info['duracion'], None, info.get('pistas_audio', 1),
                                    codec=info.get('codec', ''), web_compatible=bool(info.get('web_compatible')))
         else:
@@ -543,7 +636,7 @@ class API:
         d['ruta_proyecto'] = self.ruta_proyecto or ''
         d['sin_guardar'] = self._cambios != self._cambios_guardados
         for f in d['fuentes'].values():
-            f['nombre'] = os.path.basename(f['ruta'])
+            f['nombre'] = os.path.basename(f['foto']['ruta'] if isinstance(f.get('foto'), dict) else f['ruta'])
         # cuanto admite una transicion en la entrada de cada clip (0 = no se puede): la interfaz lo usa para ofrecerla o no
         for p in d['pistas']:
             for c in p['clips']:
@@ -605,7 +698,20 @@ class API:
 
     def efectos_catalogo(self):
         """Los efectos que se pueden poner en un clip, con sus ajustes: la interfaz arma los controles con esto."""
-        return {'efectos': efectos_mod.catalogo(), 'transiciones': efectos_mod.catalogo_transiciones()}
+        efectos = efectos_mod.catalogo()
+        faltan = {'deep-filter': limpiar_voz_mod.falta(), 'realesrgan': ia_video_mod.falta('realesrgan') if ia_video_mod else 'Falta Real-ESRGAN.',
+                  'caras': caras_mod.falta() if caras_mod else 'No se pueden buscar caras en esta instalación.',
+                  'fondo': fondo_mod.falta() if fondo_mod else 'No se puede quitar el fondo en esta instalación.',
+                  'demucs': separar_mod.falta() if separar_mod else 'No se puede separar la voz en esta instalación.',
+                  'objetos': objetos_mod.falta() if objetos_mod else 'No se pueden seguir objetos en esta instalación.'}
+        for d in (efectos if isinstance(efectos, list) else efectos.values()):
+            if faltan.get(d.get('requiere')):
+                d['aviso'] = faltan[d['requiere']]
+        rife = ia_video_mod.falta('rife') if ia_video_mod else 'Falta RIFE.'
+        return {'efectos': efectos, 'transiciones': efectos_mod.catalogo_transiciones(), 'falta_rife': rife or '',
+                'falta_caras': faltan['caras'] or '', 'falta_fondo': faltan['fondo'] or '', 'falta_demucs': faltan['demucs'] or '',
+                'falta_objetos': faltan['objetos'] or '', 'tasas_objetos': list(objetos_mod.TASAS) if objetos_mod else [],
+                'tasa_objetos': objetos_mod.TASA_DEFECTO if objetos_mod else 3}
 
     def elegir_lut(self, extensiones=None):
         """Dialogo del sistema para elegir un archivo para un efecto: una LUT (.cube / .3dl, por defecto) o una imagen."""
@@ -678,6 +784,104 @@ class API:
         except (OSError, KeyError) as e:
             _registrar('analizar escenas fallo: ' + repr(e))
             return {'error': 'No pude analizar el video. ' + _explicar(e)}
+
+    def capitulos_youtube(self, escenas=None, base='escenas', largo_min=60.0):
+        """El texto de capitulos para la descripcion de YouTube, con los cambios de escena que encontro analizar_escenas o con las
+        pausas de la transcripcion. No cambia nada."""
+        if capitulos_mod is None:
+            return {'error': 'Los capítulos no están disponibles.'}
+        copia = self._copia_del_proyecto()
+        if copia is None:
+            return {'error': 'No hay nada abierto.'}
+        if not isinstance(escenas, (list, tuple)) or any(isinstance(t, bool) or not isinstance(t, (int, float)) for t in escenas):
+            escenas = []
+        try:
+            r = capitulos_mod.desde_proyecto(copia, escenas, base, largo_min)
+        except capitulos_mod.ErrorCapitulos as e:
+            return {'error': str(e)}
+        r['hay_transcripcion'] = bool(copia.subtitulos.get('frases'))
+        return r
+
+    def medidor(self, que='onda', t=0.0):
+        """Forma de onda, vectorscopio o histograma del cuadro en el tiempo t de la linea de tiempo, con los efectos aplicados.
+        Devuelve {'png': data URL}. No cambia nada."""
+        if medidores_mod is None:
+            return {'error': 'Los medidores no están disponibles.'}
+        copia = self._copia_del_proyecto()
+        if copia is None:
+            return {'error': 'No hay nada abierto.'}
+        try:
+            png = medidores_mod.medir(copia, t, que)
+        except medidores_mod.ErrorMedidor as e:
+            return {'error': str(e)}
+        except OSError as e:
+            _registrar('medidor fallo: ' + repr(e))
+            return {'error': 'No pude medir ese cuadro. ' + _explicar(e)}
+        return {'png': 'data:image/png;base64,' + base64.b64encode(png).decode('ascii')}
+
+    def caras_cuadro(self, t=0.0, sensibilidad='alta', chicas=False):
+        """Busca caras en el cuadro del tiempo t de la linea de tiempo (con los efectos) y lo devuelve con cada cara marcada:
+        {'png': data URL, 'cantidad': n}. Sirve para ver, antes de exportar, que «Difuminar caras» las encuentra. No cambia nada."""
+        if caras_mod is None or medidores_mod is None:
+            return {'error': 'No se pueden buscar caras en esta instalación.'}
+        falta = caras_mod.falta()
+        if falta:
+            return {'error': falta}
+        copia = self._copia_del_proyecto()
+        if copia is None:
+            return {'error': 'No hay nada abierto.'}
+        umbral = caras_mod.UMBRALES.get(str(sensibilidad), caras_mod.UMBRALES['alta'])
+        try:
+            png = medidores_mod.medir(copia, t, 'cuadro')
+            if self._detector_caras is None:
+                self._detector_caras = caras_mod.Detector()
+            marcado, n = caras_mod.marcar(png, umbral, bool(chicas), self._detector_caras)
+        except medidores_mod.ErrorMedidor as e:
+            return {'error': str(e)}
+        except caras_mod.ErrorCaras as e:
+            return {'error': str(e)}
+        except (OSError, ValueError) as e:
+            _registrar('caras cuadro fallo: ' + repr(e))
+            return {'error': 'No pude buscar caras en ese cuadro. ' + _explicar(e)}
+        return {'png': 'data:image/png;base64,' + base64.b64encode(marcado).decode('ascii'), 'cantidad': n}
+
+    def fondo_cuadro(self, t=0.0, params=None):
+        """El cuadro del tiempo t de la linea de tiempo con el fondo cambiado como dicen `params` (los de «Quitar el fondo»):
+        {'png': data URL}. Sirve para ver, antes de exportar, como queda. No cambia nada."""
+        if fondo_mod is None or medidores_mod is None:
+            return {'error': 'No se puede quitar el fondo en esta instalación.'}
+        falta = fondo_mod.falta()
+        if falta:
+            return {'error': falta}
+        if not isinstance(params, dict):
+            params = {}
+        p = {'fondo': str(params.get('fondo') or 'difuminar'), 'imagen': str(params.get('imagen') or ''), 'cuanto': 60}
+        try:
+            p['cuanto'] = max(10.0, min(100.0, float(params.get('cuanto', 60))))
+        except (TypeError, ValueError):
+            pass
+        copia = self._copia_del_proyecto()
+        if copia is None:
+            return {'error': 'No hay nada abierto.'}
+        try:
+            from PIL import Image
+            import numpy as np
+            png = medidores_mod.medir(copia, t, 'cuadro')
+            with Image.open(io.BytesIO(png)) as im:
+                rgb = np.asarray(im.convert('RGB'))
+            if self._recortador is None:
+                self._recortador = fondo_mod.Recortador()
+            sal = fondo_mod.un_cuadro(rgb, p, self._recortador)
+            buf = io.BytesIO()
+            Image.fromarray(sal).save(buf, 'PNG')
+        except medidores_mod.ErrorMedidor as e:
+            return {'error': str(e)}
+        except fondo_mod.ErrorFondo as e:
+            return {'error': str(e)}
+        except (OSError, ValueError) as e:
+            _registrar('fondo cuadro fallo: ' + repr(e))
+            return {'error': 'No pude quitar el fondo de ese cuadro. ' + _explicar(e)}
+        return {'png': 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode('ascii')}
 
     # --- bajar un video de YouTube (con el yt-dlp que ya este instalado: ver motor/descargas.py) ---
 
@@ -770,7 +974,243 @@ class API:
         """Los ajustes de estilo, los idiomas y si esta PC puede transcribir (con el motivo si no)."""
         if subtitulos_mod is None:
             return {'error': 'Los subtítulos no están disponibles.'}
-        return {'catalogo': subtitulos_mod.catalogo(), 'transcripcion': subtitulos_mod.estado_transcripcion()}
+        return {'catalogo': subtitulos_mod.catalogo(), 'transcripcion': subtitulos_mod.estado_transcripcion(),
+                'traduccion': self._estado_traduccion()}
+
+    def _estado_traduccion(self):
+        if traducir_mod is None:
+            return {'disponible': False, 'motivo': 'La traducción no está disponible en esta instalación.', 'nombres': {}, 'destinos': {}}
+        motivo = traducir_mod.falta()
+        d = traducir_mod.idiomas() if not motivo else {'nombres': {}, 'destinos': {}}
+        d.update({'disponible': not motivo, 'motivo': motivo or ''})
+        return d
+
+    def traducir_iniciar(self, de='es', a='en'):
+        """Traduce las frases de los subtítulos en segundo plano, sobre una copia de las de este momento. Cuando termina, la
+        interfaz pone el resultado con editar_subtitulos_traducidos (un solo paso del historial)."""
+        if traducir_mod is None:
+            return {'error': 'La traducción no está disponible en esta instalación.'}
+        motivo = traducir_mod.falta()
+        if motivo:
+            return {'error': motivo}
+        if not (isinstance(de, str) and isinstance(a, str)) or de == a:
+            return {'error': 'Elegí dos idiomas distintos.'}
+        if traducir_mod.camino(de, a) is None:
+            return {'error': 'No hay un modelo para traducir de %s a %s.' % (traducir_mod.NOMBRES.get(de, de), traducir_mod.NOMBRES.get(a, a))}
+        with self._lock_proyecto:
+            if self.proyecto is None:
+                return {'error': 'No hay nada abierto.'}
+            frases = copy.deepcopy(self.proyecto.subtitulos['frases'])
+        if not frases:
+            return {'error': 'No hay subtítulos para traducir: transcribí primero o agregá frases.'}
+        evento = threading.Event()
+        with self._lock_traduccion:
+            if self.traduccion.get('estado') == 'traduciendo':
+                return {'error': 'Ya hay una traducción en curso.'}
+            self._cancelar_traduccion = evento
+            self.traduccion = {'estado': 'traduciendo', 'progreso': 0.0}
+        threading.Thread(target=self._traducir, daemon=True, args=(frases, de, a, evento)).start()
+        return {'ok': True}
+
+    def _traducir(self, frases, de, a, evento):
+        def avance(f):
+            with self._lock_traduccion:
+                if self.traduccion.get('estado') == 'traduciendo':
+                    self.traduccion['progreso'] = round(float(f), 3)
+
+        try:
+            if self._traductor is None:
+                self._traductor = traducir_mod.Traductor()
+            cambios = traducir_mod.traducir_frases(frases, de, a, self._traductor, evento, avance)
+            with self._lock_traduccion:
+                self.traduccion = {'estado': 'listo', 'progreso': 1.0, 'cambios': cambios, 'de': de, 'a': a}
+        except traducir_mod.Cancelado:
+            with self._lock_traduccion:
+                self.traduccion = {'estado': 'cancelado', 'progreso': 0.0}
+        except traducir_mod.ErrorTraducir as e:
+            with self._lock_traduccion:
+                self.traduccion = {'estado': 'error', 'progreso': 0.0, 'error': str(e)}
+        except Exception as e:
+            _registrar('traducir fallo: ' + traceback.format_exc())
+            with self._lock_traduccion:
+                self.traduccion = {'estado': 'error', 'progreso': 0.0, 'error': 'No pude traducir. ' + _explicar(e)}
+
+    def traducir_estado(self):
+        with self._lock_traduccion:
+            return dict(self.traduccion)
+
+    def traducir_cancelar(self):
+        with self._lock_traduccion:
+            evento = self._cancelar_traduccion
+            activa = self.traduccion.get('estado') == 'traduciendo'
+        if evento is not None and activa:
+            evento.set()
+        return {'ok': True}
+
+    # --- objetos seguidos (fase 19, motor/objetos.py) ---
+
+    def _fuente_objeto(self, fid):
+        """Lo que motor/objetos.py necesita para leer los cuadros de un video del proyecto, o un texto con el error."""
+        with self._lock_proyecto:
+            f = self.proyecto.fuentes.get(fid) if (self.proyecto is not None and isinstance(fid, str)) else None
+            if f is None or f['tipo'] != 'video':
+                return 'Ese video no está en el proyecto.'
+            ruta, inicio = f['ruta'], f.get('inicio')
+        if not os.path.isfile(ruta):
+            return 'No encuentro el archivo: ' + ruta
+        info = proxy_mod.sondear(ruta)
+        v = info.get('video')
+        if not v:
+            return 'Ese archivo no tiene imagen.'
+        w, h = exportar_mod._dims_visibles(v)
+        giro = 0
+        for dato in v.get('side_data_list') or []:
+            if 'rotation' in dato:
+                try:
+                    giro = int(round(float(dato['rotation'])))
+                except (TypeError, ValueError):
+                    giro = 0
+        cero = float(inicio) if inicio is not None else proxy_mod._numero(v.get('start_time'))
+        return {'ruta': ruta, 'indice': v['index'], 'ancho': w, 'alto': h, 'cero': cero, 'giro': giro}
+
+    def _puntos_objeto(self, puntos):
+        if not isinstance(puntos, list) or not 1 <= len(puntos) <= 20:
+            return None
+        out = []
+        for q in puntos:
+            if not (isinstance(q, list) and len(q) == 3 and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in q[:2])
+                    and isinstance(q[2], bool) and all(math.isfinite(v) and 0 <= v <= 1 for v in q[:2])):
+                return None
+            out.append((float(q[0]), float(q[1]), q[2]))
+        return out if any(q[2] for q in out) else None
+
+    def _motor_objetos(self):
+        if objetos_mod is None:
+            return 'No se pueden seguir objetos en esta instalación.'
+        return objetos_mod.falta()
+
+    def objeto_probar(self, fid, s, puntos):
+        """La máscara del objeto marcado con esos clics en el segundo s de la fuente fid, para verla antes de seguirlo:
+        {'png': data URL (el objeto pintado, lo demás transparente), 'caja': [x0, y0, x1, y1] o None}. No cambia nada."""
+        motivo = self._motor_objetos()
+        if motivo:
+            return {'error': motivo}
+        pts = self._puntos_objeto(puntos)
+        if pts is None:
+            return {'error': 'Hacé clic sobre el objeto (y, si hace falta, con Mayús sobre lo que no es).'}
+        if isinstance(s, bool) or not isinstance(s, (int, float)) or not math.isfinite(s) or s < 0:
+            return {'error': 'Ese momento no es válido.'}
+        fuente = self._fuente_objeto(fid)
+        if isinstance(fuente, str):
+            return {'error': fuente}
+        if not self._lock_rastreador.acquire(blocking=False):
+            return {'error': 'Esperá a que termine de seguir el objeto.'}
+        try:
+            if self._rastreador is None:
+                self._rastreador = objetos_mod.Rastreador()
+            png, caja = objetos_mod.probar(fuente, float(s), pts, self._rastreador)
+        except objetos_mod.ErrorObjetos as e:
+            return {'error': str(e)}
+        except Exception as e:
+            _registrar('objeto probar fallo: ' + traceback.format_exc())
+            return {'error': 'No pude marcar el objeto. ' + _explicar(e)}
+        finally:
+            self._lock_rastreador.release()
+        return {'png': 'data:image/png;base64,' + base64.b64encode(png).decode('ascii'),
+                'caja': [round(float(v), 5) for v in caja] if caja else None}
+
+    def objeto_seguir_iniciar(self, fid, s, puntos, desde, hasta, tasa=None, nombre=None):
+        """Sigue en segundo plano el objeto marcado en el segundo s de la fuente fid, entre desde y hasta (segundos de la
+        fuente). Cuando termina, la interfaz lo guarda con editar_objeto_poner (un solo paso de «Deshacer»)."""
+        motivo = self._motor_objetos()
+        if motivo:
+            return {'error': motivo}
+        pts = self._puntos_objeto(puntos)
+        if pts is None:
+            return {'error': 'Hacé clic sobre el objeto antes de seguirlo.'}
+        tasa = objetos_mod.TASA_DEFECTO if tasa is None else tasa
+        if tasa not in objetos_mod.TASAS:
+            return {'error': 'Esa cantidad de cuadros por segundo no se puede elegir.'}
+        nums = (s, desde, hasta)
+        if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0 for v in nums):
+            return {'error': 'Ese tramo no es válido.'}
+        if not desde - 1e-6 <= s <= hasta + 1e-6:
+            return {'error': 'La marca tiene que estar dentro del clip.'}
+        fuente = self._fuente_objeto(fid)
+        if isinstance(fuente, str):
+            return {'error': fuente}
+        evento = threading.Event()
+        with self._lock_seguimiento:
+            if self.seguimiento.get('estado') == 'siguiendo':
+                return {'error': 'Ya se está siguiendo un objeto.'}
+            self._cancelar_seguimiento = evento
+            self.seguimiento = {'estado': 'siguiendo', 'progreso': 0.0}
+        datos = {'fid': fid, 's': float(s), 'puntos': [list(q) for q in pts], 'tasa': tasa,
+                 'nombre': nombre if isinstance(nombre, str) else None}
+        threading.Thread(target=self._seguir_objeto, daemon=True,
+                         args=(fuente, float(s), pts, float(desde), float(hasta), tasa, evento, datos)).start()
+        return {'ok': True}
+
+    def _seguir_objeto(self, fuente, s, pts, desde, hasta, tasa, evento, datos):
+        def avance(f):
+            with self._lock_seguimiento:
+                if self.seguimiento.get('estado') == 'siguiendo':
+                    self.seguimiento['progreso'] = round(float(f), 3)
+
+        try:
+            with self._lock_rastreador:
+                if self._rastreador is None:
+                    self._rastreador = objetos_mod.Rastreador()
+                pista = objetos_mod.seguir(fuente, s, pts, desde, hasta, tasa, self._rastreador, evento, avance)
+            with self._lock_seguimiento:
+                self.seguimiento = dict(datos, estado='listo', progreso=1.0, pista=pista,
+                                        visto=sum(1 for q in pista if len(q) == 5), total=len(pista))
+        except proxy_mod.Cancelado:
+            with self._lock_seguimiento:
+                self.seguimiento = {'estado': 'cancelado', 'progreso': 0.0}
+        except objetos_mod.ErrorObjetos as e:
+            with self._lock_seguimiento:
+                self.seguimiento = {'estado': 'error', 'progreso': 0.0, 'error': str(e)}
+        except Exception as e:
+            _registrar('seguir objeto fallo: ' + traceback.format_exc())
+            with self._lock_seguimiento:
+                self.seguimiento = {'estado': 'error', 'progreso': 0.0, 'error': 'No pude seguir el objeto. ' + _explicar(e)}
+
+    def objeto_seguir_estado(self):
+        with self._lock_seguimiento:
+            return dict(self.seguimiento)
+
+    def objeto_seguir_cancelar(self):
+        with self._lock_seguimiento:
+            evento = self._cancelar_seguimiento
+            activa = self.seguimiento.get('estado') == 'siguiendo'
+        if evento is not None and activa:
+            evento.set()
+        return {'ok': True}
+
+    def objeto_pegar_logo(self, cid, eid, oid):
+        """El logo (efecto `eid` del clip `cid`) sigue al objeto `oid`: claves de lugar en un paso de «Deshacer»."""
+        if not all(isinstance(x, str) for x in (cid, eid, oid)):
+            return {'error': 'Pedido no válido.'}
+        with self._lock_proyecto:
+            if self.proyecto is None:
+                return {'error': 'No hay nada abierto para editar.'}
+            try:
+                _, c = self.proyecto._clip_con_efectos(cid)
+                e = self.proyecto._efecto(c, eid)
+            except ErrorEdicion as ex:
+                return {'error': str(ex)}
+            fid, archivo = c['fuente'], e['params'].get('archivo') or ''
+        fuente = self._fuente_objeto(fid)
+        if isinstance(fuente, str):
+            return {'error': fuente}
+        try:
+            from PIL import Image
+            with Image.open(archivo) as im:
+                aspecto_logo = im.width / float(im.height)
+        except (OSError, ValueError, ZeroDivisionError):
+            return {'error': 'No pude abrir la imagen del logo: elegila de nuevo en el efecto.'}
+        return self._editar('objeto_pegar_logo', cid, eid, oid, fuente['ancho'] / float(fuente['alto']), aspecto_logo)
 
     def transcribir_iniciar(self, idioma='es', max_letras=32):
         """Transcribe el audio de A1 en segundo plano, sobre una COPIA del proyecto de este momento. Cuando termina, la interfaz
@@ -848,6 +1288,26 @@ class API:
             _registrar('analizar silencios fallo: ' + repr(e))
             return {'error': 'No pude analizar el audio. ' + _explicar(e)}
 
+    def sincronizar_audio(self, cid):
+        """Busca, comparando el sonido, dónde cae un audio extra respecto del audio de la cámara (A1) y lo pone ahí.
+        Se puede deshacer. Devuelve el proyecto, lo que se corrió y lo que se recortó del principio."""
+        if sincro_mod is None:
+            return {'error': 'La sincronización por el sonido no está disponible (falta numpy).'}
+        copia = self._copia_del_proyecto()
+        if copia is None:
+            return {'error': 'No hay nada abierto.'}
+        try:
+            r = sincro_mod.sincronizar(copia, str(cid))
+        except (sincro_mod.ErrorSincro, ErrorEdicion) as e:
+            return {'error': str(e)}
+        except Exception as e:
+            _registrar('sincronizar audio fallo: ' + traceback.format_exc())
+            return {'error': 'No pude comparar los audios. ' + _explicar(e)}
+        res = self._editar('colocar_audio', str(cid), r['inicio'])
+        if 'error' not in res:
+            res['sincro'] = dict(r, recortado=res.get('resultado', 0.0))
+        return res
+
     def medir_volumen(self):
         """Volumen de TODO el proyecto como queda al exportar (con efectos, volumen y fundidos): LUFS, pico y rango."""
         if exportar_mod is None:
@@ -906,12 +1366,30 @@ class API:
                 'nombre': os.path.splitext(os.path.basename(principal['ruta']))[0],
                 'tiene_video': tiene_video, 'tiene_audio': tiene_audio, 'duracion': duracion,
                 'disponible': exportar_mod is not None,
-                'perfiles': [{'clave': k, 'nombre': v['nombre'], 'nota': v['nota'], 'ext': v['ext'], 'calidad': v.get('calidad', True), 'gif': k == 'gif', 'gpu': v['gpu']}
-                             for k, v in exportar_mod.PERFILES.items()] if exportar_mod else [],
+                'perfiles': ([{'clave': k, 'nombre': v['nombre'], 'nota': v['nota'], 'ext': v['ext'], 'calidad': v.get('calidad', True), 'gif': k == 'gif', 'gpu': v['gpu']}
+                              for k, v in exportar_mod.PERFILES.items()] + [self._perfil_copia(p)]) if exportar_mod else [],
                 'gif': {'ancho': list(exportar_mod.GIF_ANCHO), 'fps': list(exportar_mod.GIF_FPS), 'duracion_max': exportar_mod.GIF_DURACION_MAX} if exportar_mod else None,
                 'gpu': bool(self.modo_acel == 'gpu' and self._acel_efectiva()
                             and self._acel_efectiva()['codificar']['usa'] == 'gpu'),
             }
+
+    @staticmethod
+    def _perfil_copia(p):
+        """La opción «Sin recodificar» del diálogo, con lo que dice el análisis del proyecto (se puede o por qué no)."""
+        try:
+            a = sin_recodificar_mod.analizar(p)
+        except Exception as e:
+            _registrar('analizar sin recodificar fallo: ' + repr(e))
+            a = {'posible': False, 'motivo': 'No pude revisar el proyecto.', 'ext': '.mkv', 'adelanto_max': 0.0, 'cortes': 0}
+        if a['posible']:
+            nota = 'Copia los tramos tal cual, sin perder calidad: tarda segundos. Solo sirve para cortes.'
+            if a['cortes']:
+                nota += (' Cada tramo empieza en un cuadro clave: %d corte%s arranca%s hasta %s s antes de lo marcado.'
+                         % (a['cortes'], 's' if a['cortes'] > 1 else '', 'n' if a['cortes'] > 1 else '', ('%.2f' % a['adelanto_max']).replace('.', ',')))
+        else:
+            nota = 'No se puede en este proyecto. ' + a['motivo']
+        return {'clave': 'copia', 'nombre': 'Sin recodificar (solo cortes, rápido)', 'nota': nota, 'ext': a['ext'], 'calidad': False,
+                'gif': False, 'gpu': None, 'copia': True, 'posible': a['posible']}
 
     def exportar_destino(self, carpeta, nombre, formato, perfil='mp4_h264'):
         """El nombre libre que tendria el archivo (base-v1.ext, base-v2.ext...): no crea nada."""
@@ -919,6 +1397,9 @@ class API:
             return {'error': 'El exportador no está disponible.'}
         if formato in exportar_mod.FORMATOS_AUDIO:
             ext = exportar_mod.FORMATOS_AUDIO[formato][0]
+        elif formato in exportar_mod.FORMATOS_VIDEO and perfil == 'copia':
+            copia = self._copia_del_proyecto()
+            ext = sin_recodificar_mod.analizar(copia)['ext'] if copia is not None else '.mkv'
         elif formato in exportar_mod.FORMATOS_VIDEO:
             ext = exportar_mod.PERFILES.get(perfil, exportar_mod.PERFILES['mp4_h264'])['ext']
         else:
@@ -952,7 +1433,7 @@ class API:
             return {'error': 'Las opciones de exportación no son válidas.'}
         if formato not in exportar_mod.FORMATOS_VIDEO and formato not in exportar_mod.FORMATOS_AUDIO:
             return {'error': 'Formato desconocido.'}
-        if perfil not in exportar_mod.PERFILES or calidad not in exportar_mod.CALIDADES:
+        if (perfil not in exportar_mod.PERFILES and perfil != 'copia') or calidad not in exportar_mod.CALIDADES:
             return {'error': 'El tipo de archivo o la calidad no son válidos.'}
         if not os.path.isdir(carpeta):
             return {'error': 'La carpeta de destino no existe: ' + carpeta}
@@ -983,6 +1464,8 @@ class API:
         # solo se usa la GPU si la persona la eligio de forma explicita.
         codificador = (acel['codificar']['codificador']
                        if (self.modo_acel == 'gpu' and acel and acel['codificar']['usa'] == 'gpu') else None)
+        if perfil == 'copia':
+            codificador = None
         if codificador and exportar_mod.PERFILES[perfil]['gpu'] == 'hevc':
             codificador = gpu_mod.codificador_hevc_disponible(self.deteccion, codificador)   # puede ser None: se usa el procesador
         evento = threading.Event()
@@ -1016,7 +1499,9 @@ class API:
                     'fps': _fps_numero(r.get('fps')), 'respaldo': bool(r.get('respaldo')), 'motivo_respaldo': r.get('motivo_respaldo', ''),
                     'normalizado': bool(r.get('normalizacion')), 'pidio_normalizar': normalizar,
                     'subtitulos': [os.path.basename(x) for x in r.get('subtitulos', [])],
-                    'perfil': exportar_mod.PERFILES[perfil]['nombre'] if formato in exportar_mod.FORMATOS_VIDEO else '', 'calidad': calidad}
+                    'perfil': ('Sin recodificar' if perfil == 'copia' else exportar_mod.PERFILES[perfil]['nombre']) if formato in exportar_mod.FORMATOS_VIDEO else '',
+                    'calidad': calidad, 'copia': perfil == 'copia', 'adelanto_max': r.get('adelanto_max', 0.0),
+                    'ia_cpu': bool(r.get('ia_cpu')), 'sin_caras': int(r.get('sin_caras') or 0)}
         except _Cancelado:
             with self._lock_export:
                 self.exportacion = {'estado': 'cancelado', 'progreso': 0.0}
@@ -1384,6 +1869,15 @@ class API:
         m = subtitulos_mod.buscar_modelo() if subtitulos_mod else None
         y = descargas_mod.buscar_ytdlp() if descargas_mod else None
         ff = _version_ffmpeg()
+        df = limpiar_voz_mod.buscar()
+        esr = ia_video_mod.buscar('realesrgan') if ia_video_mod else None
+        rif = ia_video_mod.buscar('rife') if ia_video_mod else None
+        cf = caras_mod.falta() if caras_mod else 'No se pueden buscar caras en esta instalación.'
+        ff_fondo = fondo_mod.falta() if fondo_mod else 'No está en esta instalación.'
+        ff_sep = separar_mod.falta() if separar_mod else 'No está en esta instalación.'
+        ff_tr = traducir_mod.falta() if traducir_mod else 'No está en esta instalación.'
+        pares_tr = traducir_mod.modelos() if (traducir_mod and not ff_tr) else {}
+        ff_obj = objetos_mod.falta() if objetos_mod else 'No está en esta instalación.'
         return {
             'nombre': 'Moviola', 'version': VERSION,
             'descripcion': 'Editor de video y audio que corre en tu computadora: no sube nada.',
@@ -1395,22 +1889,40 @@ class API:
                 {'nombre': 'FFmpeg', 'hay': bool(ff), 'detalle': ff or 'No encontrado: hace falta para exportar.'},
                 {'nombre': 'Transcribir (whisper)', 'hay': bool(w and m), 'detalle': (os.path.basename(m) if (w and m) else 'No está instalado: sin él no se transcribe.')},
                 {'nombre': 'Bajar de YouTube (yt-dlp)', 'hay': bool(y), 'detalle': os.path.basename(y) if y else 'No está instalado: winget install yt-dlp.yt-dlp'},
+                {'nombre': 'Limpiar la voz (DeepFilterNet)', 'hay': bool(df), 'detalle': os.path.basename(df) if df else 'No está instalado: lo instala el instalador de Moviola.'},
+                {'nombre': 'Mejorar la resolución (Real-ESRGAN)', 'hay': bool(esr), 'detalle': os.path.basename(esr) if esr else 'No está instalado: lo instala el instalador de Moviola.'},
+                {'nombre': 'Cámara lenta con IA (RIFE)', 'hay': bool(rif), 'detalle': os.path.basename(rif) if rif else 'No está instalado: lo instala el instalador de Moviola.'},
+                {'nombre': 'Caras (YuNet)', 'hay': not cf, 'detalle': caras_mod.MODELO if not cf else 'No está instalado: lo instala el instalador de Moviola.'},
+                {'nombre': 'Quitar el fondo (RobustVideoMatting)', 'hay': not ff_fondo, 'detalle': fondo_mod.MODELO if not ff_fondo else 'No está instalado: lo instala el instalador de Moviola.'},
+                {'nombre': 'Separar voz y música (Demucs)', 'hay': not ff_sep, 'detalle': separar_mod.MODELO if not ff_sep else 'No está instalado: lo instala el instalador de Moviola.'},
+                {'nombre': 'Traducir subtítulos (Argos Translate)', 'hay': not ff_tr,
+                 'detalle': ', '.join('%s → %s' % (de, a) for de, a in sorted(pares_tr)) if not ff_tr else 'No está instalado: lo instala el instalador de Moviola.'},
+                {'nombre': 'Seguir objetos (SAM 2)', 'hay': not ff_obj,
+                 'detalle': objetos_mod.VERSION if not ff_obj else 'No está instalado: lo instala el instalador de Moviola.'},
             ],
             'componentes': [
                 {'nombre': 'FFmpeg', 'licencia': 'GPL v3'}, {'nombre': 'PyAV ' + v('av'), 'licencia': 'BSD'},
                 {'nombre': 'pywebview ' + v('pywebview'), 'licencia': 'BSD'}, {'nombre': 'Pillow ' + v('pillow'), 'licencia': 'MIT-CMU'},
+                {'nombre': 'NumPy ' + v('numpy'), 'licencia': 'BSD'},
+                {'nombre': 'ONNX Runtime ' + (v('onnxruntime-directml') or v('onnxruntime')), 'licencia': 'MIT'},
+                {'nombre': 'CTranslate2 ' + v('ctranslate2'), 'licencia': 'MIT'}, {'nombre': 'SentencePiece ' + v('sentencepiece'), 'licencia': 'Apache-2.0'},
                 {'nombre': 'Python ' + sys.version.split()[0], 'licencia': 'PSF'}],
             'carpeta_datos': DATOS,
         }
 
     def acerca_licencia(self):
-        """Abre el archivo LICENSE del programa con el visor del sistema. No recibe ninguna ruta: solo abre el suyo."""
-        ruta = os.path.join(AQUI, 'LICENSE')
+        """Abre la licencia del programa con el visor del sistema. No recibe ninguna ruta: solo abre la suya.
+        El programa armado la trae como LICENSE.txt; el codigo fuente, como LICENSE (sin extension: en Windows va al Bloc de notas)."""
+        ruta = os.path.join(AQUI, 'LICENSE.txt')
         if not os.path.isfile(ruta):
-            return {'error': 'No encuentro el archivo LICENSE junto al programa.'}
+            ruta = os.path.join(AQUI, 'LICENSE')
+        if not os.path.isfile(ruta):
+            return {'error': 'No encuentro el archivo de la licencia junto al programa.'}
         try:
-            if sys.platform == 'win32':
+            if sys.platform == 'win32' and ruta.endswith('.txt'):
                 os.startfile(ruta)
+            elif sys.platform == 'win32':
+                subprocess.Popen([os.path.join(os.environ.get('SystemRoot', 'C:\\Windows'), 'notepad.exe'), ruta])
             else:
                 import webbrowser
                 webbrowser.open('file://' + ruta)
@@ -1456,12 +1968,15 @@ class API:
             return {'error': 'No pude abrir el selector de archivos.'}
 
     def abrir(self, ruta):
-        """Abre un video o un audio como proyecto nuevo (o, si es un archivo .moviola, abre ese proyecto)."""
+        """Abre un video o un audio como proyecto nuevo (o, si es un archivo .moviola, abre ese proyecto; o, si es una foto, un
+        proyecto con esa foto, del tamaño de la foto)."""
         if str(ruta).lower().endswith(EXT_PROYECTO):
             return self.abrir_proyecto(ruta)
+        if fotos_mod.es_foto_fija(ruta):
+            return self._abrir_fotos([os.path.abspath(ruta)], {'formato': 'foto'}, recordar=os.path.abspath(ruta))
         return self._abrir(ruta)
 
-    def _abrir(self, ruta, _datos_proyecto=None, _ruta_proyecto=None, _recuperando=False):
+    def _abrir(self, ruta, _datos_proyecto=None, _ruta_proyecto=None, _recuperando=False, _foto=None, _recordar=None):
         """Con `_datos_proyecto` (uso interno de abrir_proyecto) abre ESE archivo como el principal y arma el proyecto guardado en vez de uno nuevo."""
         try:
             ruta = os.path.abspath(ruta)
@@ -1503,13 +2018,13 @@ class API:
             if preparado is not None:
                 self._instalar_proyecto(*preparado)
             else:
-                self._armar_proyecto(ruta, info, tabla)
+                self._armar_proyecto(ruta, info, tabla, foto=_foto)
             self.ruta_proyecto = _ruta_proyecto
             self._cambios = self._cambios_guardados = 0
             if not _recuperando:
                 self._borrar_recuperacion()
-            if not _recuperando:
-                self._recordar(_ruta_proyecto or ruta, 'proyecto' if _ruta_proyecto else 'video')
+            if not _recuperando and _recordar != '':          # '' (varias fotos): no hay un archivo que reabra lo mismo
+                self._recordar(_ruta_proyecto or _recordar or ruta, 'proyecto' if _ruta_proyecto else 'video')
             with self._lock_proyecto:
                 info['proyecto'] = self._proyecto_dict()      # la interfaz lo necesita desde el primer cuadro
 
@@ -1531,7 +2046,8 @@ class API:
 
             info['ruta'] = ruta
             info['fid'] = self.fid_principal
-            info['nombre'] = os.path.basename(ruta)
+            info['nombre'] = os.path.basename(_foto['ruta'] if _foto else ruta)
+            info['es_foto'] = bool(_foto)
             # El WebView rechaza file://, asi que el medio va por el servidor local. Si el
             # navegador no puede reproducir este formato se prepara un proxy en segundo plano.
             self._preparar_reproduccion(ruta, info)
@@ -1549,11 +2065,12 @@ class API:
         try:
             if self.ventana is not None:
                 import webview
-                v = self.ventana.create_file_dialog(webview.FileDialog.OPEN, allow_multiple=True, file_types=TIPOS[1:])
+                v = self.ventana.create_file_dialog(webview.FileDialog.OPEN, allow_multiple=True, file_types=TIPOS_MEDIOS)
                 rutas = list(v) if isinstance(v, (list, tuple)) else ([v] if v else [])
             else:
-                rutas = _con_tk(lambda filedialog: list(filedialog.askopenfilenames(title='Agregar videos al proyecto',
-                                                             filetypes=[('Video', ' '.join('*.' + e for e in _EXT_VIDEO.split(';'))), ('Todos los archivos', '*.*')])))
+                rutas = _con_tk(lambda filedialog: list(filedialog.askopenfilenames(title='Agregar videos o fotos al proyecto',
+                                                             filetypes=[('Videos y fotos', ' '.join('*.' + e for e in _EXT_VIDEO.split(';') + list(fotos_mod.EXTENSIONES))),
+                                                                        ('Todos los archivos', '*.*')])))
             return {'rutas': rutas} if rutas else {'cancelado': True}
         except Exception as e:
             _registrar('elegir videos fallo: ' + repr(e))
@@ -1568,9 +2085,19 @@ class API:
             with self._lock_proyecto:
                 if self.proyecto is None:
                     return {'error': 'Primero abrí un video o un proyecto.'}
-                fid = next((k for k, f in self.proyecto.fuentes.items() if os.path.abspath(f['ruta']) == ruta), None)
+                fid = next((k for k, f in self.proyecto.fuentes.items() if os.path.abspath(f['ruta']) == ruta
+                            or (isinstance(f.get('foto'), dict) and os.path.abspath(f['foto']['ruta']) == ruta)), None)
                 if fid is not None:
                     return {'fuente': fid, 'repetido': True, 'proyecto': self._proyecto_dict()}
+                cuadro = self._cuadro_proyecto() if fotos_mod.es_foto_fija(ruta) else None
+            if cuadro is not None:
+                try:
+                    fid = self._agregar_foto(ruta, cuadro, 'difuminar', fotos_mod.LARGO_INICIAL)
+                except fotos_mod.ErrorFoto as e:
+                    return {'error': str(e)}
+                with self._lock_proyecto:
+                    self._marcar_cambio()
+                    return {'fuente': fid, 'repetido': False, 'proyecto': self._proyecto_dict()}
             try:
                 v = Video(ruta)
             except SinVideo:
@@ -1590,6 +2117,206 @@ class API:
         except Exception as e:
             _registrar('agregar medio ' + str(ruta) + os.linesep + traceback.format_exc())
             return {'error': 'No pude agregar ese archivo. ' + _explicar(e)}
+
+    # --- fotos como clips (fase 21) ---
+
+    def _carpeta_fotos(self):
+        return os.path.join(self.cache, 'fotos')
+
+    def _cuadro_proyecto(self):
+        """(ancho, alto, fps) del cuadro del proyecto abierto: el del video principal, ya girado. Sin video, 1920x1080 a 30."""
+        f = self.proyecto.fuentes.get(self.fid_principal) if self.proyecto is not None else None
+        if f and f.get('tipo') == 'video' and f.get('ancho') and f.get('alto'):
+            w, h = f['ancho'], f['alto']
+            if int(round((f.get('rotacion') or 0) / 90.0)) % 2:
+                w, h = h, w
+            return int(w), int(h), float(f.get('fps') or FPS_FOTOS)
+        return 1920, 1080, FPS_FOTOS
+
+    def _fuente_de_video(self, ruta):
+        """info y tabla de tiempos de un video (sin quedar abierto)."""
+        v = Video(ruta)
+        try:
+            return dict(v.info()), v.tabla_tiempos()
+        finally:
+            v.cerrar()
+
+    def _agregar_foto(self, ruta, cuadro, fondo, largo):
+        """Arma el video de la foto con el cuadro del proyecto y la suma como fuente (no la pone en la línea de tiempo)."""
+        w, h, fps = cuadro
+        mp4 = fotos_mod.video_de_foto(ruta, self._carpeta_fotos(), w, h, fps, fondo)
+        info, tabla = self._fuente_de_video(mp4)
+        with self._lock_proyecto:
+            return self.proyecto.agregar_fuente(mp4, 'video', info['duracion'], tabla, 0, inicio=info['inicio'], ancho=info['ancho'],
+                                                alto=info['alto'], fps=info['fps'], vfr=False, rotacion=0,
+                                                foto={'ruta': os.path.abspath(ruta), 'fondo': fondo, 'largo': float(largo)})
+
+    def elegir_fotos(self):
+        """Dialogo del sistema para elegir varias fotos (para armar un video con ellas)."""
+        try:
+            if self.ventana is not None:
+                import webview
+                v = self.ventana.create_file_dialog(webview.FileDialog.OPEN, allow_multiple=True, file_types=TIPOS_FOTOS)
+                rutas = list(v) if isinstance(v, (list, tuple)) else ([v] if v else [])
+            else:
+                rutas = _con_tk(lambda filedialog: list(filedialog.askopenfilenames(title='Elegir fotos',
+                                                             filetypes=[('Fotos', ' '.join('*.' + e for e in fotos_mod.EXTENSIONES)), ('Todos los archivos', '*.*')])))
+            return {'rutas': rutas} if rutas else {'cancelado': True}
+        except Exception as e:
+            _registrar('elegir fotos fallo: ' + repr(e))
+            return {'error': 'No pude abrir el selector de archivos.'}
+
+    @staticmethod
+    def _opciones_fotos(opciones):
+        o = opciones if isinstance(opciones, dict) else {}
+        formato = o.get('formato', 'horizontal')
+        if formato not in FORMATOS_FOTOS and formato != 'foto':
+            raise fotos_mod.ErrorFoto('Ese formato no se puede elegir.')
+        segundos = o.get('segundos', fotos_mod.LARGO_INICIAL)
+        if isinstance(segundos, bool) or not isinstance(segundos, (int, float)) or not 0.5 <= segundos <= fotos_mod.LARGO_MAX:
+            raise fotos_mod.ErrorFoto('Cada foto dura entre medio segundo y %d segundos.' % int(fotos_mod.LARGO_MAX))
+        fondo = o.get('fondo', 'difuminar')
+        if fondo not in fotos_mod.FONDOS:
+            raise fotos_mod.ErrorFoto('Ese fondo no se puede elegir.')
+        transicion = o.get('transicion', '')
+        if transicion and transicion not in efectos_mod.TRANSICIONES:
+            raise fotos_mod.ErrorFoto('Esa transición no existe.')
+        return {'formato': formato, 'segundos': float(segundos), 'fondo': fondo, 'transicion': transicion or '',
+                'zoom': bool(o.get('zoom'))}
+
+    @staticmethod
+    def _cuadro_de_foto(ruta):
+        """El cuadro con la forma de la foto (ya girada), con el lado mayor en 1920."""
+        from PIL import Image, ImageOps
+        try:
+            with Image.open(ruta) as im:
+                w, h = ImageOps.exif_transpose(im).size
+        except Exception:
+            raise fotos_mod.ErrorFoto('No pude leer la foto %s.' % os.path.basename(ruta))
+        k = 1920.0 / max(w, h)
+        return fotos_mod.medidas(w * k, h * k)
+
+    def _cuadro_fotos(self, rutas, o):
+        w, h = self._cuadro_de_foto(rutas[0]) if o['formato'] == 'foto' else FORMATOS_FOTOS[o['formato']]
+        return w, h, FPS_FOTOS
+
+    def fotos_iniciar(self, rutas, opciones=None):
+        """Arma en segundo plano los videos de varias fotos (lo lento). Después fotos_abrir arma el proyecto con ellas."""
+        try:
+            if not isinstance(rutas, list) or not rutas or len(rutas) > 500:
+                return {'error': 'Elegí entre 1 y 500 fotos.'}
+            rutas = [os.path.abspath(str(x)) for x in rutas]
+            no_son = [os.path.basename(x) for x in rutas if not fotos_mod.es_foto(x)]
+            if no_son:
+                return {'error': 'Estos archivos no son fotos: ' + ', '.join(no_son[:4]) + ('…' if len(no_son) > 4 else '')}
+            faltan = [os.path.basename(x) for x in rutas if not os.path.isfile(x)]
+            if faltan:
+                return {'error': 'No encontré: ' + ', '.join(faltan[:4])}
+            o = self._opciones_fotos(opciones)
+            cuadro = self._cuadro_fotos(rutas, o)
+        except fotos_mod.ErrorFoto as e:
+            return {'error': str(e)}
+        with self._lock_fotos:
+            if self.fotos.get('estado') == 'armando':
+                return {'error': 'Ya se están preparando fotos.'}
+            evento = threading.Event()
+            self._cancelar_fotos = evento
+            self.fotos = {'estado': 'armando', 'progreso': 0.0, 'hechas': 0, 'total': len(rutas)}
+
+        def trabajo():
+            hechos = [None] * len(rutas)
+            cuenta = [0]
+            candado = threading.Lock()
+
+            def una(i):
+                if evento.is_set():
+                    return
+                hechos[i] = fotos_mod.video_de_foto(rutas[i], self._carpeta_fotos(), cuadro[0], cuadro[1], cuadro[2], o['fondo'])
+                with candado:
+                    cuenta[0] += 1
+                    with self._lock_fotos:
+                        if self.fotos.get('estado') == 'armando':
+                            self.fotos.update(hechas=cuenta[0], progreso=round(cuenta[0] / float(len(rutas)), 3))
+            try:
+                from concurrent.futures import ThreadPoolExecutor
+                with ThreadPoolExecutor(max_workers=max(1, min(3, (os.cpu_count() or 2) // 2))) as pool:
+                    for f in [pool.submit(una, i) for i in range(len(rutas))]:
+                        f.result()
+                with self._lock_fotos:
+                    if evento.is_set():
+                        self.fotos = {'estado': 'cancelado', 'progreso': 0.0}
+                    else:
+                        self.fotos = {'estado': 'listo', 'progreso': 1.0, 'hechas': len(rutas), 'total': len(rutas),
+                                      '_lista': list(zip(rutas, hechos)), '_opciones': o, '_cuadro': cuadro}
+            except fotos_mod.ErrorFoto as e:
+                with self._lock_fotos:
+                    self.fotos = {'estado': 'error', 'progreso': 0.0, 'error': str(e)}
+            except Exception as e:
+                _registrar('fotos ' + os.linesep + traceback.format_exc())
+                with self._lock_fotos:
+                    self.fotos = {'estado': 'error', 'progreso': 0.0, 'error': 'No pude preparar las fotos. ' + _explicar(e)}
+            finally:
+                with self._lock_fotos:
+                    self._cancelar_fotos = None
+        threading.Thread(target=trabajo, daemon=True).start()
+        return {'ok': True, 'total': len(rutas)}
+
+    def fotos_estado(self):
+        with self._lock_fotos:
+            return {k: v for k, v in self.fotos.items() if not k.startswith('_')}
+
+    def fotos_cancelar(self):
+        with self._lock_fotos:
+            if self._cancelar_fotos is not None:
+                self._cancelar_fotos.set()
+        return {'ok': True}
+
+    def fotos_abrir(self):
+        """Arma el proyecto con las fotos ya preparadas (fotos_iniciar): una detrás de otra, con la transición y el zoom lento
+        elegidos. Devuelve lo mismo que abrir()."""
+        with self._lock_fotos:
+            if self.fotos.get('estado') != 'listo':
+                return {'error': 'Las fotos todavía no están listas.'}
+            lista, o, cuadro = self.fotos['_lista'], self.fotos['_opciones'], self.fotos['_cuadro']
+            self.fotos = {'estado': 'ninguno', 'progreso': 0.0}
+        return self._abrir_fotos([r for r, _ in lista], o, cuadro=cuadro, recordar=None)
+
+    def _abrir_fotos(self, rutas, opciones, cuadro=None, recordar=None):
+        try:
+            o = self._opciones_fotos(opciones)
+            cuadro = cuadro or self._cuadro_fotos(rutas, o)
+            primera = fotos_mod.video_de_foto(rutas[0], self._carpeta_fotos(), cuadro[0], cuadro[1], cuadro[2], o['fondo'])
+        except fotos_mod.ErrorFoto as e:
+            return {'error': str(e)}
+        foto = {'ruta': rutas[0], 'fondo': o['fondo'], 'largo': o['segundos']}
+        info = self._abrir(primera, _foto=foto, _recordar=recordar if recordar else '')
+        if info.get('error') or len(rutas) == 1 and not o['zoom']:
+            return info
+        try:
+            for ruta in rutas[1:]:
+                fid = self._agregar_foto(ruta, cuadro, o['fondo'], o['segundos'])
+                with self._lock_proyecto:
+                    self.proyecto.insertar_fuente(fid)
+            with self._lock_proyecto:
+                p = self.proyecto
+                clips = list(p.pista('V1')['clips'])
+                for i, c in enumerate(clips):
+                    if o['zoom']:
+                        p.agregar_efecto(c['id'], 'zoom_lento', {'direccion': 'acercar' if i % 2 == 0 else 'alejar', 'zoom': 1.15})
+                    if o['transicion'] and i > 0:
+                        dur = min(1.0, o['segundos'] / 3.0, max(0.0, p.transicion_maxima(c['id'])))
+                        lo, _ = efectos_mod.DURACION_TRANSICION
+                        if dur >= lo:
+                            p.poner_transicion(c['grupo'], o['transicion'], round(dur, 2))
+                p._deshacer, p._rehacer = [], []          # armar el proyecto no es algo que se deshaga paso a paso
+                info['proyecto'] = self._proyecto_dict()
+                info['duracion_proyecto'] = p.duracion()
+            return info
+        except (fotos_mod.ErrorFoto, ErrorEdicion) as e:
+            return dict(info, aviso=str(e))
+        except Exception as e:
+            _registrar('armar desde fotos' + os.linesep + traceback.format_exc())
+            return dict(info, aviso='No pude sumar todas las fotos. ' + _explicar(e))
 
     def medio_info(self, fid):
         """Lo que la interfaz necesita de un video que NO es el principal (y del principal, lo mismo): cuadros por segundo, tabla de
@@ -1843,6 +2570,21 @@ class API:
             for f in datos['fuentes'].values():
                 if not isinstance(f, dict) or not isinstance(f.get('ruta'), str):
                     return {'error': 'El proyecto está dañado y no se puede abrir.'}
+                if not os.path.isfile(f['ruta']) and isinstance(f.get('foto'), dict):
+                    # el video de una foto vive en el caché: si se borró (o el proyecto viene de otra PC), se arma de nuevo desde la foto
+                    foto = f['foto'].get('ruta') if isinstance(f['foto'].get('ruta'), str) else ''
+                    if foto and not os.path.isfile(foto):
+                        foto = os.path.join(os.path.dirname(ruta), os.path.basename(foto))
+                    if os.path.isfile(foto):
+                        try:
+                            f['ruta'] = fotos_mod.video_de_foto(foto, self._carpeta_fotos(), f.get('ancho') or 1920, f.get('alto') or 1080,
+                                                                f.get('fps') or FPS_FOTOS, f['foto'].get('fondo') or 'difuminar')
+                            f['foto']['ruta'] = foto
+                        except (fotos_mod.ErrorFoto, OSError, TypeError, ValueError):
+                            pass
+                    if not os.path.isfile(f['ruta']):
+                        faltan.append(os.path.basename(foto or f['ruta']))
+                        continue
                 if not os.path.isfile(f['ruta']):
                     al_lado = os.path.join(os.path.dirname(ruta), os.path.basename(f['ruta']))      # por si se movio la carpeta entera
                     if os.path.isfile(al_lado):

@@ -4,6 +4,134 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+### Agregado
+- **Video con fotos** (pantalla de inicio). Elegís fotos y Moviola arma un video, una foto detrás de otra.
+  - Se elige el formato (horizontal 16:9, vertical 9:16, cuadrado o el de la primera foto), cuánto dura cada foto (1 a 15 s), qué
+    va a los costados (la misma foto difuminada, o negro), la transición entre fotos y un zoom lento en cada una.
+  - Cada foto queda como un clip más: se alarga tirando del borde, se le ponen efectos y se le suma música.
+  - Las fotos del celular se enderezan solas (EXIF). Lee JPG, PNG, BMP, GIF (el primer cuadro), TIFF y WebP.
+  - Una foto suelta también se abre con «Editar un video» o arrastrándola, y se suma a un proyecto con «Agregar videos…».
+  - Cada foto se convierte una sola vez en un video corto que queda en el caché (1,6 s y menos de 9 MB por foto). Si el caché se
+    borró, se vuelve a hacer desde la foto al abrir el proyecto.
+- **Sincronizar con el audio de la cámara.** Elegís un audio grabado aparte (grabador, micrófono corbatero, celular) en una
+  pista extra, y Moviola lo compara con el sonido de la cámara y lo corre al lugar exacto, con un error menor a 2 ms.
+  - Funciona aunque ya hayas cortado el video.
+  - Si la grabación arrancó antes que la cámara, le recorta el principio.
+  - Si los dos audios no grabaron lo mismo, avisa y no mueve nada.
+  - Después ofrece silenciar el audio de la cámara. Todo se deshace con Ctrl+Z.
+- **Limpiar la voz (IA)**, un efecto de audio nuevo hecho con DeepFilterNet (MIT/Apache-2.0).
+  - Saca el ruido de fondo y deja la voz, también con ruidos que cambian: tránsito, gente, viento.
+  - «Cuánto ruido sacar» deja un poco del fondo para que suene natural.
+  - Se aplica al exportar y corre en el procesador.
+  - Lo instala el instalador: un paso nuevo, «[5/7] Limpiar la voz», baja DeepFilterNet 0.5.6 (27 MB) a
+    `%LOCALAPPDATA%\Programs\DeepFilterNet` y lo verifica con SHA-256. Se puede omitir con `-SinVoz`.
+  - Si falta, el efecto lo avisa.
+  - El desinstalador pregunta si quitarlo.
+- «Acerca de» y `moviola.py herramientas` muestran si está DeepFilterNet.
+- **Exportar sin recodificar** («Sin recodificar (solo cortes, rápido)» en «Tipo de archivo»). Copia los tramos tal cual: no pierde
+  calidad y tarda segundos.
+  - Sirve para un proyecto de solo cortes: sin efectos, velocidad, fundidos, transiciones ni otras pistas, y con archivos grabados igual.
+    Si no se puede, el diálogo dice por qué.
+  - Cada tramo empieza en el cuadro clave anterior al corte, así que puede arrancar un poco antes: el diálogo avisa cuánto.
+- **Capítulos para YouTube**, en «Escenas…». Arma el texto para pegar en la descripción del video («0:00 …», «1:23 …»).
+  - Corta en los cambios de escena o en las pausas de lo que se dice (si el video está transcripto).
+  - Se elige cuánto dura cada capítulo como mínimo; avisa si YouTube no los va a mostrar (pide al menos 3, de 10 s o más).
+  - El título de cada capítulo sale de lo primero que se dice en él, o «Parte N». Se puede corregir antes de copiar.
+- **Medidores de imagen**: forma de onda, vectorscopio e histograma del cuadro que se ve, con los efectos aplicados. Es un panel que no
+  tapa el resto: se actualiza solo al mover el cursor.
+- **Mejorar la resolución (IA)**, un efecto de video hecho con Real-ESRGAN (programa MIT, modelos BSD-3).
+  - Agranda la imagen 2, 3 o 4 veces y recupera detalle: para un video chico o viejo. Con «Original» el video sale más grande.
+  - «Filmación» da el mejor resultado y es lento (en una RX 6500 XT, unos 3 s por cuadro de 480p); «Dibujos o animación» es
+    unas 25 veces más rápido.
+  - Corre en la placa de video, cualquiera con Vulkan; si la placa no puede, usa el procesador y lo avisa al terminar.
+- **Cámara lenta con cuadros inventados por IA** (RIFE v4.6, MIT). En «Velocidad», debajo de 1×, la lista «Cámara lenta» ofrece
+  repetir cuadros, inventarlos rápido (lo de antes, con FFmpeg) o inventarlos con IA, que se ve mucho mejor en movimientos rápidos.
+- El instalador tiene un paso nuevo, «[6/8] IA para la imagen»: pregunta antes de bajar Real-ESRGAN y RIFE (477 MB de descarga,
+  unos 70 MB instalados), los verifica con SHA-256 y guarda solo lo necesario. Se puede omitir con `-SinIAImagen`.
+- «Acerca de» y `moviola.py herramientas` muestran si están Real-ESRGAN y RIFE. Al exportar con IA, la barra de avance incluye
+  la preparación, que es lo que más tarda.
+- **Difuminar caras**, un efecto de video: busca las caras en cada cuadro y las tapa con un óvalo difuminado, pixelado o negro.
+  - Una cara que el detector pierde un momento sigue tapada (y acompaña el movimiento que traía).
+  - «Ver las caras en este cuadro» muestra, antes de exportar, qué caras encuentra en el cuadro de la línea roja.
+  - Se puede pedir que busque también caras dudosas o lejanas. Si en un clip no encontró ninguna, lo avisa al terminar.
+- **Seguir a la persona**: al exportar en vertical, cuadrado u horizontal, un tercer encuadre además de «Recortar» y «Dejar
+  barras». El recorte se mueve suave detrás de las caras; si la persona no se mueve, la toma queda quieta, y si entran varias,
+  las encuadra juntas.
+- El detector es YuNet (OpenCV Zoo, MIT) con ONNX Runtime (MIT). El instalador baja el modelo (230 KB) con SHA-256 en el paso 6;
+  se puede omitir con `-SinCaras`.
+- **Quitar el fondo (IA)**, un efecto de video: separa a la persona del fondo sin pantalla verde, cuadro por cuadro, y pone
+  atrás el mismo fondo difuminado, un color liso o una imagen.
+  - «Ver cómo queda en este cuadro» lo muestra antes de exportar.
+  - Se combina con «Difuminar caras» y «Seguir a la persona».
+  - Usa RobustVideoMatting (GPL-3.0), 15 MB; el instalador lo baja con SHA-256 en el paso 6 (se omite con `-SinFondo`).
+  - El efecto «Quitar fondo» por color, para pantalla verde, sigue igual.
+- **Separar voz y música (IA)**, un efecto de audio: deja la voz, la música o las dos, cada una con su volumen. Con la voz en 0
+  queda la pista para karaoke.
+  - Se puede combinar con «Limpiar la voz»: primero separa y después limpia.
+  - Usa HT-Demucs (MIT), 166 MB; el instalador pregunta antes de bajarlo (se omite con `-SinDemucs`). Corre en el procesador.
+- «Acerca de» y `moviola.py herramientas` muestran si están los modelos de quitar el fondo y de separar la voz.
+- **Traducir subtítulos**, sin internet, en el diálogo Subtítulos: cambia el texto de cada frase por la traducción y deja los
+  tiempos como estaban.
+  - Traduce oraciones enteras (junta las frases cortas antes de traducir) y reparte el resultado entre ellas.
+  - Español ↔ inglés de fábrica; otros idiomas pasan por el inglés si se agregan sus modelos.
+  - Un «Deshacer» (Ctrl+Z) vuelve al original. Las frases traducidas dejan de tener karaoke.
+  - Usa modelos de Argos Translate (el de español a inglés, de OPUS-MT, CC-BY 4.0) con CTranslate2 (MIT) y SentencePiece
+    (Apache-2.0). El instalador pregunta antes de bajarlos (373 MB, con SHA-256); se omite con `-SinTraducir`.
+- **Claves (keyframes): ajustes que cambian con el tiempo.** Debajo de cada ajuste que se puede animar aparece ◀ ◆ ▶: ◆ pone
+  una clave en la línea roja con el valor de ahora (o la quita, si ya hay una ahí). Entre dos claves el valor cambia de a poco,
+  en línea recta.
+  - Se animan, en «Logo o imagen encima», el lugar (con la posición «Donde la deje con el mouse»), el tamaño y la opacidad; en
+    «Brillo, contraste y saturación», los tres; y el volumen de los clips de audio.
+  - Con claves, el deslizador muestra el valor en la línea roja y moverlo cambia (o agrega) la clave de ahí. ◀ ▶ van de una
+    clave a otra; «Sin claves» vuelve al valor fijo.
+  - Arrastrar el logo en el visor con el lugar animado pone la clave de ahí. El visor y la vista previa del sonido siguen la
+    animación; el clip muestra un rombo por clave en la línea de tiempo.
+  - Las claves quedan pegadas a ese momento del video: si cortás el clip, le recortás un borde, le cambiás la velocidad o lo
+    repetís, siguen en su lugar.
+  - Cada cambio es un paso de «Deshacer» (Ctrl+Z). Se guardan con el proyecto.
+- **Difuminar un objeto que se mueve**, un efecto de video nuevo hecho con SAM 2.1 (Meta, Apache-2.0).
+  - «Marcar uno nuevo en el visor…»: hacés clic sobre el objeto (con Mayús, sobre lo que no es) y Moviola lo pinta para que
+    veas qué va a seguir. «Seguirlo en todo el clip» lo busca cuadro por cuadro, para adelante y para atrás, en segundo plano;
+    se puede cancelar.
+  - Se elige cuántos cuadros por segundo se analizan (de 1 a 10; 3 por defecto). En el procesador tarda unos 4 s por cuadro;
+    entre dos cuadros analizados la mancha se mueve de a poco.
+  - Difumina, pixela o tapa en negro, con un rectángulo o un óvalo y un margen. El visor muestra dónde va la mancha; el
+    difuminado de verdad se hace al exportar. También funciona con el clip recortado, a otra velocidad o girado.
+  - El objeto queda guardado en el proyecto con su nombre y se puede usar en otros efectos del mismo video.
+- **Pegar un logo a un objeto.** En «Logo o imagen encima», «Pegar a un objeto» pone una clave de lugar por cuadro analizado,
+  así el logo acompaña al objeto. Las claves se pueden retocar después una por una.
+- El instalador pregunta si bajar el modelo para seguir objetos (74 MB en 6 archivos, con SHA-256) a
+  `%LOCALAPPDATA%\Programs\SAM2`; se omite con `-SinObjetos`. El desinstalador pregunta si quitarlo. «Acerca de» y
+  `moviola.py herramientas` lo muestran.
+
+- **Carriles de claves.** El triángulo ▸ de un clip con claves abre, debajo de la película, una fila por ajuste animado con la
+  curva del valor y un rombo por clave. Los rombos se arrastran para cambiar la clave de lugar (de a cuadros, un solo Ctrl+Z);
+  un clic lleva la línea roja hasta la clave, y con el teclado las flechas la corren y Supr la borra.
+
+### Arreglado
+- La licencia (y los autores y la licencia de FFmpeg) venían en archivos sin extensión, y Windows preguntaba con qué
+  abrirlos. Ahora el programa armado los trae como `LICENSE.txt`, `AUTHORS.txt` y `licencias\FFmpeg-LICENSE.txt`, y
+  «Ver la licencia» los abre directo.
+- Desinstalar una copia de Moviola (por ejemplo, una segunda instalación en otra carpeta) borraba los accesos del menú Inicio
+  y del Escritorio de la que seguía instalada. Ahora el desinstalador quita solo los accesos que abren la carpeta que está
+  quitando.
+- Un proyecto nuevo y el mismo proyecto guardado y vuelto a abrir no eran idénticos: al abrirlo aparecía el contador de
+  objetos seguidos.
+- En los lotes, un archivo dañado que se abría como un archivo vacío daba un error sin decir cuál era.
+
+### Cambiado
+- **Interfaz reordenada.** Las herramientas dejan el riel de la izquierda y van en una franja justo arriba de la línea de
+  tiempo, en cinco grupos: Marcar, Cortar, Historial, Lo que se dice e Imagen. El visor queda más ancho.
+  - El panel de la derecha tiene pestañas: **Clip**, **Efectos** y **Archivos**, con la cantidad de efectos y archivos al lado.
+    Recuerda la última que usaste.
+  - «Con un preset…» pasa arriba, al lado de «Exportar…»; «Agregar audio…» va en Archivos, con Agregar videos y Bajar de YouTube.
+  - Tres botones con rótulo más corto: «Recortar», «Silencios…» y «Por texto…».
+  - Se adapta a cualquier resolución y escala de Windows: si la franja no entra, los botones van quedando solo con el ícono
+    (al pasar el mouse dicen qué hacen), y el panel de la derecha se achica o crece con la ventana.
+- Moviola necesita NumPy (BSD) y ONNX Runtime con DirectML (MIT), que ya vienen en el paquete y en el instalador.
+- Logo y nombre retocados, con la misma marca: la moviola con más detalle y la cinta entre los rodillos, y el «Moviola»
+  manuscrito con brillo. En la bienvenida y en «Acerca de» los rodillos giran (queda quieto si Windows pide menos animaciones).
+
 ## [1.2.3] - 2026-12-02
 
 ### Cambiado

@@ -8,7 +8,7 @@
 
 .DESCRIPTION
   Solo borra una carpeta que tenga la marca .moviola-instalado (la deja el instalador). Tus videos y tus proyectos (.moviola) no se tocan:
-  están en otras carpetas. Lo que el instalador bajó aparte (whisper, el modelo, yt-dlp) se pregunta uno por uno, porque otros programas
+  están en otras carpetas. Lo que el instalador bajó aparte (whisper, el modelo, DeepFilterNet, Real-ESRGAN, RIFE, YuNet, RVM, Demucs, SAM 2, los modelos de traducción, yt-dlp) se pregunta uno por uno, porque otros programas
   pueden usarlo; con -Silencioso se dejan.
 #>
 [CmdletBinding()]
@@ -70,12 +70,27 @@ try {
         } else { throw 'Cerrá Moviola y volvé a ejecutar el desinstalador.' }
     }
 
-    # accesos directos
-    foreach ($ruta in @((Join-Path ([Environment]::GetFolderPath('Programs')) 'Moviola'))) {
-        if (Test-Path -LiteralPath $ruta) { Remove-Item -LiteralPath $ruta -Recurse -Force; Write-Host '  [ok] Menú Inicio' -ForegroundColor Green }
+    # accesos directos: solo los que abren ESTA instalación. Si hay otra Moviola (u otra copia de prueba), sus accesos
+    # quedan (antes se borraban siempre, y desinstalar una copia dejaba sin accesos a la instalada).
+    $sh = New-Object -ComObject WScript.Shell
+    $prefijo = $Destino.TrimEnd('\') + '\'
+    $esDeEsta = {
+        param([string]$lnk)
+        try {
+            $a = $sh.CreateShortcut($lnk)
+            return ($a.TargetPath.StartsWith($prefijo, [StringComparison]::OrdinalIgnoreCase) -or
+                    $a.Arguments.TrimStart('"').StartsWith($prefijo, [StringComparison]::OrdinalIgnoreCase))
+        } catch { return $false }
+    }
+    $inicio = Join-Path ([Environment]::GetFolderPath('Programs')) 'Moviola'
+    if (Test-Path -LiteralPath $inicio) {
+        $quitados = 0
+        Get-ChildItem -LiteralPath $inicio -Filter '*.lnk' -File | Where-Object { & $esDeEsta $_.FullName } | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force; $quitados++ }
+        if (-not (Get-ChildItem -LiteralPath $inicio -Force)) { Remove-Item -LiteralPath $inicio -Force }
+        if ($quitados) { Write-Host '  [ok] Menú Inicio' -ForegroundColor Green }
     }
     $esc = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Moviola.lnk'
-    if (Test-Path -LiteralPath $esc) { Remove-Item -LiteralPath $esc -Force; Write-Host '  [ok] Escritorio' -ForegroundColor Green }
+    if ((Test-Path -LiteralPath $esc) -and (& $esDeEsta $esc)) { Remove-Item -LiteralPath $esc -Force; Write-Host '  [ok] Escritorio' -ForegroundColor Green }
 
     # registro de Windows (solo lo que puso el instalador, y solo si apunta a ESTA carpeta)
     $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Moviola'
@@ -101,6 +116,14 @@ try {
     if ($m) {
         if ($m.PSObject.Properties['whisper'] -and $m.whisper -and (Test-Path -LiteralPath (Join-Path $m.whisper 'whisper-cli.exe'))) { $extras += , @('whisper-cli (whisper.cpp)', $m.whisper, 'carpeta') }
         if ($m.PSObject.Properties['modelo'] -and $m.modelo -and (Test-Path -LiteralPath $m.modelo)) { $extras += , @(('el modelo de whisper ' + (Split-Path -Leaf $m.modelo)), $m.modelo, 'archivo') }
+        if ($m.PSObject.Properties['deepfilter'] -and $m.deepfilter -and (Test-Path -LiteralPath (Join-Path $m.deepfilter 'deep-filter.exe'))) { $extras += , @('DeepFilterNet (limpiar la voz)', $m.deepfilter, 'carpeta') }
+        if ($m.PSObject.Properties['realesrgan'] -and $m.realesrgan -and (Test-Path -LiteralPath (Join-Path $m.realesrgan 'realesrgan-ncnn-vulkan.exe'))) { $extras += , @('Real-ESRGAN (mejorar la resolución)', $m.realesrgan, 'carpeta') }
+        if ($m.PSObject.Properties['rife'] -and $m.rife -and (Test-Path -LiteralPath (Join-Path $m.rife 'rife-ncnn-vulkan.exe'))) { $extras += , @('RIFE (cámara lenta con IA)', $m.rife, 'carpeta') }
+        if ($m.PSObject.Properties['caras'] -and $m.caras -and (Test-Path -LiteralPath (Join-Path $m.caras 'face_detection_yunet_2023mar.onnx'))) { $extras += , @('YuNet (caras)', $m.caras, 'carpeta') }
+        if ($m.PSObject.Properties['fondo'] -and $m.fondo -and (Test-Path -LiteralPath (Join-Path $m.fondo 'rvm_mobilenetv3_fp32.onnx'))) { $extras += , @('RobustVideoMatting (quitar el fondo)', $m.fondo, 'carpeta') }
+        if ($m.PSObject.Properties['demucs'] -and $m.demucs -and (Test-Path -LiteralPath (Join-Path $m.demucs 'htdemucs_fp16weights.onnx'))) { $extras += , @('Demucs (separar voz y música)', $m.demucs, 'carpeta') }
+        if ($m.PSObject.Properties['objetos'] -and $m.objetos -and (Test-Path -LiteralPath (Join-Path $m.objetos 'vision_encoder.onnx'))) { $extras += , @('SAM 2 (seguir objetos)', $m.objetos, 'carpeta') }
+        if ($m.PSObject.Properties['traducir'] -and $m.traducir -and (Test-Path -LiteralPath (Join-Path $m.traducir 'translate-es_en-1_9'))) { $extras += , @('los modelos para traducir subtítulos (Argos)', $m.traducir, 'carpeta') }
     }
     foreach ($e in $extras) {
         $quitar = $TodoLoBajado

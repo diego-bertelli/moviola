@@ -6,7 +6,7 @@
 
 Formatos de video: 'original', 'vertical' 9:16 (1080x1920), 'horizontal' 16:9 (1920x1080),
 'cuadrado' 1:1 (1080x1080). Si la proporcion no coincide: 'recortar' (llena el cuadro, centrado o
-en el punto de foco) o 'barras' (entra entero, con barras negras). Formatos de audio: wav, mp3,
+en el punto de foco), 'barras' (entra entero, con barras negras) o 'seguir' (recorta siguiendo a la persona: motor/caras.py). Formatos de audio: wav, mp3,
 flac, m4a. Opcional: normalizar el volumen a -14 LUFS (dos pasadas).
 
 Decisiones que importan para que el resultado sea exacto, no solo plausible:
@@ -24,6 +24,7 @@ Decisiones que importan para que el resultado sea exacto, no solo plausible:
     al terminar.
 """
 
+import hashlib
 import io
 import json
 import os
@@ -31,10 +32,17 @@ import re
 import shutil
 import subprocess
 import tempfile
+from fractions import Fraction
 
+from motor import caras as _caras
+from motor import claves as _cl
 from motor import efectos as _fx
+from motor import fondo as _fondo
 from motor import gpu as _gpu
+from motor import ia_video as _ia
 from motor import proxy as _proxy
+from motor import limpiar_voz as _voz
+from motor import separar as _separar
 from motor import subtitulos as _sub
 from motor.proyecto import TOL
 
@@ -161,7 +169,8 @@ def _fusionar(clips, audio=False):
                     and abs((a["inicio"] + (a["hasta"] - a["desde"]) / a.get("velocidad", 1.0)) - c["inicio"]) < TOL
                     and a["fade_out"] == 0 and c["fade_in"] == 0
                     and _fx.firma(a.get("efectos", [])) == _fx.firma(c.get("efectos", []))
-                    and (not audio or (a["volumen"] == c["volumen"] and a.get("pista_audio") == c.get("pista_audio")))
+                    and (not audio or (a["volumen"] == c["volumen"] and a.get("pista_audio") == c.get("pista_audio")
+                                       and _cl.firma(a.get("claves")) == _cl.firma(c.get("claves"))))
                     and (audio or a.get("color_fundido") == c.get("color_fundido"))):
                 a = dict(a, hasta=c["hasta"], fade_out=c["fade_out"], curva_out=c["curva_out"])
                 out[-1] = a
@@ -214,6 +223,7 @@ class _Plan:
         self.gif = gif                    # {'ancho', 'fps'} si la salida es un GIF (la paleta se arma dentro del grafo)
         self.trabajo = trabajo            # carpeta temporal: ahi viven las copias de archivos externos (LUT) y los analisis
         self.preparaciones = []           # pasadas de analisis que hay que correr ANTES de exportar (estabilizar bien)
+        self.sin_caras = 0                # clips con «Difuminar caras» donde no se encontro ninguna (se avisa al terminar)
         self._copias = {}
         self.formato = formato
         self.encuadre = encuadre
@@ -408,35 +418,149 @@ class _Plan:
         vel = c.get("velocidad", 1.0)
         # las extensiones de las transiciones estan en segundos de la LINEA DE TIEMPO: en la fuente son `vel` veces mas
         a, b = c["desde"] + f["off"] - ext_ini * vel, c["hasta"] + f["off"] + ext_fin * vel
-        k, x = self._entrada(f["ruta"], a, b)
         largo = (c["hasta"] - c["desde"]) / vel + ext_ini + ext_fin
+        efectos_activos = [e for e in c.get("efectos", []) if e.get("activo", True) and _fx.categoria(e["tipo"]) == "video"]
+        # lo que deja la imagen «cruda» lista: sin entrelazado y con pixeles cuadrados
+        base = []
+        if f["info"]["entrelazado"]:
+            base.append("yadif=mode=0:parity=-1:deint=1")
+        sar = _sar(v)
+        if abs(sar - 1.0) > 1e-3:
+            base.append("scale=w='trunc(iw*sar/2)*2':h=ih,setsar=1")
+        vw, vh = _dims_visibles(v)
+        mejora = next((e for e in efectos_activos if _fx.es_preparado_video(e["tipo"])), None)
+        ia_lenta = c.get("interpolar") == "ia" and vel < 1.0
+        preparado = bool(mejora or ia_lenta)
+        fps_fuente = fps_de_salida(v)
+        x0 = max(0.0, a - 0.5)
+        img_prep = None
+        if preparado:
+            # IA (motor/ia_video.py): el MISMO tramo que la entrada normal, procesado antes en un video aparte
+            if not self.trabajo:
+                raise ExportError("Falta la carpeta de trabajo para preparar la imagen.")
+            escala = int(mejora["params"]["escala"]) if mejora else 0
+            if escala and (max(vw, vh) * escala > _ia.MAX_LADO[0] or min(vw, vh) * escala > _ia.MAX_LADO[1]):
+                raise ExportError("Agrandar %d veces un video de %dx%d lo dejaría más grande que 8K: elegí menos." % (escala, vw, vh))
+            prep = {"tipo": "imagen", "ruta": f["ruta"], "ss": x0, "t": (b - x0) + 0.1, "indice": v["index"],
+                    "prefijo": ",".join(base + ([_proxy._TONEMAP] if f["info"]["hdr"] else [])), "fps": fps_fuente,
+                    "escala": escala, "modelo": mejora["params"]["tipo"] if mejora else "",
+                    "interpolar": _ia.factor_interpolacion(vel, _fraccion(fps_fuente), _fraccion(self.fps)) if ia_lenta else 0}
+            huella = hashlib.sha1(json.dumps([prep[x] for x in ("ruta", "indice", "prefijo", "fps", "escala", "modelo", "interpolar")]
+                                             + [round(prep["ss"], 6), round(prep["t"], 6)]).encode("utf-8")).hexdigest()[:16]
+            prep["salida"] = "img-%s.mkv" % huella
+            if not any(q.get("salida") == prep["salida"] for q in self.preparaciones):
+                self.preparaciones.append(prep)
+            img_prep = prep
+            if escala:
+                vw, vh = _fx.dims_tras(mejora["tipo"], mejora["params"], vw, vh)
+        # caras (motor/caras.py): tapar las caras y/o recortar siguiendo a la persona. Tambien es una preparacion: trabaja
+        # sobre la imagen con los efectos que cambian el tamano ya puestos (rotar, recortar bordes), asi el recorte final
+        # se elige mirando la imagen tal como va a quedar.
+        tapa = next((e for e in efectos_activos if e["tipo"] == "difuminar_caras"), None)
+        quita = next((e for e in efectos_activos if e["tipo"] == "quitar_fondo_ia"), None)
+        tapa_obj = [e for e in efectos_activos if e["tipo"] == "difuminar_objeto" and not _fx.es_neutro(e["tipo"], e["params"])]
+        antes_hechos = False
+        caras_prep = None
+        if (tapa or quita or tapa_obj or self.encuadre == "seguir") and self.con_video:
+            pre, w2, h2 = [], vw, vh
+            mini = {"fps": self.fps, "fps_n": _fraccion(self.fps), "largo": largo, "t0": ext_ini}
+            for e in efectos_activos:
+                if _fx.etapa(e["tipo"]) == "antes":
+                    fx = _fx.filtro_video(e["tipo"], e["params"], dict(mini, ancho=w2, alto=h2))
+                    if fx:
+                        pre.append(fx)
+                        w2, h2 = _fx.dims_tras(e["tipo"], e["params"], w2, h2)
+            sigue = None
+            if self.encuadre == "seguir" and self.ancho and abs(w2 / float(h2) - self.ancho / float(self.alto)) > 0.01:
+                sigue = _caras.ventana(w2, h2, self.ancho / float(self.alto))
+            objs = None
+            if tapa_obj:
+                # objetos seguidos (motor/objetos.py): la pista se marco sobre la fuente; se lleva a la imagen que llega aca
+                objs = []
+                antes = [e for e in efectos_activos if _fx.etapa(e["tipo"]) == "antes" and not _fx.es_preparado_video(e["tipo"])]
+                for e in tapa_obj:
+                    o = (getattr(self.p, "objetos", None) or {}).get(e["params"]["objeto"])
+                    if not o or not o.get("pista"):
+                        raise ExportError("«Difuminar un objeto»: el objeto ya no está (o no se siguió). Elegí otro en el efecto.")
+                    if o.get("fuente") != c["fuente"]:
+                        raise ExportError("«Difuminar un objeto»: «%s» se marcó en otro video. Elegí uno de este clip." % o.get("nombre", ""))
+                    pista = []
+                    for q in o["pista"]:
+                        if len(q) == 5:
+                            caja = list(q[1:])
+                            for e2 in antes:
+                                caja = _fx.caja_tras(e2["tipo"], e2["params"], caja)
+                            pista.append([q[0]] + [round(v, 5) for v in caja])
+                        else:
+                            pista.append([q[0]])
+                    objs.append({"pista": pista, "forma": e["params"].get("forma", "difuminar"),
+                                 "margen": float(e["params"].get("margen", 15)), "ovalo": bool(e["params"].get("ovalo"))})
+            if tapa or sigue or quita or objs:
+                if not self.trabajo:
+                    raise ExportError("Falta la carpeta de trabajo para preparar el video cuadro por cuadro.")
+                if img_prep:
+                    r = Fraction(str(fps_fuente)).limit_denominator(100000) * (img_prep["interpolar"] or 1)
+                    origen = {"ruta": os.path.join(self.trabajo, img_prep["salida"]), "ss": 0.0, "indice": 0, "prefijo": "",
+                              "fps": "%d/%d" % (r.numerator, r.denominator)}
+                else:
+                    origen = {"ruta": f["ruta"], "ss": x0, "indice": v["index"], "fps": fps_fuente,
+                              "prefijo": ",".join(base + ([_proxy._TONEMAP] if f["info"]["hdr"] else []))}
+                pp = tapa["params"] if tapa else {}
+                pf = quita["params"] if quita else {}
+                fondo = None
+                if quita:
+                    fondo = {"fondo": pf.get("fondo", "difuminar"), "cuanto": float(pf.get("cuanto", 60)), "imagen": ""}
+                    if fondo["fondo"] == "imagen":
+                        img = pf.get("imagen") or ""
+                        if not img or not os.path.isfile(img):
+                            raise ExportError("«Quitar el fondo»: falta la imagen de fondo (o se movió de lugar). Elegila de nuevo en el efecto.")
+                        fondo["imagen"] = img
+                        fondo["fecha"] = os.path.getmtime(img)      # si la imagen cambia, se vuelve a preparar
+                caras_prep = dict(origen, tipo="caras", t=(b - x0) + 0.1, ancho=w2, alto=h2,
+                                  prefijo=",".join(x for x in [origen["prefijo"]] + pre if x),
+                                  difuminar={"forma": pp.get("forma", "difuminar"), "margen": float(pp.get("margen", 30)),
+                                             "sensibilidad": pp.get("sensibilidad", "alta"), "chicas": bool(pp.get("chicas"))} if tapa else None,
+                                  seguir={"ancho": sigue[0], "alto": sigue[1], "foco": [round(self.foco[0], 4), round(self.foco[1], 4)]} if sigue else None,
+                                  fondo=fondo, objetos=objs, s0=round(x0 - f["off"], 6))
+                huella = hashlib.sha1(json.dumps([caras_prep[x] for x in ("ruta", "indice", "prefijo", "fps", "ancho", "alto", "difuminar", "seguir", "fondo", "objetos", "s0")]
+                                                 + [round(caras_prep["ss"], 6), round(caras_prep["t"], 6)], sort_keys=True).encode("utf-8")).hexdigest()[:16]
+                caras_prep["salida"] = "caras-%s.mkv" % huella
+                if not any(q.get("salida") == caras_prep["salida"] for q in self.preparaciones):
+                    self.preparaciones.append(caras_prep)
+                vw, vh = sigue or (w2, h2)
+                antes_hechos = True
+                preparado = True
+        if caras_prep or img_prep:
+            k, x = self._entrada(os.path.join(self.trabajo, (caras_prep or img_prep)["salida"]), a - x0, b - x0)
+            a, b = a - x0, b - x0
+            base = []
+        else:
+            k, x = self._entrada(f["ruta"], a, b)
         cad = ["trim=start=%.6f:end=%.6f" % (a - x - 0.0005, b - x - 0.0005), "setpts=PTS-STARTPTS"]
         if abs(vel - 1.0) > 1e-9:
             cad.append("setpts=PTS/%.6f" % vel)
-        if f["info"]["entrelazado"]:
-            cad.append("yadif=mode=0:parity=-1:deint=1")
-        sar = _sar(v)
-        if abs(sar - 1.0) > 1e-3:
-            cad.append("scale=w='trunc(iw*sar/2)*2':h=ih,setsar=1")
-        vw, vh = _dims_visibles(v)
-        efectos_activos = [e for e in c.get("efectos", []) if e.get("activo", True) and _fx.categoria(e["tipo"]) == "video"]
+        cad += base
 
-        def ctx(ancho, alto):
+        def ctx(ancho, alto, e=None):
             def preparacion(tipo, params):
                 # el analisis ve la imagen EXACTAMENTE como llega a este efecto (todo lo que va antes en la cadena)
                 nombre = "estab%d.trf" % (len(self.preparaciones) + 1)
-                self.preparaciones.append({"ruta": f["ruta"], "ss": self.entradas[k]["ss"], "t": self.entradas[k]["t"],
-                                           "indice": v["index"], "prefijo": ",".join(cad), "trf": nombre})
+                self.preparaciones.append({"ruta": self.entradas[k]["ruta"], "ss": self.entradas[k]["ss"], "t": self.entradas[k]["t"],
+                                           "indice": 0 if preparado else v["index"], "prefijo": ",".join(cad), "trf": nombre})
                 return nombre
             return {"ancho": ancho, "alto": alto, "copiar": self._copiar_externo, "preparacion": preparacion,
                     "fuente": self._fuente_letra, "escribir_texto": self._escribir_texto, "fps": self.fps,
-                    "fps_n": _fraccion(self.fps), "largo": largo, "t0": ext_ini}
+                    "fps_n": _fraccion(self.fps), "largo": largo, "t0": ext_ini,
+                    # claves (keyframes): segundo de la fuente en cada cuadro. Los efectos van antes de `reverse`, asi que aca
+                    # la imagen todavia va para adelante aunque el clip este al reves
+                    "claves": (e or {}).get("claves") or {},
+                    "fuente_t": lambda var: _cl.variable_fuente(c["desde"], c["hasta"], vel, False, ext_ini, var)}
 
-        entrada = "%d:%d" % (k, v["index"])
+        entrada = "%d:%d" % (k, 0 if preparado else v["index"])
 
         # 1) los que cambian el tamano de la imagen, ANTES de encuadrar
         for e in efectos_activos:
-            if _fx.etapa(e["tipo"]) == "antes":
+            if _fx.etapa(e["tipo"]) == "antes" and not antes_hechos:
                 fx = _fx.filtro_video(e["tipo"], e["params"], ctx(vw, vh))
                 if fx:
                     cad.append(fx)
@@ -448,9 +572,9 @@ class _Plan:
             else:
                 cad.append("scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d:x='(iw-ow)*%.4f':y='(ih-oh)*%.4f'"
                            % (self.ancho, self.alto, self.ancho, self.alto, self.foco[0], self.foco[1]))
-        if f["info"]["hdr"]:
+        if f["info"]["hdr"] and not preparado:
             cad.append(_proxy._TONEMAP)
-        if c.get("interpolar") and vel < 1.0:
+        if c.get("interpolar") is True and vel < 1.0:
             # camara lenta suave: se inventan los cuadros que faltan entre los de la fuente (lento, pero se ve mucho mejor)
             cad.append("minterpolate=fps=%s:mi_mode=mci:mc_mode=aobmc:vsbmc=1" % self.fps)
         cad += ["fps=%s" % self.fps, "setsar=1", "format=yuv420p"]
@@ -459,14 +583,14 @@ class _Plan:
             if _fx.etapa(e["tipo"]) == "despues":
                 if _fx.es_complejo(e["tipo"]):
                     # trae una entrada extra (una imagen, un fondo): se cierra la cadena que va y se arma un subgrafo aparte
-                    if not _fx.es_neutro(e["tipo"], e["params"]):
+                    if not _fx.es_neutro(e["tipo"], e["params"], e.get("claves")):
                         sig = self._etiqueta("vc")
                         self.lineas.append("[%s]%s[%s]" % (entrada, ",".join(cad) or "null", sig))
-                        lineas, entrada = _fx.subgrafo(e["tipo"], e["params"], ctx(self.ancho, self.alto), sig, self._etiqueta)
+                        lineas, entrada = _fx.subgrafo(e["tipo"], e["params"], ctx(self.ancho, self.alto, e), sig, self._etiqueta)
                         self.lineas += lineas
                         cad = []
                     continue
-                fx = _fx.filtro_video(e["tipo"], e["params"], ctx(self.ancho, self.alto))
+                fx = _fx.filtro_video(e["tipo"], e["params"], ctx(self.ancho, self.alto, e))
                 if fx:
                     cad.append(fx)
         if c.get("reversa"):
@@ -566,11 +690,42 @@ class _Plan:
         f = self._fuente(c["fuente"])
         vel = c.get("velocidad", 1.0)
         a, b = c["desde"] + f["off"] - ext_ini * vel, c["hasta"] + f["off"] + ext_fin * vel
-        k, x = self._entrada(f["ruta"], a, b)
+        pista_entrada = c.get("pista_audio") or 0
+        activos = [e for e in c.get("efectos", []) if e.get("activo", True)]
+        sep = next((e for e in activos if e["tipo"] == "separar_voz"), None)
+        voz = next((e for e in activos if e["tipo"] == "limpiar_voz"), None)
+        if sep is not None or voz is not None:
+            # «Separar voz y música» y «Limpiar la voz» (IA): el MISMO tramo que la entrada normal, pero preparado antes en
+            # un .wav aparte. Si están los dos, primero se separa y después se limpia lo separado.
+            if not self.trabajo:
+                raise ExportError("Falta la carpeta de trabajo para preparar el audio.")
+            x0 = max(0.0, a - 0.5)
+            t = (b - x0) + 0.1
+            ruta, ss, pista, prep = f["ruta"], x0, pista_entrada, None
+            if sep is not None:
+                prep = {"tipo": "separar", "ruta": ruta, "ss": ss, "t": t, "pista": pista,
+                        "voz": float(sep["params"].get("voz", 100)), "musica": float(sep["params"].get("musica", 0))}
+                huella = hashlib.sha1(json.dumps(["separar", ruta, round(ss, 6), round(t, 6), pista, prep["voz"], prep["musica"]]).encode("utf-8")).hexdigest()[:16]
+                prep["salida"] = "separado-%s.wav" % huella
+                if not any(q.get("salida") == prep["salida"] for q in self.preparaciones):
+                    self.preparaciones.append(prep)
+                ruta, ss, pista = os.path.join(self.trabajo, prep["salida"]), 0.0, 0
+            if voz is not None:
+                prep = {"tipo": "voz", "ruta": ruta, "ss": ss, "t": t, "pista": pista, "cuanto": voz["params"]["cuanto"]}
+                huella = hashlib.sha1(json.dumps([prep["ruta"], round(ss, 6), round(t, 6), pista, prep["cuanto"]]).encode("utf-8")).hexdigest()[:16]
+                prep["salida"] = "voz-%s.wav" % huella
+                if not any(q.get("salida") == prep["salida"] for q in self.preparaciones):
+                    self.preparaciones.append(prep)
+            k, _ = self._entrada(os.path.join(self.trabajo, prep["salida"]), 0.0, t)
+            a_rel, b_rel = a - x0, b - x0
+            pista_entrada = 0
+        else:
+            k, x = self._entrada(f["ruta"], a, b)
+            a_rel, b_rel = a - x, b - x
         largo = (c["hasta"] - c["desde"]) / vel + ext_ini + ext_fin
-        cad = ["atrim=start=%.6f:end=%.6f" % (a - x, b - x), "asetpts=PTS-STARTPTS",
+        cad = ["atrim=start=%.6f:end=%.6f" % (a_rel, b_rel), "asetpts=PTS-STARTPTS",
                "aformat=sample_rates=48000:channel_layouts=stereo"]
-        con_efecto = False
+        con_efecto = voz is not None
         if abs(vel - 1.0) > 1e-9:
             con_efecto = True                                   # la velocidad tambien agrega o quita milisegundos
             if c.get("mantener_tono", True):
@@ -591,14 +746,19 @@ class _Plan:
             # Algunos efectos agregan o quitan unos milisegundos (eco, tono): el clip tiene que durar EXACTAMENTE
             # lo mismo, o todo lo que viene despues se corre y el audio se desfasa del video.
             cad.append("apad=whole_dur=%.6f,atrim=end=%.6f" % (largo, largo))
-        if abs(c["volumen"] - 1.0) > 1e-4:
+        claves_vol = (c.get("claves") or {}).get("volumen")
+        if claves_vol:
+            # volumen con claves: se calcula en cada bloque de muestras. Aca el audio ya esta dado vuelta si el clip va al reves
+            u = _cl.variable_fuente(c["desde"], c["hasta"], vel, bool(c.get("reversa")), ext_ini)
+            cad.append("volume=eval=frame:volume='%s'" % _cl.expresion(claves_vol, u))
+        elif abs(c["volumen"] - 1.0) > 1e-4:
             cad.append("volume=%.4f" % c["volumen"])
         if c["fade_in"] > TOL:
             cad.append("afade=t=in:st=0:d=%.6f:curve=%s" % (c["fade_in"], c["curva_in"]))
         if c["fade_out"] > TOL:
             cad.append("afade=t=out:st=%.6f:d=%.6f:curve=%s" % (largo - c["fade_out"], c["fade_out"], c["curva_out"]))
         e = self._etiqueta("a")
-        self.lineas.append("[%d:a:%d]%s[%s]" % (k, c.get("pista_audio") or 0, ",".join(cad), e))
+        self.lineas.append("[%d:a:%d]%s[%s]" % (k, pista_entrada, ",".join(cad), e))
         return e
 
     def grafo(self):
@@ -622,11 +782,19 @@ def _comando_base(plan, grafo_ruta):
     return cmd
 
 
-def _medir_volumen(p, objetivo, cancelar):
-    """Primera pasada de loudnorm: mide la mezcla final sin escribir nada."""
-    plan = _Plan(p, "original", "recortar", (0.5, 0.5), None, False, True, medir=objetivo)
+def _medir_volumen(p, objetivo, cancelar, trabajo=None):
+    """Primera pasada de loudnorm: mide la mezcla final sin escribir nada. `trabajo`: la carpeta de la exportación
+    (lo que se prepare para medir, como la voz limpia, queda ahí y la exportación lo reusa); si no se da, se usa una propia."""
+    if trabajo is None:
+        propia = tempfile.mkdtemp(prefix="moviola-medir-")
+        try:
+            return _medir_volumen(p, objetivo, cancelar, propia)
+        finally:
+            shutil.rmtree(propia, ignore_errors=True)
+    plan = _Plan(p, "original", "recortar", (0.5, 0.5), None, False, True, medir=objetivo, trabajo=trabajo)
     if not plan.tiene_audio:
         return None
+    _correr_preparaciones(plan, cancelar)
     grafo = _escribir_grafo(plan.grafo())
     try:
         cmd = _comando_base(plan, grafo)
@@ -689,10 +857,49 @@ def _correr(cmd, total_us, avisar, cancelar, parcial, cwd=None):
         raise ExportError("No pude exportar. %s" % detalle)
 
 
-def _correr_preparaciones(plan, cancelar):
+def _correr_preparaciones(plan, cancelar, al_avanzar=None):
     """Las pasadas de analisis que algunos efectos piden antes de exportar (estabilizar bien: detectar el movimiento de
-    camara). Cada una ve la imagen exactamente como llega al efecto."""
+    camara). Cada una ve la imagen exactamente como llega al efecto. Las de imagen con IA van PRIMERO (las demas pueden leer
+    su resultado: estabilizar un clip agrandado analiza el video agrandado). Devuelve True si alguna IA uso el procesador."""
+    orden = {"imagen": 0, "caras": 1, "separar": 2}
+    imagenes = [q for q in plan.preparaciones if q.get("tipo") in orden]
+    imagenes.sort(key=lambda q: orden[q["tipo"]])          # las de caras pueden leer lo que arma la IA
+    cpu = False
+    detector = recortador = separador = None
+    for i, prep in enumerate(imagenes):
+        if os.path.isfile(os.path.join(plan.trabajo, prep["salida"])):
+            continue
+        avance = (lambda f, i=i: al_avanzar((i + f) / len(imagenes))) if al_avanzar else None
+        try:
+            if prep["tipo"] == "imagen":
+                cpu |= _ia.preparar(prep, plan.trabajo, cancelar, avance)["cpu"]
+            elif prep["tipo"] == "separar":
+                separador = separador or _separar.Separador()
+                _separar.preparar(prep, plan.trabajo, cancelar, separador, avance)
+            else:
+                if prep.get("difuminar") or prep.get("seguir"):
+                    detector = detector or _caras.Detector()
+                if prep.get("fondo"):
+                    recortador = recortador or _fondo.Recortador()
+                r = _caras.preparar(prep, plan.trabajo, cancelar, avance, detector, recortador)
+                cpu |= r["cpu"]
+                if prep.get("difuminar") and r["caras"] == 0:
+                    plan.sin_caras += 1
+        except _ia.ErrorIA as e:
+            raise ExportError(str(e))
+        except (_caras.ErrorCaras, _fondo.ErrorFondo, _separar.ErrorSeparar) as e:
+            raise ExportError(str(e))
     for prep in plan.preparaciones:
+        if prep.get("tipo") in orden:
+            continue
+        if prep.get("tipo") == "voz":
+            if os.path.isfile(os.path.join(plan.trabajo, prep["salida"])):
+                continue                                # ya se limpio (al medir el volumen, por ejemplo)
+            try:
+                _voz.preparar(prep, plan.trabajo, cancelar)
+            except _voz.ErrorVoz as e:
+                raise ExportError(str(e))
+            continue
         grafo = _escribir_grafo("[0:%d]%s,vidstabdetect=shakiness=5:accuracy=9:mincontrast=0.1:result=%s[o]" % (prep["indice"], prep["prefijo"], prep["trf"]))
         try:
             cmd = [_proxy._ffmpeg(), "-v", "error", "-y", "-nostdin", "-fflags", "+igndts", "-ss", "%.6f" % prep["ss"], "-t", "%.6f" % prep["t"],
@@ -702,6 +909,7 @@ def _correr_preparaciones(plan, cancelar):
             _proxy._borrar(grafo)
         if not os.path.isfile(os.path.join(plan.trabajo, prep["trf"])):
             raise ExportError("No pude analizar el movimiento de la camara para estabilizar.")
+    return cpu
 
 
 def _duracion_de(ruta):
@@ -716,7 +924,7 @@ def exportar(p, carpeta, nombre_base=None, formato="original", encuadre="recorta
     motivo_respaldo y normalizacion.
 
     formato: 'original' | 'vertical' | 'horizontal' | 'cuadrado' | 'wav' | 'mp3' | 'flac' | 'm4a'.
-    encuadre: 'recortar' | 'barras' (solo cuando la proporcion no coincide).
+    encuadre: 'recortar' | 'barras' | 'seguir' (solo cuando la proporcion no coincide).
     foco: (x, y) de 0 a 1, centro del recorte cuando se recorta.
     codificador: codificador H.264 por hardware (motor/gpu.py) o None para el procesador; si falla, se repite
       con el procesador y se avisa en 'respaldo'.
@@ -728,8 +936,18 @@ def exportar(p, carpeta, nombre_base=None, formato="original", encuadre="recorta
     """
     if formato not in FORMATOS_VIDEO and formato not in FORMATOS_AUDIO:
         raise ExportError("Formato de exportación desconocido.")
-    if encuadre not in ("recortar", "barras"):
-        raise ExportError("El encuadre es 'recortar' o 'barras'.")
+    if perfil == "copia" and formato not in FORMATOS_AUDIO:
+        # Sin recodificar: los tramos se copian tal cual (motor/sin_recodificar.py)
+        if formato != "original":
+            raise ExportError("Sin recodificar solo exporta con el tamaño original: para pasarlo a otra forma hay que recodificar.")
+        if normalizar:
+            raise ExportError("Sin recodificar no puede nivelar el volumen: eso hay que recodificarlo.")
+        if subtitulos and any(subtitulos.get(k) for k in ("quemar", "srt", "vtt")):
+            raise ExportError("Sin recodificar no lleva subtítulos: los cortes se corren a los cuadros clave y no coincidirían.")
+        from motor import sin_recodificar as _copia
+        return _copia.exportar(p, carpeta, nombre_base, al_progresar, cancelar)
+    if encuadre not in ("recortar", "barras", "seguir"):
+        raise ExportError("El encuadre es 'recortar', 'barras' o 'seguir'.")
     es_audio = formato in FORMATOS_AUDIO
     if perfil not in PERFILES:
         raise ExportError("Ese tipo de archivo de video no existe.")
@@ -769,11 +987,11 @@ def exportar(p, carpeta, nombre_base=None, formato="original", encuadre="recorta
             avance[0] = fraccion
             al_progresar(fraccion)
 
-    medicion = None
-    if normalizar:
-        medicion = _medir_volumen(p, float(lufs), cancelar)
     trabajo = tempfile.mkdtemp(prefix="moviola-export-")
     try:
+        medicion = None
+        if normalizar:
+            medicion = _medir_volumen(p, float(lufs), cancelar, trabajo)
         return _exportar(p, carpeta, nombre_base, formato, encuadre, foco, es_audio, extension, destino, parcial, medicion,
                          fps, codificador, avisar, cancelar, trabajo, subtitulos, perfil, calidad, gif)
     finally:
@@ -815,11 +1033,16 @@ def _exportar(p, carpeta, nombre_base, formato, encuadre, foco, es_audio, extens
         else:
             cmd += ["-an"]
         cmd += ["-progress", "pipe:1", "-nostats", parcial]
-        _correr(cmd, total_us, avisar, cancelar, parcial, cwd=trabajo)
+        _correr(cmd, total_us, avisar_cod, cancelar, parcial, cwd=trabajo)
 
+    # con IA para la imagen, preparar es lo que mas tarda: se lleva el 80 % de la barra
+    hay_ia = any(q.get("tipo") in ("imagen", "caras", "separar") for q in plan.preparaciones)
+    avisar_cod = (lambda f: avisar(0.8 + 0.2 * f)) if hay_ia else avisar
     usado, respaldo, motivo = "cpu", False, ""
+    ia_cpu = False
     try:
-        _correr_preparaciones(plan, cancelar)          # los analisis previos (estabilizar bien); una sola vez aunque haya respaldo de GPU
+        # los analisis previos (estabilizar bien, IA); una sola vez aunque haya respaldo de GPU
+        ia_cpu = _correr_preparaciones(plan, cancelar, (lambda f: avisar(0.8 * f)) if hay_ia else None)
         if codificador and not es_audio:
             try:
                 lanzar(codificador)
@@ -854,4 +1077,5 @@ def _exportar(p, carpeta, nombre_base, formato, encuadre, foco, es_audio, extens
     avisar(1.0)
     return {"archivo": final, "duracion": duracion, "formato": formato, "tamano": (plan.ancho, plan.alto) if not es_audio else None,
             "fps": plan.fps if not es_audio else None, "usado": usado, "respaldo": respaldo, "motivo_respaldo": motivo,
-            "normalizacion": medicion, "subtitulos": escritos}
+            "normalizacion": medicion, "subtitulos": escritos, "ia_cpu": bool(ia_cpu),
+            "sin_caras": plan.sin_caras}

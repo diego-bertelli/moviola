@@ -1,0 +1,139 @@
+# Moviola
+# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic, Claude Opus 5.5)
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
+"""Keyframes (claves): un parámetro que cambia con el tiempo. Python puro, sin ffmpeg ni interfaz.
+
+Una lista de claves es [[s, valor], ...] ordenada por s, con s en SEGUNDOS DE LA FUENTE del clip (como `desde`/`hasta`). Así
+una clave queda pegada a un momento del video: cortar el clip, recortarle un borde o cambiarle la velocidad no la corre.
+Entre dos claves el valor va en línea recta; antes de la primera y después de la última se queda en el de la punta.
+
+Dónde se guardan:
+  efecto   e["claves"] = {id_del_parametro: lista}   (solo los parámetros con "animable": True en motor/efectos.py)
+  clip     c["claves"] = {"volumen": lista}           (solo clips de audio)
+Si un parámetro tiene claves, su valor fijo no se usa al exportar.
+
+Al exportar, la lista se vuelve una expresión de FFmpeg en función de una variable de tiempo (ver `expresion`).
+"""
+
+import math
+
+MAX_CLAVES = 500          # por parámetro
+JUNTAR = 0.002            # dos claves a menos de esto (segundos) son la misma
+
+
+class ErrorClaves(ValueError):
+    """Un pedido de claves que no se puede cumplir; el mensaje se le muestra a la persona."""
+
+
+def _numero(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def limpiar(lista, minimo, maximo, entero=False):
+    """Valida una lista de claves y la devuelve ordenada, con los tiempos y valores redondeados. Error si algo no sirve
+    (nada se recorta en silencio)."""
+    if not isinstance(lista, list) or len(lista) > MAX_CLAVES:
+        raise ErrorClaves("La lista de claves no es válida (hasta %d por ajuste)." % MAX_CLAVES)
+    out = []
+    for par in lista:
+        if not isinstance(par, (list, tuple)) or len(par) != 2 or not _numero(par[0]) or not _numero(par[1]):
+            raise ErrorClaves("Una clave no es válida.")
+        s, v = float(par[0]), float(par[1])
+        if s < 0 or s > 1e6:
+            raise ErrorClaves("Una clave está fuera del video.")
+        if not minimo - 1e-9 <= v <= maximo + 1e-9:
+            raise ErrorClaves("Una clave tiene un valor fuera de rango.")
+        out.append([round(s, 4), int(round(v)) if entero else round(v, 4)])
+    out.sort(key=lambda p: p[0])
+    for a, b in zip(out, out[1:]):
+        if b[0] - a[0] < JUNTAR:
+            raise ErrorClaves("Hay dos claves en el mismo lugar.")
+    return out
+
+
+def poner(lista, s, valor):
+    """Una lista nueva con la clave en s (si ya había una ahí, cambia su valor)."""
+    out = [list(p) for p in (lista or []) if abs(p[0] - s) >= JUNTAR]
+    out.append([round(float(s), 4), valor])
+    out.sort(key=lambda p: p[0])
+    return out
+
+
+def quitar(lista, s, cerca=0.02):
+    """Una lista nueva sin la clave más cercana a s (si está a menos de `cerca` segundos). None si no había ninguna."""
+    if not lista:
+        return None
+    i = min(range(len(lista)), key=lambda k: abs(lista[k][0] - s))
+    if abs(lista[i][0] - s) > cerca:
+        return None
+    return [list(p) for k, p in enumerate(lista) if k != i]
+
+
+def valor_en(lista, s, fijo=None):
+    """El valor en el segundo s de la fuente (interpolado). Sin claves, `fijo`."""
+    if not lista:
+        return fijo
+    if s <= lista[0][0]:
+        return lista[0][1]
+    if s >= lista[-1][0]:
+        return lista[-1][1]
+    for (a, va), (b, vb) in zip(lista, lista[1:]):
+        if a <= s <= b:
+            return va + (vb - va) * (s - a) / (b - a) if b > a else vb
+    return lista[-1][1]
+
+
+def _f(x):
+    t = ("%.6f" % x).rstrip("0").rstrip(".")
+    return "0" if t in ("-0", "") else t
+
+
+def expresion(lista, variable):
+    """Expresión de FFmpeg (sin comillas) que da el valor de las claves en función de `variable`, otra expresión que vale el
+    segundo de la fuente en cada cuadro (o muestra). Va entre comillas simples dentro del filtro: las comas no molestan.
+    Tramos rectos anidados con if(lt(...)): para pocas claves es corta; para muchas se arma un árbol (profundidad log n),
+    así ninguna expresión se vuelve inmanejable."""
+    if not lista:
+        raise ErrorClaves("No hay claves.")
+    u = "(%s)" % variable
+
+    def tramo(i):                    # entre la clave i y la i+1
+        (a, va), (b, vb) = lista[i], lista[i + 1]
+        if abs(vb - va) < 1e-12 or b - a < 1e-9:
+            return _f(va)
+        return "%s+%s*(%s-%s)" % (_f(va), _f((vb - va) / (b - a)), u, _f(a))
+
+    def arbol(lo, hi):               # tramos lo..hi-1 (hi > lo)
+        if hi - lo == 1:
+            return tramo(lo)
+        m = (lo + hi) // 2
+        return "if(lt(%s,%s),%s,%s)" % (u, _f(lista[m][0]), arbol(lo, m), arbol(m, hi))
+
+    if len(lista) == 1:
+        return _f(lista[0][1])
+    medio = arbol(0, len(lista) - 1)
+    return "if(lt(%s,%s),%s,if(gte(%s,%s),%s,%s))" % (u, _f(lista[0][0]), _f(lista[0][1]), u, _f(lista[-1][0]),
+                                                       _f(lista[-1][1]), medio)
+
+
+def variable_fuente(desde, hasta, vel=1.0, reversa=False, t0=0.0, t="t"):
+    """La expresión del segundo de la fuente a partir del tiempo `t` del filtro, que empieza en 0 al comienzo del clip
+    (más `t0`, lo que una transición agrega antes). Al revés, el clip empieza por el final de la fuente.
+    Ojo: en el exportador los efectos van ANTES de `reverse`, así que ahí la imagen todavía no está dada vuelta: el
+    exportador usa reversa=False también para un clip al revés, y la clave queda pegada al cuadro de la fuente, como siempre."""
+    if reversa:
+        return "%s-(%s-%s)*%s" % (_f(hasta), t, _f(t0), _f(vel))
+    return "%s+(%s-%s)*%s" % (_f(desde), t, _f(t0), _f(vel))
+
+
+def tiene(claves):
+    """True si un dict de claves tiene alguna lista con claves."""
+    return isinstance(claves, dict) and any(claves.values())
+
+
+def firma(claves):
+    """Para comparar dos dicts de claves (el exportador une clips iguales)."""
+    if not tiene(claves):
+        return ()
+    return tuple(sorted((k, tuple(tuple(p) for p in v)) for k, v in claves.items() if v))

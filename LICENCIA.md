@@ -91,7 +91,7 @@ Windows 11 o se instala aparte, con su propia licencia de Microsoft.
 
 ## Si lo compartís
 
-1. **Conservá** `LICENSE`, este archivo, `AUTHORS` y la carpeta `licencias\`.
+1. **Conservá** `LICENSE` (`LICENSE.txt` en el programa armado), este archivo, `AUTHORS` (`AUTHORS.txt`) y la carpeta `licencias\`.
 2. **Código fuente de Moviola:** ya está en el paquete (`app.py`, `motor\`, `web\`, `construir_portatil.py`), como texto legible.
    Si repartís una versión modificada, ponela a disposición de quien la reciba bajo la misma licencia.
 3. **Código fuente de los componentes GPL incluidos** (oferta escrita, GPLv3 sección 6): quien reciba este paquete puede

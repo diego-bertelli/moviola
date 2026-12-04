@@ -296,6 +296,7 @@ def main():
     p.agregar_efecto(b["id"], "texto", {"texto": "SEGUNDO", "tamano": 12, "posicion": "arriba_centro"})
     p.poner_transicion(b["grupo"], "disolver", 1.0)
     p.velocidad(a["grupo"], 1.5)
+    antes = set(glob.glob(os.path.join(tempfile.gettempdir(), "moviola-export-*")))   # otras exportaciones (de Moviola abierto) no cuentan
     arch, r = im.exportar(p, "c_todo")
     cu = im.todos_los_cuadros(arch)
     esperado_n = round(p.duracion() * 30)
@@ -303,7 +304,7 @@ def main():
        "se exporta con la duracion del proyecto (el largo de cada clip incluye velocidad y transicion)", f"{len(cu)} cuadros (esperados {esperado_n}), {r['duracion']:.2f} s")
     bb_a = caja_de_cambios(cu[10], base[15], 40)       # el clip A va a 1,5x: el cuadro 10 de la salida es el 15 de la fuente
     ok(bb_a is not None, "el clip con texto y logo muestra algo encima", f"{bb_a}")
-    ok(not glob.glob(os.path.join(tempfile.gettempdir(), "moviola-export-*")), "y la carpeta de trabajo temporal se borra al terminar")
+    ok(not (set(glob.glob(os.path.join(tempfile.gettempdir(), "moviola-export-*"))) - antes), "y la carpeta de trabajo temporal se borra al terminar")
 
     # un clip al reves con texto y con zoom
     p, fid, tiempos = ex.armar(src)

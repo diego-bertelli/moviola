@@ -363,3 +363,179 @@ de cada decisión para que Diego pueda revisarla y revertirla.
   app.js, la usan la cabecera y Medios). (3) La cabecera apila nombre y datos (`.barra__archivo`) en vez de cortarlos. (4) Bienvenida sin rótulo
   sobre el título ni rótulos en mayúsculas sobre los botones; las columnas conservan su `aria-label`. (5) Medios: la «×» va a la esquina.
   Comprobado con capturas de la ventana real y las 21 pruebas `*_app.py`.
+
+- 2026-12-02 · **Fase 12: sincronizar por el sonido y limpiar la voz con IA.** Pedido de Diego: buscar en otros programas libres funciones
+  que valga la pena sumar. El plan completo, por fases, está en `PLAN-FUNCIONES.md`.
+  (1) **Sincronizar** (`motor/sincronizar.py`) usa GCC-PHAT: la correlación cruzada blanqueada se fija en cuándo pasa cada sonido y no en cuán
+  fuerte suena, así coinciden dos micrófonos distintos. Hace una pasada gruesa a 1 kHz sobre todo el audio y una fina a 16 kHz en ±20 ms,
+  con interpolación parabólica. La referencia es la línea de tiempo editada de A1, clip por clip: los clips con otra velocidad o al revés se
+  saltean. Solo le cree a un pico que sea 2 veces más alto que el segundo mejor; si no, avisa y no mueve nada. Mover es
+  `Proyecto.colocar_audio`: si cae antes del cero recorta el principio, y si pisa otro audio pasa a otra pista. Es una sola operación y se
+  deshace. Hace falta numpy, que entra como dependencia nueva.
+  (2) **Limpiar la voz** con DeepFilterNet 0.5.6 (`deep-filter.exe`, MIT/Apache-2.0, corre en el procesador). No es un filtro de ffmpeg: es
+  una preparación de la exportación, como «estabilizar». El MISMO tramo de la entrada normal (igual `-ss` y `-t`) se pasa a mono a 48 kHz, se
+  limpia con `-D` para compensar el retraso y el grafo usa ese .wav; el resto de la cadena no cambia. El nombre sale de una huella del tramo,
+  así lo que se limpió para medir el volumen se reusa al exportar. «Cuánto ruido sacar» es un límite de atenuación hecho por Moviola:
+  voz limpia + original × 10^(-dB/20). Moviola no baja el programa, igual que con whisper y yt-dlp: lo busca en el PATH o en
+  `%LOCALAPPDATA%\Programs\DeepFilterNet`. El instalador lo pone ahí, en un paso propio ([5/7]):
+  `deep-filter-0.5.6-x86_64-pc-windows-msvc.exe`, SHA-256 75e11fa16445f560cb6b021521ddb89e89270d13b83089705d98776f58fd7915, bajado y
+  verificado el 2026-12-02. No va en la carpeta de Moviola, así no se vuelve a bajar en cada actualización. El manifiesto anota la carpeta
+  solo si el instalador la creó, y el desinstalador pregunta antes de borrarla. Medido con el programa de verdad, con voz y ruido rosa: el
+  ruido de las pausas baja 17 dB, la voz baja 1,6 dB, corrimiento 0 muestras, 2 s para 13 s de audio. Pruebas: `prueba_sincronizar.py`, `prueba_limpiar_voz.py` (con un deep-filter de mentira que
+  devuelve la mitad del volumen: se comprueba muestra por muestra) y `prueba_sincronizar_app.py`.
+
+- 2026-12-02 · **Fase 13: sin recodificar, capítulos y medidores.** Diego cerró la 12 y pidió seguir.
+  (1) **Sin recodificar** (idea de LosslessCut) es un perfil más, `copia`, que delega en `motor/sin_recodificar.py`. Los cuadros clave se
+  leen con PyAV (`is_keyframe`) y cada tramo se copia desde el anterior con `-ss k -c copy -avoid_negative_ts make_zero`. Se eligió correr el
+  corte hacia atrás y avisar, en vez de recodificar el pedazo hasta el cuadro clave siguiente (lo que hace el «smart cut»): así es simple y
+  nunca recodifica nada. Se comprueba que los paquetes copiados sean los mismos del original; solo cambian los de los cuadros clave, a los
+  que ffmpeg les agrega la configuración del códec.
+  (2) **Capítulos**: se arman en el motor (`motor/capitulos.py`) para poder probarlos sin ventana. Un corte se toma solo si deja un capítulo
+  largo antes y después, así el último no queda corto. El texto se puede corregir en el diálogo antes de copiar.
+  (3) **Medidores**: no se dibujan en la página con lo que muestra el visor, porque el visor no tiene los efectos. Se arma el cuadro con el
+  mismo `_Plan` de la exportación (una copia recortada a 0,2 s, sin audio) y se agrega el filtro de ffmpeg al final del grafo. El panel no
+  es modal y vuelve a medir al mover el cursor (de a un pedido por vez, como mucho 2 por segundo al reproducir).
+
+- 2026-12-03 · **Fase 14: mejorar la resolución y cámara lenta con IA.** Diego probó y cerró la 13, autorizó bajar los dos programas.
+  (1) Se eligieron las versiones ncnn con Vulkan (Real-ESRGAN y RIFE de nihui/xinntao) porque corren en cualquier placa, también AMD,
+  sin CUDA ni Python extra. Son programas aparte, como whisper y DeepFilterNet: Moviola no los trae ni los baja, los pone el instalador.
+  (2) Igual que «Limpiar la voz», es una PREPARACIÓN: se arma antes un video del MISMO tramo de la entrada del clip y el grafo lo usa
+  en su lugar, así el resto (velocidad, efectos, fundidos, transiciones) no cambia. El entrelazado, los píxeles no cuadrados y el HDR se
+  resuelven al sacar los cuadros, antes de la IA.
+  (3) La cámara lenta con IA no es un efecto sino un valor más de `interpolar` («ia»), junto a la de FFmpeg (True), porque solo tiene
+  sentido con la velocidad: la lista vive en la sección Velocidad. Se pide a RIFE exactamente k·N cuadros (`-n`), que caen en tiempos
+  i/k del original: así cada cuadro queda en su lugar, comprobado con los códigos de barras.
+  (4) «Mejorar la resolución» es un efecto de etapa «antes» que cambia el tamaño (como rotar): con «Original» la salida crece. Real-ESRGAN
+  trabaja de a tandas de 48 cuadros y cada tanda entra al armado por una tubería apenas sale, para no llenar el disco.
+  (5) Si la placa de video falla, se repite con el procesador en vez de cortar: es mucho más lento, pero sale, y se avisa. Pruebas con
+  programas de mentira (`falso_ia_imagen.py`) y, si están instalados, con los de verdad.
+
+- 2026-12-03 · **Fase 15: difuminar caras y seguir a la persona.** Diego pidió seguir mientras probaba la 14 y autorizó bajar
+  ONNX Runtime y el modelo.
+  (1) Detector: YuNet de OpenCV Zoo (MIT, 230 KB). Se descartaron SCRFD/InsightFace (modelos solo para uso no comercial) y
+  CenterFace (para cambiar el tamaño de entrada hace falta el paquete `onnx`). ONNX Runtime entra al paquete de Moviola, como NumPy;
+  el modelo lo baja el instalador con SHA-256, como los demás.
+  (2) El detector corre en el procesador aunque el plan decía DirectML: medido, la placa es más lenta con un modelo tan chico. Se
+  deja `onnxruntime-directml` (sirve igual en el procesador) para los modelos pesados de la fase 16.
+  (3) Las dos funciones son una sola PREPARACIÓN por clip (una pasada, un video aparte), que va después de la IA de la fase 14 y
+  aplica antes los efectos que cambian el tamaño: así las caras se buscan en la imagen derecha y el recorte se elige sobre la
+  imagen final. El grafo no repite esos efectos.
+  (4) «Seguir a la persona» es un encuadre de la exportación, no un efecto: es lo que reemplaza a «Recortar» cuando la
+  proporción no coincide, y usa el mismo punto de foco cuando no hay nadie. Imita la idea de AutoFlip (quieta si alcanza,
+  si no, suave), con código propio.
+  (5) La mancha es un óvalo: tapa la cara sin parecer una caja. Un cuadrado de prueba necesita 50 % de margen para quedar tapado
+  entero (las puntas salen del óvalo); una cara, que ya es ovalada, queda tapada con el 30 % de fábrica.
+
+- 2026-12-03 · **Logo y nombre, versión 2026.** Diego pidió rehacerlos con Ideogram respetando la marca: moviola con más
+  calidad y los rodillos animados, y el nombre con algún brillo. Se generaron 4 opciones de cada uno con `edit_ideogram_4_6`
+  tomando como referencia `web/logo.png` y `web/marca.png`, y Diego eligió la 1 de cada una. Al nombre se le sacó el fondo en
+  Ideogram (el brillo queda como transparencia). La animación es un video de 5 s de Seedance 2.5 que empieza y termina en el
+  mismo cuadro (vuelta sin salto); en la app va como `web/logo-animado.webm` (VP9, 256 px, 50 KB) dentro de un `<video>` con
+  `logo.png` de póster, y el servidor de la interfaz sirve `.webm`. Con «menos animaciones» queda quieto. Los originales quedan
+  en `logo/` (`moviola-icono-2026.png`, `moviola-nombre-2026.png`, `moviola-nombre-2026-sinfondo.png`,
+  `moviola-rodillos-2026.mp4`); los anteriores se borraron. El icono del instalador sale de `web/logo.png` al construirlo.
+
+- 2026-12-04 · **Fase 16: quitar el fondo y separar voz y música.** Diego pidió seguir mientras probaba la 15 y autorizó bajar
+  los dos modelos.
+  (1) Fondo: RobustVideoMatting MobileNetV3 (GPL-3.0, igual que Moviola). Se eligió porque es un modelo con memoria hecho para
+  video: el borde no tiembla de un cuadro a otro, cosa que los recortadores de imagen suelta no logran. Va en la misma pasada que
+  las caras, primero, para que las caras y el recorte de «seguir» trabajen sobre la imagen ya compuesta.
+  (2) Separar: HT-Demucs en el ONNX de StemSplit (MIT), con los pesos a media precisión (166 MB en vez de 330). Corre con el
+  ONNX Runtime que ya está; no hace falta PyTorch. La «música» es la suma de batería, bajo y otros.
+  (3) Las dos corren en el procesador por defecto. RVM se puede mandar a la placa con `MOVIOLA_FONDO_GPU=1` (falta medirlo).
+  (4) El instalador baja RVM sin preguntar (15 MB, como el de caras) y pregunta por Demucs, por el tamaño.
+  (5) Si el clip tiene «Separar» y «Limpiar la voz», se encadenan: el .wav separado es la entrada de la limpieza.
+  (6) Pruebas con modelos de mentira (`falso_fondo.py`: la persona es lo amarillo; `falso_separar.py`: la voz es el canal
+  izquierdo y la música el derecho) y, al final, con los de verdad en el procesador.
+
+- 2026-12-04 · **Fase 17: traducir subtítulos sin conexión.** Diego pidió seguir y que se retome sola si se corta la sesión
+  (se reactivó la tarea programada `editor-video-reanudar`, que mira `.latido`). Autorizó bajar CTranslate2, SentencePiece y los
+  modelos español ↔ inglés de Argos Translate.
+  (1) No se usa el paquete argostranslate: pide stanza y PyTorch (cientos de MB) solo para cortar oraciones. Moviola usa
+  CTranslate2 directo y corta las oraciones con su propia regla, que para subtítulos alcanza.
+  (2) ctranslate2 declara PyYAML, pero solo la usa para convertir modelos: se instala con `--no-deps` y el paquete portátil no la
+  lleva (`NO_HACEN_FALTA` en construir_portatil.py). Así no se bajó nada fuera de lo autorizado.
+  (3) El modelo español → inglés 1.9 es de OPUS-MT y viene con BPE de subword-nmt y la tokenización de Moses en vez de
+  SentencePiece. Se escribió ese paso en Python (`_CortadorBPE`), con prueba de ida y vuelta.
+  (4) Traducir frases sueltas de 32 letras sale mal: se juntan en oraciones, se traduce la oración y se reparte por largo. Si
+  sobran frases, se quitan y la anterior se estira (antes que repetir texto o dejar una vacía).
+  (5) La traducción reemplaza el texto en el proyecto, en un solo paso del historial, como cualquier edición; no se guardan dos
+  idiomas a la vez. Para tener los dos, se exporta el .srt antes y después.
+  (6) El instalador pregunta antes de bajar los modelos (373 MB) y saca de cada .argosmodel solo lo que usa Moviola.
+
+- 2026-12-04 · **Fase 18: claves (keyframes).** Diego pidió «Siguiente etapa» (la 18 del plan).
+  (1) Las claves se guardan en segundos DE LA FUENTE, no del clip ni de la línea de tiempo. Así no hay que tocarlas al cortar,
+  recortar un borde, cambiar la velocidad o repetir el clip (cada mitad de un corte lleva una copia y usa la parte que le toca),
+  y dos clips seguidos con las mismas claves se pueden exportar como uno.
+  (2) Solo interpolación en línea recta; antes de la primera clave y después de la última queda el valor de la punta. Curvas
+  (suavizar la entrada y la salida) quedan para más adelante si hacen falta.
+  (3) Animables por ahora: lugar, tamaño y opacidad del logo; brillo, contraste y saturación; volumen del clip de audio. Son los
+  que FFmpeg puede calcular cuadro por cuadro sin rearmar el grafo. El texto queda fijo (sus 9 posiciones no son un número).
+  (4) Al exportar, cada lista se vuelve una expresión de FFmpeg en árbol (if/lt de profundidad log n), así 500 claves siguen
+  siendo una expresión manejable. El tamaño animado repite la imagen con `loop=0` y la escala con `scale eval=frame`; la
+  opacidad animada usa `geq` sobre el alfa (más lento, pero solo sobre la imagen chica). Sin claves, el grafo es el de antes.
+  (5) Mover el lugar del logo con claves pide la posición «Donde la deje con el mouse»: las 9 posiciones fijas no se interpolan.
+  Al soltar el logo con una sola coordenada animada, la otra arranca con su valor fijo donde empieza la animación (si no, se
+  movería en todo el clip).
+  (6) Un lugar propio para las claves (una línea por ajuste, como en otros editores) queda para la fase 20, cuando se rehaga la
+  interfaz; por ahora van en el panel de cada efecto.
+
+- 2026-12-04 · **Fase 19: elegir un objeto y seguirlo.** Diego pidió «Dale con la 19» y autorizó bajar SAM 2.1 Tiny int8 (74 MB).
+  (1) Modelo: SAM 2.1 Hiera-Tiny en el ONNX de auiphc, cuantizado a int8. Es el más chico con la memoria de video completa
+  (sigue el objeto de un cuadro a otro, no lo busca de nuevo en cada uno) y corre con el ONNX Runtime que ya está.
+  (2) Los cuadros se leen con PyAV y se elige el cuadro REAL más cercano a cada tiempo. El filtro `fps` de FFmpeg tomaba uno o
+  dos cuadros corridos y el error subía de 4 a 30-60 px.
+  (3) En el procesador tarda unos 4 s por cuadro, así que no se analizan todos: se elige la tasa (1 a 10 por segundo, 3 por
+  defecto) y entre dos cuadros analizados la caja se interpola. Si el más cercano no tiene el objeto, ahí no hay mancha.
+  (4) Se difumina una CAJA (rectángulo u óvalo con margen), no la máscara exacta: es lo que pide tapar algo, se interpola
+  bien entre cuadros y no hay que guardar una máscara por cuadro. Reusa la pasada cuadro por cuadro de las caras.
+  (5) La pista se guarda en el proyecto, en segundos de la fuente, como las claves: cortar, recortar o cambiar la velocidad
+  no obliga a seguir el objeto de nuevo. Un objeto es de un video (la fuente) y lo pueden usar varios efectos.
+  (6) «Pegar a un objeto» no es un efecto nuevo: arma claves de lugar del logo (fase 18), que después se pueden retocar.
+  (7) La barra de marcar va debajo del visor, no encima de la imagen, para no tapar lo que se quiere marcar.
+
+- 2026-12-04 · **Fase 20: rehacer la interfaz.** Diego eligió «Franja + pestañas» y las claves «Bajo el clip».
+  (1) Las herramientas pasan del riel izquierdo a una franja horizontal pegada arriba de la línea de tiempo, en 5 grupos
+  (Marcar · Cortar · Historial · Lo que se dice · Imagen). Lo que cortan está justo debajo, y el visor gana los 150 px del riel.
+  (2) Para que la franja entre en el TV de 1360×768 sin desplazarse, tres rótulos se acortaron (Recortar, Silencios…, Por
+  texto…; el título de cada botón sigue diciendo todo). Diego pidió que la interfaz sea responsive «por el tema de la
+  resolución»: la franja NO usa cortes fijos por ancho de pantalla, porque el ancho que ve la página cambia con la escala de
+  Windows (el TV de 1360 a 125 % son 1088 px) y con la ventana sin maximizar. `web/franja.js` mide si los botones entran y,
+  si no, les saca el rótulo de a tandas (primero Deshacer, Rehacer y Sacar marcas; después Marcar y Cortar; después todos).
+  El panel derecho crece y se achica con la ventana (`clamp(248px, 21vw, 360px)`) en vez de saltar entre tamaños fijos.
+  El rótulo se esconde visualmente, no con display:none, para los lectores de pantalla.
+  (3) El panel derecho tiene tres pestañas: Clip, Efectos, Archivos. Las secciones no se movieron en el HTML ni cambiaron de
+  `id`: cada una dice su pestaña con una clase y el CSS esconde las demás. Así las pruebas con ventana y los módulos que buscan
+  esos `id` siguen andando. La pestaña elegida se recuerda; los números al lado dicen cuántos efectos y archivos hay.
+  (4) «Con un preset…» pasa a la barra de arriba, al lado de Exportar (es otra forma de exportar). «Agregar audio…» pasa a
+  Archivos, junto a Agregar videos y Bajar de YouTube.
+  (5) Claves: un triángulo en el clip abre debajo de la película una fila por ajuste animado (del clip y de su audio), sobre
+  el mismo eje de tiempo. Los rombos se arrastran de a cuadros (operación nueva `clave_mover`, un solo «Deshacer»); un clic
+  lleva la línea roja, y con el teclado las flechas los corren y Supr los borra. El VALOR se sigue cambiando en el panel: un
+  arrastre vertical cambiaría el valor sin querer al correr la clave. Los proyectos de solo audio no tienen película donde
+  poner el triángulo: ahí las claves se manejan con ◀ ◆ ▶ en el panel, como en la fase 18.
+  (6) No se hicieron «espacios de trabajo» (Editar, Color, Sonido…): con las pestañas el panel ya entra, y sumar modos sería
+  más para aprender sin un problema concreto que resolver.
+- 2026-12-04 · **Fase 21: video con fotos.** Diego preguntó si Moviola podía hacer un video con fotos y pidió arrancar.
+  (1) Cada foto entra como un VIDEO de 60 s hecho con ella, no como un tipo de clip nuevo: así el visor, la línea de tiempo,
+  los efectos, las claves, las transiciones y la exportación la tratan igual que a cualquier video, sin un camino aparte que
+  mantener. La fuente guarda además `foto: {ruta, fondo, largo}` para mostrar el nombre de la foto y rehacer el video.
+  (2) El cuadro se arma una vez con Pillow (EXIF, achicar sin deformar, fondo difuminado u oscuro) y se codifican solo 5 s,
+  que se repiten con el concat de FFmpeg sin recodificar. Medido: 1,6 s por foto contra 58 s escalando y difuminando cada cuadro
+  con FFmpeg.
+  (3) El clip empieza 5 s adentro del video: así hay material antes del corte para una transición y para alargarlo hacia atrás.
+  (4) El video vive en el caché con un nombre que sale de la foto (ruta, tamaño, fecha) y de cómo se armó: si la foto no cambió,
+  se reusa. Si falta al abrir un proyecto, se rehace desde la foto (o desde la foto al lado del proyecto).
+  (5) 60 s alcanza para una foto en un video de fotos; para una foto más larga se pone dos veces. · Revertir: sacar
+  `motor/fotos.py`, el botón y el diálogo; los proyectos con fotos seguirían abriendo mientras exista el mp4.
+- 2026-12-04 · **DirectML medido (RX 6500 XT), con ruido de prueba.** «Quitar el fondo» (RVM): 720p 0,110 → 0,056 s por
+  cuadro, 1080p 0,166 → 0,096 (la placa lo hace casi al doble de rápido). «Seguir objetos» (SAM 2): 720p 4,3 → 14,8 s por cuadro
+  (3,5 veces MÁS lento en la placa) y una vez falló, con un mensaje de error de Windows que no se pudo leer. Se deja todo en el
+  procesador, como estaba; la placa se sigue pidiendo a mano con MOVIOLA_FONDO_GPU=1 y MOVIOLA_SAM2_GPU=1. Pasar RVM a la placa
+  en el modo «GPU» queda como idea. · Revertir: nada que revertir.
+- 2026-12-04 · **Batería entera con ventana, después de las fases 20 y 21.** Fallaban 5 pruebas: tres desactualizadas (la lista
+  de efectos, las herramientas de «Acerca de», las columnas del inicio) y dos fallas de verdad, ya arregladas. (1) Un GIF animado
+  se abría como foto fija: ahora solo es foto un GIF o WebP de un cuadro (`fotos.es_foto_fija`). (2) A 1024×600 «Exportar» quedaba
+  cortado, porque la fase 20 subió «Con un preset…» al encabezado. Ahora el encabezado pasa a dos filas cuando no entra, a
+  cualquier ancho, con «Con un preset…» y «Exportar» juntos a la derecha. En el celular, los rótulos escondidos de la franja
+  ensanchaban la página: el botón plegado ahora los contiene (`position: relative`). Quedan las 71 en verde.
