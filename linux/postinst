@@ -1,0 +1,31 @@
+#!/bin/sh
+# Moviola: después de copiar los archivos, arma el entorno de Python con sus bibliotecas (hace falta internet la primera vez).
+set -e
+case "$1" in
+    configure)
+        V=/opt/moviola/venv
+        if [ -x "$V/bin/python" ] && ! "$V/bin/python" -c 'import sys' >/dev/null 2>&1; then
+            rm -rf "$V"              # quedó de otra versión de Python (por ejemplo, después de actualizar Mint)
+        fi
+        if [ ! -x "$V/bin/python" ]; then
+            python3 -m venv --system-site-packages "$V"
+        fi
+        echo "Moviola: instalando sus bibliotecas de Python (la primera vez baja unos 150 MB)..."
+        if ! "$V/bin/python" -m pip install --disable-pip-version-check --no-input --quiet --upgrade \
+                -r /opt/moviola/requirements-linux.txt; then
+            echo "Moviola: no pude instalar las bibliotecas de Python. Revisá la conexión a internet y volvé a probar con:" >&2
+            echo "    sudo dpkg --configure -a" >&2
+            exit 1
+        fi
+        "$V/bin/python" -c 'import av, numpy, PIL, webview' || {
+            echo "Moviola: las bibliotecas quedaron instaladas pero no cargan. Probá: sudo dpkg --configure -a" >&2
+            exit 1
+        }
+        if command -v update-desktop-database >/dev/null 2>&1; then update-desktop-database -q /usr/share/applications || true; fi
+        if command -v update-mime-database >/dev/null 2>&1; then update-mime-database /usr/share/mime || true; fi
+        if command -v gtk-update-icon-cache >/dev/null 2>&1; then gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true; fi
+        echo "Moviola quedó instalado. Para transcribir, bajar de YouTube y las funciones con IA, corré (sin sudo):"
+        echo "    moviola-componentes"
+        ;;
+esac
+exit 0

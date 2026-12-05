@@ -66,6 +66,20 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
+# Sin «edición rápida» en esta ventana: con ella, un clic adentro la pone en modo «Seleccionar» y Windows PAUSA el instalador hasta
+# que se aprieta una tecla. Parece colgado (le pasó a Diego en una notebook, 2026-12-05). Solo cambia esta ventana, no la configuración.
+try {
+    Add-Type -Namespace Moviola -Name Consola -ErrorAction SilentlyContinue -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("kernel32.dll")] public static extern System.IntPtr GetStdHandle(int n);
+[System.Runtime.InteropServices.DllImport("kernel32.dll")] public static extern bool GetConsoleMode(System.IntPtr h, out uint m);
+[System.Runtime.InteropServices.DllImport("kernel32.dll")] public static extern bool SetConsoleMode(System.IntPtr h, uint m);
+'@
+    $entrada = [Moviola.Consola]::GetStdHandle(-10)
+    $modo = [uint32]0
+    if ([Moviola.Consola]::GetConsoleMode($entrada, [ref]$modo)) {
+        [void][Moviola.Consola]::SetConsoleMode($entrada, (($modo -band (-bnot [uint32]0x40)) -bor [uint32]0x80))   # sin QUICK_EDIT, con EXTENDED_FLAGS
+    }
+} catch { }
 
 # ----------------------------------------------------------------------------------------------------------- lo que se baja
 
@@ -352,7 +366,15 @@ function Firma-De-Microsoft([string]$archivo) {
 function Probar-Programa([string]$exe, [string[]]$argumentos) {
     try {
         $texto = ($argumentos | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }) -join ' '     # Start-Process no entrecomilla solo
-        $p = Start-Process -FilePath $exe -ArgumentList $texto -NoNewWindow -Wait -PassThru -RedirectStandardOutput (Join-Path $env:TEMP 'moviola-prueba.out') -RedirectStandardError (Join-Path $env:TEMP 'moviola-prueba.err')
+        $p = Start-Process -FilePath $exe -ArgumentList $texto -NoNewWindow -PassThru -RedirectStandardOutput (Join-Path $env:TEMP 'moviola-prueba.out') -RedirectStandardError (Join-Path $env:TEMP 'moviola-prueba.err')
+        # Con tope: la primera vez el antivirus revisa cada biblioteca recién copiada y puede tardar; si pasa de 5 minutos no se
+        # espera más (antes se esperaba para siempre y el instalador parecía colgado).
+        $null = $p.Handle          # sin esto, PowerShell 5.1 no guarda el código de salida ($p.ExitCode queda vacío)
+        if (-not $p.WaitForExit(300000)) {
+            try { $p.Kill() } catch { }
+            Ojo ('La prueba de ' + (Split-Path -Leaf $exe) + ' tardó más de 5 minutos (¿el antivirus revisando los archivos nuevos?): sigo igual.')
+            return 0
+        }
         return $p.ExitCode
     } catch { return -1 }
 }
@@ -378,6 +400,11 @@ function Parece-Moviola([string]$carpeta) {
     $texto = ''
     try { $texto = Get-Content -LiteralPath $app -Raw -Encoding UTF8 } catch { return $null }
     if ($texto -notmatch 'Moviola') { return $null }
+    # Desde la 1.3.0 la versión está en api\base.py; antes, en app.py.
+    $base = Join-Path $carpeta 'api\base.py'
+    if (Test-Path -LiteralPath $base -PathType Leaf) {
+        try { $texto = (Get-Content -LiteralPath $base -Raw -Encoding UTF8) + "`n" + $texto } catch { }
+    }
     if ($texto -match "(?m)^VERSION\s*=\s*'([0-9][0-9.]*)'") { return $Matches[1] }
     return $null
 }
@@ -423,7 +450,7 @@ try {
         throw ('No encuentro el programa para instalar en ' + $PAQUETE + '. Descomprimí todo el instalador (no ejecutes Instalar-Moviola.bat desde adentro del .zip).')
     }
     $version = '?'
-    $m = Select-String -LiteralPath (Join-Path $PAQUETE 'app.py') -Pattern "^VERSION\s*=\s*'([^']+)'" | Select-Object -First 1
+    $m = Select-String -LiteralPath (Join-Path $PAQUETE 'api\base.py'), (Join-Path $PAQUETE 'app.py') -Pattern "^VERSION\s*=\s*'([^']+)'" -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($m) { $version = $m.Matches[0].Groups[1].Value }
     $Destino = [System.IO.Path]::GetFullPath($Destino)
     Write-Host ('  Versión ' + $version + '  ->  ' + $Destino) -ForegroundColor Gray
@@ -495,6 +522,9 @@ try {
         throw ('No pude copiar los archivos (robocopy devolvió ' + $codigoCopia + '). La versión anterior quedó como estaba.')
     }
     $global:LASTEXITCODE = 0
+    # Si el .zip se bajo de internet (OneDrive, GitHub, un correo), Windows marca cada archivo como «venido de internet» y .NET
+    # se niega a cargar Python.Runtime.dll: la ventana propia no abre y Moviola cae al navegador (visto en una notebook, 2026-12-05).
+    Get-ChildItem -LiteralPath $Destino -Recurse -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue
     if ($apartada) {
         Remove-Item -LiteralPath $apartada -Recurse -Force -ErrorAction SilentlyContinue
         if (Test-Path -LiteralPath $apartada) { Ojo ('No pude borrar del todo la versión anterior: quedó en ' + $apartada + ' y se puede borrar a mano.') }
@@ -507,6 +537,7 @@ try {
         if ($anterior -and $anterior.PSObject.Properties[$campo]) { $provisoria[$campo] = $anterior.$campo }
     }
     [System.IO.File]::WriteAllText((Join-Path $Destino $MARCA), ($provisoria | ConvertTo-Json), (New-Object System.Text.UTF8Encoding($false)))
+    Info 'Probando que Moviola arranque (la primera vez el antivirus revisa los archivos nuevos: puede tardar un par de minutos)...'
     $py = Join-Path $Destino 'python\python.exe'
     $c = Probar-Programa $py @('-I', '-c', 'import av, webview, PIL, numpy')
     if ($c -ne 0) { throw 'El Python de Moviola no arranca en esta PC (falta algo de Windows).' }

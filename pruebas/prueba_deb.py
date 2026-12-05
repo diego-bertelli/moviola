@@ -1,0 +1,275 @@
+# Moviola
+# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic, Claude Opus 5.5)
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
+"""El paquete para Linux (construir_deb.py) y lo que lo acompaña, probado desde Windows (sin dpkg):
+
+  1. El .deb: el formato «ar» con sus tres partes en orden, la ficha (control) con los campos que pide dpkg, el md5sums que coincide,
+     dueño root y permisos (programas 755, lo demás 644), sin .pyc, sin rutas raras ni datos personales, y cada .py compila con la
+     sintaxis de Python 3.10 (Linux Mint 21).
+  2. Los scripts (postinst, prerm, postrm, los lanzadores): con «#!/bin/sh», fin de línea de Unix y sintaxis válida (sh -n, si hay sh).
+  3. El .desktop y el tipo de archivo .moviola.
+  4. Lo que cambia según el sistema: carpeta de programas y de datos, «.exe», la opción del grafo con FFmpeg 6 y los avisos.
+  5. moviola-componentes: baja con un servidor local, verifica tamaño y suma (y no deja nada si no coinciden), no baja lo que no
+     tiene suma, y al sacar de un .zip no escribe fuera de la carpeta.
+Sin ventana. python pruebas/prueba_deb.py
+"""
+import ast
+import gzip
+import hashlib
+import http.server
+import io
+import lzma
+import os
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import threading
+import zipfile
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+RAIZ = os.path.dirname(AQUI)
+sys.path.insert(0, RAIZ)
+sys.path.insert(0, os.path.join(RAIZ, "linux"))
+
+TMP = tempfile.mkdtemp(prefix="prueba-deb-")
+fallos = []
+
+
+def ok(cond, etiqueta, extra=""):
+    print(("  OK    " if cond else "  FALLA ") + etiqueta + (f"   {extra}" if extra else ""), flush=True)
+    if not cond:
+        fallos.append(etiqueta)
+
+
+def leer_ar(ruta):
+    with open(ruta, "rb") as f:
+        datos = f.read()
+    assert datos[:8] == b"!<arch>\n"
+    i, partes = 8, []
+    while i < len(datos):
+        cab = datos[i:i + 60]
+        nombre = cab[:16].decode().strip().rstrip("/")
+        tam = int(cab[48:58].decode().strip())
+        assert cab[58:60] == b"`\n"
+        partes.append((nombre, datos[i + 60:i + 60 + tam], cab))
+        i += 60 + tam + (tam % 2)
+    return partes
+
+
+def parte_deb():
+    print("=== 1. el .deb ===")
+    import construir_deb
+    ruta = construir_deb.armar(os.path.join(TMP, "moviola.deb"))
+    partes = leer_ar(ruta)
+    ok([p[0] for p in partes] == ["debian-binary", "control.tar.gz", "data.tar.xz"], "las tres partes, en el orden que pide dpkg",
+       str([p[0] for p in partes]))
+    ok(partes[0][1] == b"2.0\n", "debian-binary dice 2.0")
+    ok(all(len(p[2]) == 60 for p in partes), "cabeceras ar de 60 bytes")
+
+    with tarfile.open(fileobj=io.BytesIO(gzip.decompress(partes[1][1]))) as t:
+        ctl = {m.name: (m, t.extractfile(m).read() if m.isfile() else None) for m in t.getmembers()}
+    ficha = ctl["./control"][1].decode()
+    campos = dict(linea.split(": ", 1) for linea in ficha.splitlines() if ": " in linea and not linea.startswith(" "))
+    v = construir_deb.version()
+    ok(all(k in campos for k in ("Package", "Version", "Architecture", "Maintainer", "Description", "Depends", "Installed-Size")),
+       "la ficha tiene los campos obligatorios", ", ".join(campos))
+    ok(campos.get("Package") == "moviola" and campos.get("Version") == v and campos.get("Architecture") == "amd64",
+       "moviola %s para amd64" % v)
+    ok("ffmpeg" in campos["Depends"] and "gir1.2-webkit2-4.1 | gir1.2-webkit2-4.0" in campos["Depends"] and "python3-venv" in campos["Depends"],
+       "depende de ffmpeg, WebKit (4.1 o 4.0) y python3-venv")
+    ok(ficha.endswith("\n") and "\r" not in ficha, "la ficha termina en salto de línea y sin \\r")
+    for s in ("./postinst", "./prerm", "./postrm"):
+        m = ctl[s][0]
+        ok(m.mode == 0o755 and m.uid == 0 and ctl[s][1].startswith(b"#!/bin/sh\n") and b"\r" not in ctl[s][1],
+           "%s: 755, root, #!/bin/sh y sin \\r" % s[2:])
+
+    with tarfile.open(fileobj=io.BytesIO(lzma.decompress(partes[2][1]))) as t:
+        miembros = t.getmembers()
+        contenido = {m.name[2:]: t.extractfile(m).read() for m in miembros if m.isfile()}
+    ok(all(m.uid == 0 and m.gid == 0 and m.uname == "root" for m in miembros), "todo es de root")
+    ok(all(m.name.startswith("./") and ".." not in m.name.split("/") and "\\" not in m.name for m in miembros), "rutas limpias")
+    programas = {"usr/bin/moviola", "usr/bin/moviola-cli", "usr/bin/moviola-componentes"}
+    ok(all((m.mode == 0o755) == (m.isdir() or m.name[2:] in programas) for m in miembros), "programas y carpetas 755, lo demás 644")
+    for n in ("opt/moviola/app.py", "opt/moviola/api/base.py", "opt/moviola/motor/proyecto.py", "opt/moviola/web/index.html",
+              "opt/moviola/moviola_componentes.py", "opt/moviola/requirements-linux.txt", "opt/moviola/LICENSE", "opt/moviola/.moviola-deb",
+              "usr/share/applications/moviola.desktop", "usr/share/mime/packages/moviola.xml",
+              "usr/share/icons/hicolor/256x256/apps/moviola.png", "usr/share/doc/moviola/copyright"):
+        ok(n in contenido, "trae " + n)
+    ok(not any(n.endswith((".pyc", ".pyo")) or "__pycache__" in n for n in contenido), "sin .pyc ni __pycache__")
+    md5 = dict(reversed(linea.split("  ", 1)) for linea in ctl["./md5sums"][1].decode().splitlines())
+    ok(set(md5) == set(contenido) and all(hashlib.md5(contenido[n]).hexdigest() == md5[n] for n in contenido),
+       "md5sums lista cada archivo con su suma")
+    ok(abs(int(campos["Installed-Size"]) - sum(len(c) for c in contenido.values()) // 1024) <= 1, "Installed-Size en KB")
+
+    # lo de la PC donde se arma: el nombre de usuario, la carpeta de arriba del proyecto y OneDrive (sin escribirlos: el repo es publico)
+    privados = [x.encode() for x in {os.path.basename(os.path.expanduser("~")), os.path.dirname(os.path.dirname(AQUI)), "OneDrive"}
+                if len(x) > 3]
+    con_datos = [n for n, c in contenido.items() for p in privados if p in c]
+    ok(not con_datos, "sin datos personales ni rutas de esta PC", str(con_datos[:5]))
+
+    malos = []
+    for n, c in contenido.items():
+        if n.endswith(".py"):
+            try:
+                ast.parse(c.decode("utf-8"), filename=n, feature_version=(3, 10))
+            except SyntaxError as e:
+                malos.append("%s: %s" % (n, e))
+    ok(not malos, "cada .py compila con la sintaxis de Python 3.10", "; ".join(malos[:3]))
+    return contenido
+
+
+def parte_scripts(contenido):
+    print("=== 2. los scripts ===")
+    sh = shutil.which("sh")
+    for n in ("usr/bin/moviola", "usr/bin/moviola-cli", "usr/bin/moviola-componentes"):
+        c = contenido[n]
+        ok(c.startswith(b"#!/bin/sh\n") and b"\r" not in c and b"/opt/moviola/venv/bin/python" in c, n + ": sh, sin \\r, usa el venv")
+    if not sh:
+        print("  (sin sh en esta PC: no reviso la sintaxis)")
+        return
+    for n in ("postinst", "prerm", "postrm", "moviola", "moviola-cli", "moviola-componentes"):
+        r = subprocess.run([sh, "-n", os.path.join(RAIZ, "linux", n)], capture_output=True, text=True)
+        ok(r.returncode == 0, "sh -n " + n, r.stderr.strip()[:120])
+    pi = open(os.path.join(RAIZ, "linux", "postinst"), encoding="utf-8").read()
+    ok("--system-site-packages" in pi and "requirements-linux.txt" in pi and "exit 1" in pi,
+       "postinst arma el venv con los paquetes del sistema (GTK) y falla claro si pip no puede")
+
+
+def parte_escritorio(contenido):
+    print("=== 3. el menú y el tipo de archivo ===")
+    d = contenido["usr/share/applications/moviola.desktop"].decode()
+    ok(d.startswith("[Desktop Entry]\n"), ".desktop empieza con [Desktop Entry]")
+    claves = dict(linea.split("=", 1) for linea in d.splitlines()[1:] if "=" in linea)
+    ok(claves.get("Type") == "Application" and claves.get("Exec", "").startswith("moviola ") and claves.get("Icon") == "moviola",
+       "Type, Exec y Icon")
+    ok("application/x-moviola" in claves.get("MimeType", "") and claves.get("Categories", "").endswith(";"),
+       "abre los proyectos .moviola; Categories termina en ;")
+    import xml.etree.ElementTree as ET
+    x = ET.fromstring(contenido["usr/share/mime/packages/moviola.xml"])
+    ns = "{http://www.freedesktop.org/standards/shared-mime-info}"
+    t = x.find(ns + "mime-type")
+    ok(t is not None and t.get("type") == "application/x-moviola" and t.find(ns + "glob").get("pattern") == "*.moviola",
+       "el tipo application/x-moviola es *.moviola")
+    from PIL import Image
+    im = Image.open(io.BytesIO(contenido["usr/share/icons/hicolor/256x256/apps/moviola.png"]))
+    ok(im.size == (256, 256) and im.format == "PNG", "ícono PNG de 256x256")
+
+
+def parte_sistema():
+    print("=== 4. lo que cambia según el sistema ===")
+    import motor
+    nombre = os.name
+    viejo_mayor = list(motor._ffmpeg_mayor)
+    xdg = os.environ.pop("XDG_DATA_HOME", None)
+    try:
+        os.name = "posix"
+        casa = os.path.expanduser("~")
+        ok(motor.carpeta_datos_usuario() == os.path.join(casa, ".local", "share", "moviola"), "Linux: datos en ~/.local/share/moviola",
+           motor.carpeta_datos_usuario())
+        ok(motor.carpeta_programas() == os.path.join(casa, ".local", "share", "moviola", "programas"),
+           "Linux: programas en ~/.local/share/moviola/programas")
+        os.environ["XDG_DATA_HOME"] = os.path.join(TMP, "xdg")
+        ok(motor.carpeta_datos_usuario() == os.path.join(TMP, "xdg", "moviola"), "respeta XDG_DATA_HOME")
+        t = motor.como_conseguir("Caras", "m.onnx", "YuNet")
+        ok("moviola-componentes" in t and "LOCALAPPDATA" not in t, "Linux: el aviso dice moviola-componentes", t)
+        ok("moviola-componentes" in motor.falta_componente(), "y «Acerca de» también")
+        motor._ffmpeg_mayor[:] = [6]
+        ok(motor.opcion_grafo_en_archivo() == "-filter_complex_script", "FFmpeg 6: -filter_complex_script")
+        motor._ffmpeg_mayor[:] = [7]
+        ok(motor.opcion_grafo_en_archivo() == "-/filter_complex", "FFmpeg 7: -/filter_complex")
+        motor._ffmpeg_mayor[:] = [None]
+        ok(motor.opcion_grafo_en_archivo() == "-/filter_complex", "sin saber la versión: la nueva")
+    finally:
+        os.name = nombre
+        motor._ffmpeg_mayor[:] = viejo_mayor
+        os.environ.pop("XDG_DATA_HOME", None)
+        if xdg is not None:
+            os.environ["XDG_DATA_HOME"] = xdg
+    ok("LOCALAPPDATA" in motor.como_conseguir("Caras", "m.onnx", "YuNet"), "Windows: el aviso sigue igual")
+    ok(motor.EXE == ".exe" if os.name == "nt" else motor.EXE == "", "el final de los programas según el sistema")
+    from motor import gpu
+    ok("vaapi" not in gpu.ACELERADORES if os.name == "nt" else "vaapi" in gpu.ACELERADORES, "aceleradores de este sistema")
+
+
+class _Servidor(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+
+def parte_componentes():
+    print("=== 5. moviola-componentes ===")
+    import moviola_componentes as mc
+    web = os.path.join(TMP, "web")
+    os.makedirs(web)
+    datos = os.urandom(300000)
+    open(os.path.join(web, "modelo.bin"), "wb").write(datos)
+    sha = hashlib.sha256(datos).hexdigest()
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), lambda *a, **k: _Servidor(*a, directory=web, **k))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    url = "http://127.0.0.1:%d/modelo.bin" % srv.server_address[1]
+    try:
+        destino = os.path.join(TMP, "prog", "a", "modelo.bin")
+        mc.bajar(url, destino, len(datos), sha)
+        ok(os.path.isfile(destino) and mc.suma(destino) == sha and not os.path.exists(destino + ".parcial"), "baja y verifica la suma")
+        otro = os.path.join(TMP, "prog", "b", "modelo.bin")
+        for etiqueta, tam, s in (("una suma distinta", len(datos), "0" * 64), ("un tamaño distinto", len(datos) + 1, sha)):
+            try:
+                mc.bajar(url, otro, tam, s)
+                ok(False, "con %s no lo instala" % etiqueta)
+            except mc.Falla:
+                ok(not os.path.exists(otro) and not os.path.exists(otro + ".parcial"), "con %s no lo instala ni deja nada" % etiqueta)
+        try:
+            mc.bajar(url, otro, len(datos), None)
+            ok(False, "sin suma no baja nada")
+        except mc.Falla as e:
+            ok("suma" in str(e) and not os.path.exists(otro), "sin suma no baja nada")
+    finally:
+        srv.shutdown()
+
+    z = os.path.join(TMP, "argos.zip")
+    with zipfile.ZipFile(z, "w") as f:
+        f.writestr("en_es/metadata.json", "{}")
+        f.writestr("en_es/model/model.bin", "x")
+        f.writestr("en_es/stanza/tokenizer.pt", "x")
+        f.writestr("en_es/README.md", "x")
+    carpeta = os.path.join(TMP, "argos")
+    n = mc.extraer_partes(z, carpeta, "en_es/", mc.ARGOS_QUEDARSE)
+    ok(n == 3 and os.path.isfile(os.path.join(carpeta, "model", "model.bin")) and not os.path.exists(os.path.join(carpeta, "stanza")),
+       "del .zip saca solo lo que usa Moviola, sin el prefijo")
+    malo = os.path.join(TMP, "malo.zip")
+    with zipfile.ZipFile(malo, "w") as f:
+        f.writestr("model/../../afuera.txt", "x")
+    try:
+        mc.extraer_partes(malo, os.path.join(TMP, "dentro"), "", ["model"])
+        ok(False, "un .zip con «..» no escribe fuera de la carpeta")
+    except mc.Falla:
+        ok(not os.path.exists(os.path.join(TMP, "afuera.txt")), "un .zip con «..» no escribe fuera de la carpeta")
+    ok(all(len(c[2]) == 64 for c in mc.CATALOGO.values()) and len(mc.YTDLP[2]) == 64 and len(mc.WHISPER_COMMIT) == 40
+       and all(c[2] and len(c[2]) == 64 for c in (mc.DEEPFILTER, mc.ESRGAN, mc.RIFE)),
+       "los modelos, yt-dlp, DeepFilterNet, Real-ESRGAN, RIFE y whisper.cpp tienen su suma o su commit")
+    ok(mc.main(["--lista"]) == 2 if os.name == "nt" else True, "en Windows dice que es para Linux")
+
+
+def main():
+    try:
+        contenido = parte_deb()
+        parte_scripts(contenido)
+        parte_escritorio(contenido)
+        parte_sistema()
+        parte_componentes()
+    except Exception:
+        import traceback
+        traceback.print_exc()
+        ok(False, "la prueba termino sin excepciones")
+    finally:
+        shutil.rmtree(TMP, ignore_errors=True)
+    print()
+    print("TODO BIEN" if not fallos else f"FALLARON {len(fallos)}: " + ", ".join(fallos))
+    return 1 if fallos else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

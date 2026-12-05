@@ -167,7 +167,9 @@ def parte_app(h_, v_, g_):
     app.crear_servidor(api)
     try:
         ok("error" in api.fotos_iniciar([], {}), "sin fotos: error claro")
-        ok("error" in api.fotos_iniciar([h_, os.path.join(TMP, "x.mp4")], {}), "un archivo que no es foto: error claro")
+        open(os.path.join(TMP, "notas.txt"), "w").close()
+        ok("error" in api.fotos_iniciar([h_, os.path.join(TMP, "notas.txt")], {}), "un archivo que no es foto ni video: error claro")
+        ok("error" in api.fotos_iniciar([h_, os.path.join(TMP, "no-esta.mp4")], {}), "un video que no está: error claro")
         ok("error" in api.fotos_iniciar([h_], {"formato": "panoramico"}), "un formato raro: error claro")
         ok("error" in api.fotos_iniciar([h_], {"segundos": 0}), "una duración de cero: error claro")
         ok("error" in api.fotos_iniciar([h_], {"transicion": "tirabuzon"}), "una transición que no existe: error claro")
@@ -233,6 +235,34 @@ def parte_app(h_, v_, g_):
         info = api.abrir_proyecto(destino)
         ok("horizontal.png" in (info.get("error") or ""), "sin la foto ni el caché: dice qué foto falta", str(info.get("error")))
         os.rename(h_ + ".movida", h_)
+
+        print("=== 3e. fotos y videos mezclados ===")
+        for orden, nombres_esperados in (([h_, video, v_, g_], ["horizontal.png", "video.mp4", "vertical.jpg", "girada.jpg"]),
+                                          ([video, h_], ["video.mp4", "horizontal.png"])):
+            r = api.fotos_iniciar(orden, {"formato": "horizontal", "segundos": 2.0, "fondo": "negro", "transicion": "disolver", "zoom": True})
+            ok(r.get("ok") and r.get("total") == len(orden), "acepta fotos y videos juntos", str(r))
+            e = esperar(api.fotos_estado)
+            ok(e.get("estado") == "listo", "prepara solo las fotos y termina", str(e))
+            info = api.fotos_abrir()
+            ok(not info.get("error") and not info.get("aviso"), "arma el proyecto", str(info.get("error") or info.get("aviso")))
+            p = api.proyecto
+            clips = p.pista("V1")["clips"]
+            fu = api._proyecto_dict()["fuentes"]
+            nombres = [fu[c["fuente"]]["nombre"] for c in clips]
+            ok(nombres == nombres_esperados, "en el orden elegido", str(nombres))
+            es_foto = [isinstance(p.fuentes[c["fuente"]].get("foto"), dict) for c in clips]
+            largos = [round(c["fin"] - c["inicio"], 2) if "fin" in c else None for c in clips]
+            ok(all(any(x["tipo"] == "zoom_lento" for x in c.get("efectos", [])) == f for c, f in zip(clips, es_foto)),
+               "zoom lento solo en las fotos")
+            # Un video entra entero: no le sobra imagen a los lados del corte, así que la transición va solo entre dos fotos.
+            quiere = [i > 0 and es_foto[i] and es_foto[i - 1] for i in range(len(clips))]
+            ok([bool(c.get("transicion")) for c in clips] == quiere, "transición entre fotos seguidas (con un video entero no entra)",
+               str([bool(c.get("transicion")) for c in clips]))
+            ok(abs(p.duracion() - (2.0 * sum(es_foto) + 3.0)) < 0.1, "las fotos 2 s y el video entero (3 s)", str((p.duracion(), largos)))
+            audio = [c for x in p.pistas if x["tipo"] == "audio" for c in x["clips"]]
+            ok(len(audio) == 1 and fu[audio[0]["fuente"]]["nombre"] == "video.mp4", "el video entra con su sonido",
+               str([fu[c["fuente"]]["nombre"] for c in audio]))
+            ok(p._deshacer == [], "armarlo no deja pasos para deshacer")
         return destino
     finally:
         api._cancelar_todo(1.0) if hasattr(api, "_cancelar_todo") else None

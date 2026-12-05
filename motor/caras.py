@@ -27,6 +27,8 @@ import importlib.util
 import math
 import os
 import subprocess
+from motor import como_conseguir as _como_conseguir, ONNX_PIP as _ONNX_PIP
+from motor import carpeta_programas as _carpeta_programas, EXE as _EXE      # dónde y cómo se llaman los programas en este sistema
 from motor import popen as _popen          # atado a Moviola: si se cierra, se cierra
 import threading
 from fractions import Fraction
@@ -69,9 +71,9 @@ def buscar():
         return env if os.path.isfile(env) else None
     raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     candidatos = [os.path.join(raiz, "bin", CARPETA, MODELO)]
-    local = os.environ.get("LOCALAPPDATA", "")
+    local = _carpeta_programas()
     if local:
-        candidatos.insert(0, os.path.join(local, "Programs", CARPETA, MODELO))
+        candidatos.insert(0, os.path.join(local, CARPETA, MODELO))
     for c in candidatos:
         if os.path.isfile(c):
             return c
@@ -85,10 +87,9 @@ def falta():
         return None
     if not hay_motor():
         return ("Falta ONNX Runtime, el motor que busca las caras. Instalá la versión completa de Moviola "
-                "(o, si la corrés desde el código: pip install onnxruntime-directml).")
+                "(o, si la corrés desde el código: pip install " + _ONNX_PIP + ").")
     if not ruta:
-        return ("Falta el modelo que encuentra las caras (YuNet). Volvé a ejecutar el instalador de Moviola y aceptá "
-                "«Caras», o poné %s en %%LOCALAPPDATA%%\\Programs\\%s." % (MODELO, CARPETA))
+        return "Falta el modelo que encuentra las caras (YuNet). " + _como_conseguir("Caras", MODELO, CARPETA)
     return None
 
 

@@ -17,6 +17,7 @@ import os
 import re
 import shutil
 import subprocess
+from motor import carpeta_programas as _carpeta_programas, EXE as _EXE      # dónde y cómo se llaman los programas en este sistema
 from motor import popen as _popen          # atado a Moviola: si se cierra, se cierra
 import sys
 import threading
@@ -50,7 +51,9 @@ def buscar_ytdlp():
     if ruta and os.path.isabs(ruta):
         return ruta
     aqui = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    candidatos = [os.path.join(aqui, "bin", "yt-dlp.exe")]
+    candidatos = [os.path.join(aqui, "bin", "yt-dlp" + _EXE)]
+    if _carpeta_programas():
+        candidatos.append(os.path.join(_carpeta_programas(), "yt-dlp", "yt-dlp" + _EXE))      # Linux: moviola-componentes
     local = os.environ.get("LOCALAPPDATA", "")
     if local:
         base = os.path.join(local, "Microsoft", "WinGet", "Packages")
@@ -64,8 +67,10 @@ def buscar_ytdlp():
 def estado():
     r = buscar_ytdlp()
     return {"disponible": bool(r), "motivo": "" if r else
-            "Para bajar videos de YouTube hace falta tener instalado yt-dlp. Moviola no lo descarga por su cuenta: lo instala su instalador (Instalar-Moviola.bat) o, en PowerShell, "
-            "«winget install yt-dlp.yt-dlp», cerrá y volvé a abrir Moviola."}
+            "Para bajar videos de YouTube hace falta tener instalado yt-dlp. Moviola no lo descarga por su cuenta: " + (
+                "lo instala su instalador (Instalar-Moviola.bat) o, en PowerShell, «winget install yt-dlp.yt-dlp», cerrá y volvé a abrir Moviola."
+                if os.name == "nt" else
+                "lo instala «moviola-componentes» (en una terminal); después cerrá y volvé a abrir Moviola.")}
 
 
 def validar_url(url):

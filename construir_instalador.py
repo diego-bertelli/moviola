@@ -109,12 +109,12 @@ def hacer_icono(destino):
 
 
 def portatil_al_dia():
-    """True si el paquete portatil que ya esta armado tiene EXACTAMENTE el programa de ahora (app.py, moviola.py, motor/ y web/) y las
+    """True si el paquete portatil que ya esta armado tiene EXACTAMENTE el programa de ahora (app.py, moviola.py, api/, motor/ y web/) y las
     mismas versiones de Python, bibliotecas y FFmpeg (versiones.json). Si cambio algo, el instalador llevaria una version vieja."""
     if not os.path.isfile(os.path.join(PORTATIL, ".moviola-portatil")):
         return False
     pares = [("app.py", "app.py"), ("moviola.py", "moviola.py")]
-    for carpeta in ("motor", "web"):
+    for carpeta in ("api", "motor", "web"):
         for raiz, carpetas, nombres in os.walk(os.path.join(AQUI, carpeta)):
             carpetas[:] = [c for c in carpetas if c != "__pycache__"]
             for n in nombres:

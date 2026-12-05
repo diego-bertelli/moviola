@@ -1,0 +1,10 @@
+#!/bin/sh
+# Moviola: antes de sacar el paquete, borra lo que armó postinst (el entorno de Python y los .pyc). Al actualizar, el entorno queda.
+set -e
+case "$1" in
+    remove|deconfigure)
+        rm -rf /opt/moviola/venv
+        find /opt/moviola -name __pycache__ -type d -prune -exec rm -rf {} + 2>/dev/null || true
+        ;;
+esac
+exit 0

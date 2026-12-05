@@ -9,7 +9,7 @@
    zoom lento. El motor prepara el video de cada foto en segundo plano (fotos_iniciar / fotos_estado: motor/fotos.py) y
    después arma el proyecto (fotos_abrir), que se abre como cualquier video.
    Una foto suelta también se abre con «Editar un video» o soltándola en la ventana, y se suma a un proyecto con
-   «Agregar videos…»: eso lo resuelve el motor solo.
+   «Agregar videos o fotos…»: eso lo resuelve el motor solo.
    ============================================================ */
 'use strict';
 
@@ -34,6 +34,23 @@ const fo = {
   trabajando: false,
   sondeo: 0
 };
+
+const EXT_FOTOS = ['jpg', 'jpeg', 'png', 'bmp', 'gif', 'tif', 'tiff', 'webp'];   // las de motor/fotos.py
+
+function esFotoPorNombre(ruta) {
+  const m = /\.([^.\\/]+)$/.exec(String(ruta));
+  return !!m && EXT_FOTOS.includes(m[1].toLowerCase());
+}
+
+/* «3 fotos y 2 videos», «una foto», «un video». */
+function cuantasFotosYVideos(rutas) {
+  const f = rutas.filter(esFotoPorNombre).length, v = rutas.length - f;
+  const parte = (n, uno, varios) => n === 1 ? uno : n + ' ' + varios;
+  const partes = [];
+  if (f) partes.push(parte(f, 'una foto', 'fotos'));
+  if (v) partes.push(parte(v, 'un video', 'videos'));
+  return partes.join(' y ');
+}
 
 function textoSegundosFotos() {
   fo.segundosValor.textContent = String(Number(fo.segundos.value)).replace('.', ',') + ' s';
@@ -60,9 +77,10 @@ async function elegirFotos() {
   if (r.error) { avisar(r.error); return; }
   fo.rutas = r.rutas || [];
   if (!fo.rutas.length) return;
+  const que = cuantasFotosYVideos(fo.rutas);
   fo.cuantas.textContent = fo.rutas.length === 1
-    ? 'Una foto: ' + nombreDe(fo.rutas[0]) + '.'
-    : fo.rutas.length + ' fotos, en el orden en que las elegiste (después se pueden mover en la línea de tiempo).';
+    ? que.charAt(0).toUpperCase() + que.slice(1) + ': ' + nombreDe(fo.rutas[0]) + '.'
+    : que.charAt(0).toUpperCase() + que.slice(1) + ', en el orden en que los elegiste (después se pueden mover en la línea de tiempo).';
   errorFotos('');
   modoFotos(false);
   fo.barra.style.width = '0';
@@ -83,7 +101,7 @@ async function armarFotos() {
   try { r = await llamar('fotos_iniciar', [fo.rutas, opciones]); } catch (e) { r = { error: 'No pude preparar las fotos.' }; }
   if (!r || r.error) { errorFotos((r && r.error) || 'No pude preparar las fotos.'); return; }
   modoFotos(true);
-  fo.progresoTexto.textContent = 'Preparando las fotos… 0 de ' + r.total;
+  fo.progresoTexto.textContent = 'Preparando… 0 de ' + r.total;
   vigilarFotos();
 }
 
@@ -95,7 +113,7 @@ function vigilarFotos() {
     if (!e) { vigilarFotos(); return; }
     if (e.estado === 'armando') {
       fo.barra.style.width = Math.round((e.progreso || 0) * 100) + '%';
-      fo.progresoTexto.textContent = 'Preparando las fotos… ' + (e.hechas || 0) + ' de ' + (e.total || fo.rutas.length);
+      fo.progresoTexto.textContent = 'Preparando… ' + (e.hechas || 0) + ' de ' + (e.total || fo.rutas.length);
       vigilarFotos();
       return;
     }
@@ -117,7 +135,7 @@ async function abrirFotos() {
   aplicarVideo(d.ruta, d);
   if (d.aviso) avisar(d.aviso, 'ojo');
   const n = fo.rutas.length;
-  avisar((n === 1 ? 'Video armado con la foto.' : 'Video armado con ' + n + ' fotos.') +
+  avisar((n === 1 && esFotoPorNombre(fo.rutas[0]) ? 'Video armado con la foto.' : 'Video armado con ' + cuantasFotosYVideos(fo.rutas) + '.') +
          ' Sumá música en Archivos y guardá el proyecto para no perder el trabajo.', 'info');
 }
 

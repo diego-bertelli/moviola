@@ -1,0 +1,11 @@
+#!/bin/sh
+# Moviola: después de sacar el paquete. Tus proyectos, ajustes y los componentes de IA (~/.local/share/moviola) no se tocan.
+set -e
+case "$1" in
+    remove|purge)
+        rmdir /opt/moviola 2>/dev/null || true
+        if command -v update-desktop-database >/dev/null 2>&1; then update-desktop-database -q /usr/share/applications || true; fi
+        if command -v update-mime-database >/dev/null 2>&1; then update-mime-database /usr/share/mime || true; fi
+        ;;
+esac
+exit 0

@@ -64,6 +64,51 @@ def main():
     abiertos = []
     webbrowser.open = lambda url, *a, **k: abiertos.append(url) or True
 
+    print("=== 1b. se abre como aplicacion (Chrome, Edge...): una ventana sin pestañas ni barras ===")
+    llamadas = []
+    real_popen, real_buscar = app.subprocess.Popen, app._navegador_como_app
+    app.subprocess.Popen = lambda args, **k: llamadas.append(args)
+    app._navegador_como_app = lambda: "chrome-inventado"
+    try:
+        ok(app._abrir_como_app("http://127.0.0.1:1/t/index.html") is True and llamadas[0][0] == "chrome-inventado"
+           and "--app=http://127.0.0.1:1/t/index.html" in llamadas[0], "abre la direccion con --app")
+        perfil = [a for a in llamadas[0] if a.startswith("--user-data-dir=")]
+        ok(perfil and perfil[0].endswith(os.sep + "navegador"), "con un perfil propio: otra instancia, sin mezclar pestañas ni favoritos",
+           perfil[0] if perfil else "")
+        app._navegador_como_app = lambda: None
+        ok(app._abrir_como_app("http://x") is False and len(llamadas) == 1, "sin Chrome ni Edge, no intenta nada (usa el navegador comun)")
+        def falla(args, **k):
+            raise OSError("no arranca")
+        app.subprocess.Popen = falla
+        app._navegador_como_app = lambda: "chrome-inventado"
+        ok(app._abrir_como_app("http://x") is False, "si no arranca, se usa el navegador comun")
+    finally:
+        app.subprocess.Popen, app._navegador_como_app = real_popen, real_buscar
+    busca = app._navegador_como_app()
+    ok(busca is None or os.path.isfile(busca), "encuentra el programa si esta instalado", busca or "ninguno")
+    print("=== 1c. un .zip bajado de internet: se quita la marca de las bibliotecas de la ventana ===")
+    if sys.platform == "win32":
+        import importlib.util
+        spec = importlib.util.find_spec("pythonnet")
+        dlls = [os.path.join(r, a) for c in (spec.submodule_search_locations if spec else []) for r, _, fs in os.walk(c)
+                for a in fs if a.lower() == "python.runtime.dll"]
+        if dlls:
+            with open(dlls[0] + ":Zone.Identifier", "w") as f:          # lo que deja Windows al extraer un .zip de internet
+                f.write("[ZoneTransfer]\nZoneId=3\n")
+            n = app._desbloquear_bibliotecas()
+            ok(n >= 1 and not os.path.exists(dlls[0] + ":Zone.Identifier"), "quita la marca de Python.Runtime.dll", "%d bibliotecas" % n)
+            ok(app._desbloquear_bibliotecas() == 0, "sin marcas no hace nada")
+        else:
+            ok(True, "(sin pythonnet en este Python: no se prueba)")
+    else:
+        ok(app._desbloquear_bibliotecas() == 0, "fuera de Windows no hace nada")
+    texto = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "instalador", "instalar.ps1"),
+                 encoding="utf-8-sig").read()
+    ok("Unblock-File" in texto, "el instalador tambien quita la marca de todo lo que copia")
+
+    # de aca en adelante tampoco se abre de verdad: se anota la direccion
+    app._abrir_como_app = lambda url: abiertos.append(url) or True
+
     print("=== 2. se cierra la pestaña: el motor se apaga solo ===")
     app.LIMITE_SIN_LATIDO = 2.5
     api = app.API()
@@ -120,14 +165,14 @@ def main():
     print("=== 6. el dialogo no revienta si falla ===")
     api = app.API()
     srv = app.crear_servidor(api)
-    original = app._dialogo_tkinter
-    app._dialogo_tkinter = lambda: (_ for _ in ()).throw(RuntimeError("sin pantalla"))
+    original = app._base._dialogo_tkinter
+    app._base._dialogo_tkinter = lambda: (_ for _ in ()).throw(RuntimeError("sin pantalla"))
     r = llamar(srv, "elegir_archivo")
-    app._dialogo_tkinter = lambda: ""
+    app._base._dialogo_tkinter = lambda: ""
     r_cancelado = llamar(srv, "elegir_archivo")
-    app._dialogo_tkinter = lambda: r"C:\video.mp4"
+    app._base._dialogo_tkinter = lambda: r"C:\video.mp4"
     r_ruta = llamar(srv, "elegir_archivo")
-    app._dialogo_tkinter = original
+    app._base._dialogo_tkinter = original
     ok("error" in r and "selector" in r["error"], "si el dialogo falla devuelve un mensaje que se entiende", r)
     ok(r_cancelado == {"cancelado": True}, "cancelar devuelve cancelado")
     ok(r_ruta == {"ruta": r"C:\video.mp4"}, "elegir devuelve la ruta")

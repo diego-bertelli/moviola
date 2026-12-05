@@ -25,6 +25,8 @@ import math
 import os
 import shutil
 import subprocess
+from motor import como_conseguir as _como_conseguir, ONNX_PIP as _ONNX_PIP
+from motor import carpeta_programas as _carpeta_programas, EXE as _EXE      # dónde y cómo se llaman los programas en este sistema
 from motor import popen as _popen          # atado a Moviola: si se cierra, se cierra
 import sys
 import threading
@@ -43,9 +45,9 @@ MODELO_RIFE = "rife-v4.6"
 K_MAX = 16
 
 PROGRAMAS = {
-    "realesrgan": {"exe": "realesrgan-ncnn-vulkan.exe", "carpeta": "Real-ESRGAN", "env": "MOVIOLA_REALESRGAN",
+    "realesrgan": {"exe": "realesrgan-ncnn-vulkan" + _EXE, "carpeta": "Real-ESRGAN", "env": "MOVIOLA_REALESRGAN",
                    "nombre": "Real-ESRGAN", "funcion": "«Mejorar la resolución (IA)»"},
-    "rife": {"exe": "rife-ncnn-vulkan.exe", "carpeta": "RIFE", "env": "MOVIOLA_RIFE",
+    "rife": {"exe": "rife-ncnn-vulkan" + _EXE, "carpeta": "RIFE", "env": "MOVIOLA_RIFE",
              "nombre": "RIFE", "funcion": "la cámara lenta con cuadros inventados por IA"},
 }
 
@@ -61,14 +63,14 @@ def buscar(cual):
     env = _gancho(d["env"])
     if env is not None:
         return env if os.path.isfile(env) else None
-    ruta = shutil.which(d["exe"][:-4])
+    ruta = shutil.which(os.path.splitext(d["exe"])[0] if _EXE else d["exe"])
     if ruta and os.path.isabs(ruta):
         return ruta
     raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     candidatos = [os.path.join(raiz, "bin", d["carpeta"], d["exe"])]
-    local = os.environ.get("LOCALAPPDATA", "")
+    local = _carpeta_programas()
     if local:
-        candidatos.insert(0, os.path.join(local, "Programs", d["carpeta"], d["exe"]))
+        candidatos.insert(0, os.path.join(local, d["carpeta"], d["exe"]))
     for c in candidatos:
         if os.path.isfile(c):
             return c
@@ -80,8 +82,8 @@ def falta(cual):
     if buscar(cual):
         return None
     d = PROGRAMAS[cual]
-    return ("Falta %s, el programa que hace %s. Volvé a ejecutar el instalador de Moviola y aceptá «IA para la imagen», "
-            "o poné %s en %%LOCALAPPDATA%%\\Programs\\%s." % (d["nombre"], d["funcion"], d["exe"], d["carpeta"]))
+    return ("Falta %s, el programa que hace %s. " % (d["nombre"], d["funcion"])
+            + _como_conseguir("IA para la imagen", d["exe"], d["carpeta"]))
 
 
 def factor_interpolacion(vel, fps_fuente, fps_salida):

@@ -23,8 +23,10 @@ Doble clic en `Moviola.bat`. Si algo falla y querés ver el error, usá `Moviola
 que deja la consola abierta y enciende las herramientas de desarrollo del WebView.
 
 Si en esa PC falta WebView2 (Windows 11 lo trae; algunos Windows 10 no), la app lo detecta y
-abre sola en el navegador. También podés forzarlo con `Moviola-navegador.bat`. En ese modo, cerrar
-la pestaña apaga el programa.
+abre sola en el navegador. También podés forzarlo con `Moviola-navegador.bat`. Si hay Chrome, Edge, Brave o
+Chromium, se abre como aplicación: una ventana propia, sin pestañas ni barras, con un perfil aparte (en la carpeta de datos,
+`navegador`) que no se mezcla con el de siempre. Si no hay ninguno, se abre una pestaña del navegador común. Cerrar esa ventana
+(o la pestaña) apaga el programa.
 
 También podés pasarle un archivo: `python app.py "C:\ruta\al\video.mp4"`.
 
@@ -89,6 +91,29 @@ consola, todo lo que Moviola necesita:
 - Los scripts se guardan como UTF-8 **con BOM** (PowerShell 5 lee un `.ps1` sin BOM como ANSI y rompe las tildes).
 - El instalador no está firmado: Windows puede mostrar un aviso de SmartScreen. Es texto plano y se puede leer entero.
 
+## Linux (Debian, Ubuntu, Linux Mint) — en prueba
+
+Hay un paquete `.deb` para Linux Mint 21 y 22, Ubuntu 22.04 y 24.04 y Debian 12 o más nuevo (64 bits). Se arma desde cualquier
+sistema con `python construir_deb.py` (no hace falta dpkg) y queda en `dist/moviola_<versión>_amd64.deb`.
+
+```
+sudo apt install ./moviola_1.3.0_amd64.deb      # con internet: baja FFmpeg, GTK, WebKit y las bibliotecas de Python
+moviola-componentes                             # sin sudo: whisper, yt-dlp y los modelos de IA, en ~/.local/share/moviola
+```
+
+- Queda en el menú como **Moviola**, y los proyectos `.moviola` se abren con doble clic. Desde una terminal: `moviola`,
+  `moviola video.mp4` o `moviola-cli` (la línea de comandos).
+- El programa va a `/opt/moviola`, con su propio entorno de Python (`/opt/moviola/venv`, lo arma el paquete con pip). La ventana
+  es GTK con WebKit en vez de WebView2. FFmpeg es el del sistema: hace falta el 6 o más nuevo (Mint 22 y Ubuntu 24.04 lo traen;
+  Mint 21 trae el 4.4, que no alcanza para exportar).
+- `moviola-componentes` instala las mismas versiones que el instalador de Windows, verificadas con su SHA-256. whisper.cpp no
+  publica el programa para Linux: se compila desde el código (hacen falta `git`, `cmake` y `build-essential`).
+- Las funciones con IA andan con el procesador (ONNX Runtime común: DirectML es solo de Windows).
+- La placa de video: NVIDIA con el controlador propietario (en Mint, «Administrador de controladores»); Intel y AMD con los
+  controladores libres que ya trae (el paquete recomienda `va-driver-all` y `mesa-vulkan-drivers`). Para ver qué detectó:
+  el control CPU / GPU / Automático, arriba a la derecha. `vainfo` (paquete `vainfo`) muestra si VA-API anda.
+- Desinstalar: `sudo apt remove moviola`. Tus proyectos, ajustes y componentes en `~/.local/share/moviola` quedan.
+
 ## Qué hace hoy
 
 - Abre casi cualquier video y audio (probados 19 formatos de video y 9 de audio), con el botón
@@ -149,7 +174,9 @@ carpeta `moviola-salida` al lado del original. Nunca pisa archivos (`-v1`, `-v2`
 ## Cómo está armado
 
 ```
-app.py              arranca el servidor local y la ventana (o el navegador); la API del motor
+app.py              arranca el servidor local y la ventana (o el navegador); junta la API
+api/                la API que llama la página, por tema: base (lo compartido), proyecto, edicion, medios, exportar,
+                    ia, descargas y sistema
 motor/video.py      decoder PyAV persistente, indice real de cuadros, rotacion
 motor/proxy.py      proxy de reproduccion: copia h264/aac liviana con la misma tabla de tiempos
 motor/proyecto.py   modelo de edicion: pistas, clips, cortes, borrado con cierre, fundidos, deshacer
@@ -372,6 +399,25 @@ Lo que se midió en la PC de desarrollo (Ryzen 5 5600GT + Radeon RX 6500 XT) y e
 - **PyAV acepta cualquier nombre de acelerador sin quejarse y elige uno por su cuenta.** Se valida el nombre
   contra `hwdevices_available()` antes de usarlo.
 
+**Qué placas cubre** (2026-12-05, pedido de Diego: «que cubra todas las GPU posibles»). Se prueban, en este orden, los de cada
+marca y después los genéricos, que sirven con cualquier placa que tenga el controlador:
+
+| | Windows | Linux |
+|---|---|---|
+| NVIDIA | NVENC | NVENC (con el controlador propietario de NVIDIA) |
+| Intel | Quick Sync | Quick Sync y VA-API |
+| AMD | AMF | VA-API (controlador libre Mesa) y AMF (controlador AMD PRO) |
+| Cualquier placa | Direct3D 12, Media Foundation por hardware, Vulkan | VA-API, Vulkan |
+
+VA-API, Vulkan y Direct3D 12 no toman la imagen de la memoria común: se abre la placa antes de las entradas
+(`-init_hw_device`) y se le sube cada cuadro al final del filtro (`format=nv12,hwupload`; en la exportación, `[vout]` →
+`[vgpu]`). Eso lo arma `entrada_codificador()`. Con dos placas en Linux (una notebook con Intel y NVIDIA) VA-API prueba cada
+`/dev/dri/renderD*` y usa la primera que codifica. Para decodificar se suma Vulkan en los dos sistemas y Quick Sync en Linux.
+La detección prueba cada codificador **con los mismos argumentos con que se usa**: si a ese FFmpeg no le sirve una opción,
+el codificador no se ofrece. En esta PC (RX 6500 XT) D3D12 y Vulkan abren la placa y suben la imagen bien, y fallan al
+abrir el codificador («Device does not support the VK_KHR_video_encode_queue extension»): la placa no tiene ese bloque.
+El camino de subir la imagen está probado de punta a punta (proxy y exportación) con la placa de esta PC.
+
 **Política:** *CPU* siempre usa el procesador. *GPU* usa la GPU donde pueda (si se la pide sin que haya
 codificador, cae al procesador y lo explica). *Automático* usa la GPU solo donde le gana al procesador (se
 mide): codifica el proxy con GPU si hay, y decodifica con GPU solo si es más rápido. Por defecto: CPU.
@@ -379,6 +425,10 @@ mide): codifica el proxy con GPU si hay, y decodifica con GPU solo si es más r�
 **El respaldo es la garantía:** si un codificador de GPU falla, o produce tiempos que no coinciden con los del
 original, el proxy se **repite con el procesador** y se le avisa a la persona. Nunca se queda sin reproducción
 por culpa de la GPU. Esto SÍ está verificado de punta a punta, usando NVENC (que acá no existe y falla de verdad).
+
+**Verificado en hardware real (2026-12-05):** en una notebook con Ryzen 5 7520U (gráficos Radeon 610M, Windows 11) la detección
+encontró AMD AMF, y un video de 1:30 en 1080p a 30 cuadros se exportó en MP4 H.264 (calidad alta) con la GPU en segundos, sin
+caer al procesador (67,8 MB). Ahí decodificar con la GPU resultó 1,8 veces más lento que el procesador.
 
 **Lo que NO se pudo verificar** (no hay el hardware): que un codificador NVENC / Quick Sync / AMF **que sí
 funcione** produzca un proxy bueno. Los argumentos de cada uno (`_ARGS_CODIFICADOR` en `motor/gpu.py`) salen de la
@@ -468,7 +518,7 @@ después lo editás o lo sumás al proyecto. Moviola **no esquiva ninguna protec
 - **Pantalla de inicio**: *Editar un video* o *Abrir un proyecto*, con la lista de lo abierto hace poco. Si la última vez se cerró con trabajo sin guardar, ofrece **Recuperarlo** (el programa va guardando una copia solo, un par de segundos después de cada cambio).
 - **Guardar** (Ctrl+S) y **Guardar como…**: el proyecto es un archivo `.moviola` con todo lo editado (cortes, efectos, velocidad, subtítulos, música…). Cuando hay cambios sin guardar, el botón lo marca y antes de abrir otra cosa pregunta qué hacer.
   Si cuando lo abrís falta algún video, dice cuál; si moviste la carpeta entera (proyecto y videos juntos), los encuentra solo.
-- **Panel Medios** (arriba, en la columna de la derecha): *Agregar videos…* los suma al proyecto (también podés soltarlos sobre el panel); cada uno tiene **Al final** y **En el cursor** (cae en el borde de clip más cercano y lo que sigue se corre), y se saca con la ✕ si no se usa.
+- **Panel Medios** (arriba, en la columna de la derecha): *Agregar videos o fotos…* los suma al proyecto (también podés soltarlos sobre el panel); cada uno tiene **Al final** y **En el cursor** (cae en el borde de clip más cercano y lo que sigue se corre), y se saca con la ✕ si no se usa.
   Los videos pueden ser de distinto tamaño y de distintos cuadros por segundo: el exportado toma el tamaño y los cuadros del primero. **Mover antes / Mover después** (sección *Orden* del clip elegido) cambia el orden. La vista previa salta de un archivo a otro con una pausita (al exportar no existe).
   Los subtítulos, los silencios y las escenas funcionan igual con varios videos.
 

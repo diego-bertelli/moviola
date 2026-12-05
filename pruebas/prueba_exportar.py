@@ -495,6 +495,28 @@ def main():
        "si NVENC falla se exporta con el procesador y se avisa con una frase clara", r["motivo_respaldo"])
     ok(leer_codigos(r["archivo"]) == esperados(p, tiempos), "y el resultado es exacto igual")
 
+    print("=== 11b. codificador que recibe la imagen en la placa (VA-API, Vulkan, D3D12) ===")
+    # Se simula con la placa de esta PC: se abre, se le sube la imagen terminada y se la baja para codificar con libx264. Prueba
+    # el camino (abrir la placa antes de las entradas, [vout] -> [vgpu]); el codificador real depende del hardware.
+    from motor import gpu as _gpu_mod
+    dispositivo = "d3d12va=mv" if os.name == "nt" else "vulkan=mv"
+    real_entrada, real_final = _gpu_mod.entrada_codificador, dict(_gpu_mod._ARGS_FINAL)
+    _gpu_mod.entrada_codificador = lambda n: (["-init_hw_device", dispositivo, "-filter_hw_device", "mv"],
+                                              "format=nv12,hwupload,hwdownload,format=nv12")
+    _gpu_mod._ARGS_FINAL["h264_vulkan"] = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p"]
+    try:
+        p, fid, tiempos = armar(src)
+        p.borrar_rango(3.0, 5.0)
+        r = exportar_a(p, "subir", codificador="h264_vulkan")
+    finally:
+        _gpu_mod.entrada_codificador = real_entrada
+        _gpu_mod._ARGS_FINAL.clear()
+        _gpu_mod._ARGS_FINAL.update(real_final)
+    ok(r["usado"] == "gpu" and not r["respaldo"], "exporta pasando la imagen por la placa", r.get("motivo_respaldo", ""))
+    ok(leer_codigos(r["archivo"]) == esperados(p, tiempos), "y el resultado es exacto igual")
+    ok(not [f for f in os.listdir(tempfile.gettempdir()) if f.startswith("grafo-") and
+            os.path.getmtime(os.path.join(tempfile.gettempdir(), f)) > time.time() - 30], "no deja el grafo de la placa en la carpeta temporal")
+
     print("=== 12. muchisimos cortes (el filtro no entra en la linea de comandos) ===")
     p, fid, tiempos = armar(src)
     t = 0.0

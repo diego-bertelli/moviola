@@ -6,6 +6,7 @@ __pycache__/
 *.log
 *.log.1
 ajustes.json
+navegador/
 .latido
 .escritura-*
 
@@ -32,3 +33,4 @@ GITHUB.md
 bin/
 .moviola-instalado
 ultimo-error.log
+DIFUSION.md

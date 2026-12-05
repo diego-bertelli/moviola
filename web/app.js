@@ -485,10 +485,13 @@ function reconstruirLinea() {
   S.totalCuadros = Math.max(1, total);
 }
 
-/** Pone el proyecto que mando el motor. Conserva la posicion en el tiempo (acotada a lo que queda). */
+/** Pone el proyecto que mando el motor. Conserva la posicion en el tiempo (acotada a lo que queda).
+ *  Una respuesta parcial (una edicion) se completa con lo que ya tiene la pagina (web/parcial.js). */
 function aplicarProyecto(p, dibujar) {
   const t = (S.proy && S.info) ? tiempoDe(S.cuadro) : 0;
-  S.proy = p || null;
+  const c = completarParcial(p, S.proy);
+  S.proy = c.proyecto || null;
+  if (c.falta) pedirProyectoEntero();
   reconstruirLinea();
   S.ultimoPintado = null;
   S.cuadro = S.info ? acotar(cuadroDe(t)) : 0;
@@ -496,6 +499,7 @@ function aplicarProyecto(p, dibujar) {
     el.cuadroTotal.textContent = rellenarCuadro(Math.max(0, S.totalCuadros - 1));
     el.tiempoTotal.textContent = formatoTiempo(S.duracion);
   }
+  if (typeof pintarBotonInicio === 'function') pintarBotonInicio();   // proyectos.js: «Inicio» aparece apenas hay proyecto
   if (dibujar === false) return;
   construirTira();
   dibujarOnda();
@@ -503,6 +507,25 @@ function aplicarProyecto(p, dibujar) {
   if (!S.reproduciendo) pedirCuadro(S.cuadro, ANCHO_NITIDO);
   if (typeof alActualizarProyecto === 'function') alActualizarProyecto();
   if (typeof asegurarMedios === 'function') asegurarMedios();         // medios.js: pide los datos de los videos nuevos del proyecto
+}
+
+/** Se perdio o se cruzo una respuesta parcial: se pide el proyecto entero (una sola vez a la vez). Va en la misma cola que las
+ *  ediciones (enCola, edicion.js): asi no llega despues de una edicion mas nueva y la pisa. */
+let pidiendoEntero = false;
+function pedirProyectoEntero() {
+  if (pidiendoEntero) return;
+  pidiendoEntero = true;
+  const pedir = async () => {
+    try {
+      const r = await llamar('proyecto_estado');
+      if (r && r.proyecto) aplicarProyecto(r.proyecto);
+    } catch (e) {
+      /* la proxima edicion lo vuelve a intentar */
+    } finally {
+      pidiendoEntero = false;
+    }
+  };
+  if (typeof enCola === 'function') enCola(pedir); else pedir();
 }
 
 /** Cuadro a `delta` segundos del actual; siempre se mueve al menos uno. */

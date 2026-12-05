@@ -335,6 +335,15 @@ body {
   background-size: 20px 20px;
 }
 
+/* la cinta de la bienvenida, más gruesa que la de la línea de tiempo (pedido de Diego): mismo dibujo, a escala 1,6 */
+#bienvenida .perf {
+  height: 13px;
+  background-image: repeating-linear-gradient(90deg,
+      transparent 0 8px,
+      var(--hueco) 8px 21px,
+      transparent 21px 32px);
+}
+
 .bienvenida__cuerpo { padding: 30px 38px 34px; }
 
 .rotulo {
@@ -353,17 +362,21 @@ body {
   line-height: 1.02;
   letter-spacing: -.02em;
   color: var(--texto-1);
+  text-wrap: balance;
 }
 
 .bajada {
   margin: 0 0 24px;
-  max-width: 44ch;
+  max-width: 64ch;              /* del ancho de la fila de botones: a 44ch quedaba una columna angosta y un hueco a la derecha */
   font-size: 14px;
   line-height: 1.6;
+  text-wrap: pretty;            /* sin una palabra sola en el último renglón */
   color: var(--texto-2);
 }
 
 .pista { margin: 14px 0 0; font-size: 12.5px; color: var(--texto-3); }
+.volver-proyecto { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 16px 0 20px; }
+.volver-proyecto .pista { margin: 0; }
 
 /* --- visor --- */
 #visor {
@@ -1282,7 +1295,9 @@ kbd {
 .marca-proyecto { flex: none; padding: 3px 9px; font-size: 11.5px; color: var(--texto-2); background: var(--panel-alto); border: 1px solid var(--borde); border-radius: 999px; white-space: nowrap; }
 .marca-proyecto--sin { color: var(--texto-1); border-color: var(--coral); }
 .marca-proyecto[hidden] { display: none; }
-.bienvenida__logo { display: block; margin: 0 0 14px; border-radius: 20px; }
+.bienvenida__cabeza { display: flex; align-items: center; gap: 22px; margin: 0 0 16px; }   /* la animación y el titular, en un renglón */
+.bienvenida__cabeza .titular { margin: 0; }
+.bienvenida__logo { display: block; flex: none; margin: 0; border-radius: 20px; }
 .bienvenida__botones { display: grid; grid-template-columns: repeat(3, minmax(0, max-content)); gap: 14px 22px; align-items: start; }
 .bienvenida__columna { display: grid; gap: 10px; justify-items: stretch; }
 .bienvenida__columna .boton { white-space: nowrap; }

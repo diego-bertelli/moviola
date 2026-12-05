@@ -154,6 +154,13 @@ def main():
     ok(gpu.resumen(None)["titulo"].startswith("Comprobando"), "sin deteccion: 'comprobando'")
     pista = gpu.resumen(_det(AMD, pista="Tu procesador trae gráficos integrados que Windows no muestra."))
     ok(any("integrados" in l for l in pista["lineas"]), "incluye la pista de los graficos integrados apagados")
+    ok(not any("integrados" in l for l in gpu.resumen(_det(AMD, ("h264_amf",), pista="Tu procesador trae gráficos integrados."))["lineas"]),
+       "si ya codifica con la GPU, no sugiere tocar la BIOS")
+    ryzen = "AMD Ryzen 5 7520U with Radeon Graphics"
+    for nombre, debe in (("AMD Radeon(TM) 610M", False), ("AMD Radeon(TM) Graphics", False), ("AMD Radeon 780M", False),
+                         ("AMD Radeon(TM) Vega 8 Graphics", False), ("AMD Radeon RX 6500 XT", True)):
+        pista_ = gpu._pista_grafico_integrado({"procesador": ryzen, "gpus": [{"nombre": nombre, "fabricante": "AMD", "controlador": ""}]})
+        ok(bool(pista_) == debe, "graficos integrados con %s: %s" % (nombre, "avisa que no se ven" if debe else "ya estan, no avisa"))
 
     print("=== 4. ajustes guardados ===")
     ruta = os.path.join(TMP, "a.json")
@@ -242,6 +249,48 @@ def main():
     finally:
         gpu._ARGS_CODIFICADOR.clear()
         gpu._ARGS_CODIFICADOR.update(original)
+    print("=== 6b. todas las placas: los codificadores de cada sistema y los que reciben la imagen en la placa ===")
+    nombres = [c[0] for c in gpu.CODIFICADORES]
+    comunes = ["h264_nvenc", "h264_qsv", "h264_amf", "h264_vulkan", "hevc_nvenc", "hevc_qsv", "hevc_amf", "hevc_vulkan"]
+    propios = ["h264_d3d12va", "h264_mf", "hevc_d3d12va", "hevc_mf"] if os.name == "nt" else ["h264_vaapi", "hevc_vaapi"]
+    ajenos = ["h264_vaapi", "hevc_vaapi"] if os.name == "nt" else ["h264_d3d12va", "h264_mf", "hevc_d3d12va", "hevc_mf"]
+    ok(all(n in nombres for n in comunes + propios) and not any(n in nombres for n in ajenos),
+       "NVIDIA, Intel, AMD y Vulkan en los dos sistemas; D3D12 y Media Foundation en Windows; VA-API en Linux", " ".join(nombres))
+    ok(all(n in gpu._ARGS_FINAL for n in nombres) and all(n in gpu._ARGS_CODIFICADOR for n in nombres if n.startswith("h264_")),
+       "cada codificador tiene sus argumentos para exportar (y los H.264, para la copia de reproduccion)")
+    ok(gpu.PREFERENCIA_H264[-1] == "h264_vulkan" and gpu.PREFERENCIA_H264[0] == "h264_nvenc",
+       "primero los de cada marca, Vulkan (el mas generico) al final", " ".join(gpu.PREFERENCIA_H264))
+    ok(gpu.entrada_codificador("h264_nvenc") == ([], "") and gpu.entrada_codificador(None) == ([], ""),
+       "NVENC, Quick Sync, AMF y Media Foundation toman la imagen tal cual")
+    antes, subir = gpu.entrada_codificador("hevc_vulkan")
+    ok(antes == ["-init_hw_device", "vulkan=mv", "-filter_hw_device", "mv"] and subir == "format=nv12,hwupload",
+       "Vulkan abre la placa y le sube cada cuadro")
+    real_nodos = gpu._nodos_vaapi
+    gpu._nodos_vaapi = lambda: ["/dev/dri/renderD129"]
+    gpu._NODO_VAAPI.clear()
+    try:
+        ok(gpu.entrada_codificador("h264_vaapi")[0][1] == "vaapi=mv:/dev/dri/renderD129", "VA-API usa la placa que ofrece Linux")
+    finally:
+        gpu._nodos_vaapi = real_nodos
+        gpu._NODO_VAAPI.clear()
+    ok(gpu.codificador_hevc_disponible({"codificadores": {"hevc_nvenc": {"ok": True}, "hevc_vulkan": {"ok": True}}}, "h264_vulkan")
+       == "hevc_vulkan", "para H.265 se prefiere la pareja del H.264 que se usa")
+    # la copia de reproduccion pasando por la placa (simulado: se sube y se baja para codificar con libx264)
+    dispositivo = "d3d12va=mv" if os.name == "nt" else "vulkan=mv"
+    real_entrada = gpu.entrada_codificador
+    original = dict(gpu._ARGS_CODIFICADOR)
+    gpu.entrada_codificador = lambda n: (["-init_hw_device", dispositivo, "-filter_hw_device", "mv"],
+                                         "format=nv12,hwupload,hwdownload,format=nv12")
+    gpu._ARGS_CODIFICADOR["h264_vulkan"] = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p"]
+    try:
+        r = proxy.generar(fuente, os.path.join(TMP, "c5"), codificador="h264_vulkan")
+    finally:
+        gpu.entrada_codificador = real_entrada
+        gpu._ARGS_CODIFICADOR.clear()
+        gpu._ARGS_CODIFICADOR.update(original)
+    ok(r["usado"] == "gpu" and not r["respaldo"], "la copia de reproduccion pasa la imagen por la placa", r.get("motivo_respaldo", ""))
+    ok(tabla_igual(fuente, r["archivo"]), "y tiene la misma tabla de tiempos")
+
     # un audio no usa codificador de video
     ac3 = os.path.join(TMP, "t.ac3")
     ffmpeg("-f", "lavfi", "-i", "sine=f=440:d=2", "-c:a", "ac3", ac3)

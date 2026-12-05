@@ -306,7 +306,7 @@ de cada decisión para que Diego pueda revisarla y revertirla.
 - 2026-11-09 · **Interfaz adaptable (pedido de Diego: «que sea web responsive y se adapte a las varias resoluciones y proporciones»)**. Causa raiz de los cortes: el encabezado forzaba un ancho minimo a toda la pagina (`body` era una grilla de una columna `auto`). Reglas nuevas al final de `estilo.css`: la pagina nunca se ensancha (columna `minmax(0,1fr)`, el encabezado se achica o pasa a dos filas), altura en `dvh`. Puntos de corte: ≥1700 px paneles anchos; ≤1250 se saca el detalle del archivo; ≤1000 riel de herramientas solo con iconos, atajos ocultos y encabezado en dos filas; ≤760 px (celular y tablet en vertical) y apaisado bajo (alto ≤560 y ancho ≤1000): UNA columna que se desplaza (visor, linea de tiempo, herramientas en una tira horizontal, propiedades); ventana ancha pero baja: todo mas compacto. Con el dedo (`pointer: coarse`) los blancos son mas grandes (y los bordes de recorte de la linea de tiempo, 18 px). Prueba: `pruebas/prueba_adaptable_app.py` redimensiona la ventana real por 10 tamanos (de 390x844 a 2560x1080) y verifica que nada se desborde.
 - 2026-11-09 · **Pantalla de inicio**: los botones pasaron a tres columnas (Proyectos / Editar / YouTube) y el texto se reescribio («Editor de video y audio · Tu mesa de montaje.» y una descripcion de lo que hace hoy): el anterior («Abrí un video y recorrelo cuadro a cuadro…») era de cuando solo abria un video.
 - 2026-11-09 · **Bajar de YouTube: «Video» o «Solo el audio (MP3)» como eleccion explicita** (pedido de Diego). Antes «solo audio» era una opcion perdida al final de la lista de calidades. Ahora el dialogo tiene un selector «Qué querés bajar» (Video MP4 / Solo el audio MP3); la lista de calidades queda solo para video y se esconde al elegir audio; el boton dice «Bajar el video» o «Bajar el audio». El motor no cambio (`calidad='audio'` = `-x --audio-format mp3 --audio-quality 0`). Un MP3 bajado se puede poner como audio en el cursor o abrir para editar.
-- 2026-11-09 · **«Acerca de Moviola»** (pedido de Diego): dialogo con el logo, la **version (`app.VERSION`, hoy 1.0.0)**, quien lo hizo (Diego Bertelli y Claude, Anthropic, Claude Sonnet 5.5), la licencia (GPL v3 o posterior, sin garantia), que herramientas hay en ESA computadora (FFmpeg con su version, whisper con su modelo, yt-dlp; si falta una dice como conseguirla) y los componentes libres que usa. Se abre con el boton «i» del encabezado, con el enlace de la pantalla de inicio o con F1. «Ver la licencia» abre el LICENSE del programa con el visor del sistema (`acerca_licencia` no recibe ninguna ruta: solo abre el suyo). Prueba: `prueba_acerca_app.py`. Al subir de version hay que cambiar `VERSION` en `app.py`.
+- 2026-11-09 · **«Acerca de Moviola»** (pedido de Diego): dialogo con el logo, la **version (`app.VERSION`, hoy 1.0.0)**, quien lo hizo (Diego Bertelli y Claude, Anthropic, Claude Sonnet 5.5), la licencia (GPL v3 o posterior, sin garantia), que herramientas hay en ESA computadora (FFmpeg con su version, whisper con su modelo, yt-dlp; si falta una dice como conseguirla) y los componentes libres que usa. Se abre con el boton «i» del encabezado, con el enlace de la pantalla de inicio o con F1. «Ver la licencia» abre el LICENSE del programa con el visor del sistema (`acerca_licencia` no recibe ninguna ruta: solo abre el suyo). Prueba: `prueba_acerca_app.py`. Al subir de version hay que cambiar `VERSION` en `app.py` (desde la fase D del plan de arreglos, en `api/base.py`).
 - 2026-11-09 · **Instalador de consola** (pedido de Diego: «un instalador que también instale por consola todo lo que necesita Moviola»). Son scripts de
   PowerShell 5 (el que trae Windows; no hace falta instalar nada para instalar) + un `.bat` de doble clic, y `construir_instalador.py` los arma junto al paquete
   portátil en `dist\Moviola-instalador\` (+ `.zip`). Decisiones: (1) **sin administrador**: todo va a `%LOCALAPPDATA%` y `HKCU` (WebView2 y el runtime de
@@ -564,3 +564,96 @@ de cada decisión para que Diego pueda revisarla y revertirla.
   `--version`. El instalador la baja de su dirección fija y la verifica con la suma escrita en el script. Se dejó `-YtdlpUltima`
   con el comportamiento anterior, para cuando YouTube rompa la versión fija y no haya tiempo de sacar otro instalador.
   · Revertir: volver `$YTDLP_FIJO` por las direcciones `latest`.
+- 2026-12-04 · **Fase A del plan: una clase `Trabajo` (mejora 9).** Los siete trabajos en segundo plano usan `motor/trabajos.py`.
+  La función de cada uno devuelve lo que se agrega al estado «listo»; los errores conocidos, inesperados y la cancelación se
+  manejan en un solo lugar. Exportar y los presets se excluyen con `excluir_con`, que toma los dos candados siempre en el mismo
+  orden. `_ultimo_export` y `_ultima_descarga` quedaron sin candado: asignar una referencia es atómico en Python y solo la lee
+  «Mostrar en la carpeta». Cambio de comportamiento chico: un preset cancelado por dentro queda «cancelado» y no «error».
+  · Prueba: `pruebas/prueba_trabajos.py`. · Revertir: volver a los diccionarios de estado de `app.py`.
+- 2026-12-04 · **Fase B del plan: historial más liviano (mejora 13), con un cambio respecto del plan.** El plan decía marcar
+  cada operación con lo que toca (`@toca("pistas")`). Se hizo distinto: al guardar un paso, cada parte grande (clips, subtítulos,
+  objetos) se COMPARA con su última copia y, si no cambió, el paso nuevo comparte esa copia. Medido con la transcripción de una
+  hora (9.600 palabras): copiar 67 ms, comparar 2,3 ms. Así no depende de que cada operación declare bien lo que toca (el riesgo
+  que el plan marcaba) y también ve los cambios hechos por fuera de una edición. Las copias guardadas no se modifican nunca;
+  deshacer copia desde ellas. Tope de 300 MB además de los 200 pasos, estimado con `marshal` × 3 (medido con tracemalloc: 2,85);
+  siempre queda al menos un paso. Resultado con 200 cortes sobre el proyecto de una hora y 600 clips: 699 MB → 85 MB, cada
+  corte 258 → 31 ms, deshacer 203 → 21 ms. · Prueba: `pruebas/prueba_historial.py` (500 ediciones al azar de 34 tipos contra
+  copias completas, dos semillas; se corrió además con ocho semillas más). · Revertir: `_estado`/`_restaurar` con `deepcopy`.
+- 2026-12-04 · **Fase C del plan: respuestas parciales (mejora 14).** Una edición devuelve siempre los clips y lo chico, y los
+  subtítulos y los objetos seguidos solo si cambiaron (`parcial: true` y `versiones`). Las versiones salen de la fase B: cambian
+  cuando cambia la copia guardada de esa parte, y son únicas en todo el programa (dos proyectos nunca comparten un número). La
+  página las completa en `web/parcial.js`, una función sin nada de la página que se prueba con Node; si la versión no coincide,
+  pide `proyecto_estado` en la misma cola que las ediciones (así no pisa una edición más nueva). Los errores, abrir, recuperar
+  y retomar siguen devolviendo el proyecto entero. `a_dict` entrega las copias guardadas del historial en vez de copiar otra
+  vez; por eso `cargar_dict` ahora copia lo que recibe. Medido con el proyecto de una hora: un corte devolvía 1.540 KB y ahora
+  205 KB (el resto son los 600 clips, que van siempre); armar la respuesta, de 27 a 13 ms. · Prueba: `pruebas/prueba_parcial.py`.
+  Mirado después con las pruebas con ventana: 75 en verde. · Revertir: `_editar` con `self._proyecto_dict()` sin partes.
+- 2026-12-05 · **Fase D del plan: `app.py` partido en `api/`.** Un mixin por tema (`ProyectoAPI`, `EdicionAPI`, `MediosAPI`,
+  `ExportarAPI`, `IAAPI`, `DescargasAPI`, `SistemaAPI`) que `app.API` hereda; el preámbulo (imports, registro, mensajes,
+  constantes) va a `api/base.py`, que exporta también lo que empieza con «_» (`__all__` explícito) para que cada parte lo use
+  con `from api.base import *`. Se hizo con un script (`ast`) que mueve los métodos sin tocarlos; antes y después hay 136
+  métodos y los mismos 121 que llama la página. Lo que se cambia en marcha se lee por el módulo, no por la copia de
+  `import *`: `_base._COLA_PRINCIPAL` (modo navegador) y `_base._dialogo_tkinter` (las pruebas lo reemplazan). `VERSION`
+  queda en `api/base.py`; el instalador la busca ahí y, para una instalación anterior, en `app.py`. Además: un solo selector
+  `_elegir()` para los siete «Elegir…» (con `_tipos_tk`, los tipos de pywebview sirven para tkinter: arregla que en modo
+  navegador «Editar un video» no ofrecía fotos ni proyectos), `_opcional()` para los 16 módulos del motor que pueden faltar,
+  y la carpeta del perfil calculada una vez. · Revertir: la copia de app.py previa está en `editor-video-respaldos\faseD-previo\app.py`.
+- 2026-12-05 · **Moviola para Linux: un `.deb` armado a mano y un entorno de Python propio** (pedido de Diego: «armá el deb, tengo
+  una con Linux Mint»). El `.deb` se arma con `tarfile` y un «ar» escrito a mano (`construir_deb.py`) para poder fijar dueño root y
+  permisos desde Windows, donde no hay dpkg. Las bibliotecas de Python no van adentro (habría que bajar ruedas de Linux para cada
+  Python: Mint 21 trae 3.10 y Mint 22, 3.12): `postinst` arma `/opt/moviola/venv` con `--system-site-packages` (la ventana usa
+  `python3-gi` del sistema) y pip, con rangos de versiones; si pip falla, el paquete queda sin configurar y se reintenta con
+  `sudo dpkg --configure -a`. FFmpeg es el del sistema: el mínimo baja a 6 en Linux y con FFmpeg 6 se usa
+  `-filter_complex_script` (en el 8 ya no existe; `-/filter_complex` apareció en el 7). La ventana reproduce con GStreamer: el
+  paquete depende de gstreamer1.0-plugins-good y gstreamer1.0-libav (H.264 y AAC). Los componentes de IA los instala
+  `moviola-componentes` en la carpeta personal, sin sudo, con las sumas del instalador de Windows (los modelos son los mismos
+  archivos), yt-dlp con la suma que publica GitHub, y whisper.cpp compilado de la etiqueta b5454 comprobando el commit.
+  DeepFilterNet, Real-ESRGAN y RIFE para Linux no tienen suma publicada: se bajaron una vez (con permiso de Diego), se comprobó que
+  el tamaño es el que publica GitHub y que los .zip traen lo esperado, y se escribió su SHA-256 en el script.
+  Lo propio de cada sistema queda en `motor/__init__.py` (`carpeta_programas`, `carpeta_datos_usuario`, `EXE`,
+  `abrir_con_el_sistema`, `como_conseguir`). Sin «Job Object» en Linux, los programas hijos se cierran al salir (atexit).
+  · Prueba: `pruebas/prueba_deb.py`. Falta probarlo en un Linux de verdad (Diego, en su Mint).
+- 2026-12-05 · **Aceleración por GPU para todas las placas** (pedido de Diego: «que sea multiplataforma y cubra todas las GPU
+  posibles»). Se suman VA-API (Linux), Direct3D 12 (Windows), Vulkan (los dos) y H.265 con Media Foundation. Orden: primero los de
+  cada marca (más probados), después los genéricos, Vulkan al final (es el más nuevo en FFmpeg: desde la 7.1). Los que necesitan
+  la imagen en la placa la reciben con `hwupload` al final del filtro, armado en un solo lugar (`gpu.entrada_codificador`); la
+  exportación escribe un segundo grafo con `[vout]` → `[vgpu]` solo para ese intento, así el respaldo con el procesador usa el
+  grafo de siempre. La detección prueba con los argumentos reales (antes, solo con el nombre): una opción que no exista en ese
+  FFmpeg deja al codificador afuera en vez de fallar al exportar. `gpu.VERSION` pasa a 2 para repetir la detección guardada.
+  Sin hardware para probar un codificador real de estos (la RX 6500 XT no tiene bloque de video): el camino se probó con la placa
+  de esta PC subiendo y bajando la imagen. · Pruebas: prueba_gpu 6b, prueba_exportar 11b.
+- 2026-12-05 · **Primera prueba de codificación por GPU en hardware real**: notebook con Ryzen 5 7520U (Radeon 610M). AMD AMF
+  detectado y exportación de 1:30 en 1080p con la GPU en segundos, sin respaldo. Salió un error de la pista de gráficos integrados:
+  la 610M es la integrada, pero el nombre no decía «Radeon Graphics» y la pista sugería activarla en la BIOS. Ahora se reconoce
+  la integrada de AMD por su nombre (Graphics, Vega o un modelo terminado en M) y la pista no se muestra si la GPU ya codifica.
+  · Prueba: prueba_gpu (cinco nombres de placa).
+- 2026-12-05 · **Modo navegador como aplicación** (pedido de Diego, al verlo con dos pestañas y la barra de favoritos: «que abra una
+  instancia del navegador y que no se vean las barras»). Chrome, Edge, Brave y Chromium tienen `--app=<dirección>`: una ventana sin
+  pestañas ni barras. Se usa con `--user-data-dir` en la carpeta de datos (`navegador`): así es otra instancia de verdad, que no se
+  mezcla con las pestañas, favoritos ni extensiones de la persona, y cerrarla deja de mandar latidos y apaga Moviola como antes.
+  Firefox no tiene un modo así: con él, o sin ninguno, sigue la pestaña común (`webbrowser`). Orden: Chrome, Edge, Brave, Chromium.
+  La prueba del modo navegador ya no puede abrir un navegador de verdad (se reemplaza el arranque). · Prueba: prueba_navegador 1b.
+- 2026-12-05 · **La marca «bajado de internet» (Zone.Identifier) rompía la ventana propia.** En la notebook, con el instalador
+  bajado de OneDrive, el registro decía «Failed to resolve Python.Runtime.Loader.Initialize ... Python.Runtime.dll» y Moviola
+  caía al navegador. Reproducido acá poniéndole la marca (ZoneId=3) a esa DLL: .NET Framework no carga ensamblados marcados así.
+  En la PC de desarrollo no pasaba porque el instalador se arma acá. Dos arreglos: `instalar.ps1` hace `Unblock-File` de todo lo
+  que copia, y `app._desbloquear_bibliotecas()` borra la marca de los .dll y .exe de pythonnet, clr_loader y pywebview antes de
+  abrir la ventana (cubre la versión portátil y las instalaciones ya hechas). Solo las bibliotecas propias del programa, no
+  cualquier archivo. · Prueba: prueba_navegador 1c.
+- 2026-12-05 · **«Editá fácil.»** (Diego: «mesa de montaje no es muy argentino»; tampoco le gustó «isla de edición», y de las
+  opciones en la línea de «asistente de montaje» eligió esta). Cambia el titular de inicio, el título de la ventana («Moviola —
+  editá fácil») y el capítulo 3 del manual («La pantalla de edición»); los comentarios internos que hablan
+  de la mesa de montaje como inspiración del diseño quedan. La bajada pasa de 44 a 64 caracteres de ancho (queda del ancho de la
+  fila de botones: 3 renglones en vez de 4, sin el hueco a la derecha) y usa `text-wrap: pretty`; el titular, `balance`.
+  Después, a pedido de Diego, la animación y el titular van en un mismo renglón (`.bienvenida__cabeza`), y los dos botones que no
+  tenían descripción al pasar el mouse («Editar un video», «Abrir un proyecto») ahora la tienen, como los otros cuatro.
+  La cinta de arriba y abajo de la bienvenida, más gruesa (pedido de Diego): de 8 a 13 px, con las perforaciones a la misma
+  escala (1,6); la de la línea de tiempo y el visor queda en 8 px.
+- 2026-12-05 · **El instalador apaga la «edición rápida» de su consola.** En la notebook pareció colgado en «Copiando los
+  archivos»: el título decía «Seleccionar Administrador: Instalador de Moviola», o sea, un clic adentro había activado la selección
+  y Windows pausa el proceso hasta que se aprieta una tecla. Al arrancar, `instalar.ps1` saca ENABLE_QUICK_EDIT_MODE (0x40) del
+  modo de su entrada con SetConsoleMode (solo esa ventana; no toca la configuración de Windows). Probado en una consola real:
+  modo 503 → 439. Si no hay consola (instalación silenciosa), GetConsoleMode falla y no hace nada.
+  Además, el registro de la notebook terminaba en «Versión anterior borrada»: el paso que sigue prueba el Python recién copiado
+  (`import av, webview, PIL, numpy`) y la primera vez el antivirus revisa cada biblioteca. `Probar-Programa` esperaba sin tope
+  (Start-Process -Wait): ahora muestra «Probando que Moviola arranque…» y espera hasta 5 minutos; si pasa, avisa y sigue.

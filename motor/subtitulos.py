@@ -20,6 +20,7 @@ import os
 import re
 import shutil
 import subprocess
+from motor import carpeta_programas as _carpeta_programas, EXE as _EXE      # dónde y cómo se llaman los programas en este sistema
 from motor import popen as _popen          # atado a Moviola: si se cierra, se cierra
 import threading
 import tempfile
@@ -261,8 +262,11 @@ def buscar_whisper():
     ruta = shutil.which("whisper-cli")
     if ruta and os.path.isabs(ruta):
         return ruta
-    local = os.environ.get("LOCALAPPDATA", "")
-    for c in (os.path.join(local, "Programs", "whisper.cpp", "whisper-cli.exe"), os.path.expanduser(os.path.join("~", "whisper.cpp", "build", "bin", "whisper-cli.exe"))):
+    local = _carpeta_programas()
+    candidatos = [os.path.expanduser(os.path.join("~", "whisper.cpp", "build", "bin", "whisper-cli" + _EXE))]
+    if local:
+        candidatos.insert(0, os.path.join(local, "whisper.cpp", "whisper-cli" + _EXE))
+    for c in candidatos:
         if os.path.isfile(c):
             return c
     return None
@@ -274,6 +278,8 @@ def buscar_modelo():
     if env and os.path.isfile(os.path.expanduser(env)):
         return os.path.expanduser(env)
     carpetas = [os.path.expanduser(os.path.join("~", "whisper-modelos")), os.path.expanduser(os.path.join("~", "whisper.cpp", "models"))]
+    if _carpeta_programas():
+        carpetas.append(os.path.join(_carpeta_programas(), "whisper-modelos"))      # Linux: donde los deja moviola-componentes
     orden = ("large-v3-turbo", "large-v3", "medium", "small", "base", "tiny")
     halladas = []
     for c in carpetas:
@@ -300,7 +306,8 @@ def estado_transcripcion():
         faltan.append("un modelo de whisper (un archivo ggml-*.bin)")
     return {"disponible": not faltan, "whisper": w or "", "modelo": os.path.basename(m) if m else "",
             "motivo": ("" if not faltan else "Para transcribir hace falta tener instalado " + " y ".join(faltan) + ". Moviola no descarga nada mientras se usa: lo instala su "
-                       "instalador (Instalar-Moviola.bat). Mientras tanto podés escribir las frases a mano.")}
+                       + ("instalador (Instalar-Moviola.bat)" if os.name == "nt" else "«moviola-componentes» (en una terminal)")
+                       + ". Mientras tanto podés escribir las frases a mano.")}
 
 
 def _pistas_de_voz(p):

@@ -5,7 +5,7 @@
  */
 /* ============================================================
    Moviola — panel de medios: varios videos en el mismo proyecto
-   La lista de archivos del proyecto (los videos y la musica), con sus miniaturas: "Agregar videos…" los suma al panel
+   La lista de archivos del proyecto (los videos y la musica), con sus miniaturas: "Agregar videos o fotos…" los suma al panel
    (todavia no a la linea de tiempo), y cada uno se pone al final o en el cursor (editar_insertar_fuente: con su audio, y
    corriendo lo que sigue). Un video que no esta en uso se saca con la ✕.
    Tambien pide al motor los datos de cada video que aparece en el proyecto (cuadros por segundo, tabla de cuadros, miniaturas,
@@ -267,7 +267,7 @@ md.seccion.addEventListener('drop', (e) => {
   const archivos = e.dataTransfer && e.dataTransfer.files ? Array.from(e.dataTransfer.files) : [];
   const rutas = archivos.map((a) => a.path).filter(Boolean);
   if (rutas.length) { sumarRutas(rutas); return; }
-  avisar('Desde acá no puedo leer la ruta de los archivos soltados. Usá «Agregar videos…».', 'ojo');
+  avisar('Desde acá no puedo leer la ruta de los archivos soltados. Usá «Agregar videos o fotos…».', 'ojo');
 });
 
 const _alActualizarProyectoMd = typeof window.alActualizarProyecto === 'function' ? window.alActualizarProyecto : null;

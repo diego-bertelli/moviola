@@ -1,0 +1,8 @@
+#!/bin/sh
+# Moviola — abre el editor (lo instala el paquete moviola en /usr/bin). GPL-3.0-or-later.
+V=/opt/moviola/venv/bin/python
+if [ ! -x "$V" ]; then
+    echo "Moviola no terminó de instalarse (faltan sus bibliotecas de Python). Probá: sudo dpkg --configure -a" >&2
+    exit 1
+fi
+exec "$V" /opt/moviola/app.py "$@"

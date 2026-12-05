@@ -20,6 +20,8 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+from motor import como_conseguir as _como_conseguir, ONNX_PIP as _ONNX_PIP
+from motor import carpeta_programas as _carpeta_programas, EXE as _EXE      # dónde y cómo se llaman los programas en este sistema
 from motor import popen as _popen
 from motor import vigilar_cancelacion as _vigilar          # atado a Moviola: si se cierra, se cierra
 import sys
@@ -46,11 +48,11 @@ def buscar():
         ruta = shutil.which(nombre)
         if ruta and os.path.isabs(ruta):
             return ruta
-    local = os.environ.get("LOCALAPPDATA", "")
+    local = _carpeta_programas()
     raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    candidatos = [os.path.join(raiz, "bin", "deep-filter.exe")]
+    candidatos = [os.path.join(raiz, "bin", "deep-filter" + _EXE)]
     if local:
-        candidatos.insert(0, os.path.join(local, "Programs", "DeepFilterNet", "deep-filter.exe"))
+        candidatos.insert(0, os.path.join(local, "DeepFilterNet", "deep-filter" + _EXE))
     for c in candidatos:
         if os.path.isfile(c):
             return c
@@ -61,8 +63,8 @@ def falta():
     """Texto para la persona si no está instalado, o None."""
     if buscar():
         return None
-    return ("Falta DeepFilterNet, el programa que limpia la voz. Volvé a ejecutar el instalador de Moviola y aceptá "
-            "«Limpiar la voz (IA)», o poné deep-filter.exe en %LOCALAPPDATA%\\Programs\\DeepFilterNet.")
+    return ("Falta DeepFilterNet, el programa que limpia la voz. "
+            + _como_conseguir("Limpiar la voz (IA)", "deep-filter" + _EXE, "DeepFilterNet"))
 
 
 def _correr(cmd, cancelar, cwd=None):

@@ -28,31 +28,47 @@ import subprocess
 import tempfile
 import time
 
-VERSION = 1
+VERSION = 2          # 2: VA-API, Vulkan y D3D12 (cualquier placa). Cambiarla hace repetir la detección guardada.
 _SIN_VENTANA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
-# (codificador, nombre para mostrar, fabricante que lo trae, argumentos extra del sondeo)
-CODIFICADORES = [
-    ("h264_nvenc", "NVIDIA NVENC", "NVIDIA", []),
-    ("h264_qsv", "Intel Quick Sync", "Intel", []),
-    ("h264_amf", "AMD AMF", "AMD", []),
-    ("h264_mf", "Media Foundation por hardware", None, ["-hw_encoding", "1"]),
-    ("hevc_nvenc", "NVIDIA NVENC (HEVC)", "NVIDIA", []),
-    ("hevc_qsv", "Intel Quick Sync (HEVC)", "Intel", []),
-    ("hevc_amf", "AMD AMF (HEVC)", "AMD", []),
+# (codificador, nombre para mostrar, fabricante que lo trae o None si sirve para cualquier placa, sistemas donde se prueba)
+# Cubre todas las placas: las de cada marca (NVENC, Quick Sync, AMF) y las genéricas, que andan con cualquier placa que tenga el
+# controlador: D3D12 y Media Foundation en Windows, VA-API en Linux (Intel, AMD y los controladores libres Mesa) y Vulkan en los
+# dos. Cada uno se prueba de verdad: el que no anda en esta PC no se usa.
+_WIN, _LINUX, _AMBOS = ("nt",), ("posix",), ("nt", "posix")
+_TODOS_LOS_CODIFICADORES = [
+    ("h264_nvenc", "NVIDIA NVENC", "NVIDIA", _AMBOS),
+    ("h264_qsv", "Intel Quick Sync", "Intel", _AMBOS),
+    ("h264_vaapi", "VA-API (Intel, AMD y otras)", None, _LINUX),
+    ("h264_amf", "AMD AMF", "AMD", _AMBOS),
+    ("h264_d3d12va", "Direct3D 12 (cualquier placa)", None, _WIN),
+    ("h264_mf", "Media Foundation por hardware", None, _WIN),
+    ("h264_vulkan", "Vulkan (cualquier placa)", None, _AMBOS),
+    ("hevc_nvenc", "NVIDIA NVENC (HEVC)", "NVIDIA", _AMBOS),
+    ("hevc_qsv", "Intel Quick Sync (HEVC)", "Intel", _AMBOS),
+    ("hevc_vaapi", "VA-API (HEVC)", None, _LINUX),
+    ("hevc_amf", "AMD AMF (HEVC)", "AMD", _AMBOS),
+    ("hevc_d3d12va", "Direct3D 12 (HEVC)", None, _WIN),
+    ("hevc_mf", "Media Foundation por hardware (HEVC)", None, _WIN),
+    ("hevc_vulkan", "Vulkan (HEVC)", None, _AMBOS),
 ]
-# Para el proxy (H.264), en este orden de preferencia.
-PREFERENCIA_H264 = ["h264_nvenc", "h264_qsv", "h264_amf", "h264_mf"]
-PREFERENCIA_HEVC = ["hevc_nvenc", "hevc_qsv", "hevc_amf"]
+CODIFICADORES = [c for c in _TODOS_LOS_CODIFICADORES if os.name in c[3]]
+# En este orden de preferencia: primero los de cada marca (los más probados), al final los genéricos.
+PREFERENCIA_H264 = [c[0] for c in CODIFICADORES if c[0].startswith("h264_")]
+PREFERENCIA_HEVC = [c[0] for c in CODIFICADORES if c[0].startswith("hevc_")]
 
-# Aceleradores de decodificacion que se prueban a traves de PyAV (es quien decodifica).
-ACELERADORES = ["d3d11va", "dxva2", "cuda", "qsv", "d3d12va"]
+# Aceleradores de decodificacion que se prueban a traves de PyAV (es quien decodifica). Vulkan, en los dos, sirve para cualquier placa.
+ACELERADORES = (["d3d11va", "dxva2", "cuda", "qsv", "d3d12va", "vulkan"] if os.name == "nt"
+                else ["vaapi", "cuda", "vdpau", "qsv", "vulkan"])     # Linux: VA-API (Intel, AMD, Mesa), CUDA y VDPAU (NVIDIA)
 
 _ARGS_CODIFICADOR = {
     "h264_nvenc": ["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "24", "-b:v", "0", "-profile:v", "high"],
     "h264_qsv": ["-c:v", "h264_qsv", "-global_quality", "24", "-preset", "veryfast", "-profile:v", "high"],
     "h264_amf": ["-c:v", "h264_amf", "-quality", "speed", "-rc", "cqp", "-qp_i", "24", "-qp_p", "26", "-profile:v", "high"],
     "h264_mf": ["-c:v", "h264_mf", "-hw_encoding", "1", "-b:v", "4M"],
+    "h264_vaapi": ["-c:v", "h264_vaapi", "-rc_mode", "CQP", "-qp", "24", "-profile:v", "high"],
+    "h264_d3d12va": ["-c:v", "h264_d3d12va", "-rc_mode", "CQP", "-qp", "24", "-profile:v", "high"],
+    "h264_vulkan": ["-c:v", "h264_vulkan", "-rc_mode", "cqp", "-qp", "24", "-profile:v", "high"],
 }
 
 
@@ -61,10 +77,17 @@ _ARGS_FINAL = {
     "h264_qsv": ["-c:v", "h264_qsv", "-global_quality", "19", "-preset", "medium", "-profile:v", "high"],
     "h264_amf": ["-c:v", "h264_amf", "-quality", "quality", "-rc", "cqp", "-qp_i", "19", "-qp_p", "21", "-profile:v", "high"],
     "h264_mf": ["-c:v", "h264_mf", "-hw_encoding", "1", "-b:v", "12M"],
+    "h264_vaapi": ["-c:v", "h264_vaapi", "-rc_mode", "CQP", "-qp", "19", "-profile:v", "high"],
+    "h264_d3d12va": ["-c:v", "h264_d3d12va", "-rc_mode", "CQP", "-qp", "19", "-profile:v", "high"],
+    "h264_vulkan": ["-c:v", "h264_vulkan", "-rc_mode", "cqp", "-qp", "19", "-profile:v", "high"],
     # H.265 por hardware (solo para exportar un archivo final en MP4 H.265). Mismos criterios que el H.264.
     "hevc_nvenc": ["-c:v", "hevc_nvenc", "-preset", "p5", "-rc", "vbr", "-cq", "23", "-b:v", "0"],
     "hevc_qsv": ["-c:v", "hevc_qsv", "-global_quality", "23", "-preset", "medium"],
     "hevc_amf": ["-c:v", "hevc_amf", "-quality", "quality", "-rc", "cqp", "-qp_i", "23", "-qp_p", "25"],
+    "hevc_mf": ["-c:v", "hevc_mf", "-hw_encoding", "1", "-b:v", "10M"],
+    "hevc_vaapi": ["-c:v", "hevc_vaapi", "-rc_mode", "CQP", "-qp", "23"],
+    "hevc_d3d12va": ["-c:v", "hevc_d3d12va", "-rc_mode", "CQP", "-qp", "23"],
+    "hevc_vulkan": ["-c:v", "hevc_vulkan", "-rc_mode", "cqp", "-qp", "23"],
 }
 
 
@@ -73,6 +96,51 @@ def args_codificador(nombre, calidad="proxy"):
     calidad 'proxy' (copia de reproduccion, prioriza velocidad) o 'final' (exportar, prioriza calidad).
     Sin verificar en hardware real: salen de la documentacion de ffmpeg (ver README)."""
     return list((_ARGS_FINAL if calidad == "final" else _ARGS_CODIFICADOR)[nombre])
+
+
+def _nodos_vaapi():
+    """Las placas que Linux ofrece para VA-API (/dev/dri/renderD128, 129...: una por placa)."""
+    try:
+        return sorted(os.path.join("/dev/dri", n) for n in os.listdir("/dev/dri") if n.startswith("renderD"))
+    except OSError:
+        return []
+
+
+_NODO_VAAPI = []
+
+
+def _nodo_vaapi():
+    """La placa que codifica con VA-API. Con dos placas (una notebook con Intel y NVIDIA) se prueba cada una: la primera que
+    codifica. Se averigua una vez por sesión."""
+    if not _NODO_VAAPI:
+        nodos = _nodos_vaapi()
+        elegido = nodos[0] if nodos else "/dev/dri/renderD128"
+        if len(nodos) > 1:
+            for n in nodos:
+                c, _, _ = _correr(["-init_hw_device", "vaapi=mv:" + n, "-filter_hw_device", "mv", "-f", "lavfi", "-i",
+                                   "testsrc2=s=320x240:r=30:d=1", "-frames:v", "2", "-vf", "format=nv12,hwupload",
+                                   "-c:v", "h264_vaapi", "-f", "null", "-"], timeout=15)
+                if c == 0:
+                    elegido = n
+                    break
+        _NODO_VAAPI.append(elegido)
+    return _NODO_VAAPI[0]
+
+
+def entrada_codificador(nombre):
+    """(opciones que van antes de las entradas, filtro que va al final de la imagen) para ese codificador.
+    VA-API, Vulkan y D3D12 no reciben la imagen de la memoria comun: hay que abrir la placa y subirle cada cuadro (hwupload).
+    Los demas (NVENC, Quick Sync, AMF, Media Foundation) la toman tal cual: ([], "")."""
+    tipo = nombre.split("_", 1)[1] if nombre and "_" in nombre else ""
+    if tipo == "vaapi":
+        dispositivo = "vaapi=mv:" + _nodo_vaapi()
+    elif tipo == "vulkan":
+        dispositivo = "vulkan=mv"
+    elif tipo == "d3d12va":
+        dispositivo = "d3d12va=mv"
+    else:
+        return [], ""
+    return ["-init_hw_device", dispositivo, "-filter_hw_device", "mv"], "format=nv12,hwupload"
 
 
 def _ffmpeg():
@@ -95,8 +163,34 @@ def _correr(args, timeout=30):
 
 # ------------------------------------------------------------------ el equipo
 
+def _listar_equipo_linux():
+    """Linux: las placas de video de lspci (si está) y el procesador de /proc/cpuinfo."""
+    gpus, cpu = [], ""
+    lspci = shutil.which("lspci")
+    if lspci:
+        try:
+            r = subprocess.run([lspci], capture_output=True, encoding="utf-8", errors="replace", timeout=15)
+            for linea in (r.stdout or "").splitlines():
+                if re.search(r"VGA compatible controller|3D controller|Display controller", linea):
+                    nombre = linea.split(": ", 1)[-1].strip()
+                    gpus.append({"nombre": nombre, "fabricante": _fabricante(nombre, ""), "controlador": ""})
+        except (OSError, subprocess.SubprocessError):
+            pass
+    try:
+        with open("/proc/cpuinfo", encoding="utf-8", errors="replace") as f:
+            for linea in f:
+                if linea.lower().startswith("model name"):
+                    cpu = linea.split(":", 1)[-1].strip()
+                    break
+    except OSError:
+        pass
+    return {"gpus": gpus, "procesador": cpu}
+
+
 def listar_equipo():
-    """Placas de video y procesador, tal como los ve Windows."""
+    """Placas de video y procesador, tal como los ve Windows (o Linux)."""
+    if os.name != "nt":
+        return _listar_equipo_linux()
     gpus, cpu = [], ""
     try:
         orden = ("$g = Get-CimInstance Win32_VideoController | Select-Object Name,AdapterCompatibility,DriverVersion;"
@@ -151,6 +245,9 @@ def _motivo_codificador(nombre, fabricante, equipo, codigo, lineas):
         return "El controlador se colgó al probarlo."
     if nombre.endswith("_mf"):
         return "Windows no tiene un codificador de video por hardware (el que trae es solo por software)."
+    if fabricante is None:
+        return "Ninguna placa de esta PC codifica video con %s con el controlador que tiene." % {
+            "vaapi": "VA-API", "vulkan": "Vulkan", "d3d12va": "Direct3D 12"}.get(nombre.split("_", 1)[1], nombre)
     hay = [g for g in equipo["gpus"] if g["fabricante"] == fabricante]
     if fabricante and not hay:
         return "No hay una placa %s en esta PC." % fabricante
@@ -165,12 +262,20 @@ def _motivo_codificador(nombre, fabricante, equipo, codigo, lineas):
 
 def _sondear_codificadores(equipo, disponibles):
     resultado = {}
-    for nombre, etiqueta, fabricante, extra in CODIFICADORES:
+    for nombre, etiqueta, fabricante, _ in CODIFICADORES:
         if nombre not in disponibles:
             resultado[nombre] = {"ok": False, "etiqueta": etiqueta, "motivo": "Este ffmpeg no trae ese codificador."}
             continue
-        codigo, lineas, seg = _correr(["-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=1", "-frames:v", "10",
-                                       "-c:v", nombre, *extra, "-f", "null", "-"], timeout=20)
+        if nombre.endswith("_vaapi") and not _nodos_vaapi():
+            resultado[nombre] = {"ok": False, "etiqueta": etiqueta,
+                                 "motivo": "Linux no muestra ninguna placa para VA-API (/dev/dri): falta el controlador de video."}
+            continue
+        # Se prueba con los mismos argumentos que se usan de verdad: si una opcion no le sirve a este ffmpeg, no se ofrece.
+        antes, filtro = entrada_codificador(nombre)
+        codigo, lineas, seg = _correr([*antes, "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=1", "-frames:v", "10",
+                                       *(["-vf", filtro] if filtro else []),
+                                       *args_codificador(nombre, "proxy" if nombre in _ARGS_CODIFICADOR else "final"),
+                                       "-f", "null", "-"], timeout=20)
         if codigo == 0:
             resultado[nombre] = {"ok": True, "etiqueta": etiqueta, "motivo": "", "segundos": round(seg, 2)}
         else:
@@ -272,8 +377,11 @@ def detectar():
 def _pista_grafico_integrado(equipo):
     """Un procesador con graficos integrados que Windows no muestra: suele estar apagado en la BIOS."""
     cpu = equipo["procesador"].lower()
-    nombres = " ".join(g["nombre"].lower() for g in equipo["gpus"])
-    if "radeon graphics" in cpu and "radeon(tm) graphics" not in nombres and "radeon graphics" not in nombres:
+    # Los graficos integrados de AMD se llaman «Radeon(TM) Graphics», «Radeon Vega» o por modelo con M («Radeon 610M», «780M»).
+    # Una placa aparte, «Radeon RX 6500 XT». Visto en una notebook con Ryzen 5 7520U: Windows la muestra como «Radeon(TM) 610M».
+    integrada_amd = any(g["fabricante"] == "AMD" and re.search(r"radeon(\(tm\))?\s*(graphics|vega|\d{3,4}m\b)", g["nombre"].lower())
+                        for g in equipo["gpus"])
+    if "radeon graphics" in cpu and not integrada_amd:
         return ("Tu procesador trae gráficos AMD integrados que Windows no está mostrando. Si están desactivados en la "
                 "BIOS, activarlos podría habilitar la codificación por hardware. No lo puedo comprobar desde acá.")
     if re.search(r"intel.*(core|pentium|celeron)", cpu) and not any(g["fabricante"] == "Intel" for g in equipo["gpus"]):
@@ -374,7 +482,7 @@ def resumen(det):
     else:
         # Se explica el motivo de la placa que SI hay (no el de una NVIDIA que no existe).
         presentes = {g["fabricante"] for g in det["gpus"]}
-        fabricante_de = {n: f for n, _, f, _ in CODIFICADORES}
+        fabricante_de = {c[0]: c[2] for c in CODIFICADORES}
         motivos = []
         for nombre in PREFERENCIA_H264:
             c = det["codificadores"].get(nombre)
@@ -397,7 +505,7 @@ def resumen(det):
                           % (min(razones) if razones else 1.0))
     else:
         lineas.append("Decodificar con GPU: no disponible.")
-    if det.get("pista"):
+    if det.get("pista") and not cod:          # si ya codifica con la GPU, activar otra cosa en la BIOS no hace falta
         lineas.append(det["pista"])
 
     util = bool(cod) or bool(acelerador_decodificacion(det, "h264", True) or acelerador_decodificacion(det, "hevc", True))

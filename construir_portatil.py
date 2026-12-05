@@ -14,7 +14,7 @@ Uso (con el Python con el que se desarrolla el editor):
 Que hace:  COPIA (no descarga nada)
   python\\    el Python con el que corre esto, sin pruebas ni documentacion, mas solo las bibliotecas que la app usa
   bin\\       ffmpeg.exe y ffprobe.exe (los que estan en el PATH de esta PC)
-  app.py, motor\\, web\\
+  app.py, api\\, motor\\, web\\
   licencias\\ las licencias de todo lo que se incluye, y un texto que explica que implican
   Moviola.bat, Moviola-consola.bat, Moviola-navegador.bat, LEEME.txt
 
@@ -221,7 +221,7 @@ QUE SIGNIFICA PARA VOS
   * La GPL de FFmpeg pide que quien reparta el programa tambien ofrezca el codigo fuente de esa version de
     FFmpeg. Alcanza con dejar escrito, junto al programa, el enlace de arriba y el numero de version
     (se ve ejecutando  bin\\ffmpeg.exe -version).
-  * El codigo de Moviola (app.py, motor\\, web\\) es software libre: GNU GPL version 3 o posterior
+  * El codigo de Moviola (app.py, api\\, motor\\, web\\) es software libre: GNU GPL version 3 o posterior
     (archivo LICENSE.txt en la carpeta de arriba). Autores: Diego Bertelli y Claude (Anthropic, Claude Sonnet 5.5). Las
     aclaraciones (autoria, marca, patentes, que hacer si lo repartis) estan en LICENCIA.md.
   * "Moviola" es tambien el nombre historico de una marca de mesas de montaje de cine. Para uso interno y para
@@ -288,6 +288,7 @@ def main():
     print("Programa...")
     shutil.copy2(os.path.join(AQUI, "app.py"), os.path.join(destino, "app.py"))
     shutil.copy2(os.path.join(AQUI, "moviola.py"), os.path.join(destino, "moviola.py"))
+    copiar_arbol(os.path.join(AQUI, "api"), os.path.join(destino, "api"))
     copiar_arbol(os.path.join(AQUI, "motor"), os.path.join(destino, "motor"))
     copiar_arbol(os.path.join(AQUI, "web"), os.path.join(destino, "web"))
 

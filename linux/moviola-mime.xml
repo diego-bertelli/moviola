@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-moviola">
+    <comment>Proyecto de Moviola</comment>
+    <icon name="moviola"/>
+    <glob pattern="*.moviola" weight="80"/>
+  </mime-type>
+</mime-info>

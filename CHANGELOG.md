@@ -4,13 +4,32 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+## [1.3.0] - 2026-12-05
+
 ### Agregado
+- **La aceleración por GPU cubre todas las placas**, en Windows y en Linux: además de NVIDIA (NVENC), Intel (Quick Sync) y
+  AMD (AMF), los codificadores genéricos que andan con cualquier placa: Direct3D 12 y Media Foundation en Windows, VA-API en Linux
+  (Intel, AMD y controladores Mesa) y Vulkan en los dos. Para decodificar se suma Vulkan. Cada uno se prueba de verdad con los
+  mismos argumentos con que se usa; si falla al exportar, se exporta con el procesador, como antes. La detección guardada se
+  repite una vez para verlos.
+- **Moviola para Linux** (Debian, Ubuntu, Linux Mint), en prueba: un paquete `.deb` (`python construir_deb.py`) y
+  `moviola-componentes`, que instala sin sudo whisper (compilado), yt-dlp y los modelos de IA con las mismas versiones y sumas
+  SHA-256 que el instalador de Windows. Ver «Linux» en el README.
+  - El código ya no da por hecho Windows: la carpeta de programas y de datos de cada sistema (`~/.local/share/moviola` en
+    Linux), los nombres sin `.exe`, «Mostrar en la carpeta» y «Ver la licencia» con `xdg-open`, «¿Cerrar igual?» con un cuadro
+    de GTK, la placa de video con `lspci` y VA-API para decodificar.
+  - Con FFmpeg 6 (el de Linux Mint 22) exporta con `-filter_complex_script`; desde el 7, con `-/filter_complex`, como antes.
+  - Prueba nueva: `prueba_deb.py` (el paquete se revisa por dentro desde Windows, sin dpkg).
 - **Video con fotos** (pantalla de inicio). Elegís fotos y Moviola arma un video, una foto detrás de otra.
   - Se elige el formato (horizontal 16:9, vertical 9:16, cuadrado o el de la primera foto), cuánto dura cada foto (1 a 15 s), qué
     va a los costados (la misma foto difuminada, o negro), la transición entre fotos y un zoom lento en cada una.
   - Cada foto queda como un clip más: se alarga tirando del borde, se le ponen efectos y se le suma música.
+  - Se pueden mezclar videos entre las fotos: entran enteros y con su sonido. El zoom y la duración son solo para las fotos, y la
+    transición va entre dos fotos seguidas (a un video entero no le sobra imagen para una transición).
   - Las fotos del celular se enderezan solas (EXIF). Lee JPG, PNG, BMP, GIF (el primer cuadro), TIFF y WebP.
-  - Una foto suelta también se abre con «Editar un video» o arrastrándola, y se suma a un proyecto con «Agregar videos…».
+  - Una foto suelta también se abre con «Editar un video» o arrastrándola, y se suma a un proyecto con «Agregar videos o fotos…».
+- **Botón «Inicio»** en la barra de arriba: con un proyecto abierto, vuelve a la pantalla de inicio sin cerrarlo, para abrir otra
+  cosa o un reciente. «Volver al proyecto» (o Esc) deja todo como estaba.
   - Cada foto se convierte una sola vez en un video corto que queda en el caché (1,6 s y menos de 9 MB por foto). Si el caché se
     borró, se vuelve a hacer desde la foto al abrir el proyecto.
 - **Sincronizar con el audio de la cámara.** Elegís un audio grabado aparte (grabador, micrófono corbatero, celular) en una
@@ -109,6 +128,15 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   un clic lleva la línea roja hasta la clave, y con el teclado las flechas la corren y Supr la borra.
 
 ### Arreglado
+- **El instalador parecía colgado si se hacía clic en su ventana**: Windows la pasaba a «Seleccionar» y la pausaba hasta apretar una
+  tecla. Ahora el instalador apaga la «edición rápida» de su propia ventana.
+- **La ventana propia no abría si el instalador se bajó de internet** (OneDrive, GitHub, un correo): Windows marca cada archivo
+  como «venido de internet» y .NET no cargaba `Python.Runtime.dll`, así que Moviola se abría en el navegador. El instalador ahora
+  quita esa marca de lo que copia, y Moviola la quita de sus bibliotecas al arrancar (también en la versión portátil).
+- La aceleración por GPU ya no sugiere activar en la BIOS los gráficos integrados de AMD cuando son los que se están usando
+  (Windows los muestra como «Radeon(TM) 610M», «780M»...), ni lo sugiere si la GPU ya codifica.
+- En modo navegador, «Editar un video» no ofrecía fotos ni proyectos en el selector (la ventana sí): ahora los dos usan los
+  mismos tipos de archivo.
 - La licencia (y los autores y la licencia de FFmpeg) venían en archivos sin extensión, y Windows preguntaba con qué
   abrirlos. Ahora el programa armado los trae como `LICENSE.txt`, `AUTHORS.txt` y `licencias\FFmpeg-LICENSE.txt`, y
   «Ver la licencia» los abre directo.
@@ -157,6 +185,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   - La dirección con la clave del servidor interno ya no se escribe en `editor.log`.
 
 ### Cambiado
+- La pantalla de inicio dice «Editá fácil.» (antes, «Tu mesa de montaje.»), y el texto de abajo ocupa el ancho de los botones en
+  vez de una columna angosta.
+- En modo navegador, Moviola se abre como una aplicación aparte de Chrome, Edge, Brave o Chromium: una ventana sola, sin
+  pestañas, barra de direcciones ni favoritos, con un perfil propio. Sin ninguno de esos, se abre en el navegador como antes.
 - Un proyecto guarda además dónde está cada archivo respecto de él: si se mueve la carpeta entera (con subcarpetas), se
   vuelven a encontrar.
 - El caché de fotos entra en la limpieza automática del caché. `editor.log` se renueva al pasar 256 KB.
@@ -168,8 +200,25 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
     Recuerda la última que usaste.
   - «Con un preset…» pasa arriba, al lado de «Exportar…»; «Agregar audio…» va en Archivos, con Agregar videos y Bajar de YouTube.
   - Tres botones con rótulo más corto: «Recortar», «Silencios…» y «Por texto…».
+  - «Agregar videos…» pasa a llamarse «Agregar videos o fotos…»: ya aceptaba fotos, pero el nombre no lo decía.
   - Se adapta a cualquier resolución y escala de Windows: si la franja no entra, los botones van quedando solo con el ícono
     (al pasar el mouse dicen qué hacen), y el panel de la derecha se achica o crece con la ventana.
+- **Deshacer gasta mucha menos memoria con proyectos largos.** Cada paso guarda solo lo que cambió: un corte ya no vuelve a
+  copiar la transcripción entera. Con un video de una hora, 600 clips y la transcripción completa, 200 pasos ocupaban unos
+  700 MB y ahora unos 85 MB; cada corte tarda 31 ms en vez de 258, y deshacer 21 ms en vez de 203.
+  - Además de los 200 pasos, el historial tiene un tope de 300 MB: si lo pasa, se borran los pasos más viejos.
+- **Cada edición manda menos datos a la página.** Los subtítulos y los objetos seguidos van solo si cambiaron. En el mismo
+  proyecto, un corte devolvía 1,5 MB y ahora 205 KB.
+- Los siete trabajos en segundo plano (exportar, presets, transcribir, traducir, seguir un objeto, video con fotos y bajar de
+  YouTube) usan una sola clase, `Trabajo` (`motor/trabajos.py`), en vez de repetir cada uno su estado, candado y cancelar.
+  - Exportar y los presets no pueden ir a la vez; esa regla ahora está en un solo lugar.
+  - «¿Cerrar igual?» y el cierre recorren la lista de trabajos: uno nuevo ya no se puede olvidar ahí.
+  - Si un preset se cancela por dentro, queda «cancelado» y no «error».
+  - La API y lo que devuelve no cambian. Prueba nueva: `prueba_trabajos.py`.
+- `app.py` (casi 2.900 líneas) se partió por tema en `api/`: `base.py` (lo que comparten), `proyecto.py`, `edicion.py`,
+  `medios.py`, `exportar.py`, `ia.py`, `descargas.py` y `sistema.py`. `app.py` queda con la clase que las junta y el arranque
+  (338 líneas). El código se movió sin cambios; la versión del programa ahora está en `api/base.py`.
+  - Los siete «Elegir…» (abrir, proyecto, guardar como, carpeta, videos, fotos y archivo de un efecto) usan un solo selector.
 - Moviola necesita NumPy (BSD) y ONNX Runtime con DirectML (MIT), que ya vienen en el paquete y en el instalador.
 - Logo y nombre retocados, con la misma marca: la moviola con más detalle y la cinta entre los rodillos, y el «Moviola»
   manuscrito con brillo. En la bienvenida y en «Acerca de» los rodillos giran (queda quieto si Windows pide menos animaciones).

@@ -31,6 +31,7 @@ import os
 import re
 import shutil
 import subprocess
+from motor import opcion_grafo_en_archivo      # «-/filter_complex» (FFmpeg 7) o «-filter_complex_script» (FFmpeg 6)
 from motor import popen as _popen          # atado a Moviola: si se cierra, se cierra
 from motor import vigilar_cancelacion as _vigilar
 import tempfile
@@ -781,7 +782,7 @@ def _comando_base(plan, grafo_ruta):
     cmd = [_proxy._ffmpeg(), "-v", "error", "-y", "-nostdin"]
     for e in plan.entradas:
         cmd += ["-fflags", "+igndts", "-ss", "%.6f" % e["ss"], "-t", "%.6f" % e["t"], *SOLO_ARCHIVOS, "-i", e["ruta"]]
-    cmd += ["-/filter_complex", grafo_ruta]
+    cmd += [opcion_grafo_en_archivo(), grafo_ruta]
     return cmd
 
 
@@ -861,8 +862,9 @@ def _correr(cmd, total_us, avisar, cancelar, parcial, cwd=None):
         if parcial:
             _proxy._borrar(parcial)
         if any("/filter_complex" in e and "nrecognized option" in e for e in errores):
-            raise ExportError("No pude exportar: el FFmpeg de esta computadora es anterior a la versión 7, que es la que necesita "
-                              "Moviola. Instalá Moviola con su instalador (trae el suyo) o actualizá FFmpeg.")
+            raise ExportError("No pude exportar: el FFmpeg de esta computadora es demasiado viejo para Moviola. "
+                              + ("Instalá Moviola con su instalador (trae el suyo) o actualizá FFmpeg." if os.name == "nt" else
+                                 "Necesita FFmpeg 6 o más nuevo (Linux Mint 22 o Ubuntu 24.04 lo traen)."))
         detalle = (errores[-1] if errores else "ffmpeg terminó con error %s" % proc.returncode)
         detalle = re.sub(r"\[[^\]]*\]\s*", "", detalle)[:200]      # sin los prefijos tecnicos de ffmpeg
         raise ExportError("No pude exportar. %s" % detalle)
@@ -914,7 +916,7 @@ def _correr_preparaciones(plan, cancelar, al_avanzar=None):
         grafo = _escribir_grafo("[0:%d]%s,vidstabdetect=shakiness=5:accuracy=9:mincontrast=0.1:result=%s[o]" % (prep["indice"], prep["prefijo"], prep["trf"]))
         try:
             cmd = [_proxy._ffmpeg(), "-v", "error", "-y", "-nostdin", "-fflags", "+igndts", "-ss", "%.6f" % prep["ss"], "-t", "%.6f" % prep["t"],
-                   *SOLO_ARCHIVOS, "-i", prep["ruta"], "-/filter_complex", grafo, "-map", "[o]", "-f", "null", "-"]
+                   *SOLO_ARCHIVOS, "-i", prep["ruta"], opcion_grafo_en_archivo(), grafo, "-map", "[o]", "-f", "null", "-"]
             _correr(cmd, None, None, cancelar, None, cwd=plan.trabajo)
         finally:
             _proxy._borrar(grafo)
@@ -1024,10 +1026,20 @@ def _exportar(p, carpeta, nombre_base, formato, encuadre, foco, es_audio, extens
     total_us = plan.duracion * 1_000_000
     grafo = _escribir_grafo(plan.grafo())
 
+    grafos_gpu = []
+
     def lanzar(cod):
-        cmd = _comando_base(plan, grafo)
+        antes, subir = _gpu.entrada_codificador(cod) if (cod and not es_audio) else ([], "")
+        if subir:
+            # VA-API, Vulkan y D3D12: la imagen terminada se sube a la placa ([vout] -> [vgpu]) y la placa se abre antes de las entradas
+            g = _escribir_grafo(plan.grafo() + ";\n[vout]%s[vgpu]" % subir)
+            grafos_gpu.append(g)
+            cmd = _comando_base(plan, g)
+            cmd[1:1] = antes
+        else:
+            cmd = _comando_base(plan, grafo)
         if not es_audio:
-            cmd += ["-map", "[vout]"]
+            cmd += ["-map", "[vgpu]" if subir else "[vout]"]
             if cod:
                 cmd += _gpu.args_codificador(cod, "final")
                 if perfil == "mp4_h265":
@@ -1089,6 +1101,8 @@ def _exportar(p, carpeta, nombre_base, formato, encuadre, foco, es_audio, extens
                 escritos.append(ruta_sub)
     finally:
         _proxy._borrar(grafo)
+        for g in grafos_gpu:
+            _proxy._borrar(g)
         if os.path.exists(parcial):
             _proxy._borrar(parcial)
     avisar(1.0)

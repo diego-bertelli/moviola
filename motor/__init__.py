@@ -13,6 +13,63 @@ os.environ["NoDefaultCurrentDirectoryInExePath"] = "1"
 
 _AQUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+EXE = ".exe" if os.name == "nt" else ""      # el final del nombre de un programa en este sistema
+
+
+def carpeta_programas():
+    """Donde el instalador pone los programas y modelos de IA (whisper, DeepFilterNet, los modelos de caras...).
+    Windows: %LOCALAPPDATA%\\Programs (vacío si no hay perfil). Linux: ~/.local/share/moviola/programas (lo llena
+    `moviola-componentes`, sin permisos de administrador)."""
+    if os.name == "nt":
+        local = os.environ.get("LOCALAPPDATA", "")
+        return os.path.join(local, "Programs") if local else ""
+    return os.path.join(carpeta_datos_usuario(), "programas")
+
+
+def carpeta_datos_usuario():
+    """La carpeta de Moviola en el perfil: ajustes, registro, caché y recuperación cuando no se pueden escribir al lado del
+    programa. Windows: %LOCALAPPDATA%\\Moviola. Linux: $XDG_DATA_HOME/moviola (~/.local/share/moviola)."""
+    if os.name == "nt":
+        return os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "Moviola")
+    datos = os.environ.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local", "share")
+    return os.path.join(datos, "moviola")
+
+
+ONNX_PIP = "onnxruntime-directml" if os.name == "nt" else "onnxruntime"      # para los avisos «pip install ...»
+
+
+def como_conseguir(opcion, archivo, carpeta):
+    """La segunda mitad de un aviso «Falta X»: cómo se instala en este sistema. opcion: el nombre del componente en el
+    instalador de Windows («Caras»); archivo y carpeta: qué poner a mano y dónde (dentro de carpeta_programas())."""
+    if os.name == "nt":
+        return "Volvé a ejecutar el instalador de Moviola y aceptá «%s», o poné %s en %%LOCALAPPDATA%%\\Programs\\%s." % (
+            opcion, archivo, carpeta)
+    return "Instalalo con «moviola-componentes» en una terminal, o poné %s en %s." % (archivo, os.path.join(carpeta_programas(), carpeta))
+
+
+def falta_componente():
+    """Lo que se muestra en «Acerca de» al lado de un componente que no está."""
+    if os.name == "nt":
+        return "No está instalado: lo instala el instalador de Moviola."
+    return "No está instalado: lo instala «moviola-componentes» (en una terminal)."
+
+
+def abrir_con_el_sistema(ruta, seleccionar=False):
+    """Muestra un archivo o una carpeta con lo que use el sistema: el Explorador (con el archivo elegido, si seleccionar) en
+    Windows; en Linux, xdg-open de la carpeta (no todos los gestores de archivos saben marcar un archivo)."""
+    import subprocess
+    if os.name == "nt":
+        if seleccionar:
+            subprocess.Popen([programa_de_windows("explorer"), "/select,", os.path.normpath(ruta)])
+        else:
+            os.startfile(ruta)
+        return
+    destino = os.path.dirname(ruta) if seleccionar else ruta
+    xdg = shutil.which("xdg-open")
+    if not xdg:
+        raise OSError("No encuentro xdg-open para abrir %s" % destino)
+    subprocess.Popen([xdg, destino], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
 
 def herramienta(nombre):
     """Ruta COMPLETA de un programa externo (ffmpeg, ffprobe...) buscado en el PATH, nunca en la carpeta actual. Si no esta, devuelve la
@@ -24,7 +81,7 @@ def herramienta(nombre):
 
 
 
-MARCAS_REPARTIDA = (".moviola-portatil", ".moviola-instalado")     # las deja el armado del paquete y el instalador
+MARCAS_REPARTIDA = (".moviola-portatil", ".moviola-instalado", ".moviola-deb")     # las dejan el paquete, el instalador y el .deb
 
 
 def es_copia_repartida():
@@ -47,6 +104,34 @@ def programa_de_windows(nombre):
     rutas = {"powershell": os.path.join(raiz, "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
              "explorer": os.path.join(raiz, "explorer.exe")}
     return rutas[nombre]
+
+
+_ffmpeg_mayor = []
+
+
+def ffmpeg_mayor():
+    """El número grande de la versión del ffmpeg que se usa (7 para «7.1.1»), o None si no se sabe (una versión de desarrollo
+    «N-12345-g...» no lo dice: se asume nueva)."""
+    if not _ffmpeg_mayor:
+        import re
+        import subprocess
+        n = None
+        try:
+            r = subprocess.run([herramienta("ffmpeg"), "-hide_banner", "-version"], capture_output=True, text=True, timeout=15,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            m = re.search(r"ffmpeg version n?(\d+)\.", r.stdout or "")
+            n = int(m.group(1)) if m else None
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass
+        _ffmpeg_mayor.append(n)
+    return _ffmpeg_mayor[0]
+
+
+def opcion_grafo_en_archivo():
+    """La opción de ffmpeg para leer el grafo de filtros de un archivo: «-/filter_complex» desde FFmpeg 7; antes,
+    «-filter_complex_script» (Linux Mint 22 trae FFmpeg 6.1)."""
+    n = ffmpeg_mayor()
+    return "-filter_complex_script" if n is not None and n < 7 else "-/filter_complex"
 
 
 # Lo mismo para PyAV (av.open): solo archivos
@@ -102,10 +187,33 @@ def _job():
         return None
 
 
+_hijos = None          # en Linux: los programas lanzados con popen que siguen vivos (se cierran al salir de Moviola)
+
+
+def _cerrar_hijos():
+    for proc in list(_hijos or ()):
+        try:
+            if proc.poll() is None:
+                proc.kill()
+        except Exception:
+            pass
+
+
 def popen(*args, **kwargs):
-    """subprocess.Popen, pero el programa queda atado a Moviola (ver _job): si Moviola se cierra, se cierra tambien."""
+    """subprocess.Popen, pero el programa queda atado a Moviola (ver _job): si Moviola se cierra, se cierra tambien.
+    En Linux no hay «Job Object»: se recuerdan los programas y se cierran al salir (si Moviola muere de golpe, con un
+    kill -9, pueden quedar; en Windows tampoco pasa eso)."""
     import subprocess
+    global _hijos
     proc = subprocess.Popen(*args, **kwargs)
+    if os.name != "nt":
+        if _hijos is None:
+            import atexit
+            import weakref
+            _hijos = weakref.WeakSet()
+            atexit.register(_cerrar_hijos)
+        _hijos.add(proc)
+        return proc
     h = _job()
     if h:
         try:

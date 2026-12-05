@@ -170,20 +170,18 @@ def main():
        "quedan la deteccion, el modo elegido y el archivo reciente (antes la deteccion pisaba a los otros dos)", str(sorted(a.keys())))
 
     print("=== 7. cerrar cancela lo que este corriendo ===")
-    evento = threading.Event()
-    with api._lock_export:
-        api._cancelar_export = evento
-        api.exportacion = {"estado": "exportando", "progreso": 0.2}
-    def trabajo():
+    visto = []
+
+    def trabajo(t, evento):
         evento.wait(20)
+        visto.append(evento.is_set())
         time.sleep(0.3)                                    # lo que tarda en matar a ffmpeg y borrar el archivo a medias
-        with api._lock_export:
-            api.exportacion = {"estado": "cancelado", "progreso": 0.0}
-    threading.Thread(target=trabajo, daemon=True).start()
+        raise app._Cancelado()
+    api.tr_export.iniciar(trabajo)
     ok(api.ocupada(), "con una exportacion en curso el programa figura ocupado (en modo navegador no se apaga solo)")
     t0 = time.time()
     api.cerrar()
-    ok(evento.is_set() and not api.ocupada() and time.time() - t0 < 5, "cerrar avisa a la exportacion y espera a que termine de limpiar", "%.1f s" % (time.time() - t0))
+    ok(visto == [True] and not api.ocupada() and time.time() - t0 < 5, "cerrar avisa a la exportacion y espera a que termine de limpiar", "%.1f s" % (time.time() - t0))
     ok(app.LIMITE_SIN_LATIDO >= 75, "en modo navegador se toleran mas de 60 s sin latido (una pestaña oculta late una vez por minuto)", str(app.LIMITE_SIN_LATIDO))
 
     print("=== 8. yt-dlp y FFmpeg ===")

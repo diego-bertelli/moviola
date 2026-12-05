@@ -97,7 +97,7 @@ def main():
     print("=== 1. armar el paquete ===")
     r = subprocess.run([sys.executable, "-I", os.path.join(RAIZ, "construir_portatil.py"), "--destino", paquete], capture_output=True, text=True)
     ok(r.returncode == 0, "construir_portatil.py termina bien", (r.stdout + r.stderr).strip().splitlines()[-1] if (r.stdout + r.stderr).strip() else "")
-    for rel in ("python/python.exe", "python/pythonw.exe", "bin/ffmpeg.exe", "bin/ffprobe.exe", "app.py", "motor/exportar.py", "web/exportar.js",
+    for rel in ("python/python.exe", "python/pythonw.exe", "bin/ffmpeg.exe", "bin/ffprobe.exe", "app.py", "api/base.py", "motor/exportar.py", "web/exportar.js",
                 "Moviola.bat", "LEEME.txt", "LICENSE.txt", "LICENCIA.md", "AUTHORS.txt", "licencias/LEEME-LICENCIAS.txt", "licencias/FFmpeg-LICENSE.txt", "licencias/Python-LICENSE.txt"):
         ok(os.path.isfile(os.path.join(paquete, rel)), "trae " + rel)
     ok(not os.path.exists(os.path.join(paquete, "pruebas")) and not os.path.exists(os.path.join(paquete, "ESTADO.md")), "y no trae pruebas ni documentos de trabajo")

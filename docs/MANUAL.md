@@ -15,7 +15,7 @@ aparece.
 
 1. [Instalar Moviola](#1-instalar-moviola)
 2. [La pantalla de inicio](#2-la-pantalla-de-inicio)
-3. [La mesa de montaje: qué es cada parte](#3-la-mesa-de-montaje-qué-es-cada-parte)
+3. [La pantalla de edición: qué es cada parte](#3-la-pantalla-de-edición-qué-es-cada-parte)
 4. [Moverse por el video](#4-moverse-por-el-video)
 5. [Cortar y ordenar](#5-cortar-y-ordenar)
 6. [Varios videos, música y audios extra](#6-varios-videos-música-y-audios-extra)
@@ -75,6 +75,9 @@ de la carpeta del programa. Tus videos y proyectos no se tocan.
 - **Bajar de YouTube**: ver [capítulo 15](#15-bajar-un-video-de-youtube).
 - **Video con fotos**: ver [capítulo 16](#16-video-con-fotos).
 
+Con un proyecto abierto, el botón **Inicio** (arriba, en la barra) vuelve a esta pantalla sin cerrar nada: para abrir otra cosa
+o retomar un reciente. **Volver al proyecto** (o `Esc`) te deja donde estabas.
+
 Abajo aparecen los últimos proyectos que abriste. Si Moviola se cerró de golpe (un corte de luz, por ejemplo) con cambios sin guardar,
 acá te ofrece **recuperarlos**.
 
@@ -83,7 +86,7 @@ Moviola abre casi cualquier formato: MP4, MOV, MKV, AVI, WebM, MPG y muchos más
 
 ---
 
-## 3. La mesa de montaje: qué es cada parte
+## 3. La pantalla de edición: qué es cada parte
 
 ![La pantalla de edición](manual/02-edicion.png)
 
@@ -149,7 +152,7 @@ quedarte solo con ese tramo y tirar el resto, usá **Recortar**. **Esc** saca la
 
 ## 6. Varios videos, música y audios extra
 
-**Sumar videos:** en la pestaña **Archivos** del panel de la derecha, *Agregar videos…*, o arrastrá los archivos a ese panel. Cada video aparece
+**Sumar videos o fotos:** en la pestaña **Archivos** del panel de la derecha, *Agregar videos o fotos…*, o arrastrá los archivos a ese panel. Cada foto entra como un clip de unos segundos que podés alargar. Cada archivo aparece
 con sus botones **Al final** (lo pone al final del montaje) o **En el cursor** (lo mete donde está la línea roja).
 
 **Sumar música o una voz:** con *Agregar audio…*, en la misma pestaña **Archivos**. El audio va a una pista nueva (A2, A3…) desde el
@@ -375,13 +378,15 @@ Se guarda en tu carpeta *Videos\Moviola descargas* y queda listo para editar o s
 Para armar un video con fotos de un viaje, un acto o un campamento, sin cortar nada.
 
 1. En la pantalla de inicio, **Video con fotos**, y elegí las fotos (con `Ctrl` o `Shift` se eligen varias). Van en el orden en
-   que las elegiste; después se pueden mover en la línea de tiempo.
+   que las elegiste; después se pueden mover en la línea de tiempo. También podés mezclar **videos** entre las fotos: entran
+   enteros y con su sonido.
 2. Elegí:
    - **Formato**: horizontal 16:9 (YouTube), vertical 9:16 (reels e historias), cuadrado, o el de la primera foto.
    - **Cada foto dura**: de 1 a 15 segundos.
    - **Lo que sobra a los costados**: una foto vertical en un video horizontal deja dos franjas. Se llenan con la misma foto
      difuminada, o con negro.
-   - **Entre una foto y otra**: disolvencia, fundido a negro o corte directo.
+   - **Entre un clip y otro**: disolvencia, fundido a negro o corte directo. Va entre dos fotos seguidas; junto a un video entero
+     no entra, porque al video no le sobra imagen antes ni después del corte (si lo recortás un poco, se la podés poner a mano).
    - **Zoom lento en cada foto**: se acerca o se aleja de a poco, como en los documentales.
 3. **Armar el video**. Moviola prepara cada foto (un par de segundos cada una) y abre el resultado como cualquier proyecto.
 
@@ -389,7 +394,7 @@ Cada foto queda como un clip: se alarga tirando del borde (hasta casi un minuto)
 **Archivos**. Las fotos del celular que vienen «acostadas» se enderezan solas.
 
 Una foto suelta también se abre con **Editar un video** o arrastrándola a la ventana, y se suma a un proyecto con **Agregar
-videos…**. Guardá el proyecto: las fotos quedan donde estaban y Moviola las vuelve a buscar ahí.
+videos o fotos…** (en **Archivos**). Guardá el proyecto: las fotos quedan donde estaban y Moviola las vuelve a buscar ahí.
 
 ---
 

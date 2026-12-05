@@ -1,0 +1,611 @@
+# Moviola
+# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic, Claude Opus 5.5)
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
+"""La API: el panel de medios, las fotos, las copias de reproducción y el visor. Se movió de app.py sin cambios (fase D del plan)."""
+from api.base import *  # noqa: F401,F403
+
+
+class MediosAPI:
+    # --- interno ---
+
+    def _tira_data_uri(self, archivo):
+        with open(archivo, 'rb') as f:
+            b64 = base64.b64encode(f.read()).decode('ascii')
+        return 'data:image/jpeg;base64,' + b64
+
+    def _soltar_video(self):
+        if self.video is not None:
+            self.video.cerrar()
+            self.video = None
+        for v in self.videos.values():
+            try:
+                v.cerrar()
+            except Exception:
+                pass
+        self.videos = {}
+
+    def _agregar_espectro(self, ruta, info):
+        # Waveform: una sola pasada de ffmpeg.
+        try:
+            a = picos(ruta, 2000)
+            info['picos'] = a.get('picos', [])
+            info['sin_audio'] = bool(a.get('sin_audio', False))
+        except Exception as e:
+            _registrar('waveform fallo: ' + repr(e))
+            info['picos'], info['sin_audio'] = [], True
+
+    def _datos_solo_audio(self, ruta):
+        """Info de un archivo que no tiene video (mp3, wav, flac, m4a...)."""
+        with av.open(ruta, options={'protocol_whitelist': 'file'}) as contenedor:
+            pistas = list(contenedor.streams.audio)
+            if not pistas:
+                raise ValueError('El archivo no tiene ni video ni audio que se pueda leer.')
+            pista = pistas[0]
+            contexto = pista.codec_context
+            duracion = 0.0
+            if contenedor.duration:
+                duracion = float(contenedor.duration) / av.time_base
+            elif pista.duration is not None and pista.time_base:
+                duracion = float(pista.duration * pista.time_base)
+            try:
+                canales = len(contexto.layout.channels)
+            except Exception:
+                canales = getattr(contexto, 'channels', 0) or 0
+            codec = (contexto.name or '').lower()
+            ext = os.path.splitext(ruta)[1].lower()
+            return {
+                'solo_audio': True,
+                'codec': codec,
+                'canales': canales,
+                'frecuencia': int(contexto.sample_rate or 0),
+                'duracion': duracion,
+                'pistas_audio': len(pistas),
+                'web_compatible': ext in _AUDIO_WEB_EXT and codec in _AUDIO_WEB_CODEC,
+            }
+
+    def picos_fuente(self, fid):
+        """Picos del espectro de una fuente (para dibujar la onda de cada clip). Si todavia no se calcularon (un video recien sumado
+        al panel), se calculan ahora."""
+        with self._lock_proyecto:
+            if fid in self.picos_fuentes:
+                return {'picos': self.picos_fuentes[fid]}
+            f = self.proyecto.fuentes.get(fid) if self.proyecto is not None else None
+            ruta = f['ruta'] if f else None
+        if ruta is None:
+            return {'picos': []}
+        try:
+            calculados = picos(ruta, 2000).get('picos', [])
+        except Exception as e:
+            _registrar('picos de %s fallaron: %r' % (fid, e))
+            calculados = []
+        with self._lock_proyecto:
+            self.picos_fuentes[fid] = calculados
+        return {'picos': calculados}
+
+    # --- proxy de reproduccion ---
+
+    def _limpiar_cache(self):
+        try:
+            proxy_mod.limpiar(self.cache)
+        except Exception as e:
+            _registrar('limpiar cache fallo: ' + repr(e))
+
+    def _cancelar_proxy_actual(self):
+        with self._lock_proxy:
+            self._epoca_proxy += 1        # los hilos viejos dejan de ser vigentes
+            if self._cancelar_proxy is not None:
+                self._cancelar_proxy.set()
+                self._cancelar_proxy = None
+
+    def _preparar_reproduccion(self, ruta, info):
+        """Decide como se va a escuchar este archivo y completa info:
+        url, reproducible y proxy ('nada' | 'listo' | 'generando')."""
+        self._cancelar_proxy_actual()
+        with self._lock_proxy:
+            self.estado_proxy = {'ruta': ruta, 'estado': 'nada', 'progreso': 0.0, 'url': '', 'error': ''}
+        if info.get('web_compatible'):
+            info.update(reproducible=True, proxy='nada', url=self.servidor.publicar(ruta))
+            return
+        info.update(reproducible=False, proxy='nada', url='')
+        if proxy_mod is None:
+            return
+        try:
+            existente = proxy_mod.hay_proxy(ruta, self.cache)
+        except Exception as e:
+            _registrar('hay_proxy fallo: ' + repr(e))
+            existente = None
+        if existente:
+            url = self.servidor.publicar(existente)
+            with self._lock_proxy:
+                self.estado_proxy.update(estado='listo', progreso=1.0, url=url)
+            info.update(reproducible=True, proxy='listo', url=url)
+            return
+        with self._lock_proxy:
+            epoca = self._epoca_proxy
+            evento = threading.Event()
+            self._cancelar_proxy = evento
+            self.estado_proxy['estado'] = 'generando'
+        info.update(proxy='generando')
+        threading.Thread(target=self._generar_proxy, args=(ruta, epoca, evento), daemon=True).start()
+
+    def _generar_proxy(self, ruta, epoca, evento):
+        def vigente():
+            return epoca == self._epoca_proxy
+
+        def avance(fraccion):
+            with self._lock_proxy:
+                if vigente():
+                    self.estado_proxy['progreso'] = round(float(fraccion), 3)
+
+        try:
+            acel = self._acel_efectiva()
+            codificador = acel['codificar']['codificador'] if (acel and acel['codificar']['usa'] == 'gpu') else None
+            r = proxy_mod.generar(ruta, self.cache, al_progresar=avance, cancelar=evento, codificador=codificador)
+            with self._lock_proxy:
+                if not vigente():
+                    return                      # mientras tanto se abrio otro archivo
+                url = self.servidor.publicar(r['archivo'])
+                self.estado_proxy.update(estado='listo', progreso=1.0, url=url,
+                                         usado=r.get('usado', 'cpu'), respaldo=bool(r.get('respaldo')),
+                                         motivo_respaldo=r.get('motivo_respaldo', ''))
+            if r.get('respaldo'):
+                _registrar('el codificador de GPU fallo y se uso el procesador: ' + r.get('motivo_respaldo', ''))
+        except proxy_mod.Cancelado:
+            return
+        except Exception as e:
+            _registrar('proxy de ' + ruta + os.linesep + traceback.format_exc())
+            mensaje = str(e) if isinstance(e, proxy_mod.ProxyError) else 'No pude preparar la reproducción de este archivo.'
+            with self._lock_proxy:
+                if vigente():
+                    self.estado_proxy.update(estado='error', error=mensaje)
+
+    def proxy_estado(self):
+        """Lo consulta la interfaz mientras se prepara la reproduccion."""
+        with self._lock_proxy:
+            return dict(self.estado_proxy)
+
+    # --- panel de medios: varios videos en el proyecto ---
+
+    def elegir_videos(self):
+        """Dialogo del sistema para elegir uno o varios videos para el panel de medios."""
+        try:
+            rutas = _elegir(self.ventana, 'varios', 'Agregar videos o fotos al proyecto', TIPOS_MEDIOS)
+            return {'rutas': rutas} if rutas else {'cancelado': True}
+        except Exception as e:
+            _registrar('elegir videos fallo: ' + repr(e))
+            return {'error': 'No pude abrir el selector de archivos.'}
+
+    def agregar_medio(self, ruta):
+        """Suma un video al panel de medios (no lo pone en la linea de tiempo: eso lo hace editar_insertar_fuente). Si ya esta, devuelve el que hay."""
+        try:
+            ruta = os.path.abspath(ruta)
+            if not os.path.isfile(ruta):
+                return {'error': 'No encontré el archivo: ' + ruta}
+            with self._lock_proyecto:
+                if self.proyecto is None:
+                    return {'error': 'Primero abrí un video o un proyecto.'}
+                fid = next((k for k, f in self.proyecto.fuentes.items() if os.path.abspath(f['ruta']) == ruta
+                            or (isinstance(f.get('foto'), dict) and os.path.abspath(f['foto']['ruta']) == ruta)), None)
+                if fid is not None:
+                    return {'fuente': fid, 'repetido': True, 'proyecto': self._proyecto_dict()}
+                cuadro = self._cuadro_proyecto() if fotos_mod.es_foto_fija(ruta) else None
+            if cuadro is not None:
+                try:
+                    fid = self._agregar_foto(ruta, cuadro, 'difuminar', fotos_mod.LARGO_INICIAL)
+                except fotos_mod.ErrorFoto as e:
+                    return {'error': str(e)}
+                with self._lock_proyecto:
+                    self._marcar_cambio()
+                    return {'fuente': fid, 'repetido': False, 'proyecto': self._proyecto_dict()}
+            try:
+                v = Video(ruta)
+            except SinVideo:
+                return {'error': 'Ese archivo no tiene imagen. Para sumar música o una voz usá «Agregar audio».'}
+            try:
+                info = dict(v.info())
+                tabla = v.tabla_tiempos()
+            finally:
+                v.cerrar()
+            with self._lock_proyecto:
+                fid = self.proyecto.agregar_fuente(ruta, 'video', info['duracion'], tabla, info.get('pistas_audio', 0), inicio=info['inicio'],
+                                                   ancho=info['ancho'], alto=info['alto'], fps=info['fps'], vfr=bool(info.get('vfr')),
+                                                   rotacion=info.get('rotacion', 0))
+                self._marcar_cambio()
+                d = self._proyecto_dict()
+            return {'fuente': fid, 'repetido': False, 'proyecto': d}
+        except Exception as e:
+            _registrar('agregar medio ' + str(ruta) + os.linesep + traceback.format_exc())
+            return {'error': 'No pude agregar ese archivo. ' + _explicar(e)}
+
+    # --- fotos como clips (fase 21) ---
+
+    def _carpeta_fotos(self):
+        return os.path.join(self.cache, 'fotos')
+
+    def _cuadro_proyecto(self):
+        """(ancho, alto, fps) del cuadro del proyecto abierto: el del video principal, ya girado. Sin video, 1920x1080 a 30."""
+        f = self.proyecto.fuentes.get(self.fid_principal) if self.proyecto is not None else None
+        if f and f.get('tipo') == 'video' and f.get('ancho') and f.get('alto'):
+            w, h = f['ancho'], f['alto']
+            if int(round((f.get('rotacion') or 0) / 90.0)) % 2:
+                w, h = h, w
+            return int(w), int(h), float(f.get('fps') or FPS_FOTOS)
+        return 1920, 1080, FPS_FOTOS
+
+    def _fuente_de_video(self, ruta):
+        """info y tabla de tiempos de un video (sin quedar abierto)."""
+        v = Video(ruta)
+        try:
+            return dict(v.info()), v.tabla_tiempos()
+        finally:
+            v.cerrar()
+
+    def _agregar_foto(self, ruta, cuadro, fondo, largo):
+        """Arma el video de la foto con el cuadro del proyecto y la suma como fuente (no la pone en la línea de tiempo)."""
+        w, h, fps = cuadro
+        mp4 = fotos_mod.video_de_foto(ruta, self._carpeta_fotos(), w, h, fps, fondo)
+        info, tabla = self._fuente_de_video(mp4)
+        with self._lock_proyecto:
+            return self.proyecto.agregar_fuente(mp4, 'video', info['duracion'], tabla, 0, inicio=info['inicio'], ancho=info['ancho'],
+                                                alto=info['alto'], fps=info['fps'], vfr=False, rotacion=0,
+                                                foto={'ruta': os.path.abspath(ruta), 'fondo': fondo, 'largo': float(largo)})
+
+    def elegir_fotos(self):
+        """Dialogo del sistema para elegir varias fotos, y si se quiere videos, para armar un video con ellas."""
+        try:
+            rutas = _elegir(self.ventana, 'varios', 'Elegir fotos y videos', TIPOS_FOTOS)
+            return {'rutas': rutas} if rutas else {'cancelado': True}
+        except Exception as e:
+            _registrar('elegir fotos fallo: ' + repr(e))
+            return {'error': 'No pude abrir el selector de archivos.'}
+
+    @staticmethod
+    def _opciones_fotos(opciones):
+        o = opciones if isinstance(opciones, dict) else {}
+        formato = o.get('formato', 'horizontal')
+        if formato not in FORMATOS_FOTOS and formato != 'foto':
+            raise fotos_mod.ErrorFoto('Ese formato no se puede elegir.')
+        segundos = o.get('segundos', fotos_mod.LARGO_INICIAL)
+        if isinstance(segundos, bool) or not isinstance(segundos, (int, float)) or not 0.5 <= segundos <= fotos_mod.LARGO_MAX:
+            raise fotos_mod.ErrorFoto('Cada foto dura entre medio segundo y %d segundos.' % int(fotos_mod.LARGO_MAX))
+        fondo = o.get('fondo', 'difuminar')
+        if fondo not in fotos_mod.FONDOS:
+            raise fotos_mod.ErrorFoto('Ese fondo no se puede elegir.')
+        transicion = o.get('transicion', '')
+        if transicion and transicion not in efectos_mod.TRANSICIONES:
+            raise fotos_mod.ErrorFoto('Esa transición no existe.')
+        return {'formato': formato, 'segundos': float(segundos), 'fondo': fondo, 'transicion': transicion or '',
+                'zoom': bool(o.get('zoom'))}
+
+    @staticmethod
+    def _cuadro_de_foto(ruta):
+        """El cuadro con la forma de la foto (ya girada), con el lado mayor en 1920."""
+        from PIL import Image, ImageOps
+        try:
+            with Image.open(ruta) as im:
+                w, h = ImageOps.exif_transpose(im).size
+        except Exception:
+            raise fotos_mod.ErrorFoto('No pude leer la foto %s.' % os.path.basename(ruta))
+        k = 1920.0 / max(w, h)
+        return fotos_mod.medidas(w * k, h * k)
+
+    def _cuadro_fotos(self, rutas, o):
+        """El cuadro de las fotos: el formato elegido, o el de la primera FOTO (puede haber videos antes)."""
+        fotos = [r for r in rutas if not _es_video_por_nombre(r)]
+        if o['formato'] == 'foto' and fotos:
+            w, h = self._cuadro_de_foto(fotos[0])
+        else:
+            w, h = FORMATOS_FOTOS.get(o['formato'], FORMATOS_FOTOS['horizontal'])
+        return w, h, FPS_FOTOS
+
+    def fotos_iniciar(self, rutas, opciones=None):
+        """Arma en segundo plano los videos de varias fotos (lo lento). Después fotos_abrir arma el proyecto con ellas."""
+        try:
+            if not isinstance(rutas, list) or not rutas or len(rutas) > 500:
+                return {'error': 'Elegí entre 1 y 500 fotos.'}
+            rutas = [os.path.abspath(str(x)) for x in rutas]
+            no_son = [os.path.basename(x) for x in rutas if not (fotos_mod.es_foto(x) or _es_video_por_nombre(x))]
+            if no_son:
+                return {'error': 'Estos archivos no son fotos ni videos: ' + ', '.join(no_son[:4]) + ('…' if len(no_son) > 4 else '')}
+            faltan = [os.path.basename(x) for x in rutas if not os.path.isfile(x)]
+            if faltan:
+                return {'error': 'No encontré: ' + ', '.join(faltan[:4])}
+            o = self._opciones_fotos(opciones)
+            cuadro = self._cuadro_fotos(rutas, o)
+        except fotos_mod.ErrorFoto as e:
+            return {'error': str(e)}
+        error = self.tr_fotos.iniciar(self._fotos, rutas, o, cuadro, extra={'hechas': 0, 'total': len(rutas)})
+        return error or {'ok': True, 'total': len(rutas)}
+
+    def _fotos(self, trabajo, evento, rutas, o, cuadro):
+        hechos = [None] * len(rutas)
+        cuenta = [0]
+        candado = threading.Lock()
+
+        def una(i):
+            if evento.is_set():
+                return
+            if _es_video_por_nombre(rutas[i]):          # un video entra tal cual: no hay nada que preparar
+                hechos[i] = rutas[i]
+            else:
+                hechos[i] = fotos_mod.video_de_foto(rutas[i], self._carpeta_fotos(), cuadro[0], cuadro[1], cuadro[2], o['fondo'])
+            with candado:
+                cuenta[0] += 1
+                trabajo.actualizar(hechas=cuenta[0], progreso=round(cuenta[0] / float(len(rutas)), 3))
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=max(1, min(3, (os.cpu_count() or 2) // 2))) as pool:
+            for f in [pool.submit(una, i) for i in range(len(rutas))]:
+                f.result()
+        if evento.is_set():
+            return {'estado': 'cancelado'}
+        return {'hechas': len(rutas), 'total': len(rutas), '_lista': list(zip(rutas, hechos)), '_opciones': o, '_cuadro': cuadro}
+
+    def fotos_estado(self):
+        return self.tr_fotos.estado()
+
+    def fotos_cancelar(self):
+        return self.tr_fotos.cancelar()
+
+    def fotos_abrir(self):
+        """Arma el proyecto con las fotos ya preparadas (fotos_iniciar): una detrás de otra, con la transición y el zoom lento
+        elegidos. Devuelve lo mismo que abrir()."""
+        d = self.tr_fotos.tomar()
+        if d is None:
+            return {'error': 'Las fotos todavía no están listas.'}
+        lista, o, cuadro = d['_lista'], d['_opciones'], d['_cuadro']
+        return self._abrir_fotos([r for r, _ in lista], o, cuadro=cuadro, recordar=None)
+
+    def _abrir_fotos(self, rutas, opciones, cuadro=None, recordar=None):
+        """Arma el proyecto con fotos y videos, en ese orden. Cada foto se encuadra en el formato elegido y dura lo pedido; cada
+        video entra entero, con su sonido, como con «Agregar videos o fotos…». El zoom lento va solo en las fotos; la transición,
+        entre todos."""
+        try:
+            o = self._opciones_fotos(opciones)
+            cuadro = cuadro or self._cuadro_fotos(rutas, o)
+            if _es_video_por_nombre(rutas[0]):
+                primera, foto = rutas[0], None
+            else:
+                primera = fotos_mod.video_de_foto(rutas[0], self._carpeta_fotos(), cuadro[0], cuadro[1], cuadro[2], o['fondo'])
+                foto = {'ruta': rutas[0], 'fondo': o['fondo'], 'largo': o['segundos']}
+        except fotos_mod.ErrorFoto as e:
+            return {'error': str(e)}
+        info = self._abrir(primera, _foto=foto, _recordar=recordar if recordar else '')
+        if info.get('error') or len(rutas) == 1 and not (o['zoom'] and foto):
+            return info
+        try:
+            for ruta in rutas[1:]:
+                if _es_video_por_nombre(ruta):
+                    r = self.agregar_medio(ruta)
+                    if r.get('error'):
+                        raise ErrorEdicion('%s: %s' % (os.path.basename(ruta), r['error']))
+                    fid = r['fuente']
+                else:
+                    fid = self._agregar_foto(ruta, cuadro, o['fondo'], o['segundos'])
+                with self._lock_proyecto:
+                    self.proyecto.insertar_fuente(fid)
+            with self._lock_proyecto:
+                p = self.proyecto
+                clips = list(p.pista('V1')['clips'])
+                for i, c in enumerate(clips):
+                    es_foto = isinstance(p.fuentes[c['fuente']].get('foto'), dict)
+                    if o['zoom'] and es_foto:
+                        p.agregar_efecto(c['id'], 'zoom_lento', {'direccion': 'acercar' if i % 2 == 0 else 'alejar', 'zoom': 1.15})
+                    if o['transicion'] and i > 0:
+                        dur = min(1.0, o['segundos'] / 3.0, max(0.0, p.transicion_maxima(c['id'])))
+                        lo, _ = efectos_mod.DURACION_TRANSICION
+                        if dur >= lo:
+                            p.poner_transicion(c['grupo'], o['transicion'], round(dur, 2))
+                p._deshacer, p._rehacer = [], []          # armar el proyecto no es algo que se deshaga paso a paso
+                self._marcar_cambio()                     # es trabajo nuevo: cuenta como sin guardar y se escribe su recuperacion
+                info['proyecto'] = self._proyecto_dict()
+                info['duracion_proyecto'] = p.duracion()
+            return info
+        except (fotos_mod.ErrorFoto, ErrorEdicion) as e:
+            return dict(info, aviso=str(e))
+        except Exception as e:
+            _registrar('armar desde fotos' + os.linesep + traceback.format_exc())
+            return dict(info, aviso='No pude sumar todas las fotos y videos. ' + _explicar(e))
+
+    def medio_info(self, fid):
+        """Lo que la interfaz necesita de un video que NO es el principal (y del principal, lo mismo): cuadros por segundo, tabla de
+        cuadros si el video es de velocidad variable, espectro, tira de miniaturas y como reproducirlo."""
+        with self._lock_proyecto:
+            f = self.proyecto.fuentes.get(fid) if self.proyecto is not None else None
+            if f is None or f['tipo'] != 'video':
+                return {'error': 'Ese video no está en el proyecto.'}
+            ruta = f['ruta']
+            hecho = self.medios.get(fid)
+        if hecho is not None:
+            return self._con_estado_de_reproduccion(fid, dict(hecho))
+        try:
+            self._abrir_video_sin_trabar(fid, ruta)
+            with self.lock:
+                v = self._video_de(fid) if fid != self.fid_principal else self.video
+                info = dict(v.info())
+                tabla = v.tabla_tiempos()
+            if info.get('vfr'):
+                info['tiempos'] = tabla
+            self._agregar_espectro(ruta, info)
+            with self._lock_proyecto:
+                self.picos_fuentes[fid] = info.get('picos', [])
+            info['tira'] = ''
+            info['tira_cantidad'] = info['tira_ancho_mini'] = info['tira_alto_mini'] = 0
+            try:
+                t = tira(ruta, os.path.join(self.temp, 'tira-%s.jpg' % fid), info['duracion'], 120, 90)
+                info['tira'] = self._tira_data_uri(t['archivo'])
+                info['tira_cantidad'] = t['cantidad']
+                info['tira_ancho_mini'] = t['ancho_mini']
+                info['tira_alto_mini'] = t['alto_mini']
+            except Exception as e:
+                _registrar('tira de %s fallo: %r' % (fid, e))
+            info['ruta'] = ruta
+            info['fid'] = fid
+            info['nombre'] = os.path.basename(ruta)
+            self._preparar_medio(fid, ruta, info)
+            with self._lock_proyecto:
+                self.medios[fid] = info
+            return self._con_estado_de_reproduccion(fid, dict(info))
+        except Exception as e:
+            _registrar('medio_info ' + str(fid) + os.linesep + traceback.format_exc())
+            return {'error': 'No pude leer ese video. ' + _explicar(e)}
+
+    def _preparar_medio(self, fid, ruta, info):
+        """Como se va a escuchar un video que no es el principal: directo si el navegador puede, o con una copia de reproduccion."""
+        if info.get('web_compatible'):
+            info.update(reproducible=True, proxy='nada', url=self.servidor.publicar_extra(ruta))
+            return
+        info.update(reproducible=False, proxy='nada', url='')
+        if proxy_mod is None:
+            return
+        try:
+            existente = proxy_mod.hay_proxy(ruta, self.cache)
+        except Exception as e:
+            _registrar('hay_proxy fallo: ' + repr(e))
+            existente = None
+        if existente:
+            info.update(reproducible=True, proxy='listo', url=self.servidor.publicar_extra(existente))
+            return
+        evento = threading.Event()
+        with self._lock_proxy:
+            self.proxies[fid] = {'estado': 'generando', 'progreso': 0.0, 'url': '', 'error': '', 'evento': evento}
+        info.update(proxy='generando')
+        threading.Thread(target=self._generar_proxy_medio, args=(fid, ruta, evento), daemon=True).start()
+
+    def _generar_proxy_medio(self, fid, ruta, evento):
+        def avance(f):
+            with self._lock_proxy:
+                est = self.proxies.get(fid)
+                if est is not None:
+                    est['progreso'] = round(float(f), 3)
+
+        while not self._cupo_proxies.acquire(timeout=0.25):      # espera su turno; si mientras tanto se cancela, ni empieza
+            if evento.is_set():
+                return
+        try:
+            if evento.is_set():
+                return
+            acel = self._acel_efectiva()
+            cod = acel['codificar']['codificador'] if (acel and acel['codificar']['usa'] == 'gpu') else None
+            r = proxy_mod.generar(ruta, self.cache, al_progresar=avance, cancelar=evento, codificador=cod)
+            url = self.servidor.publicar_extra(r['archivo'])
+            with self._lock_proxy:
+                est = self.proxies.get(fid)
+                if est is not None:
+                    est.update(estado='listo', progreso=1.0, url=url)
+        except proxy_mod.Cancelado:
+            return
+        except Exception as e:
+            _registrar('proxy de ' + ruta + os.linesep + traceback.format_exc())
+            with self._lock_proxy:
+                est = self.proxies.get(fid)
+                if est is not None:
+                    est.update(estado='error', error=str(e) if isinstance(e, proxy_mod.ProxyError) else 'No pude preparar la reproducción de este archivo.')
+        finally:
+            self._cupo_proxies.release()
+
+    def _con_estado_de_reproduccion(self, fid, info):
+        with self._lock_proxy:
+            est = self.proxies.get(fid)
+            if est is not None:
+                info['proxy'] = est['estado']
+                info['proxy_progreso'] = est['progreso']
+                info['proxy_error'] = est['error']
+                if est['estado'] == 'listo':
+                    info.update(reproducible=True, url=est['url'])
+        return info
+
+    def medio_estado(self, fid):
+        """Lo consulta la interfaz mientras se prepara la reproduccion de uno de los otros videos."""
+        with self._lock_proxy:
+            est = self.proxies.get(fid)
+            if est is None:
+                return {'estado': 'nada', 'progreso': 0.0, 'url': '', 'error': ''}
+            return {k: v for k, v in est.items() if k != 'evento'}
+
+    def quitar_medio(self, fid):
+        """Saca un video del panel de medios. Solo si ningun clip lo usa, y nunca el principal."""
+        with self._lock_proyecto:
+            if self.proyecto is None:
+                return {'error': 'No hay nada abierto.'}
+            if fid == self.fid_principal:
+                return {'error': 'Ese es el video principal del proyecto: no se puede sacar.'}
+            try:
+                self.proyecto.quitar_fuente(fid)
+            except ErrorEdicion as e:
+                return {'error': str(e), 'proyecto': self._proyecto_dict()}
+            self.medios.pop(fid, None)
+            self.picos_fuentes.pop(fid, None)
+            self._marcar_cambio()
+            d = self._proyecto_dict()
+        with self._lock_proxy:
+            est = self.proxies.pop(fid, None)
+        if est and est.get('evento') is not None and est['estado'] == 'generando':
+            est['evento'].set()
+        with self.lock:
+            v = self.videos.pop(fid, None)
+            if v is not None:
+                v.cerrar()
+        return {'proyecto': d}
+
+    def _soltar_proxies(self):
+        """Se cambia de proyecto: las copias para reproducir que se estaban haciendo para el anterior se cancelan (si no, ffmpeg
+        seguia trabajando para medios que ya no estan abiertos). Bajo el candado de las copias, como todo lo demas que las toca."""
+        with self._lock_proxy:
+            for est in self.proxies.values():
+                if est.get('evento') is not None:
+                    est['evento'].set()
+            self.proxies = {}
+
+    def _abrir_video_sin_trabar(self, fid, ruta):
+        """Abre un video del proyecto que todavia no esta abierto SIN tener `self.lock`: si el archivo no trae los tiempos por paquete,
+        Video lo recorre entero para armar su indice, y mientras tanto el visor tiene que seguir mostrando cuadros."""
+        with self.lock:
+            if fid is None or fid == self.fid_principal or fid in self.videos:
+                return
+        v = Video(ruta)
+        with self.lock:
+            if fid in self.videos:                             # otro hilo lo abrio mientras tanto
+                v.cerrar()
+                return
+            self.videos[fid] = v
+            while len(self.videos) > 3:
+                self.videos.pop(next(iter(self.videos))).cerrar()
+
+    def _video_de(self, fid):
+        """El Video abierto de un archivo del proyecto (el principal, o uno de los otros, que se abre la primera vez que se pide).
+        Se llama con `self.lock` tomado. Se guardan hasta 3 de los otros: mas gastaria memoria de decodificadores."""
+        if fid is None or fid == self.fid_principal:
+            return self.video
+        v = self.videos.pop(fid, None)
+        if v is None:
+            with self._lock_proyecto:
+                f = self.proyecto.fuentes.get(fid) if self.proyecto is not None else None
+                ruta = f['ruta'] if f and f['tipo'] == 'video' else None
+            if ruta is None:
+                return None
+            v = Video(ruta)
+        self.videos[fid] = v                                   # (re)entra como el mas reciente
+        while len(self.videos) > 3:
+            viejo = self.videos.pop(next(iter(self.videos)))
+            viejo.cerrar()
+        return v
+
+    def cuadro_jpeg(self, n, ancho=540, fid=None):
+        """JPEG del cuadro n (bytes) del archivo `fid` (por defecto el principal) o None. Lo usa el servidor para GET /frame."""
+        try:
+            with self.lock:
+                v = self._video_de(fid)
+                if v is None:
+                    return None
+                return v.cuadro(int(n), int(ancho))
+        except Exception as e:
+            _registrar('cuadro %s fallo: %r' % (n, e))
+            return None
+
+    def cuadro(self, n, ancho=540):
+        """Version con base64, solo para pruebas internas (la interfaz usa /frame)."""
+        jpg = self.cuadro_jpeg(n, ancho)
+        if jpg is None:
+            return {'error': 'No pude leer el cuadro %s.' % n}
+        return {'jpg': 'data:image/jpeg;base64,' + base64.b64encode(jpg).decode('ascii')}

@@ -93,11 +93,11 @@ def main():
        and "Quitar el fondo (RobustVideoMatting)" in s and "Separar voz y música (Demucs)" in s, "ni los de quitar el fondo y separar la voz")
     ok("no puedo bajar el modelo para seguir objetos" in s and "Seguir objetos (SAM 2)" in s, "ni el de seguir objetos")
     ok("no puedo bajar los modelos para traducir" in s and "Traducir subtítulos (Argos Translate)" in s, "ni los de traducir")
-    ok(all(os.path.exists(os.path.join(destino, x)) for x in ("app.py", "moviola.py", "motor", "web", "python/pythonw.exe", "bin/ffmpeg.exe", "bin/ffprobe.exe", "LICENSE.txt", "licencias", "Desinstalar-Moviola.bat", "instalador/desinstalar.ps1", ".moviola-instalado")),
+    ok(all(os.path.exists(os.path.join(destino, x)) for x in ("app.py", "moviola.py", "api", "motor", "web", "python/pythonw.exe", "bin/ffmpeg.exe", "bin/ffprobe.exe", "LICENSE.txt", "licencias", "Desinstalar-Moviola.bat", "instalador/desinstalar.ps1", ".moviola-instalado")),
        "quedan el programa, su Python, FFmpeg, las licencias y el desinstalador")
     import json
     man = json.load(open(os.path.join(destino, ".moviola-instalado"), encoding="utf-8"))
-    version = re.search(r"^VERSION\s*=\s*'([^']+)'", open(os.path.join(RAIZ, "app.py"), encoding="utf-8").read(), re.M).group(1)
+    version = re.search(r"^VERSION\s*=\s*'([^']+)'", open(os.path.join(RAIZ, "api", "base.py"), encoding="utf-8").read(), re.M).group(1)
     ok(man["version"] == version, "la marca anota la version instalada", man["version"])
     r = subprocess.run([os.path.join(destino, "python", "python.exe"), "-I", "-c", "import av, webview, PIL, numpy; print('importa')"], capture_output=True, text=True)
     ok("importa" in r.stdout, "el Python instalado importa av, pywebview y Pillow", (r.stderr or r.stdout)[-100:])
@@ -120,7 +120,7 @@ def main():
 
     print("=== 3b. una instalacion que se corto a la mitad (sin la marca) ===")
     os.remove(os.path.join(destino, ".moviola-instalado"))
-    app_py = os.path.join(destino, "app.py")
+    app_py = os.path.join(destino, "api", "base.py")              # donde está la versión (antes de la 1.2.3, en app.py)
     viejo = re.sub(r"(?m)^VERSION\s*=\s*'[^']+'", "VERSION = '1.1.0'", open(app_py, encoding="utf-8").read())
     open(app_py, "w", encoding="utf-8").write(viejo)
     import time

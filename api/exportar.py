@@ -1,0 +1,285 @@
+# Moviola
+# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic, Claude Opus 5.5)
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
+"""La API: exportar y los presets. Se movió de app.py sin cambios (fase D del plan)."""
+from api.base import *  # noqa: F401,F403
+
+
+class ExportarAPI:
+    # --- exportar ---
+
+    def exportar_opciones(self):
+        """Lo que el dialogo de exportar necesita saber del proyecto actual."""
+        with self._lock_proyecto:
+            if self.proyecto is None:
+                return {'error': 'No hay nada abierto para exportar.'}
+            p = self.proyecto
+            principal = next(iter(p.fuentes.values()))
+            tiene_video = any(t['tipo'] == 'video' and t['clips'] for t in p.pistas)
+            tiene_audio = any(t['tipo'] == 'audio' and not t['silenciada'] and t['clips'] for t in p.pistas)
+            if tiene_video:
+                duracion = max(p.fin(c) for t in p.pistas if t['tipo'] == 'video' for c in t['clips'])
+            else:
+                duracion = p.duracion()
+            return {
+                'carpeta': os.path.dirname(principal['ruta']),
+                'nombre': os.path.splitext(os.path.basename(principal['ruta']))[0],
+                'tiene_video': tiene_video, 'tiene_audio': tiene_audio, 'duracion': duracion,
+                'disponible': exportar_mod is not None,
+                'perfiles': ([{'clave': k, 'nombre': v['nombre'], 'nota': v['nota'], 'ext': v['ext'], 'calidad': v.get('calidad', True), 'gif': k == 'gif', 'gpu': v['gpu']}
+                              for k, v in exportar_mod.PERFILES.items()] + [self._perfil_copia(p)]) if exportar_mod else [],
+                'gif': {'ancho': list(exportar_mod.GIF_ANCHO), 'fps': list(exportar_mod.GIF_FPS), 'duracion_max': exportar_mod.GIF_DURACION_MAX} if exportar_mod else None,
+                'gpu': bool(self.modo_acel == 'gpu' and self._acel_efectiva()
+                            and self._acel_efectiva()['codificar']['usa'] == 'gpu'),
+            }
+
+    @staticmethod
+    def _perfil_copia(p):
+        """La opción «Sin recodificar» del diálogo, con lo que dice el análisis del proyecto (se puede o por qué no)."""
+        try:
+            a = sin_recodificar_mod.analizar(p)
+        except Exception as e:
+            _registrar('analizar sin recodificar fallo: ' + repr(e))
+            a = {'posible': False, 'motivo': 'No pude revisar el proyecto.', 'ext': '.mkv', 'adelanto_max': 0.0, 'cortes': 0}
+        if a['posible']:
+            nota = 'Copia los tramos tal cual, sin perder calidad: tarda segundos. Solo sirve para cortes.'
+            if a['cortes']:
+                nota += (' Cada tramo empieza en un cuadro clave: %d corte%s arranca%s hasta %s s antes de lo marcado.'
+                         % (a['cortes'], 's' if a['cortes'] > 1 else '', 'n' if a['cortes'] > 1 else '', ('%.2f' % a['adelanto_max']).replace('.', ',')))
+        else:
+            nota = 'No se puede en este proyecto. ' + a['motivo']
+        return {'clave': 'copia', 'nombre': 'Sin recodificar (solo cortes, rápido)', 'nota': nota, 'ext': a['ext'], 'calidad': False,
+                'gif': False, 'gpu': None, 'copia': True, 'posible': a['posible']}
+
+    def exportar_destino(self, carpeta, nombre, formato, perfil='mp4_h264'):
+        """El nombre libre que tendria el archivo (base-v1.ext, base-v2.ext...): no crea nada."""
+        if exportar_mod is None:
+            return {'error': 'El exportador no está disponible.'}
+        if formato in exportar_mod.FORMATOS_AUDIO:
+            ext = exportar_mod.FORMATOS_AUDIO[formato][0]
+        elif formato in exportar_mod.FORMATOS_VIDEO and perfil == 'copia':
+            copia = self._copia_del_proyecto()
+            ext = sin_recodificar_mod.analizar(copia)['ext'] if copia is not None else '.mkv'
+        elif formato in exportar_mod.FORMATOS_VIDEO:
+            ext = exportar_mod.PERFILES.get(perfil, exportar_mod.PERFILES['mp4_h264'])['ext']
+        else:
+            return {'error': 'Formato desconocido.'}
+        return {'archivo': exportar_mod.siguiente_destino(
+            str(carpeta), exportar_mod._nombre_seguro(str(nombre)), ext)}
+
+    def exportar_iniciar(self, opciones):
+        """Arranca la exportacion en segundo plano, sobre una COPIA del proyecto de este momento:
+        si la persona sigue editando mientras tanto, el archivo no cambia."""
+        if exportar_mod is None:
+            return {'error': 'El exportador no está disponible.'}
+        try:
+            formato = str(opciones.get('formato'))
+            carpeta = str(opciones.get('carpeta') or '')
+            nombre = str(opciones.get('nombre') or '')
+            encuadre = str(opciones.get('encuadre') or 'recortar')
+            foco = opciones.get('foco') or [0.5, 0.5]
+            foco = (min(max(float(foco[0]), 0.0), 1.0), min(max(float(foco[1]), 0.0), 1.0))
+            if not all(math.isfinite(x) for x in foco):
+                raise ValueError('foco')
+            normalizar = bool(opciones.get('normalizar'))
+            subs = opciones.get('subtitulos') or {}
+            subs = {k: bool(subs.get(k)) for k in ('quemar', 'srt', 'vtt')}
+            perfil = str(opciones.get('perfil') or 'mp4_h264')
+            calidad = str(opciones.get('calidad') or 'alta')
+            gif = opciones.get('gif')
+            if gif is not None:
+                gif = {'ancho': int(gif.get('ancho', 480)), 'fps': int(gif.get('fps', 10))}
+        except (AttributeError, TypeError, ValueError, IndexError):
+            return {'error': 'Las opciones de exportación no son válidas.'}
+        if formato not in exportar_mod.FORMATOS_VIDEO and formato not in exportar_mod.FORMATOS_AUDIO:
+            return {'error': 'Formato desconocido.'}
+        if (perfil not in exportar_mod.PERFILES and perfil != 'copia') or calidad not in exportar_mod.CALIDADES:
+            return {'error': 'El tipo de archivo o la calidad no son válidos.'}
+        if perfil != 'copia' and _ffmpeg_viejo():
+            return {'error': _ffmpeg_viejo()}
+        if not os.path.isdir(carpeta):
+            return {'error': 'La carpeta de destino no existe: ' + carpeta}
+        try:
+            prueba = tempfile.NamedTemporaryFile(dir=carpeta, prefix='.moviola-', delete=True)
+            prueba.close()
+        except OSError:
+            return {'error': 'No puedo escribir en esa carpeta. Elegí otra.'}
+        ocupado = self._export_ocupado()
+        if ocupado:
+            return ocupado
+        with self._lock_proyecto:
+            if self.proyecto is None:
+                return {'error': 'No hay nada abierto para exportar.'}
+            copia = self.proyecto.instantanea()             # sin el historial de deshacer: hasta 200 estados que no hacen falta
+        if any(subs.values()) and not copia.subtitulos['frases']:
+            return {'error': 'Pediste subtítulos pero no hay ninguna frase: transcribí o escribí alguna primero.'}
+        acel = self._acel_efectiva()
+        # Para el archivo FINAL la calidad importa mas que la velocidad: Automatico usa el procesador;
+        # solo se usa la GPU si la persona la eligio de forma explicita.
+        codificador = (acel['codificar']['codificador']
+                       if (self.modo_acel == 'gpu' and acel and acel['codificar']['usa'] == 'gpu') else None)
+        if perfil == 'copia':
+            codificador = None
+        if codificador and exportar_mod.PERFILES[perfil]['gpu'] == 'hevc':
+            codificador = gpu_mod.codificador_hevc_disponible(self.deteccion, codificador)   # puede ser None: se usa el procesador
+        return self.tr_export.iniciar(self._exportar, copia, carpeta, nombre or None, formato, encuadre, foco, normalizar, codificador,
+                                      subs, perfil, calidad, gif, extra={'formato': formato}) or {'ok': True}
+
+    def _export_ocupado(self):
+        """El error si exportar no puede arrancar ahora (hay otra exportación o un preset), o None. Se mira antes de copiar el
+        proyecto, para no copiar en vano; tr_export.iniciar lo vuelve a mirar adentro del candado."""
+        if self.tr_export.corriendo():
+            return {'error': self.tr_export.ocupado_msg}
+        for otro, mensaje in self.tr_export.excluye:
+            if otro.corriendo():
+                return {'error': mensaje}
+        return None
+
+    def _exportar(self, trabajo, evento, copia, carpeta, nombre, formato, encuadre, foco, normalizar, codificador, subs=None,
+                  perfil='mp4_h264', calidad='alta', gif=None):
+        r = exportar_mod.exportar(copia, carpeta, nombre, formato, encuadre, foco, normalizar, -14.0, None,
+                                  codificador, trabajo.avance, evento, subtitulos=subs, perfil=perfil, calidad=calidad, gif=gif)
+        tam = os.path.getsize(r['archivo'])
+        self._ultimo_export = r['archivo']
+        return {
+            'formato': formato, 'archivo': r['archivo'],
+            'nombre': os.path.basename(r['archivo']), 'carpeta': os.path.dirname(r['archivo']),
+            'duracion': round(r['duracion'], 2), 'tamano_bytes': tam, 'dimensiones': r.get('tamano'),
+            'fps': _fps_numero(r.get('fps')), 'respaldo': bool(r.get('respaldo')), 'motivo_respaldo': r.get('motivo_respaldo', ''),
+            'normalizado': bool(r.get('normalizacion')), 'pidio_normalizar': normalizar,
+            'subtitulos': [os.path.basename(x) for x in r.get('subtitulos', [])],
+            'perfil': ('Sin recodificar' if perfil == 'copia' else exportar_mod.PERFILES[perfil]['nombre']) if formato in exportar_mod.FORMATOS_VIDEO else '',
+            'calidad': calidad, 'copia': perfil == 'copia', 'adelanto_max': r.get('adelanto_max', 0.0),
+            'ia_cpu': bool(r.get('ia_cpu')), 'sin_caras': int(r.get('sin_caras') or 0),
+            'aviso_duracion': r.get('aviso_duracion') or ''}
+
+    def exportar_estado(self):
+        return self.tr_export.estado()
+
+    def exportar_cancelar(self):
+        return self.tr_export.cancelar()
+
+    # --- presets y lotes (motor/lotes.py) ---
+
+    def presets_catalogo(self):
+        """Los presets («Reel en un clic») y lo que esta PC puede hacer con ellos (transcribir necesita whisper)."""
+        if lotes_mod is None:
+            return {'error': 'Los presets no están disponibles.'}
+        with self._lock_proyecto:
+            principal = next(iter(self.proyecto.fuentes.values()), None) if self.proyecto is not None else None
+        return {'presets': lotes_mod.lista_presets(),
+                'transcripcion': subtitulos_mod.estado_transcripcion() if subtitulos_mod else {'disponible': False, 'motivo': 'Los subtítulos no están disponibles.'},
+                'idiomas': [{'valor': k, 'nombre': n} for k, n in subtitulos_mod.IDIOMAS] if subtitulos_mod else [],
+                'hay_proyecto': self.proyecto is not None,
+                'carpeta': os.path.join(os.path.dirname(principal['ruta']), lotes_mod.CARPETA_SALIDA) if principal else '',
+                'maximo': lotes_mod.ENTRADAS_MAX}
+
+    def lote_iniciar(self, opciones):
+        """Procesa con un preset, en segundo plano: el PROYECTO ABIERTO (una copia de este momento; lo que se ve no cambia) o una lista de archivos.
+        opciones: {preset, cambios, origenes: [rutas] o None, carpeta}. Un archivo con problemas no detiene a los demas."""
+        if lotes_mod is None or exportar_mod is None:
+            return {'error': 'Los presets no están disponibles.'}
+        try:
+            clave = str(opciones.get('preset'))
+            cambios = opciones.get('cambios') or {}
+            origenes = opciones.get('origenes')
+            carpeta = str(opciones.get('carpeta') or '')
+            if not isinstance(cambios, dict):
+                raise TypeError('cambios')
+            receta = lotes_mod.preparar_preset(clave, cambios)
+            if origenes is not None:
+                if not isinstance(origenes, list) or not origenes or not all(isinstance(o, str) for o in origenes):
+                    raise TypeError('origenes')
+                origenes = lotes_mod.listar_entradas(origenes)
+        except lotes_mod.ErrorLote as e:
+            return {'error': str(e)}
+        except (AttributeError, TypeError, ValueError):
+            return {'error': 'Las opciones del preset no son válidas.'}
+        copia = None
+        if origenes is None:
+            copia = self._copia_del_proyecto()
+            if copia is None:
+                return {'error': 'No hay nada abierto: elegí los archivos que querés procesar.'}
+            principal = next(iter(copia.fuentes.values()))
+            if not carpeta:
+                carpeta = os.path.join(os.path.dirname(principal['ruta']), lotes_mod.CARPETA_SALIDA)
+        elif carpeta and not os.path.isdir(carpeta):
+            return {'error': 'La carpeta de destino no existe: ' + carpeta}
+        if carpeta:
+            try:
+                os.makedirs(carpeta, exist_ok=True)
+                tempfile.NamedTemporaryFile(dir=carpeta, prefix='.moviola-', delete=True).close()
+            except OSError:
+                return {'error': 'No puedo escribir en esa carpeta. Elegí otra.'}
+        n = 1 if copia is not None else len(origenes)
+        error = self.tr_lote.iniciar(self._lote, receta, copia, origenes, carpeta or None,
+                                     extra={'i': 0, 'n': n, 'nombre': '', 'paso': 'Empezando…', 'resultados': [], 'preset': receta['nombre']})
+        return error or {'ok': True, 'n': n}
+
+    def _lote(self, trabajo, evento, receta, copia, origenes, carpeta):
+        def progreso(i, n, fr, nombre):
+            trabajo.actualizar(i=i, n=n, nombre=nombre, progreso=round(min(1.0, (i + fr) / float(n)), 3))
+
+        def paso(i, n, p, texto):
+            trabajo.actualizar(i=i, n=n, paso=texto)
+
+        def compacto(r):
+            if not r.get('ok'):
+                return {'origen': r.get('origen', ''), 'nombre': os.path.basename(r.get('origen', '')), 'ok': False,
+                        'cancelado': bool(r.get('cancelado')), 'error': r.get('error', '')}
+            return {'origen': r['origen'], 'nombre': os.path.basename(r['archivo']), 'ok': True, 'archivo': r['archivo'], 'carpeta': os.path.dirname(r['archivo']),
+                    'duracion': round(r['duracion'], 2), 'tamano_bytes': os.path.getsize(r['archivo']), 'avisos': r.get('avisos', []),
+                    'silencios_quitados': r.get('silencios_quitados', 0), 'frases': r.get('frases', 0), 'subtitulos': [os.path.basename(x) for x in r.get('subtitulos', [])]}
+
+        if copia is not None:
+            principal = next(iter(copia.fuentes.values()))
+            nombre_proyecto = os.path.basename(principal['ruta'])
+            try:
+                r = lotes_mod.procesar(nombre_proyecto, carpeta, receta, None, lambda fr: progreso(0, 1, fr, nombre_proyecto), evento,
+                                       lambda p, t: paso(0, 1, p, t), None, copia)
+                r['ok'] = True
+            except _Cancelado:
+                r = {'origen': principal['ruta'], 'ok': False, 'cancelado': True, 'error': 'Cancelado.'}
+            except (lotes_mod.ErrorLote, exportar_mod.ExportError, ErrorEdicion) as e:
+                r = {'origen': principal['ruta'], 'ok': False, 'error': str(e)}
+            resultado = {'resultados': [r], 'ok': 1 if r['ok'] else 0, 'fallaron': 0 if (r['ok'] or r.get('cancelado')) else 1,
+                         'canceladas': 1 if r.get('cancelado') else 0}
+        else:
+            resultado = lotes_mod.procesar_lote(origenes, carpeta, receta, progreso, evento, paso)
+        filas = [compacto(r) for r in resultado['resultados']]
+        ultimo = next((f['archivo'] for f in reversed(filas) if f.get('ok')), None)
+        if ultimo:
+            self._ultimo_export = ultimo
+        estado = 'cancelado' if (evento.is_set() and not any(f['ok'] for f in filas) or resultado['canceladas'] and not resultado['ok']) else 'listo'
+        return {'estado': estado, 'progreso': 1.0 if estado == 'listo' else 0.0, 'n': len(filas), 'resultados': filas, 'ok': resultado['ok'],
+                'fallaron': resultado['fallaron'], 'canceladas': resultado['canceladas'], 'preset': receta['nombre']}
+
+    def lote_estado(self):
+        return self.tr_lote.estado()
+
+    def lote_cancelar(self):
+        return self.tr_lote.cancelar()
+
+    def elegir_carpeta(self):
+        """Dialogo del sistema para elegir la carpeta de destino."""
+        try:
+            ruta = _elegir(self.ventana, 'carpeta', 'Carpeta de destino')
+            return {'ruta': ruta} if ruta else {'cancelado': True}
+        except Exception as e:
+            _registrar('elegir carpeta fallo: ' + repr(e))
+            return {'error': 'No pude abrir el selector de carpetas.'}
+
+    def mostrar_en_carpeta(self):
+        """Abre el explorador de archivos con el ULTIMO archivo exportado seleccionado.
+        No recibe ninguna ruta de la interfaz: solo abre lo que la app misma exporto. (Es para que la interfaz no tenga que
+        saber la ruta, no una barrera de seguridad: con el token, otros metodos abren cualquier archivo. La barrera es el token.)"""
+        ruta = self._ultimo_export
+        if not ruta or not os.path.isfile(ruta):
+            return {'error': 'No encuentro el archivo exportado.'}
+        try:
+            abrir_con_el_sistema(ruta, seleccionar=True)
+            return {'ok': True}
+        except Exception as e:
+            _registrar('mostrar en carpeta fallo: ' + repr(e))
+            return {'error': 'No pude abrir la carpeta.'}

@@ -1,0 +1,11 @@
+# Las bibliotecas de Python de Moviola en Linux. Las instala el paquete .deb (postinst) en /opt/moviola/venv, un entorno aparte que
+# además ve las del sistema (python3-gi: la ventana GTK). Rangos y no versiones fijas: Linux Mint 21 trae Python 3.10 y Mint 22, el
+# 3.12, y no hay las mismas versiones para los dos. En Windows se probó con: av 19.0.2, numpy 2.5.5, pillow 12.3.0, pywebview 6.2.1,
+# onnxruntime-directml 1.24.3, ctranslate2 4.9.1, sentencepiece 0.2.3.
+av>=13,<20
+numpy>=1.24,<3
+pillow>=10,<13
+pywebview>=5,<7
+onnxruntime>=1.17,<2
+ctranslate2>=4.3,<5
+sentencepiece>=0.2,<0.3

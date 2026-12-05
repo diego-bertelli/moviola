@@ -213,6 +213,7 @@ async function cargarRecientes() {
 }
 
 async function recuperarTrabajo() {
+  if (!(await puedeSeguir())) return;          // con la pantalla de inicio delante puede haber un proyecto abierto
   limpiarAvisos();
   mostrarCargando('Recuperando el trabajo…');
   let d;
@@ -252,3 +253,78 @@ window.addEventListener('beforeunload', (e) => {
   if (window.pywebview) return;
   if (S.proy && S.proy.sin_guardar) { e.preventDefault(); e.returnValue = ''; }
 });
+
+/* ---------- volver a la pantalla de inicio con un proyecto abierto ----------
+   «Inicio» (barra de arriba) muestra la pantalla de inicio sin cerrar nada: el proyecto sigue abierto en el motor y se vuelve con
+   «Volver al proyecto» o Esc. Lo que se abra desde ahí pregunta por los cambios sin guardar, como siempre. Mientras se ve el inicio,
+   los atajos del editor no actúan sobre el proyecto escondido (salvo F1). */
+const ini = {
+  ir: $('btn-ir-inicio'),
+  volver: $('btn-volver-proyecto'),
+  fila: $('volver-proyecto'),
+  activo: false,
+  ocultos: [],
+};
+
+function pintarBotonInicio() {
+  ini.ir.hidden = !S.proy || ini.activo;
+  ini.fila.hidden = !S.proy || !ini.activo;
+}
+
+async function irAlInicio() {
+  if (!S.proy || ini.activo) return;
+  if (S.reproduciendo) { try { await pausar(); } catch (e) { /* sigue */ } }
+  ini.ocultos = [el.visor, el.transporte, el.zonaTiempo, $('props'), $('panel-texto')].filter((x) => x && !x.hidden);
+  ini.ocultos.forEach((x) => { x.hidden = true; });
+  el.bienvenida.hidden = false;
+  ini.activo = true;
+  pintarBotonInicio();
+  cargarRecientes();
+  ini.volver.focus();
+}
+
+function volverAlProyecto() {
+  if (!ini.activo) return;
+  ini.ocultos.forEach((x) => { x.hidden = false; });
+  ini.ocultos = [];
+  el.bienvenida.hidden = true;
+  ini.activo = false;
+  pintarBotonInicio();
+  ini.ir.focus();
+}
+
+/** Se abrió otra cosa (desde el inicio o con «Abrir…»): la mesa ya la mostró app.js; acá solo se olvida el estado del inicio. */
+function salirDelInicio() {
+  ini.activo = false;
+  ini.ocultos = [];
+  pintarBotonInicio();
+}
+
+ini.ir.addEventListener('click', irAlInicio);
+ini.volver.addEventListener('click', volverAlProyecto);
+window.addEventListener('keydown', (e) => {
+  if (!ini.activo) return;
+  if (e.key === 'F1') return;
+  const foco = e.target;
+  if (foco && (foco.tagName === 'INPUT' || foco.tagName === 'TEXTAREA' || foco.tagName === 'SELECT' || foco.isContentEditable)) return;
+  if (document.querySelector('dialog[open]')) return;          // un diálogo abierto (presets, YouTube…) maneja sus teclas
+  e.stopImmediatePropagation();
+  if (e.key === 'Escape') { e.preventDefault(); volverAlProyecto(); }
+}, true);
+
+const _alActualizarProyectoInicio = typeof window.alActualizarProyecto === 'function' ? window.alActualizarProyecto : null;
+window.alActualizarProyecto = function () {
+  if (_alActualizarProyectoInicio) _alActualizarProyectoInicio();
+  if (ini.activo && el.bienvenida.hidden) {
+    salirDelInicio();                                       // se abrió otra cosa: app.js ya mostró la mesa
+  } else if (ini.activo) {
+    // llegó una actualización con el inicio delante (terminó un trabajo): lo que mostró alActualizarProyecto se vuelve a esconder
+    [$('props'), $('panel-texto')].forEach((x) => {
+      if (x && !x.hidden) { x.hidden = true; if (!ini.ocultos.includes(x)) ini.ocultos.push(x); }
+    });
+  }
+  pintarBotonInicio();
+};
+// La página pide el proyecto apenas arranca (app.js) y la respuesta puede llegar antes de que se cargue este archivo.
+pintarBotonInicio();
+

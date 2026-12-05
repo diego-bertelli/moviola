@@ -22,6 +22,8 @@ import importlib.util
 import json
 import os
 import re
+from motor import como_conseguir as _como_conseguir, ONNX_PIP as _ONNX_PIP
+from motor import carpeta_programas as _carpeta_programas, EXE as _EXE      # dónde y cómo se llaman los programas en este sistema
 from motor import gancho_de_prueba as _gancho      # las variables de las pruebas no valen en una copia repartida
 
 CARPETA = "Argos"
@@ -56,9 +58,9 @@ def carpeta():
     env = _gancho(ENV)
     if env is not None:
         return env
-    local = os.environ.get("LOCALAPPDATA", "")
+    local = _carpeta_programas()
     if local:
-        return os.path.join(local, "Programs", CARPETA)
+        return os.path.join(local, CARPETA)
     return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "bin", CARPETA)
 
 
@@ -130,8 +132,8 @@ def falta():
         return ("Falta el motor de traducción (CTranslate2 y SentencePiece). Instalá la versión completa de Moviola "
                 "(o, si la corrés desde el código: pip install ctranslate2 sentencepiece).")
     if not modelos():
-        return ("Faltan los modelos para traducir (Argos Translate). Volvé a ejecutar el instalador de Moviola y aceptá "
-                "«Traducir subtítulos», o poné los modelos en %LOCALAPPDATA%\\Programs\\Argos.")
+        return ("Faltan los modelos para traducir (Argos Translate). "
+                + _como_conseguir("Traducir subtítulos", "los modelos", CARPETA))
     return None
 
 

@@ -243,6 +243,9 @@ def _filtro_video(info, alto_max):
 def _armar_comando(ruta, parcial, info, alto_max, pista_audio, codificador=None):
     cmd = [_ffmpeg(), "-v", "error", "-y", "-nostdin"]
     video = info["video"]
+    # VA-API, Vulkan y D3D12 abren la placa antes de las entradas y reciben cada cuadro subido a ella (motor/gpu.py)
+    antes, subir = _gpu.entrada_codificador(codificador) if (codificador and video is not None) else ([], "")
+    cmd += antes
     # La tabla de tiempos de la interfaz arranca en el PRIMER CUADRO. Si el contenedor
     # arranca antes, se salta esa diferencia en la entrada (tambien recorta el audio).
     if video is not None:
@@ -264,7 +267,8 @@ def _armar_comando(ruta, parcial, info, alto_max, pista_audio, codificador=None)
         else:
             codec = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-profile:v", "high",
                      "-pix_fmt", "yuv420p"]
-        cmd += ["-map", "0:%d" % video["index"], "-vf", _filtro_video(info, alto_max)] + codec + [
+        filtro = _filtro_video(info, alto_max) + ("," + subir if subir else "")
+        cmd += ["-map", "0:%d" % video["index"], "-vf", filtro] + codec + [
                 # Sin duplicar ni descartar cuadros: la tabla de tiempos queda igual a la original.
                 # Base de tiempo fina (1/90000) para no redondear los instantes de un VFR.
                 "-fps_mode", "passthrough", "-enc_time_base", "1/90000",

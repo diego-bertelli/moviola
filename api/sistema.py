@@ -1,0 +1,169 @@
+# Moviola
+# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic, Claude Opus 5.5)
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
+"""La API: «Acerca de», la GPU y los ajustes. Se movió de app.py sin cambios (fase D del plan)."""
+from api.base import *  # noqa: F401,F403
+
+
+class SistemaAPI:
+    def _cambiar_ajustes(self, cambio):
+        """Lee ajustes.json, le aplica `cambio(ajustes)` y lo guarda, todo con un candado y releyendo el archivo en el momento: asi dos
+        cosas que escriben a la vez (la deteccion de GPU, que tarda 10 s, y abrir un archivo) no se pisan."""
+        if gpu_mod is None:
+            return {}
+        with self._lock_ajustes:
+            ajustes = gpu_mod.leer_ajustes(self.ajustes_ruta)
+            cambio(ajustes)
+            gpu_mod.guardar_ajustes(self.ajustes_ruta, ajustes)
+            return ajustes
+
+    # --- aceleracion por GPU ---
+
+    def _detectar_gpu(self, forzar=False):
+        """Prueba de verdad que puede la PC. Tarda ~10 s, asi que se guarda: solo se repite
+        si cambia el equipo, el controlador o el ffmpeg, o si la persona lo pide."""
+        with self._lock_gpu:
+            if self.detectando:
+                return
+            self.detectando = True
+            if forzar:
+                self.deteccion = None
+        try:
+            ajustes = gpu_mod.leer_ajustes(self.ajustes_ruta)
+            guardada = ajustes.get('deteccion')
+            if guardada and not forzar and guardada.get('version') == gpu_mod.VERSION:
+                if guardada.get('huella') == gpu_mod._huella(gpu_mod.listar_equipo()):
+                    self.deteccion = guardada
+                    return
+            det = gpu_mod.detectar()
+            self.deteccion = det
+            self._cambiar_ajustes(lambda a: a.__setitem__('deteccion', det))      # se relee: en estos 10 s pudo cambiar otra cosa
+            self.error_gpu = ''
+        except Exception:
+            _registrar('deteccion de GPU fallo: ' + traceback.format_exc())
+            self.error_gpu = 'No pude comprobar la aceleración por GPU.'
+        finally:
+            self.detectando = False
+
+    def _acel_efectiva(self):
+        """Que se usa de verdad (con el motivo), o None si todavia no se sabe."""
+        if gpu_mod is None or self.deteccion is None:
+            return None
+        return gpu_mod.resolver(self.deteccion, self.modo_acel)
+
+    def gpu_estado(self):
+        det = self.deteccion
+        ajustes = gpu_mod.leer_ajustes(self.ajustes_ruta) if gpu_mod else {}
+        resumen = gpu_mod.resumen(det) if (gpu_mod and det) else None
+        # Se avisa al abrir cuando hay algo que decidir (GPU util y se esta usando el procesador)
+        # o la primera vez que se ve este equipo. Si no, no se molesta en cada arranque.
+        avisar = bool(det and resumen and (
+            ajustes.get('aviso_huella') != det.get('huella') or (resumen['util'] and self.modo_acel == 'cpu')))
+        return {'disponible': gpu_mod is not None, 'listo': det is not None, 'detectando': self.detectando,
+                'modo': self.modo_acel, 'resumen': resumen,
+                'efectivo': gpu_mod.resolver(det, self.modo_acel) if (gpu_mod and det) else None,
+                'fecha': det['fecha'] if det else '', 'error': self.error_gpu, 'avisar': avisar}
+
+    def gpu_modo(self, modo):
+        if modo not in ('cpu', 'gpu', 'auto'):
+            return {'error': 'Modo de aceleración desconocido.'}
+        self.modo_acel = modo
+        if gpu_mod is not None:
+            try:
+                self._cambiar_ajustes(lambda a: a.__setitem__('aceleracion', modo))
+            except OSError as e:
+                _registrar('no pude guardar ajustes: ' + repr(e))
+        return self.gpu_estado()
+
+    def gpu_comprobar(self):
+        if gpu_mod is not None:
+            threading.Thread(target=self._detectar_gpu, args=(True,), daemon=True).start()
+            time.sleep(0.05)
+        return self.gpu_estado()
+
+    def gpu_visto(self):
+        """La interfaz ya mostro el aviso para este equipo."""
+        if gpu_mod is not None and self.deteccion is not None:
+            huella = self.deteccion.get('huella')
+            try:
+                self._cambiar_ajustes(lambda a: a.__setitem__('aviso_huella', huella))
+            except OSError:
+                pass
+        return {'ok': True}
+
+    # --- API que ve la interfaz ---
+
+    def acerca_de(self):
+        """Lo que muestra «Acerca de Moviola»: version, autoria, licencia y que herramientas hay en esta computadora."""
+        import importlib.metadata as md
+
+        def v(paquete):
+            try:
+                return md.version(paquete)
+            except Exception:
+                return ''
+        w = subtitulos_mod.buscar_whisper() if subtitulos_mod else None
+        m = subtitulos_mod.buscar_modelo() if subtitulos_mod else None
+        y = descargas_mod.buscar_ytdlp() if descargas_mod else None
+        ff = _version_ffmpeg()
+        df = limpiar_voz_mod.buscar()
+        esr = ia_video_mod.buscar('realesrgan') if ia_video_mod else None
+        rif = ia_video_mod.buscar('rife') if ia_video_mod else None
+        cf = caras_mod.falta() if caras_mod else 'No se pueden buscar caras en esta instalación.'
+        ff_fondo = fondo_mod.falta() if fondo_mod else 'No está en esta instalación.'
+        ff_sep = separar_mod.falta() if separar_mod else 'No está en esta instalación.'
+        ff_tr = traducir_mod.falta() if traducir_mod else 'No está en esta instalación.'
+        pares_tr = traducir_mod.modelos() if (traducir_mod and not ff_tr) else {}
+        ff_obj = objetos_mod.falta() if objetos_mod else 'No está en esta instalación.'
+        return {
+            'nombre': 'Moviola', 'version': VERSION,
+            'descripcion': 'Editor de video y audio que corre en tu computadora: no sube nada.',
+            'autores': 'Diego Bertelli y Claude (Anthropic, Claude Sonnet 5.5)',
+            'anio': '2026',
+            'licencia': 'GNU GPL v3 o posterior',
+            'garantia': 'Se distribuye SIN NINGUNA GARANTÍA.',
+            'herramientas': [
+                {'nombre': 'FFmpeg', 'hay': bool(ff) and not _ffmpeg_viejo(), 'detalle': (_ffmpeg_viejo() or ff) if ff else 'No encontrado: hace falta para exportar.'},
+                {'nombre': 'Transcribir (whisper)', 'hay': bool(w and m), 'detalle': (os.path.basename(m) if (w and m) else 'No está instalado: sin él no se transcribe.')},
+                {'nombre': 'Bajar de YouTube (yt-dlp)', 'hay': bool(y), 'detalle': os.path.basename(y) if y else ('No está instalado: winget install yt-dlp.yt-dlp' if os.name == 'nt' else falta_componente())},
+                {'nombre': 'Limpiar la voz (DeepFilterNet)', 'hay': bool(df), 'detalle': os.path.basename(df) if df else falta_componente()},
+                {'nombre': 'Mejorar la resolución (Real-ESRGAN)', 'hay': bool(esr), 'detalle': os.path.basename(esr) if esr else falta_componente()},
+                {'nombre': 'Cámara lenta con IA (RIFE)', 'hay': bool(rif), 'detalle': os.path.basename(rif) if rif else falta_componente()},
+                {'nombre': 'Caras (YuNet)', 'hay': not cf, 'detalle': caras_mod.MODELO if not cf else falta_componente()},
+                {'nombre': 'Quitar el fondo (RobustVideoMatting)', 'hay': not ff_fondo, 'detalle': fondo_mod.MODELO if not ff_fondo else falta_componente()},
+                {'nombre': 'Separar voz y música (Demucs)', 'hay': not ff_sep, 'detalle': separar_mod.MODELO if not ff_sep else falta_componente()},
+                {'nombre': 'Traducir subtítulos (Argos Translate)', 'hay': not ff_tr,
+                 'detalle': ', '.join('%s → %s' % (de, a) for de, a in sorted(pares_tr)) if not ff_tr else falta_componente()},
+                {'nombre': 'Seguir objetos (SAM 2)', 'hay': not ff_obj,
+                 'detalle': objetos_mod.VERSION if not ff_obj else falta_componente()},
+            ],
+            'componentes': [
+                {'nombre': 'FFmpeg', 'licencia': 'GPL v3'}, {'nombre': 'PyAV ' + v('av'), 'licencia': 'BSD'},
+                {'nombre': 'pywebview ' + v('pywebview'), 'licencia': 'BSD'}, {'nombre': 'Pillow ' + v('pillow'), 'licencia': 'MIT-CMU'},
+                {'nombre': 'NumPy ' + v('numpy'), 'licencia': 'BSD'},
+                {'nombre': 'ONNX Runtime ' + (v('onnxruntime-directml') or v('onnxruntime')), 'licencia': 'MIT'},
+                {'nombre': 'CTranslate2 ' + v('ctranslate2'), 'licencia': 'MIT'}, {'nombre': 'SentencePiece ' + v('sentencepiece'), 'licencia': 'Apache-2.0'},
+                {'nombre': 'Python ' + sys.version.split()[0], 'licencia': 'PSF'}],
+            'carpeta_datos': DATOS,
+        }
+
+    def acerca_licencia(self):
+        """Abre la licencia del programa con el visor del sistema. No recibe ninguna ruta: solo abre la suya.
+        El programa armado la trae como LICENSE.txt; el codigo fuente, como LICENSE (sin extension: en Windows va al Bloc de notas)."""
+        ruta = os.path.join(AQUI, 'LICENSE.txt')
+        if not os.path.isfile(ruta):
+            ruta = os.path.join(AQUI, 'LICENSE')
+        if not os.path.isfile(ruta):
+            return {'error': 'No encuentro el archivo de la licencia junto al programa.'}
+        try:
+            if sys.platform == 'win32' and ruta.endswith('.txt'):
+                os.startfile(ruta)
+            elif sys.platform == 'win32':
+                subprocess.Popen([os.path.join(os.environ.get('SystemRoot', 'C:\\Windows'), 'notepad.exe'), ruta])
+            else:
+                abrir_con_el_sistema(ruta)
+            return {'ok': True}
+        except Exception as e:
+            _registrar('abrir licencia fallo: ' + repr(e))
+            return {'error': 'No pude abrir el archivo de la licencia.'}

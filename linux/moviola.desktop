@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Moviola
+GenericName=Editor de video
+Comment=Cortá, subtitulá y exportá videos en tu computadora
+Exec=moviola %f
+Icon=moviola
+Terminal=false
+Categories=AudioVideo;Video;AudioVideoEditing;
+MimeType=application/x-moviola;video/mp4;video/quicktime;video/x-matroska;video/webm;video/x-msvideo;
+Keywords=video;editor;cortar;subtítulos;reels;
+StartupNotify=true

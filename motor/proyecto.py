@@ -23,9 +23,12 @@ Garantias que se verifican en pruebas/prueba_proyecto.py (incluye pruebas de pro
 
 import copy
 import hashlib
+import itertools
 import math
 import json
+import marshal
 import os
+import pickle
 import shutil
 from bisect import bisect_left
 
@@ -35,6 +38,10 @@ from motor import subtitulos as _sub
 
 TOL = 1e-4            # dos tiempos que difieren menos que esto son "el mismo"
 HISTORIAL_MAX = 200
+HISTORIAL_BYTES = 300 * 1024 * 1024      # además de los 200 pasos: si el historial ocupa más que esto, se borran los pasos más viejos
+PARTES_HISTORIAL = ("pistas", "subtitulos", "objetos")      # las que pueden ser grandes: se copian solo si cambiaron
+PARTES_PARCIALES = ("subtitulos", "objetos")      # las que una edicion devuelve a la pagina solo si cambiaron (ver versiones)
+_VERSIONES = itertools.count(1)                   # unico en todo el programa: dos proyectos nunca comparten un numero
 DURACION_TRANSICION_MAX = 3.0
 VELOCIDAD = (0.25, 4.0)            # de un cuarto a cuatro veces la velocidad original
 VECES_REPETIR = (2, 20)
@@ -88,6 +95,15 @@ def _no_es_numero(nombre):
     raise ValueError("el proyecto trae un valor que no es un numero (%s)" % nombre)
 
 
+def _peso(valor):
+    """Bytes aproximados que ocupa en memoria una copia guardada en el historial. marshal mide el contenido en pocos milisegundos;
+    un diccionario o una lista de Python ocupan unas tres veces eso (medido con tracemalloc: 2,85)."""
+    try:
+        return 3 * len(marshal.dumps(valor))
+    except ValueError:
+        return 3 * len(pickle.dumps(valor, 5))
+
+
 class ErrorEdicion(ValueError):
     """Algo que la persona hizo no se puede; el mensaje se le muestra tal cual."""
 
@@ -106,20 +122,76 @@ class Proyecto:
         self.objetos = {}          # objetos seguidos (fase 19, motor/objetos.py): {id: {id, nombre, fuente, marca, tasa, pista}}
         self._deshacer = []
         self._rehacer = []
+        self._congeladas = {}      # parte -> la última copia guardada en el historial (ver _estado)
+        self._pesos = {}           # id(copia) -> (copia, bytes aproximados)
+        self._version = {}         # parte -> numero que cambia cada vez que cambia la copia guardada de esa parte
 
     # ------------------------------------------------------------ historial
 
     def _estado(self):
-        return {"pistas": copy.deepcopy(self.pistas), "n": dict(self._n), "salida": dict(self.salida), "subtitulos": copy.deepcopy(self.subtitulos),
-                "objetos": copy.deepcopy(self.objetos)}
+        """Una foto del proyecto para el historial. Cada parte grande se copia SOLO si cambió desde la última copia: si no, el paso
+        nuevo comparte la copia del anterior (un corte no vuelve a copiar la transcripción entera). Para saber si cambió se la
+        compara con esa copia: comparar es unas 30 veces más rápido que copiar y no depende de que cada operación avise qué tocó
+        (un cambio hecho por fuera de una edición también se ve). Las copias guardadas no se modifican nunca."""
+        return {"pistas": self._congelar("pistas"), "n": dict(self._n), "salida": dict(self.salida),
+                "subtitulos": self._congelar("subtitulos"), "objetos": self._congelar("objetos")}
+
+    def _congelar(self, parte):
+        vivo = getattr(self, parte)
+        ultima = self._congeladas.get(parte)
+        if ultima is not None and ultima == vivo:
+            return ultima
+        copia = copy.deepcopy(vivo)
+        self._congeladas[parte] = copia
+        self._version[parte] = next(_VERSIONES)
+        self._pesos[id(copia)] = (copia, _peso(copia))
+        return copia
+
+    def versiones(self):
+        """Un numero por parte grande que cambia cuando la parte cambia (fase C: la pagina sabe si su copia sigue al dia).
+        Puede cambiar sin que cambie el contenido (al deshacer a algo igual): eso solo hace mandar la parte de nuevo."""
+        return {parte: (self._congelar(parte), self._version[parte])[1] for parte in PARTES_HISTORIAL}
 
     def _restaurar(self, e):
-        self.pistas = copy.deepcopy(e["pistas"])
+        for parte in PARTES_HISTORIAL:
+            guardada = e.get(parte, {} if parte == "objetos" else None)
+            # si lo que hay ahora ya es igual a lo guardado (lo común: un deshacer de un corte no tocó los subtítulos), no se copia
+            if guardada is self._congeladas.get(parte) and guardada == getattr(self, parte):
+                continue
+            setattr(self, parte, copy.deepcopy(guardada))
+            if parte in e and self._congeladas.get(parte) is not guardada:
+                self._congeladas[parte] = guardada
+                self._version[parte] = next(_VERSIONES)
         self._n = dict(e["n"])
         self.salida = dict(e["salida"])
-        self.subtitulos = copy.deepcopy(e["subtitulos"])
         # un objeto de un archivo que se sacó del proyecto después no vuelve con «Deshacer»
-        self.objetos = {k: o for k, o in copy.deepcopy(e.get("objetos", {})).items() if o.get("fuente") in self.fuentes}
+        self.objetos = {k: o for k, o in self.objetos.items() if o.get("fuente") in self.fuentes}
+
+    def peso_historial(self):
+        """Cuánta memoria ocupa el historial, aproximado: cada copia guardada cuenta una sola vez aunque la compartan muchos pasos."""
+        vistas, total = {}, 0
+        for pila in (self._deshacer, self._rehacer):
+            for e in pila:
+                for parte in PARTES_HISTORIAL:
+                    v = e.get(parte)
+                    if v is None or id(v) in vistas:
+                        continue
+                    par = self._pesos.get(id(v))
+                    peso = par[1] if par is not None and par[0] is v else _peso(v)
+                    vistas[id(v)] = (v, peso)
+                    total += peso
+        self._pesos = vistas            # se olvidan los pesos de copias que ya no están en el historial
+        for parte, v in self._congeladas.items():
+            if id(v) not in vistas:
+                self._pesos[id(v)] = (v, _peso(v))
+        return total
+
+    def _recortar_historial(self):
+        """Los dos topes: HISTORIAL_MAX pasos y HISTORIAL_BYTES de memoria. Siempre queda al menos un paso para deshacer."""
+        while len(self._deshacer) > HISTORIAL_MAX:
+            self._deshacer.pop(0)
+        while len(self._deshacer) > 1 and self.peso_historial() > HISTORIAL_BYTES:
+            self._deshacer.pop(0)
 
     def _transaccion(self):
         return _Transaccion(self)
@@ -1722,14 +1794,18 @@ class Proyecto:
 
     # ------------------------------------------------------------ guardado
 
-    def a_dict(self):
-        """Todo el proyecto como datos simples (sin la tabla de tiempos de cada fuente, que es enorme)."""
-        return {"version": 1,
-                "fuentes": {k: {a: b for a, b in v.items() if a != "tiempos"} for k, v in self.fuentes.items()},
-                "pistas": copy.deepcopy(self.pistas), "duracion": self.duracion(), "salida": dict(self.salida),
-                "n": dict(self._n), "subtitulos": copy.deepcopy(self.subtitulos), "subtitulos_desactualizados": self.subtitulos_desactualizados(),
-                "objetos": copy.deepcopy(self.objetos),
-                "puede_deshacer": self.puede_deshacer(), "puede_rehacer": self.puede_rehacer()}
+    def a_dict(self, partes=PARTES_PARCIALES):
+        """Todo el proyecto como datos simples (sin la tabla de tiempos de cada fuente, que es enorme).
+        partes: cuales de PARTES_PARCIALES van (las demas siempre van). Los subtitulos y los objetos que van son las copias
+        guardadas del historial (no se copian de nuevo si no cambiaron): quien use el resultado NO los puede modificar."""
+        d = {"version": 1,
+             "fuentes": {k: {a: b for a, b in v.items() if a != "tiempos"} for k, v in self.fuentes.items()},
+             "pistas": copy.deepcopy(self.pistas), "duracion": self.duracion(), "salida": dict(self.salida),
+             "n": dict(self._n), "subtitulos_desactualizados": self.subtitulos_desactualizados(),
+             "puede_deshacer": self.puede_deshacer(), "puede_rehacer": self.puede_rehacer()}
+        for parte in partes:
+            d[parte] = self._congelar(parte)
+        return d
 
     def guardar(self, ruta, copia_previa=False, extra=None):
         """Escribe el proyecto en `ruta` sin dejarlo nunca a medias: primero a un archivo temporal, asegurado en el disco, y despues
@@ -1784,6 +1860,9 @@ class Proyecto:
         """Igual que `cargar`, con los datos ya leidos (el programa puede cambiar de lugar un archivo antes de abrir el proyecto)."""
         if not isinstance(d, dict) or d.get("version") != 1 or not isinstance(d.get("fuentes"), dict) or not isinstance(d.get("pistas"), list):
             raise ErrorEdicion("Este archivo no es un proyecto de Moviola (o es de otra versión del programa).")
+        # El proyecto nuevo se queda con lo que recibe y lo va a modificar: se copia, por si `d` es de otro proyecto (a_dict
+        # entrega las copias guardadas del historial, que no se pueden tocar).
+        d = copy.deepcopy(d)
         p = cls()
         for k, v in d["fuentes"].items():
             v = dict(v)
@@ -1864,7 +1943,6 @@ class _Transaccion:
             return False
         self.p._normalizar_transiciones()          # un corte o un borrado puede dejar una transicion sin clip pegado: se quita
         self.p._deshacer.append(self.previo)
-        if len(self.p._deshacer) > HISTORIAL_MAX:
-            self.p._deshacer.pop(0)
         self.p._rehacer = []
+        self.p._recortar_historial()
         return False

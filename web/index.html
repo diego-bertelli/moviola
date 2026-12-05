@@ -7,7 +7,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Moviola — mesa de corte</title>
+<title>Moviola — editá fácil</title>
 <link rel="icon" type="image/png" href="logo-256.png">
 <link rel="stylesheet" href="estilo.css">
 </head>
@@ -22,6 +22,7 @@
     <p id="meta-archivo"></p>
   </div>
   <span id="marca-proyecto" class="marca-proyecto" hidden></span>
+  <button id="btn-ir-inicio" class="boton boton--fantasma" type="button" hidden title="Ir a la pantalla de inicio. El proyecto sigue abierto: volvés con «Volver al proyecto» o Esc">Inicio</button>
   <button id="btn-abrir-barra" class="boton" type="button">Abrir…</button>
   <button id="btn-guardar" class="boton" type="button" hidden title="Guardar el proyecto en su archivo (Ctrl+S)">Guardar</button>
   <button id="btn-guardar-como" class="boton boton--fantasma" type="button" hidden title="Guardar el proyecto con otro nombre">Guardar como…</button>
@@ -63,21 +64,27 @@
       <section id="bienvenida">
         <div class="perf" aria-hidden="true"></div>
         <div class="bienvenida__cuerpo">
-          <video class="bienvenida__logo logo-animado" src="logo-animado.webm" poster="logo.png" width="96" height="96" autoplay loop muted playsinline disablepictureinpicture aria-label="Moviola"></video>
-          <h2 class="titular">Tu mesa de montaje.</h2>
+          <div class="bienvenida__cabeza">
+            <video class="bienvenida__logo logo-animado" src="logo-animado.webm" poster="logo.png" width="96" height="96" autoplay loop muted playsinline disablepictureinpicture aria-label="Moviola"></video>
+            <h2 class="titular">Editá fácil.</h2>
+          </div>
           <p class="bajada">Armá proyectos con varios videos, cortalos como si fueran un texto, subtitulá y exportá en el formato que necesites.
             Todo corre en tu computadora: no sube nada.</p>
+          <p id="volver-proyecto" class="volver-proyecto" hidden>
+            <button id="btn-volver-proyecto" class="boton" type="button">Volver al proyecto</button>
+            <span class="pista">o Esc. Sigue abierto como lo dejaste.</span>
+          </p>
           <div class="bienvenida__botones">
             <div class="bienvenida__columna" role="group" aria-label="Proyectos">
               <button id="btn-crear-proyecto" class="boton boton--grande" type="button" title="Elegir varios videos y armar un proyecto con todos, uno detrás de otro">Crear un proyecto</button>
-              <button id="btn-abrir-proyecto" class="boton boton--grande" type="button">Abrir un proyecto</button>
+              <button id="btn-abrir-proyecto" class="boton boton--grande" type="button" title="Seguir con un proyecto de Moviola guardado (archivo .moviola)">Abrir un proyecto</button>
             </div>
             <div class="bienvenida__columna" role="group" aria-label="Editar">
-              <button id="btn-abrir" class="boton boton--primario boton--grande" type="button">Editar un video</button>
+              <button id="btn-abrir" class="boton boton--primario boton--grande" type="button" title="Abrir un video o un audio para cortarlo, subtitularlo y exportarlo">Editar un video</button>
               <button id="btn-lote" class="boton boton--grande" type="button" title="Aplicar un preset (cortar silencios, subtitular, nivelar, exportar) a varios videos de una vez">Procesar varios</button>
             </div>
             <div class="bienvenida__columna" role="group" aria-label="Desde otras cosas">
-              <button id="btn-fotos" class="boton boton--grande" type="button" title="Elegir fotos y armar un video con ellas, una detrás de otra">Video con fotos</button>
+              <button id="btn-fotos" class="boton boton--grande" type="button" title="Elegir fotos (y videos, si querés) y armar un video con ellas, una detrás de otra">Video con fotos</button>
               <button id="btn-youtube" class="boton boton--grande" type="button" title="Bajar un video de YouTube para editarlo (libre difusión o tuyo)">Bajar de YouTube</button>
             </div>
           </div>
@@ -174,7 +181,7 @@
       <div class="sec__cuerpo">
         <div id="medios-lista" role="list"></div>
         <p id="medios-vacio" class="fx__nota" hidden>Todavía no hay archivos en el proyecto.</p>
-        <button id="btn-agregar-videos" class="herr herr--ancho" type="button" title="Sumar otros videos al proyecto (también podés soltarlos acá)">Agregar videos…</button>
+        <button id="btn-agregar-videos" class="herr herr--ancho" type="button" title="Sumar videos o fotos al proyecto (también podés soltarlos acá)">Agregar videos o fotos…</button>
         <button id="btn-agregar-audio" class="herr herr--ancho" type="button" title="Poner un audio (música, locución) en el cursor, en una pista nueva">Agregar audio…</button>
         <button id="btn-youtube-medios" class="herr herr--ancho" type="button" title="Bajar un video de YouTube (libre difusión o tuyo) y sumarlo al proyecto" hidden>Bajar de YouTube…</button>
         <p id="medios-aviso" class="fx__nota" hidden></p>
@@ -362,14 +369,14 @@
           <option value="difuminar">La misma foto, difuminada</option>
           <option value="negro">Negro</option>
         </select></label>
-      <label class="campo campo--lista">Entre una foto y otra
+      <label class="campo campo--lista">Entre un clip y otro
         <select id="fo-transicion">
           <option value="disolver">Disolvencia</option>
           <option value="fundido_negro">Fundido por negro</option>
           <option value="">Corte directo</option>
         </select></label>
       <label class="exp__check"><input type="checkbox" id="fo-zoom" checked><span>Zoom lento en cada foto <i>(se acerca o se aleja de a poco, como en los documentales)</i></span></label>
-      <p class="exp__nota">Después cada foto es un clip más: se alarga tirando del borde, se le ponen efectos y se suma música en Archivos.</p>
+      <p class="exp__nota">Si elegiste videos, entran enteros y con su sonido; la duración, el zoom y la transición son para las fotos. Después cada foto es un clip más: se alarga tirando del borde, se le ponen efectos y se suma música en Archivos.</p>
     </div>
     <div id="fo-progreso" hidden>
       <p id="fo-progreso-texto" class="exp__estado" role="status">Preparando las fotos…</p>
@@ -887,6 +894,7 @@
 <!-- ============ capa de arrastre ============ -->
 <div id="zona-suelta" hidden><p>Soltá el video acá</p></div>
 
+<script src="parcial.js"></script>
 <script src="app.js"></script>
 <script src="edicion.js"></script>
 <script src="claves.js"></script>

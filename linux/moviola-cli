@@ -1,0 +1,3 @@
+#!/bin/sh
+# Moviola — la línea de comandos: presets, exportar, procesar carpetas, medir, silencios, transcribir. GPL-3.0-or-later.
+exec /opt/moviola/venv/bin/python /opt/moviola/moviola.py "$@"

@@ -34,6 +34,8 @@ import os
 import numpy as np
 from PIL import Image
 
+from motor import como_conseguir as _como_conseguir, ONNX_PIP as _ONNX_PIP
+from motor import carpeta_programas as _carpeta_programas, EXE as _EXE      # dónde y cómo se llaman los programas en este sistema
 from motor import proxy as _proxy
 from motor import OPCIONES_SOLO_ARCHIVOS
 from motor import gancho_de_prueba as _gancho      # las variables de las pruebas no valen en una copia repartida
@@ -74,9 +76,9 @@ def buscar():
         return env if all(os.path.isfile(os.path.join(env, a)) for a in ARCHIVOS) else None
     raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     candidatos = [os.path.join(raiz, "bin", CARPETA, VERSION)]
-    local = os.environ.get("LOCALAPPDATA", "")
+    local = _carpeta_programas()
     if local:
-        candidatos.insert(0, os.path.join(local, "Programs", CARPETA, VERSION))
+        candidatos.insert(0, os.path.join(local, CARPETA, VERSION))
     for c in candidatos:
         if all(os.path.isfile(os.path.join(c, a)) for a in ARCHIVOS):
             return c
@@ -90,10 +92,10 @@ def falta():
         return None
     if not hay_motor():
         return ("Falta ONNX Runtime, el motor que sigue los objetos. Instalá la versión completa de Moviola "
-                "(o, si la corrés desde el código: pip install onnxruntime-directml).")
+                "(o, si la corrés desde el código: pip install " + _ONNX_PIP + ").")
     if not ruta:
-        return ("Falta el modelo que sigue los objetos (SAM 2). Volvé a ejecutar el instalador de Moviola y aceptá "
-                "«Seguir objetos», o poné sus archivos en %%LOCALAPPDATA%%\\Programs\\%s\\%s." % (CARPETA, VERSION))
+        return ("Falta el modelo que sigue los objetos (SAM 2). "
+                + _como_conseguir("Seguir objetos", "sus archivos", os.path.join(CARPETA, VERSION)))
     return None
 
 
