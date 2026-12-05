@@ -156,7 +156,7 @@ def main():
         s2, r2 = c.llamar("mostrar_en_carpeta", "C:\\Windows\\System32\\cmd.exe")
     finally:
         app.subprocess.Popen = real
-    ok(r == {"ok": True} and llamados and llamados[0][0] == "explorer" and llamados[0][1] == "/select," and llamados[0][2].endswith("largo-v1.mp4"),
+    ok(r == {"ok": True} and llamados and os.path.basename(llamados[0][0]).lower() == "explorer.exe" and os.path.isabs(llamados[0][0]) and llamados[0][1] == "/select," and llamados[0][2].endswith("largo-v1.mp4"),
        "abre el explorador con el ultimo archivo exportado seleccionado", str(llamados[:1]))
     ok(len(llamados) == 1, "y si la interfaz le pasa una ruta cualquiera NO la abre (no acepta rutas)", f"{len(llamados)} llamada(s), estado {s2}")
 

@@ -12,19 +12,35 @@ Moviola es un proyecto personal sin garantía: se responde cuando se puede.
   token aleatorio en la ruta. Se validan `Host` (DNS rebinding), `Origin` y `Content-Type`; la página lleva una CSP que le impide conectarse
   a otro lado o cargar código ajeno. La interfaz nunca usa `innerHTML` ni `eval`.
 - **Nunca se modifica un archivo del usuario.** Exportar crea siempre un archivo nuevo.
-- **Programas externos** (FFmpeg, ffprobe, whisper-cli, yt-dlp): se ejecutan con lista de argumentos (sin `shell`), con ruta completa y
-  nunca desde la carpeta actual. FFmpeg solo puede abrir archivos (`-protocol_whitelist file`). Los textos y archivos del usuario no se
-  escriben dentro del filtro de FFmpeg: van a una carpeta de trabajo con nombres fijos.
-- **Proyectos `.moviola`**: son JSON; se validan enteros (tipos y rangos) antes de abrir y un archivo dañado no cambia nada de lo abierto.
+- **Programas externos** (FFmpeg, ffprobe, whisper-cli, yt-dlp, PowerShell, el Explorador): se ejecutan con lista de argumentos
+  (sin `shell`) y con ruta completa, nunca por nombre suelto ni desde la carpeta actual. Se cierran solos si Moviola se cierra.
+- **FFmpeg solo lee archivos.** Sus entradas llevan `-protocol_whitelist file`. Esa lista NO alcanza a los filtros (un filtro como
+  `amovie` podría abrir una dirección de red), así que la otra mitad de la regla es que **ningún texto del usuario ni del proyecto
+  se escribe dentro del filtro**: los textos y archivos van a una carpeta de trabajo con nombres fijos, y cada valor de un proyecto
+  que se usa para armar el filtro se revisa contra su lista de valores. `pruebas/prueba_auditoria_fable.py` pone texto hostil en
+  cada campo de texto de un proyecto y comprueba que no llega nunca al filtro.
+- **Variables de las pruebas.** Las pruebas cambian modelos y programas por otros de mentira con variables de entorno
+  (`MOVIOLA_SEPARAR`, `MOVIOLA_DEEPFILTER`…). En la copia instalada y en la portátil esas variables se ignoran.
+- **Proyectos `.moviola`**: son JSON; se validan enteros (tipos, rangos y cada valor que llega a FFmpeg, contra su lista) antes de
+  abrir, y un archivo dañado no cambia nada de lo abierto. Los contadores de ids se recalculan desde lo que hay. Un proyecto con rutas de red (`\\servidor\...`) no se abre: con
+  solo preguntar si el archivo existe, Windows mandaría las credenciales de la sesión a ese servidor.
 - **Red**: el programa no usa internet salvo «Bajar de YouTube» (yt-dlp, pedido explícito de la persona). El **instalador** sí baja cosas
   (whisper.cpp, un modelo, yt-dlp, WebView2) y verifica cada una con SHA-256 o con la firma de Microsoft.
 
 ## Límites conocidos
 
-- La suma de verificación de yt-dlp se baja del mismo sitio que el programa: detecta una descarga rota, no una versión comprometida.
+- **yt-dlp tiene versión fija** (2026.11.23), con su SHA-256 escrito en el instalador como todo lo demás. YouTube cambia seguido y
+  una versión fija puede dejar de bajar videos en semanas: entonces se actualiza la versión del instalador, o se instala con
+  `-YtdlpUltima`, que baja la última y la verifica con las sumas que publica el mismo sitio (eso detecta una descarga rota, no una
+  versión publicada con mala intención). Con `-SinYtdlp` no se instala («Bajar de YouTube» queda desactivado).
 - Abrir archivos de video de origen dudoso expone a los errores que tenga FFmpeg, como en cualquier reproductor.
-- Quien ya puede ejecutar programas con tu usuario puede leer el token del servidor local: Moviola no protege contra eso.
+- **El token es la única barrera.** Quien tiene el token puede pedirle a la API que abra cualquier video, audio o imagen de la PC y que
+  exporte a cualquier carpeta donde el usuario pueda escribir. El token vive solo en la memoria y en la dirección de la página; en modo
+  navegador queda en el historial del navegador. Quien ya puede ejecutar programas con tu usuario puede leerlo: Moviola no protege
+  contra eso. El servidor comprueba el token antes de leer el cuerpo de un pedido y corta las conexiones que no mandan nada.
 - El instalador y los `.bat` no están firmados.
+- Corriendo desde el código, Moviola usa el FFmpeg de la PC: hace falta la 7 o más nueva («Acerca de» avisa si es más vieja). El
+  paquete y el instalador traen el suyo, y `versiones.json` dice qué versiones de Python, bibliotecas y FFmpeg lleva.
 
 Lo que se revisó y cómo está en `AUDITORIA-F8.md` y en `DECISIONES.md`; las pruebas de regresión, en `pruebas/prueba_auditoria.py`,
-`pruebas/prueba_fuzz_api.py`, `pruebas/prueba_servidor.py` y `pruebas/prueba_revision.py`.
+`pruebas/prueba_auditoria_fable.py`, `pruebas/prueba_fuzz_api.py`, `pruebas/prueba_servidor.py` y `pruebas/prueba_revision.py`.

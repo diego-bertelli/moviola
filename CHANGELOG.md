@@ -118,8 +118,50 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 - Un proyecto nuevo y el mismo proyecto guardado y vuelto a abrir no eran idénticos: al abrirlo aparecía el contador de
   objetos seguidos.
 - En los lotes, un archivo dañado que se abría como un archivo vacío daba un error sin decir cuál era.
+- **Revisión de seguridad y de pérdida de trabajo** (auditoría externa de la 1.2.3):
+  - Un `.moviola` armado a mano podía meter órdenes en FFmpeg por campos que no se revisaban (la curva y el color de los
+    fundidos, la transición, los efectos). Ahora el proyecto se rechaza como dañado.
+  - Moviola ya no abre proyectos ni presets con archivos en una carpeta de red (`\\servidor\...`): con solo mirar si el
+    archivo existe, Windows entrega la identidad de la PC a ese servidor. Hay que copiarlos a la PC.
+  - El servidor interno rechaza los pedidos de otras páginas del navegador y los de programas sin la clave, sin leerlos.
+    Con muchos medios abiertos, los primeros ya no dejaban de verse en la vista previa.
+  - La copia de recuperación es una por ventana: con dos Moviola abiertas ya no se pisan, abrir otro archivo no borra la de
+    un cierre anterior, y al recuperarla «Guardar» vuelve al proyecto de origen en vez de pedir dónde.
+  - Cerrar la ventana con cambios sin guardar o con algo en marcha (exportar, transcribir, generar copias livianas…) pregunta
+    antes de cerrar.
+  - Rehacer después de sacar un archivo del proyecto podía volver a poner clips de ese archivo y dejar el proyecto dañado.
+  - Exportar, los presets y las escenas trabajaban con una copia del proyecto sin los objetos seguidos.
+  - Guardar escribe primero un archivo aparte y lo pone en su lugar recién cuando está entero; el guardado anterior queda como
+    `.bak`. Un corte de luz a la mitad ya no deja el proyecto vacío.
+  - Si se cierra Moviola a la fuerza, FFmpeg y las demás herramientas que había lanzado se cierran con ella. Cancelar una
+    exportación la corta enseguida.
+  - Si el video exportado dura un poco distinto de lo esperado, se guarda igual y se avisa (antes se borraba).
+  - Instalador: no instala sobre una carpeta que tiene un proyecto o un repositorio sin preguntar, revisa que el paquete no
+    escriba fuera de la carpeta, y el desinstalador no borra las copias de recuperación sin preguntar aparte.
+  - Varios arreglos de hilos al abrir, exportar y generar copias livianas al mismo tiempo.
+- **Segunda pasada de la auditoría:**
+  - «Separar voz y música» y «Seguir un objeto» ya no cargan el clip entero en memoria: trabajan de a tramos (un clip de una hora
+    pedía varios GB).
+  - La cámara lenta y «Mejorar la resolución» con IA avisan antes de empezar si no hay lugar en el disco para sus cuadros.
+  - Un video armado con fotos cuenta como «sin guardar» y tiene copia de recuperación.
+  - Un proyecto con los contadores internos en cero (o editados a mano) ya no repite ids al cortar ni queda sin poder abrirse.
+  - Con muchos videos que necesitan copia para reproducirse, se hacen de a dos y no todas juntas.
+  - Agregar un audio largo y sumar un video al panel ya no congelan la edición ni el visor mientras se leen.
+  - Cancelar una exportación con «Limpiar la voz» o «Separar voz y música» la corta enseguida.
+  - En el modo navegador, recargar la página (F5) vuelve al proyecto abierto con sus cambios, en vez de la pantalla de inicio.
+  - Sacar un medio del panel espera su turno detrás de las ediciones pendientes.
+  - Con un FFmpeg anterior al 7 (corriendo desde el código), «Acerca de» y exportar lo dicen claro en vez de fallar con un error
+    de FFmpeg.
+  - El paquete lleva `versiones.json` (Python, bibliotecas y FFmpeg con su SHA-256), y el instalador se vuelve a armar si cambió
+    alguna.
+  - La dirección con la clave del servidor interno ya no se escribe en `editor.log`.
 
 ### Cambiado
+- Un proyecto guarda además dónde está cada archivo respecto de él: si se mueve la carpeta entera (con subcarpetas), se
+  vuelven a encontrar.
+- El caché de fotos entra en la limpieza automática del caché. `editor.log` se renueva al pasar 256 KB.
+- El instalador baja una versión fija de yt-dlp (2026.11.23) verificada con su SHA-256, como todo lo demás. `-YtdlpUltima`
+  baja la última, como antes.
 - **Interfaz reordenada.** Las herramientas dejan el riel de la izquierda y van en una franja justo arriba de la línea de
   tiempo, en cinco grupos: Marcar, Cortar, Historial, Lo que se dice e Imagen. El visor queda más ancho.
   - El panel de la derecha tiene pestañas: **Clip**, **Efectos** y **Archivos**, con la cantidad de efectos y archivos al lado.

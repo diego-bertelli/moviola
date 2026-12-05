@@ -15,6 +15,8 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+from motor import popen as _popen          # atado a Moviola: si se cierra, se cierra
+from motor import vigilar_cancelacion as _vigilar
 import tempfile
 
 import av
@@ -22,6 +24,7 @@ import av
 from motor import exportar as _ex
 from motor import proxy as _proxy
 from motor.proyecto import TOL
+from motor import SOLO_ARCHIVOS            # FFmpeg solo abre archivos (nada de direcciones de internet)
 
 _SIN_VENTANA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 CONTENEDORES = {".mp4", ".mov", ".mkv", ".webm", ".m4v"}
@@ -152,9 +155,10 @@ def analizar(p):
 
 
 def _correr(cmd, cancelar):
-    proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+    proc = _popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                             encoding="utf-8", errors="replace", creationflags=_SIN_VENTANA)
     lineas = []
+    apagar = _vigilar(proc, cancelar)          # la copia corre con «-v error»: puede no escribir nada hasta terminar
     try:
         for linea in proc.stdout:
             if cancelar is not None and cancelar.is_set():
@@ -163,11 +167,15 @@ def _correr(cmd, cancelar):
             if linea.strip():
                 lineas.append(linea.strip())
         proc.wait()
+        if cancelar is not None and cancelar.is_set():
+            raise _proxy.Cancelado()
     except BaseException:
         if proc.poll() is None:
             proc.kill()
             proc.wait()
         raise
+    finally:
+        apagar()
     if proc.returncode != 0:
         raise ErrorCopia("No pude copiar el video. " + (lineas[-1][:200] if lineas else ""))
 
@@ -186,7 +194,7 @@ def exportar(p, carpeta, nombre_base=None, al_progresar=None, cancelar=None):
         partes = []
         for i, t in enumerate(tramos):
             parte = os.path.join(trabajo, "tramo%03d%s" % (i, ext))
-            cmd = [_proxy._ffmpeg(), "-v", "error", "-y", "-nostdin", "-ss", "%.6f" % t["desde"], "-protocol_whitelist", "file", "-i", t["ruta"],
+            cmd = [_proxy._ffmpeg(), "-v", "error", "-y", "-nostdin", "-ss", "%.6f" % t["desde"], *SOLO_ARCHIVOS, "-i", t["ruta"],
                    "-t", "%.6f" % (t["hasta"] - t["desde"]), "-map", "0:v:0"]
             if con_audio:
                 cmd += ["-map", "0:a:%d" % t["pista_audio"]]
@@ -199,7 +207,7 @@ def exportar(p, carpeta, nombre_base=None, al_progresar=None, cancelar=None):
         with open(lista, "w", encoding="utf-8", newline="\n") as fh:
             for parte in partes:
                 fh.write("file '%s'\n" % parte.replace("\\", "/").replace("'", "'\\''"))
-        cmd = [_proxy._ffmpeg(), "-v", "error", "-y", "-nostdin", "-f", "concat", "-safe", "0", "-protocol_whitelist", "file", "-i", lista,
+        cmd = [_proxy._ffmpeg(), "-v", "error", "-y", "-nostdin", "-f", "concat", "-safe", "0", *SOLO_ARCHIVOS, "-i", lista,
                "-map", "0", "-c", "copy"]
         if ext in (".mp4", ".mov", ".m4v"):
             cmd += ["-movflags", "+faststart"]

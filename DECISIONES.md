@@ -539,3 +539,28 @@ de cada decisión para que Diego pueda revisarla y revertirla.
   cortado, porque la fase 20 subió «Con un preset…» al encabezado. Ahora el encabezado pasa a dos filas cuando no entra, a
   cualquier ancho, con «Con un preset…» y «Exportar» juntos a la derecha. En el celular, los rótulos escondidos de la franja
   ensanchaban la página: el botón plegado ahora los contiene (`position: relative`). Quedan las 71 en verde.
+- 2026-12-04 · **Auditoría externa de la 1.2.3, aplicada entera.** Diego la pasó como artefacto y pidió «aplica todo».
+  (1) La copia de recuperación pasa a ser una por proceso (`recuperacion-<pid>.moviola`) y guarda de qué proyecto viene. Se
+  ofrecen las de procesos muertos; la propia nunca. Así dos ventanas no se pisan y abrir otro archivo no borra la de un cierre
+  anterior. (2) Las herramientas hijas (FFmpeg, yt-dlp, los modelos) entran en un Job Object de Windows con «matar al cerrar»:
+  si Moviola se cierra a la fuerza no quedan procesos sueltos escribiendo en el caché. (3) Rutas de red: se rechazan antes de
+  tocar el disco, porque un `os.path.isfile` sobre `\servidor\...` ya manda la identidad NTLM de la PC. Se eligió rechazar y
+  no preguntar: no hay uso real de Moviola con medios en red y una pregunta se acepta sin leer. (4) Si el exportado dura un
+  poco distinto se guarda con aviso; solo falla bajo la mitad de lo esperado (borrar un archivo bueno era peor que avisar).
+  (5) Guardar con temporal + fsync + `os.replace` y `.bak` del anterior. (6) Quedaron afuera los arreglos grandes de forma
+  (una clase de trabajo común, historial de deshacer más liviano, respuestas parciales, partir `app.py`) y fijar la versión
+  de yt-dlp, que pide bajar algo. · Prueba: `pruebas/prueba_auditoria_fable.py`. · Revertir: por hallazgo, cada uno es local.
+- 2026-12-04 · **Segunda pasada de la auditoría, aplicada.** Confirmó por ejecución S1, T2–T5 y C1 y sumó 18 hallazgos (N, W, B).
+  (1) Ganchos de prueba (N7): no se sacaron del código (las pruebas los necesitan); `motor.gancho_de_prueba` los ignora cuando la
+  carpeta tiene la marca del paquete portátil o de la instalación. (2) «Separar voz y música» (N2): el audio va a un archivo y se
+  lee con `np.memmap`; la red recorre tramos y entrega lo que ya no cambia. Se comparó contra la versión anterior con un modelo de
+  mentira en largos de 1 a 5 tramos: diferencia máxima 2e-7. (3) Contadores (N5): se recalculan al cargar desde los ids que
+  existen; las «s» de medios y de frases de subtítulos van por separado. (4) FFmpeg 7 como mínimo (N4): se avisa, no se bloquea
+  el programa entero (sin exportar igual se puede mirar y editar). (5) W1: `retomar` devuelve lo que devolvió la última apertura
+  con el proyecto de ahora; no se rehace la apertura. (6) Copias de reproducción de a dos (N9): solo las de los otros videos; la
+  del principal no espera. · Prueba: `pruebas/prueba_auditoria_fable.py` (secciones S1 en cada campo, N4–N7, W1).
+- 2026-12-04 · **yt-dlp con versión fija (mejora 20).** Diego pidió bajarlo y fijarlo. Se bajó 2026.11.23 (23,6 MB) a una carpeta
+  aparte, se comprobó su SHA-256 contra el `SHA2-256SUMS` de esa versión y contra el que informa GitHub, y que responde
+  `--version`. El instalador la baja de su dirección fija y la verifica con la suma escrita en el script. Se dejó `-YtdlpUltima`
+  con el comportamiento anterior, para cuando YouTube rompa la versión fija y no haya tiempo de sacar otro instalador.
+  · Revertir: volver `$YTDLP_FIJO` por las direcciones `latest`.

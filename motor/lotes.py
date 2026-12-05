@@ -23,7 +23,7 @@ from motor import exportar as _ex
 from motor import proxy as _proxy
 from motor import silencios as _sil
 from motor import subtitulos as _sub
-from motor.proyecto import ErrorEdicion, Proyecto
+from motor.proyecto import ErrorEdicion, Proyecto, buscar_archivo, revisar_datos
 from motor.video import SinVideo, Video
 
 EXT_VIDEO = "mp4 mov m4v mkv avi webm mpg mpeg ts mts m2ts wmv flv 3gp mxf ogv vob asf divx".split()
@@ -225,19 +225,18 @@ def proyecto_desde(origen):
 def _abrir_moviola(ruta):
     try:
         with open(ruta, encoding="utf-8") as f:
-            datos = json.load(f)
-    except (OSError, ValueError) as e:
+            datos = json.load(f, parse_constant=_no_constante)
+    except (OSError, ValueError, RecursionError) as e:
         raise ErrorLote("No pude leer el proyecto: %s" % _mensaje(e))
-    if not isinstance(datos, dict) or datos.get("version") != 1 or not isinstance(datos.get("fuentes"), dict) or not datos["fuentes"]:
-        raise ErrorLote("Ese archivo no es un proyecto de Moviola (o es de otra versión del programa).")
+    problema = revisar_datos(datos)          # la misma revision que al abrir en la ventana, antes de mirar el disco
+    if problema:
+        raise ErrorLote(problema)
     faltan = []
     for f in datos["fuentes"].values():
-        if not isinstance(f, dict) or not isinstance(f.get("ruta"), str):
-            raise ErrorLote("El proyecto está dañado y no se puede abrir.")
         if not os.path.isfile(f["ruta"]):
-            al_lado = os.path.join(os.path.dirname(ruta), os.path.basename(f["ruta"]))
-            if os.path.isfile(al_lado):
-                f["ruta"] = al_lado
+            hallado = buscar_archivo(f, ruta)
+            if hallado:
+                f["ruta"] = hallado
             else:
                 faltan.append(os.path.basename(f["ruta"]))
         f["ruta"] = os.path.abspath(f["ruta"])
@@ -256,6 +255,11 @@ def _abrir_moviola(ruta):
     except Exception as e:
         raise ErrorLote("El proyecto guardado está dañado y no se puede abrir. %s" % _mensaje(e))
     return p
+
+
+def _no_constante(nombre):
+    """NaN e Infinity no son JSON: un proyecto que los trae esta dañado (o armado a proposito)."""
+    raise ValueError("el proyecto trae un valor que no es un numero (%s)" % nombre)
 
 
 def _mensaje(e):

@@ -22,6 +22,7 @@ import importlib.util
 import json
 import os
 import re
+from motor import gancho_de_prueba as _gancho      # las variables de las pruebas no valen en una copia repartida
 
 CARPETA = "Argos"
 ENV = "MOVIOLA_ARGOS"                 # solo para las pruebas: otra carpeta de modelos (o un traductor de mentira .py)
@@ -52,7 +53,7 @@ def hay_motor():
 
 
 def carpeta():
-    env = os.environ.get(ENV)
+    env = _gancho(ENV)
     if env is not None:
         return env
     local = os.environ.get("LOCALAPPDATA", "")

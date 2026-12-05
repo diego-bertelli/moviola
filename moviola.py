@@ -292,12 +292,6 @@ def cmd_herramientas(a):
 
 # ------------------------------------------------------------------------------------------- argumentos
 
-def _si_no(p, nombre, ayuda_si, ayuda_no):
-    g = p.add_mutually_exclusive_group()
-    g.add_argument("--" + nombre, dest=nombre.replace("-", "_"), action="store_true", help=ayuda_si)
-    g.add_argument("--sin-" + nombre, dest="sin_" + nombre.replace("-", "_"), action="store_true", help=ayuda_no)
-
-
 def armar():
     ap = argparse.ArgumentParser(prog="moviola.py", description="Moviola sin ventana: procesar, exportar y analizar videos desde la línea de comandos.",
                                  epilog="Moviola corre todo en tu PC: no usa internet. Más en README.md.")

@@ -26,6 +26,7 @@ import hashlib
 import math
 import json
 import os
+import shutil
 from bisect import bisect_left
 
 from motor import claves as _cl
@@ -40,6 +41,51 @@ VECES_REPETIR = (2, 20)
 REDUCCION_DUCKING = (3, 24)        # dB que baja una pista de musica cuando habla el audio del video
 CURVAS = ("tri", "qsin", "hsin", "log", "exp", "par", "cub", "squ")
 COLORES_FUNDIDO = ("negro", "blanco")
+
+
+def es_ruta_de_red(ruta):
+    """Una ruta de red: dos barras al principio (servidor y recurso compartido). Con solo preguntar si existe, Windows ya intenta
+    autenticarse contra ese servidor con las credenciales de la sesion: un proyecto ajeno no puede llevar rutas asi."""
+    r = str(ruta).replace("/", "\\")
+    return r.startswith("\\\\")
+
+
+def buscar_archivo(f, ruta_proyecto):
+    """Donde esta hoy el archivo de una fuente de un proyecto guardado: donde estaba, o en el mismo lugar relativo a la carpeta del
+    proyecto (si se movio la carpeta entera), o junto al proyecto. None si no aparece. Nunca devuelve una ruta de red."""
+    carpeta = os.path.dirname(os.path.abspath(ruta_proyecto))
+    candidatos = [f.get("ruta")]
+    rel = f.get("ruta_relativa")
+    if isinstance(rel, str) and rel and not os.path.isabs(rel) and "\x00" not in rel:
+        candidatos.append(os.path.normpath(os.path.join(carpeta, rel)))
+    if isinstance(f.get("ruta"), str):
+        candidatos.append(os.path.join(carpeta, os.path.basename(f["ruta"].replace("\\", "/"))))
+    for c in candidatos:
+        if isinstance(c, str) and c and not es_ruta_de_red(c) and os.path.isfile(c):
+            return c
+    return None
+
+
+def revisar_datos(datos):
+    """Primera revision de un proyecto leido de disco, ANTES de buscar sus archivos: la forma general y que ninguna ruta sea de red.
+    Devuelve un mensaje de error o None. La revision a fondo (cada campo de cada clip) la hace `validar` despues de cargarlo."""
+    if not isinstance(datos, dict) or datos.get("version") != 1 or not isinstance(datos.get("fuentes"), dict) or not datos["fuentes"]:
+        return "Ese archivo no es un proyecto de Moviola (o es de otra versión del programa)."
+    if not isinstance(datos.get("pistas"), list) or not isinstance(datos.get("n"), dict):
+        return "El proyecto está dañado y no se puede abrir."
+    for f in datos["fuentes"].values():
+        if not isinstance(f, dict) or not isinstance(f.get("ruta"), str) or not f["ruta"] or "\x00" in f["ruta"]:
+            return "El proyecto está dañado y no se puede abrir."
+        foto = f.get("foto")
+        if foto is not None and (not isinstance(foto, dict) or not isinstance(foto.get("ruta", ""), str)):
+            return "El proyecto está dañado y no se puede abrir."
+        if es_ruta_de_red(f["ruta"]) or (foto and es_ruta_de_red(foto.get("ruta", ""))):
+            return "El proyecto usa archivos de una carpeta de red. Por seguridad Moviola no los abre: copialos a esta PC y volvé a agregarlos."
+    return None
+
+
+def _no_es_numero(nombre):
+    raise ValueError("el proyecto trae un valor que no es un numero (%s)" % nombre)
 
 
 class ErrorEdicion(ValueError):
@@ -77,6 +123,19 @@ class Proyecto:
 
     def _transaccion(self):
         return _Transaccion(self)
+
+    def instantanea(self):
+        """Una copia para trabajar aparte (exportar, medir, transcribir) sin el historial de deshacer: todo lo que hace falta para
+        armar el video, objetos seguidos incluidos. Es la UNICA forma de copiar un proyecto: una copia hecha a mano en cada lugar
+        se olvido una vez de los objetos y «Difuminar un objeto» fallaba al exportar."""
+        copia = Proyecto()
+        copia.fuentes = dict(self.fuentes)                  # las fuentes no se modifican al trabajar sobre la copia
+        copia.pistas = copy.deepcopy(self.pistas)
+        copia.subtitulos = copy.deepcopy(self.subtitulos)
+        copia.objetos = copy.deepcopy(self.objetos)
+        copia.salida = dict(self.salida)
+        copia._n = dict(self._n)
+        return copia
 
     def puede_deshacer(self):
         return bool(self._deshacer)
@@ -402,9 +461,6 @@ class Proyecto:
                 self.borrar_rango(0.0, a)
 
     # ------------------------------------------------------- fundidos, volumen
-
-    def _largo_max(self, c):
-        return self.largo(c)
 
     def fade(self, cid, lado, segundos, curva=None, color=None):
         """Fundido de entrada ('in') o de salida ('out') de un clip. 0 lo quita."""
@@ -1005,6 +1061,13 @@ class Proyecto:
             raise ErrorEdicion("Ese archivo se usa en la línea de tiempo: borrá sus clips antes de sacarlo.")
         del self.fuentes[fid]                                      # no es una edicion de la linea de tiempo: no entra al historial
         self.objetos = {k: o for k, o in self.objetos.items() if o["fuente"] != fid}
+        # Deshacer o rehacer no pueden volver a un estado con clips de ese archivo (quedaria un proyecto que no se puede abrir):
+        # el historial se corta en el ultimo estado que lo usa. Lo que se hizo despues se sigue pudiendo deshacer.
+        def usa(e):
+            return any(c["fuente"] == fid for p in e["pistas"] for c in p["clips"])
+        for pila in (self._deshacer, self._rehacer):
+            ultimo = max((i for i, e in enumerate(pila) if usa(e)), default=-1)
+            del pila[:ultimo + 1]
 
     # ----------------------------------------------------------- subtitulos
 
@@ -1487,7 +1550,11 @@ class Proyecto:
 
         # Primero los tipos: un proyecto guardado puede venir dañado (o armado a proposito) con NaN, textos donde va un numero o valores
         # absurdos; las comparaciones de abajo los dejarian pasar (toda comparacion con NaN da falso).
+        if not isinstance(self.salida, dict) or not isinstance(self.salida.get("formato", "original"), str):
+            malos.append("formato de salida invalido")
         for fid, f in self.fuentes.items():
+            if isinstance(f, dict) and isinstance(f.get("ruta"), str) and es_ruta_de_red(f["ruta"]):
+                malos.append("fuente %s: ruta de red" % fid)
             if (not isinstance(f, dict) or f.get("tipo") not in ("video", "audio") or not isinstance(f.get("ruta"), str)
                     or not numero(f.get("duracion")) or not 0 <= f["duracion"] <= 1e6):
                 malos.append("fuente %s: datos invalidos" % fid)
@@ -1516,6 +1583,26 @@ class Proyecto:
                             malos.append("%s: claves invalidas" % c["id"])
                     except _cl.ErrorClaves:
                         malos.append("%s: claves invalidas" % c["id"])
+                # los campos que llegan como texto al grafo de FFmpeg: solo valores de su lista
+                if c.get("curva_in", "tri") not in CURVAS or c.get("curva_out", "tri") not in CURVAS:
+                    malos.append("%s: curva de fundido desconocida" % c["id"])
+                if c.get("color_fundido", "negro") not in COLORES_FUNDIDO:
+                    malos.append("%s: color de fundido desconocido" % c["id"])
+                if not isinstance(c.get("fuente"), str) or not isinstance(c.get("grupo", ""), str):
+                    malos.append("%s: fuente o grupo invalidos" % c["id"])
+                for campo in ("mantener_tono", "reversa"):
+                    if not isinstance(c.get(campo, False), bool):
+                        malos.append("%s: «%s» no es si o no" % (c["id"], campo))
+                if c.get("interpolar", False) not in (False, True, "ia") or isinstance(c.get("interpolar"), int) and not isinstance(c.get("interpolar"), bool):
+                    malos.append("%s: interpolar invalido" % c["id"])
+                t = c.get("transicion")
+                if t is not None and (not isinstance(t, dict) or t.get("tipo") not in _fx.TRANSICIONES or not numero(t.get("duracion"))
+                                      or not 0 < t["duracion"] <= DURACION_TRANSICION_MAX + 1e-3):
+                    malos.append("%s: transicion invalida" % c["id"])
+                ef = c.get("efectos", [])
+                if not isinstance(ef, list) or not all(isinstance(e, dict) and isinstance(e.get("id"), str) and isinstance(e.get("tipo"), str)
+                                                       and isinstance(e.get("params"), dict) for e in ef):
+                    malos.append("%s: efectos invalidos" % c["id"])
                 if "pista_audio" in c and (isinstance(c["pista_audio"], bool) or not isinstance(c["pista_audio"], int) or not 0 <= c["pista_audio"] < 64):
                     malos.append("%s: pista de audio invalida" % c["id"])
         if malos:
@@ -1644,25 +1731,51 @@ class Proyecto:
                 "objetos": copy.deepcopy(self.objetos),
                 "puede_deshacer": self.puede_deshacer(), "puede_rehacer": self.puede_rehacer()}
 
-    def guardar(self, ruta):
+    def guardar(self, ruta, copia_previa=False, extra=None):
+        """Escribe el proyecto en `ruta` sin dejarlo nunca a medias: primero a un archivo temporal, asegurado en el disco, y despues
+        lo reemplaza. Con `copia_previa`, el guardado anterior queda como <nombre>.bak. `extra`: datos que viajan aparte (la
+        recuperacion anota de que proyecto venia)."""
         d = self.a_dict()
+        carpeta = os.path.dirname(os.path.abspath(ruta))
         for f in d["fuentes"].values():
             f.pop("url", None)                      # la direccion local de un audio cambia en cada sesion: no se guarda
+            # ademas de la ruta completa, la ruta desde la carpeta del proyecto: se puede mover la carpeta entera a otro disco o
+            # a otra PC (con subcarpetas) y el proyecto encuentra sus archivos
+            try:
+                f["ruta_relativa"] = os.path.relpath(f["ruta"], carpeta).replace(os.sep, "/")
+            except (ValueError, TypeError):
+                f.pop("ruta_relativa", None)        # otra unidad: no hay ruta relativa
         d.pop("subtitulos_desactualizados", None)
         d.pop("puede_deshacer", None)
         d.pop("puede_rehacer", None)
-        tmp = ruta + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(d, f, ensure_ascii=False, indent=1)
-        os.replace(tmp, ruta)
+        if extra:
+            d.update(extra)
+        tmp = "%s.%d.tmp" % (ruta, os.getpid())     # con el numero de proceso: dos Moviola abiertas no comparten el temporal
+        try:
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(d, f, ensure_ascii=False, indent=1)
+                f.flush()
+                os.fsync(f.fileno())                # que este en el disco antes de reemplazar: un corte de luz no deja el proyecto vacio
+            if copia_previa and os.path.isfile(ruta):
+                try:
+                    shutil.copyfile(ruta, ruta + ".bak")
+                except OSError:
+                    pass                            # sin copia previa se guarda igual
+            os.replace(tmp, ruta)
+        except BaseException:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+            raise
 
     @classmethod
     def cargar(cls, ruta, tiempos_de=None):
         """tiempos_de(fuente_dict) -> lista de segundos de cada cuadro (se vuelve a leer del archivo)."""
         try:
             with open(ruta, encoding="utf-8") as f:
-                d = json.load(f)
-        except (OSError, ValueError) as e:
+                d = json.load(f, parse_constant=_no_es_numero)       # NaN o Infinity: proyecto dañado, igual que al abrir en la ventana
+        except (OSError, ValueError, RecursionError) as e:
             raise ErrorEdicion("No pude leer el archivo del proyecto: %s" % e)
         return cls.cargar_dict(d, tiempos_de)
 
@@ -1674,6 +1787,7 @@ class Proyecto:
         p = cls()
         for k, v in d["fuentes"].items():
             v = dict(v)
+            v.pop("ruta_relativa", None)            # solo sirve para encontrar el archivo al abrir; se vuelve a calcular al guardar
             v["tiempos"] = tiempos_de(v) if (tiempos_de and v["tipo"] == "video") else None
             p.fuentes[k] = v
         p.pistas = d["pistas"]
@@ -1687,12 +1801,13 @@ class Proyecto:
                 if clip["interpolar"] not in (False, True, "ia"):
                     clip["interpolar"] = False
                 clip.setdefault("reversa", False)
+                clip.setdefault("curva_in", "tri")
+                clip.setdefault("curva_out", "tri")
+                clip.setdefault("color_fundido", "negro")
         p.salida = d.get("salida", {"formato": "original"})
-        p._n = d["n"]
-        p._n.setdefault("efecto", 0)
-        p._n.setdefault("sub", 0)
-        p._n.setdefault("pal", 0)
-        p._n.setdefault("objeto", 0)
+        n = d.get("n") if isinstance(d.get("n"), dict) else {}
+        p._n = {k: (v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else 0)
+                for k, v in ((k, n.get(k, 0)) for k in ("clip", "grupo", "fuente", "efecto", "sub", "pal", "objeto"))}
         p.objetos = d.get("objetos") if isinstance(d.get("objetos"), dict) else {}
         sub = d.get("subtitulos")
         if sub:
@@ -1701,7 +1816,29 @@ class Proyecto:
             # un proyecto guardado con la 1.0 tiene la huella de TODAS las pistas: si coincide, las frases estan al dia
             if p.subtitulos["huella"] and p.subtitulos["huella"] == p.huella_linea(todas=True):
                 p.subtitulos["huella"] = p.huella_linea()
+        p._ajustar_contadores()
         return p
+
+    def _ajustar_contadores(self):
+        """Los contadores nunca quedan por debajo de un id que ya existe: un archivo con «n» en cero (o editado a mano) haria que el
+        proximo corte repita un id, y desde ahi el proyecto ya no se puede volver a abrir."""
+        def mirar(x, letras, campos=("id",)):
+            """letras: {prefijo: contador} de lo que se recorre (las frases de subtitulos y los medios usan las dos «s»)."""
+            if isinstance(x, dict):
+                for k, v in x.items():
+                    if k in campos and isinstance(v, str) and v[:1] in letras and v[1:].isdigit():
+                        nombre = letras[v[:1]]
+                        self._n[nombre] = max(self._n.get(nombre, 0), int(v[1:]))
+                    else:
+                        mirar(v, letras, campos)
+            elif isinstance(x, list):
+                for v in x:
+                    mirar(v, letras, campos)
+
+        mirar(self.pistas, {"c": "clip", "g": "grupo", "e": "efecto"}, ("id", "grupo"))
+        mirar(self.objetos, {"o": "objeto"})
+        mirar(self.subtitulos, {"s": "sub", "w": "pal"})
+        mirar([{"id": k} for k in self.fuentes], {"s": "fuente"})
 
 
 class _Transaccion:

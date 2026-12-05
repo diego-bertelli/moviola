@@ -18,11 +18,13 @@ No cambia nada del proyecto: devuelve dónde tiene que empezar el clip; moverlo 
 from __future__ import annotations
 
 import subprocess
+from motor import popen as _popen          # atado a Moviola: si se cierra, se cierra
 
 import numpy as np
 
 from motor import exportar as _ex
 from motor import proxy as _proxy
+from motor import SOLO_ARCHIVOS            # FFmpeg solo abre archivos (nada de direcciones de internet)
 
 _SIN_VENTANA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -44,7 +46,7 @@ class ErrorSincro(ValueError):
 def _pcm(ruta, pista, frecuencia, ss=None, t=None, cancelar=None):
     """Audio mono en float32 a `frecuencia` Hz. La muestra 0 es el segundo `ss` de ffmpeg (o el inicio del contenedor):
     si el audio arranca más tarde, se rellena con silencio (aresample first_pts=0) para que el tiempo sea exacto."""
-    cmd = [_proxy._ffmpeg(), "-nostdin", "-hide_banner", "-v", "error", "-protocol_whitelist", "file"]
+    cmd = [_proxy._ffmpeg(), "-nostdin", "-hide_banner", "-v", "error", *SOLO_ARCHIVOS]
     if ss is not None:
         cmd += ["-ss", "%.6f" % max(0.0, ss)]
     cmd += ["-i", ruta]
@@ -52,7 +54,7 @@ def _pcm(ruta, pista, frecuencia, ss=None, t=None, cancelar=None):
         cmd += ["-t", "%.6f" % t]
     cmd += ["-map", "0:a:%d" % int(pista), "-vn", "-sn", "-dn",
             "-af", "aresample=async=1:first_pts=0", "-ac", "1", "-ar", str(int(frecuencia)), "-f", "f32le", "-"]
-    proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=_SIN_VENTANA)
+    proc = _popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=_SIN_VENTANA)
     try:
         crudo, err = proc.communicate()
     finally:

@@ -13,10 +13,12 @@ video, audio y todas las pistas quedan sincronizados.
 
 import re
 import subprocess
+from motor import popen as _popen          # atado a Moviola: si se cierra, se cierra
 
 from motor import exportar as _ex
 from motor import proxy as _proxy
 from motor.proyecto import TOL
+from motor import SOLO_ARCHIVOS            # FFmpeg solo abre archivos (nada de direcciones de internet)
 
 _SIN_VENTANA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 _INICIO = re.compile(r"silence_start:\s*(-?[\d.]+)")
@@ -34,10 +36,10 @@ class ErrorSilencio(ValueError):
 def detectar(ruta, pista_audio, umbral_db, duracion_min, cancelar=None):
     """Silencios de UN archivo: lista de (inicio, fin) en segundos de ffmpeg (desde el inicio del contenedor).
     `fin` es None si el archivo termina en silencio."""
-    cmd = [_proxy._ffmpeg(), "-nostdin", "-hide_banner", "-nostats", "-v", "info", "-protocol_whitelist", "file", "-i", ruta,
+    cmd = [_proxy._ffmpeg(), "-nostdin", "-hide_banner", "-nostats", "-v", "info", *SOLO_ARCHIVOS, "-i", ruta,
            "-map", "0:a:%d" % int(pista_audio), "-vn", "-sn", "-dn",
            "-af", "silencedetect=noise=%.1fdB:d=%.3f" % (umbral_db, duracion_min), "-f", "null", "-"]
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+    proc = _popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
                             errors="replace", creationflags=_SIN_VENTANA)
     tramos, abierto = [], None
     try:

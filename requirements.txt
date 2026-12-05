@@ -1,5 +1,5 @@
 # Dependencias de Moviola (Python 3.13, Windows 10/11 de 64 bits), con las versiones con las que se probo.
-# Ademas hace falta FFmpeg y ffprobe en el PATH (por ejemplo: winget install Gyan.FFmpeg).
+# Ademas hace falta FFmpeg 7 o mas nuevo, con ffprobe, en el PATH (por ejemplo: winget install Gyan.FFmpeg).
 av==19.0.2
 ctranslate2==4.9.1           # traducir subtitulos (se instala con --no-deps: PyYAML no hace falta)
 numpy==2.5.5

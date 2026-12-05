@@ -245,3 +245,10 @@ window.alActualizarProyecto = function () {
 };
 pintarMarcaProyecto();
 cargarRecientes();
+
+// Modo navegador: cerrar la pestaña (o recargarla) con cambios sin guardar pide confirmación. En la ventana nativa lo pregunta
+// el motor al cerrar (app.py, al_cerrar), que también sabe si hay una exportación en curso.
+window.addEventListener('beforeunload', (e) => {
+  if (window.pywebview) return;
+  if (S.proy && S.proy.sin_guardar) { e.preventDefault(); e.returnValue = ''; }
+});

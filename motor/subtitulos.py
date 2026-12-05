@@ -20,10 +20,12 @@ import os
 import re
 import shutil
 import subprocess
+from motor import popen as _popen          # atado a Moviola: si se cierra, se cierra
 import threading
 import tempfile
 
 from motor import efectos as _fx
+from motor import SOLO_ARCHIVOS
 
 _SIN_VENTANA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -574,7 +576,7 @@ def _leer_json(ruta):
 def _correr_whisper(cmd, cancelar, aviso, desde, hasta):
     """Corre whisper-cli y devuelve (código de salida, últimas líneas de error); avisa el avance entre `desde` y `hasta`."""
     from motor import proxy as _proxy
-    proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", creationflags=_SIN_VENTANA)
+    proc = _popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", creationflags=_SIN_VENTANA)
     ultimas = []
     terminado = threading.Event()
 
@@ -617,7 +619,6 @@ def transcribir_completo(p, idioma="es", max_letras=32, cancelar=None, avisar=No
     Todo en tiempos de la línea de tiempo."""
     from motor import exportar as _ex
     from motor import proxy as _proxy
-    from motor.proyecto import Proyecto
 
     if idioma not in [k for k, _ in IDIOMAS]:
         raise ErrorSubtitulo("Ese idioma no está en la lista.")
@@ -637,13 +638,11 @@ def transcribir_completo(p, idioma="es", max_letras=32, cancelar=None, avisar=No
 
     carpeta = tempfile.mkdtemp(prefix="moviola-voz-")
     try:
-        copia = Proyecto()
-        copia.fuentes = dict(p.fuentes)
-        import copy as _copy
-        copia.pistas = [_copy.deepcopy(a1)]
+        copia = p.instantanea()
+        copia.pistas = [pista for pista in copia.pistas if pista["id"] == a1["id"]]      # solo la voz
         r = _ex.exportar(copia, carpeta, "voz", formato="wav", al_progresar=lambda f: aviso(f * 0.1), cancelar=cancelar)
         wav = os.path.join(carpeta, "voz16.wav")
-        subprocess.run([_proxy._ffmpeg(), "-v", "error", "-y", "-nostdin", "-i", r["archivo"], "-ar", "16000", "-ac", "1", wav],
+        subprocess.run([_proxy._ffmpeg(), "-v", "error", "-y", "-nostdin", *SOLO_ARCHIVOS, "-i", r["archivo"], "-ar", "16000", "-ac", "1", wav],
                        check=True, creationflags=_SIN_VENTANA)
         if cancelar is not None and cancelar.is_set():
             raise _proxy.Cancelado()

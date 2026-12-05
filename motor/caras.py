@@ -27,6 +27,7 @@ import importlib.util
 import math
 import os
 import subprocess
+from motor import popen as _popen          # atado a Moviola: si se cierra, se cierra
 import threading
 from fractions import Fraction
 
@@ -34,6 +35,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 from motor import proxy as _proxy
+from motor import SOLO_ARCHIVOS            # FFmpeg solo abre archivos (nada de direcciones de internet)
+from motor import gancho_de_prueba as _gancho      # las variables de las pruebas no valen en una copia repartida
 
 _SIN_VENTANA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 MODELO = "face_detection_yunet_2023mar.onnx"
@@ -43,7 +46,6 @@ LADO = 640                            # el modelo recibe una imagen fija de 640x
 UMBRALES = {"normal": 0.6, "alta": 0.4, "maxima": 0.25}
 PERSISTE = 0.4                        # segundos que una cara perdida sigue tapada
 TASA_SEGUIR = 10                      # cuadros por segundo de la pasada para seguir a la persona
-FORMAS = ("difuminar", "pixelar", "tapar")
 
 
 class ErrorCaras(RuntimeError):
@@ -62,7 +64,7 @@ def hay_motor():
 
 def buscar():
     """Ruta del modelo instalado, o None."""
-    env = os.environ.get(ENV)
+    env = _gancho(ENV)
     if env is not None:
         return env if os.path.isfile(env) else None
     raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -383,9 +385,9 @@ def _leer(proc, tam):
 
 def _sacar(prep, vf, cancelar):
     cmd = [_proxy._ffmpeg(), "-v", "error", "-nostdin", "-fflags", "+igndts", "-ss", "%.6f" % prep["ss"], "-t", "%.6f" % prep["t"],
-           "-protocol_whitelist", "file", "-i", prep["ruta"], "-map", "0:%d" % prep["indice"], "-an", "-sn", "-dn",
+           *SOLO_ARCHIVOS, "-i", prep["ruta"], "-map", "0:%d" % prep["indice"], "-an", "-sn", "-dn",
            "-vf", vf, "-fps_mode", "cfr", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"]
-    proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=_SIN_VENTANA)
+    proc = _popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=_SIN_VENTANA)
     errores = []
     threading.Thread(target=lambda: errores.append(proc.stderr.read().decode("utf-8", "replace")), daemon=True).start()
     return proc, errores
@@ -457,7 +459,7 @@ def preparar(prep, trabajo, cancelar=None, al_avanzar=None, detector=None, recor
         sal_w, sal_h = (int(sigue["ancho"]), int(sigue["alto"])) if sigue else (W, H)
         # 2. cada cuadro: tapar las caras y recortar
         dec, err = _sacar(prep, vf_base, cancelar)
-        enc = subprocess.Popen([_proxy._ffmpeg(), "-v", "error", "-y", "-nostdin", "-f", "rawvideo", "-pix_fmt", "rgb24",
+        enc = _popen([_proxy._ffmpeg(), "-v", "error", "-y", "-nostdin", "-f", "rawvideo", "-pix_fmt", "rgb24",
                                 "-s", "%dx%d" % (sal_w, sal_h), "-framerate", "%d/%d" % (fps.numerator, fps.denominator), "-i", "-",
                                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "10", "-pix_fmt", "yuv420p", "-f", "matroska", parcial],
                                stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, creationflags=_SIN_VENTANA)

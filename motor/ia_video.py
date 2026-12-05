@@ -25,12 +25,15 @@ import math
 import os
 import shutil
 import subprocess
+from motor import popen as _popen          # atado a Moviola: si se cierra, se cierra
 import sys
 import threading
 import time
 from fractions import Fraction
 
 from motor import proxy as _proxy
+from motor import SOLO_ARCHIVOS            # FFmpeg solo abre archivos (nada de direcciones de internet)
+from motor import gancho_de_prueba as _gancho      # las variables de las pruebas no valen en una copia repartida
 
 _SIN_VENTANA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 TANDA = 48                      # cuadros que agranda Real-ESRGAN por vez (después se borran)
@@ -55,7 +58,7 @@ def buscar(cual):
     """Ruta del programa instalado, o None. Se busca en el PATH (nunca en la carpeta actual) y donde lo pone el instalador.
     MOVIOLA_REALESRGAN / MOVIOLA_RIFE (solo para las pruebas) mandan sobre todo lo demás."""
     d = PROGRAMAS[cual]
-    env = os.environ.get(d["env"])
+    env = _gancho(d["env"])
     if env is not None:
         return env if os.path.isfile(env) else None
     ruta = shutil.which(d["exe"][:-4])
@@ -100,7 +103,7 @@ def _contar(carpeta):
 
 def _correr(cmd, cancelar, cwd=None, vigilar=None):
     """Corre `cmd`; `vigilar` = (carpeta, total, avisar) informa el avance contando los cuadros que van saliendo."""
-    proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+    proc = _popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                             encoding="utf-8", errors="replace", creationflags=_SIN_VENTANA, cwd=cwd)
     lineas = []
     lector = threading.Thread(target=lambda: [lineas.append(x.strip()) for x in proc.stdout if x.strip()], daemon=True)
@@ -137,6 +140,25 @@ def _con_respaldo(cmd, cancelar, cwd, vigilar, salida):
     return True
 
 
+MINIMO_LIBRE = 2 * 1024 ** 3          # los cuadros van como PNG a la carpeta temporal: sin 2 GB libres ni se empieza
+
+
+def _peso(carpeta):
+    return sum(e.stat().st_size for e in os.scandir(carpeta) if e.is_file())
+
+
+def _hay_lugar(carpeta, bytes_necesarios):
+    """Error claro antes de llenar el disco (un minuto de 1080p son 1.800 PNG de varios MB; la cámara lenta los multiplica)."""
+    try:
+        libre = shutil.disk_usage(carpeta).free
+    except OSError:
+        return
+    if libre < bytes_necesarios:
+        raise ErrorIA("No hay lugar en el disco para los cuadros de la IA: hacen falta unos %.1f GB y quedan %.1f GB libres en %s. "
+                      "Liberá espacio o usalo en un tramo más corto." % (bytes_necesarios / 1024 ** 3, libre / 1024 ** 3,
+                                                                         os.path.splitdrive(os.path.abspath(carpeta))[0] or carpeta))
+
+
 def preparar(prep, trabajo, cancelar=None, al_avanzar=None):
     """Arma `prep["salida"]` en `trabajo`. prep = {"ruta", "ss", "t", "indice", "prefijo", "fps", "escala", "modelo",
     "interpolar" (k o 0)}. Devuelve {"cpu": True si alguno tuvo que usar el procesador}."""
@@ -170,17 +192,20 @@ def preparar(prep, trabajo, cancelar=None, al_avanzar=None):
         hecho[0] += peso
         return lambda f: avisar(min(0.999, inicio + peso * f))
 
+    _hay_lugar(trabajo, MINIMO_LIBRE)
     try:
         # 1. los cuadros del tramo, tal como los ve el clip antes de sus efectos
         vf = ",".join(x for x in (prep.get("prefijo") or "", "fps=%s" % prep["fps"], "format=rgb24") if x)
         cod, err = _correr([_proxy._ffmpeg(), "-v", "error", "-y", "-nostdin", "-fflags", "+igndts", "-ss", "%.6f" % prep["ss"],
-                            "-t", "%.6f" % prep["t"], "-protocol_whitelist", "file", "-i", prep["ruta"], "-map", "0:%d" % prep["indice"],
+                            "-t", "%.6f" % prep["t"], *SOLO_ARCHIVOS, "-i", prep["ruta"], "-map", "0:%d" % prep["indice"],
                             "-an", "-sn", "-dn", "-vf", vf, "-fps_mode", "cfr", os.path.join(cuadros, "%08d.png")], cancelar)
         n = _contar(cuadros)
         if cod != 0 or n == 0:
             raise ErrorIA("No pude sacar los cuadros del video. " + " ".join(err[-1:]))
         tramo("sacar")(1.0)
         fps = prep["fps"]                                      # "30000/1001", "25"...
+        if k:                                                  # RIFE escribe k veces mas cuadros: que entren en el disco
+            _hay_lugar(trabajo, _peso(cuadros) * k * 1.15)
 
         # 2. cámara lenta: RIFE inventa los cuadros del medio (k veces más en el mismo tiempo)
         if k:
@@ -205,7 +230,7 @@ def preparar(prep, trabajo, cancelar=None, al_avanzar=None):
             if s_prog != escala:                               # el modelo de filmación siempre agranda 4 veces: se achica después
                 armar += ["-vf", "scale=trunc(iw*%d/%d/2)*2:trunc(ih*%d/%d/2)*2:flags=lanczos" % (escala, s_prog, escala, s_prog)]
         armar += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "10", "-pix_fmt", "yuv420p", "-f", "matroska", parcial]
-        enc = subprocess.Popen(armar, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, creationflags=_SIN_VENTANA)
+        enc = _popen(armar, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, creationflags=_SIN_VENTANA)
         try:
             nombres = sorted(x for x in os.listdir(cuadros) if x.lower().endswith(".png"))
             avanza = tramo("esrgan") if escala else None

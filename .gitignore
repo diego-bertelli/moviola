@@ -4,6 +4,7 @@ cache/
 __pycache__/
 *.pyc
 *.log
+*.log.1
 ajustes.json
 .latido
 .escritura-*
@@ -18,7 +19,8 @@ grafo-*.txt
 .idea/
 Thumbs.db
 desktop.ini
-recuperacion.moviola
+recuperacion*.moviola
+*.bak
 
 # Documentos de trabajo del autor (rutas y datos de su PC): no van al repositorio
 ESTADO.md

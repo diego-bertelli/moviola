@@ -70,7 +70,7 @@ QUE INSTALA
 SIN PREGUNTAS (para varias PC o para un script)
   Instalar-Moviola.bat -Silencioso                      instala todo con las opciones recomendadas
   Instalar-Moviola.bat -Silencioso -Modelo small        otro modelo: turbo, turbo-q5, small, base o ninguno
-  Otras opciones:  -SinWhisper  -SinYtdlp  -SinVoz  -SinIAImagen  -SinCaras  -SinFondo  -SinDemucs  -SinTraducir  -SinObjetos
+  Otras opciones:  -SinWhisper  -SinYtdlp  -YtdlpUltima  -SinVoz  -SinIAImagen  -SinCaras  -SinFondo  -SinDemucs  -SinTraducir  -SinObjetos
                    -SinWebView2  -SinAccesos  -SinEscritorio  -SinAsociar
                    -Destino "D:\\Programas\\Moviola"  -Whisper "carpeta"  -Modelos "carpeta"  -DeepFilter "carpeta"
                    -RealESRGAN "carpeta"  -RIFE "carpeta"  -Caras "carpeta"  -Fondo "carpeta"  -Demucs "carpeta"
@@ -109,8 +109,8 @@ def hacer_icono(destino):
 
 
 def portatil_al_dia():
-    """True si el paquete portatil que ya esta armado tiene EXACTAMENTE el programa de ahora (app.py, moviola.py, motor/ y web/). Si se
-    cambio algo despues de armarlo, el instalador llevaria una version vieja."""
+    """True si el paquete portatil que ya esta armado tiene EXACTAMENTE el programa de ahora (app.py, moviola.py, motor/ y web/) y las
+    mismas versiones de Python, bibliotecas y FFmpeg (versiones.json). Si cambio algo, el instalador llevaria una version vieja."""
     if not os.path.isfile(os.path.join(PORTATIL, ".moviola-portatil")):
         return False
     pares = [("app.py", "app.py"), ("moviola.py", "moviola.py")]
@@ -128,7 +128,16 @@ def portatil_al_dia():
         with open(a, "rb") as fa, open(b, "rb") as fb:
             if fa.read() != fb.read():
                 return False
-    return True
+    # y las mismas bibliotecas, el mismo Python y el mismo FFmpeg (un arreglo de seguridad de Pillow o de FFmpeg tiene que entrar)
+    import json
+    sys.path.insert(0, AQUI)
+    import construir_portatil
+    try:
+        with open(os.path.join(PORTATIL, construir_portatil.VERSIONES), encoding="utf-8") as f:
+            lleva = json.load(f)
+    except (OSError, ValueError):
+        return False
+    return lleva == construir_portatil.versiones_actuales(con_ffmpeg="ffmpeg" in lleva)
 
 
 def main():

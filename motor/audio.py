@@ -14,6 +14,7 @@ import array
 import os
 import subprocess
 import sys
+from motor import SOLO_ARCHIVOS, herramienta            # FFmpeg solo abre archivos; los programas, con ruta completa
 
 FRECUENCIA = 8000  # Hz mono: alcanza para dibujar picos y deja el PCM chico
 ESCALA = 32768.0  # s16 con signo -> -1,0..1,0
@@ -35,8 +36,8 @@ def picos(ruta: str, n: int = 2000) -> dict:
         raise FileNotFoundError(ruta)
 
     orden = [
-        "ffmpeg", "-nostdin", "-hide_banner", "-v", "error",
-        "-protocol_whitelist", "file", "-i", ruta,
+        herramienta("ffmpeg"), "-nostdin", "-hide_banner", "-v", "error",
+        *SOLO_ARCHIVOS, "-i", ruta,
         "-vn", "-sn", "-dn",
         "-ac", "1", "-ar", str(FRECUENCIA),
         "-f", "s16le", "-",
@@ -78,7 +79,7 @@ def picos(ruta: str, n: int = 2000) -> dict:
 
 def _sin_pista_audio(ruta: str) -> bool:
     orden = [
-        "ffprobe", "-v", "error", "-select_streams", "a:0",
+        herramienta("ffprobe"), "-v", "error", "-select_streams", "a:0",
         "-show_entries", "stream=codec_type", "-of", "csv=p=0", ruta,
     ]
     proceso = subprocess.run(

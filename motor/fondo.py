@@ -23,6 +23,7 @@ import os
 
 import numpy as np
 from PIL import Image, ImageFilter
+from motor import gancho_de_prueba as _gancho      # las variables de las pruebas no valen en una copia repartida
 
 MODELO = "rvm_mobilenetv3_fp32.onnx"
 CARPETA = "RVM"
@@ -48,7 +49,7 @@ def hay_motor():
 
 def buscar():
     """Ruta del modelo instalado, o None."""
-    env = os.environ.get(ENV)
+    env = _gancho(ENV)
     if env is not None:
         return env if os.path.isfile(env) else None
     raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

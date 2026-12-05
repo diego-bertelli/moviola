@@ -11,7 +11,6 @@ Lo que necesita un análisis previo de todo el clip (estabilizar bien) o la IA (
 cambia el color.
 """
 
-import copy
 import shutil
 import subprocess
 import tempfile
@@ -61,12 +60,7 @@ def medir(p, t, que="onda", cancelar=None, espera=60):
     v1 = next((x for x in p.pistas if x["id"] == "V1"), None)
     if not v1 or not v1["clips"] or dur <= 0:
         raise ErrorMedidor("No hay imagen para medir.")
-    from motor.proyecto import Proyecto
-    copia = Proyecto()                                       # sin el historial de deshacer: recortarla no toca el original
-    copia.fuentes = dict(p.fuentes)
-    copia.pistas = copy.deepcopy(p.pistas)
-    copia._n = dict(p._n)
-    copia.salida = dict(p.salida)
+    copia = p.instantanea()                                  # sin el historial de deshacer: recortarla no toca el original
     _sin_preparaciones(copia)
     largo = 0.2                                              # unos pocos cuadros: se toma el primero
     a = min(max(0.0, float(t)), max(0.0, dur - largo))

@@ -113,11 +113,6 @@ def copiar_python(dest_python, dest_lic):
         shutil.copy2(os.path.join(base, "LICENSE.txt"), os.path.join(dest_lic, "Python-LICENSE.txt"))
 
     # paquetes: solo los archivos que declara cada paquete en su RECORD
-    sp_origen = None
-    for p in sys.path:
-        if p.endswith("site-packages") and os.path.isdir(p):
-            sp_origen = p
-            break
     sp_destino = os.path.join(dest_python, "Lib", "site-packages")
     os.makedirs(sp_destino, exist_ok=True)
     paquetes = cierre_de_paquetes()
@@ -246,6 +241,31 @@ BAT = {
 }
 
 
+
+VERSIONES = "versiones.json"          # que lleva el paquete: Python, cada biblioteca y FFmpeg (con su SHA-256)
+
+
+def _sha256(ruta):
+    import hashlib
+    h = hashlib.sha256()
+    with open(ruta, "rb") as f:
+        for bloque in iter(lambda: f.read(1 << 20), b""):
+            h.update(bloque)
+    return h.hexdigest()
+
+
+def versiones_actuales(con_ffmpeg=True):
+    """Lo que entraria en un paquete armado AHORA en esta PC. Queda escrito en el paquete (versiones.json): asi se sabe que FFmpeg
+    lleva una version ya repartida, y construir_instalador.py rearma el paquete si se actualizo una biblioteca o FFmpeg."""
+    v = {"python": sys.version.split()[0],
+         "bibliotecas": {n: d.version for n, d in sorted(cierre_de_paquetes().items())}}
+    if con_ffmpeg:
+        for nombre in ("ffmpeg", "ffprobe"):
+            exe = shutil.which(nombre)
+            v[nombre] = {"sha256": _sha256(exe) if exe else ""}
+    return v
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--destino", default=os.path.join(AQUI, "dist", "Moviola-portatil"))
@@ -306,6 +326,9 @@ def main():
         with open(os.path.join(destino, nombre), "w", encoding="ascii", newline="") as f:
             f.write(texto)
 
+    import json
+    with open(os.path.join(destino, VERSIONES), "w", encoding="utf-8") as f:
+        json.dump(versiones_actuales(con_ffmpeg=not a.sin_ffmpeg), f, indent=1, ensure_ascii=False)
     total = sum(os.path.getsize(os.path.join(r, x)) for r, _, fs in os.walk(destino) for x in fs)
     print("Listo: %s  (%.0f MB)" % (destino, total / 1048576))
 

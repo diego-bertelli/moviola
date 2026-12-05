@@ -35,6 +35,8 @@ import numpy as np
 from PIL import Image
 
 from motor import proxy as _proxy
+from motor import OPCIONES_SOLO_ARCHIVOS
+from motor import gancho_de_prueba as _gancho      # las variables de las pruebas no valen en una copia repartida
 
 CARPETA = "SAM2"
 VERSION = "sam2.1-tiny-w8"
@@ -65,7 +67,7 @@ def hay_motor():
 
 def buscar():
     """Carpeta del modelo instalado (o el .py de mentira), o None."""
-    env = os.environ.get(ENV)
+    env = _gancho(ENV)
     if env is not None:
         if env.lower().endswith(".py"):
             return env if os.path.isfile(env) else None
@@ -240,7 +242,12 @@ def _tam_lectura(ancho, alto):
 
 
 def _leer_tramo(fuente, desde, hasta, tasa, cancelar):
-    """Los cuadros de la fuente en desde, desde + 1/tasa, ... (sin pasar de hasta): [(segundo, rgb)]. De cada uno de esos
+    """Lo mismo que `_cuadros_del_tramo`, todo junto en una lista (para tramos cortos)."""
+    return list(_cuadros_del_tramo(fuente, desde, hasta, tasa, cancelar))
+
+
+def _cuadros_del_tramo(fuente, desde, hasta, tasa, cancelar):
+    """Va entregando de a uno (sin juntarlos en memoria: un cuadro mide hasta 1,8 MB) los cuadros de la fuente en desde, desde + 1/tasa, ... (sin pasar de hasta): [(segundo, rgb)]. De cada uno de esos
     tiempos se toma el cuadro REAL más cercano (por su marca de tiempo: el filtro fps de ffmpeg elige otro, uno o dos
     cuadros corrido). fuente = {"ruta", "indice", "ancho", "alto", "cero"}: ancho y alto los que se ven (píxeles
     cuadrados), cero el segundo del contenedor que es el cero de la fuente (su primer cuadro). Opcional "giro": la rotación
@@ -255,11 +262,11 @@ def _leer_tramo(fuente, desde, hasta, tasa, cancelar):
         metas.append(desde + k / float(tasa))
         k += 1
     if not metas:
-        return []
+        return
     cero = float(fuente.get("cero") or 0.0)
-    out = []
+    out = [0]                                             # cuantos se entregaron
     try:
-        cont = av.open(fuente["ruta"])
+        cont = av.open(fuente["ruta"], options=OPCIONES_SOLO_ARCHIVOS)     # una lista de reproduccion no puede pedir direcciones de internet
     except Exception as e:
         raise ErrorObjetos("No pude abrir el video para seguir el objeto: %s" % e)
     try:
@@ -274,7 +281,8 @@ def _leer_tramo(fuente, desde, hasta, tasa, cancelar):
 
         def tomar(par):
             a = par[1].to_ndarray(width=lw, height=lh, format="rgb24")
-            out.append((metas[len(out)], np.ascontiguousarray(np.rot90(a, vueltas)) if vueltas else a))
+            out[0] += 1
+            return metas[out[0] - 1], (np.ascontiguousarray(np.rot90(a, vueltas)) if vueltas else a)
 
         for cuadro in cont.decode(st):
             if cancelar is not None and cancelar.is_set():
@@ -285,21 +293,20 @@ def _leer_tramo(fuente, desde, hasta, tasa, cancelar):
             actual = (s, cuadro)
             while i < len(metas) and s >= metas[i] - 1e-6:
                 elegido = previo if previo is not None and metas[i] - previo[0] < s - metas[i] else actual
-                tomar(elegido)
+                yield tomar(elegido)
                 i += 1
             if i >= len(metas):
                 break
             previo = actual
         if i < len(metas) and previo is not None and metas[i] - previo[0] < 0.5:
-            tomar(previo)                                  # el último cuadro del archivo
+            yield tomar(previo)                            # el último cuadro del archivo
     except _proxy.Cancelado:
         raise
     except Exception as e:
-        if not out:
+        if not out[0]:
             raise ErrorObjetos("No pude leer el video para seguir el objeto: %s" % e)
     finally:
         cont.close()
-    return out
 
 
 def leer_cuadro(fuente, s):
@@ -333,8 +340,8 @@ def seguir(fuente, s0, puntos, desde, hasta, tasa=TASA_DEFECTO, rastreador=None,
     h, w = primero.shape[:2]
     pts = [(float(x) * w, float(y) * h, bool(p)) for x, y, p in puntos]
     pista = [uno(s0, *r.empezar(primero, pts))]
-    # para adelante: de a un tramo largo (ffmpeg los entrega en orden)
-    for s, rgb in _leer_tramo(fuente, s0 + 1.0 / tasa, hasta, tasa, cancelar):
+    # para adelante: de a un cuadro, a medida que se leen (en orden); en memoria hay uno solo
+    for s, rgb in _cuadros_del_tramo(fuente, s0 + 1.0 / tasa, hasta, tasa, cancelar):
         if cancelar is not None and cancelar.is_set():
             raise _proxy.Cancelado()
         if s > hasta + 1e-6:

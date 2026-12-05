@@ -10,6 +10,7 @@ import os
 import re
 import subprocess
 import sys
+from motor import SOLO_ARCHIVOS, herramienta            # FFmpeg solo abre archivos; los programas, con ruta completa
 
 _BANDERAS = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
 _CUADRO = re.compile(r"showinfo.* n:\s*(\d+)")
@@ -71,8 +72,8 @@ def _generar(ruta: str, destino: str, fps: float, alto: int, celdas: int) -> int
     """Corre el único ffmpeg y devuelve cuántos cuadros entraron a `tile`."""
     filtros = "fps=%.9f,scale=-2:%d,showinfo,tile=%dx1" % (fps, alto, celdas)
     orden = [
-        "ffmpeg", "-nostdin", "-hide_banner", "-nostats", "-v", "info", "-y",
-        "-protocol_whitelist", "file", "-i", ruta,
+        herramienta("ffmpeg"), "-nostdin", "-hide_banner", "-nostats", "-v", "info", "-y",
+        *SOLO_ARCHIVOS, "-i", ruta,
         "-map", "0:v:0", "-an", "-sn", "-dn",
         "-vf", filtros,
         "-frames:v", "1",
@@ -95,7 +96,7 @@ def _generar(ruta: str, destino: str, fps: float, alto: int, celdas: int) -> int
 
 def _medidas(imagen: str) -> tuple:
     orden = [
-        "ffprobe", "-v", "error", "-select_streams", "v:0",
+        herramienta("ffprobe"), "-v", "error", "-select_streams", "v:0",
         "-show_entries", "stream=width,height", "-of", "csv=p=0:s=x", imagen,
     ]
     proceso = subprocess.run(
@@ -114,7 +115,7 @@ def _medidas(imagen: str) -> tuple:
 
 def _duracion(ruta: str) -> float:
     orden = [
-        "ffprobe", "-v", "error", "-show_entries", "format=duration",
+        herramienta("ffprobe"), "-v", "error", "-show_entries", "format=duration",
         "-of", "csv=p=0", ruta,
     ]
     proceso = subprocess.run(

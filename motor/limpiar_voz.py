@@ -20,13 +20,16 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+from motor import popen as _popen
+from motor import vigilar_cancelacion as _vigilar          # atado a Moviola: si se cierra, se cierra
 import sys
 
 from motor import proxy as _proxy
+from motor import SOLO_ARCHIVOS            # FFmpeg solo abre archivos (nada de direcciones de internet)
+from motor import gancho_de_prueba as _gancho      # las variables de las pruebas no valen en una copia repartida
 
 _SIN_VENTANA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 FRECUENCIA = 48000                      # DeepFilterNet trabaja a 48 kHz
-DESCARGA = "https://github.com/Rikorose/DeepFilterNet/releases"
 
 
 class ErrorVoz(RuntimeError):
@@ -36,7 +39,7 @@ class ErrorVoz(RuntimeError):
 def buscar():
     """Ruta del deep-filter instalado, o None. Se busca en el PATH (nunca en la carpeta actual) y donde lo pone el instalador.
     MOVIOLA_DEEPFILTER (solo para las pruebas) manda sobre todo lo demás."""
-    env = os.environ.get("MOVIOLA_DEEPFILTER")
+    env = _gancho("MOVIOLA_DEEPFILTER")
     if env is not None:
         return env if os.path.isfile(env) else None
     for nombre in ("deep-filter", "deep_filter"):
@@ -63,9 +66,10 @@ def falta():
 
 
 def _correr(cmd, cancelar, cwd=None):
-    proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+    proc = _popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                             encoding="utf-8", errors="replace", creationflags=_SIN_VENTANA, cwd=cwd)
     lineas = []
+    apagar = _vigilar(proc, cancelar)          # deep-filter y FFmpeg con -v error no escriben nada: cancelar no espera una linea
     try:
         for linea in proc.stdout:
             if cancelar is not None and cancelar.is_set():
@@ -74,11 +78,15 @@ def _correr(cmd, cancelar, cwd=None):
             if linea.strip():
                 lineas.append(linea.strip())
         proc.wait()
+        if cancelar is not None and cancelar.is_set():
+            raise _proxy.Cancelado()
     except BaseException:
         if proc.poll() is None:
             proc.kill()
             proc.wait()
         raise
+    finally:
+        apagar()
     return proc.returncode, lineas[-5:]
 
 
@@ -94,7 +102,7 @@ def preparar(prep, trabajo, cancelar=None):
     os.makedirs(carpeta, exist_ok=True)
     # 1. el tramo exacto, mono, 48 kHz (la muestra 0 es el segundo ss aunque el audio arranque mas tarde)
     cod, err = _correr([_proxy._ffmpeg(), "-v", "error", "-y", "-nostdin", "-fflags", "+igndts", "-ss", "%.6f" % prep["ss"], "-t", "%.6f" % prep["t"],
-                        "-protocol_whitelist", "file", "-i", prep["ruta"], "-map", "0:a:%d" % int(prep["pista"]), "-vn", "-sn", "-dn",
+                        *SOLO_ARCHIVOS, "-i", prep["ruta"], "-map", "0:a:%d" % int(prep["pista"]), "-vn", "-sn", "-dn",
                         "-af", "aresample=async=1:first_pts=0", "-ac", "1", "-ar", str(FRECUENCIA), "-c:a", "pcm_s16le", crudo], cancelar)
     if cod != 0 or not os.path.isfile(crudo):
         raise ErrorVoz("No pude leer el audio para limpiar la voz.")

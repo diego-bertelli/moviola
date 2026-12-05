@@ -75,14 +75,14 @@ consola, todo lo que Moviola necesita:
 | Moviola, con su Python, sus bibliotecas y FFmpeg | `%LOCALAPPDATA%\Programs\Moviola` | del propio paquete (no baja nada) |
 | whisper.cpp (`whisper-cli`) | `%LOCALAPPDATA%\Programs\whisper.cpp` | GitHub, versión fija `b5454` (la probada), con su SHA-256 |
 | un modelo de whisper a elegir (turbo, turbo comprimido, small, base) | `%USERPROFILE%\whisper-modelos` | Hugging Face, con su SHA-256 |
-| yt-dlp | `<Moviola>\bin\yt-dlp.exe` | GitHub, la última, verificada con el `SHA2-256SUMS` de esa versión |
+| yt-dlp | `<Moviola>\bin\yt-dlp.exe` | GitHub, versión fija 2026.11.23 con SHA-256 (con `-YtdlpUltima`, la última) |
 | WebView2 (la ventana) | del sistema | Microsoft, solo si Windows no lo trae |
 | accesos (Inicio, Escritorio), «Aplicaciones instaladas», doble clic en `.moviola` | `HKCU` y carpetas del usuario | — |
 
 - **Lo que ya está no se vuelve a bajar** (whisper en el PATH o en las carpetas de siempre, cualquier `ggml-*.bin`, yt-dlp de WinGet...).
   Si no hay internet se instala solo Moviola con FFmpeg, y se puede repetir después. Volver a ejecutarlo **actualiza** (conserva ajustes y caché).
 - **Todo lo que se baja se verifica**: si la suma SHA-256 no coincide, no se instala. Las descargas las hace `curl.exe` (retoma si se corta).
-- Sin preguntas: `Instalar-Moviola.bat -Silencioso` (modelo recomendado: el turbo comprimido, 574 MB) o `-Modelo small`, `-SinYtdlp`, `-SinWhisper`,
+- Sin preguntas: `Instalar-Moviola.bat -Silencioso` (modelo recomendado: el turbo comprimido, 574 MB) o `-Modelo small`, `-SinYtdlp`, `-YtdlpUltima` (yt-dlp más nuevo que el probado), `-SinWhisper`,
   `-SinWebView2`, `-SinAccesos`, `-SinEscritorio`, `-SinAsociar`, `-Destino`, `-Whisper`, `-Modelos`, `-Forzar` (todo esto está en `instalador\instalar.ps1`).
 - **Desinstalar**: «Aplicaciones instaladas» de Windows, el acceso del menú Inicio, o `Desinstalar-Moviola.bat`. Solo borra una carpeta que tenga
   la marca `.moviola-instalado`; los videos y proyectos del usuario no se tocan; lo que se bajó aparte (whisper, modelo) se pregunta uno por uno.

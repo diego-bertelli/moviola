@@ -196,19 +196,22 @@ function pintarMedios() {
 /* ---------- acciones ---------- */
 async function accionMedio(f, accion) {
   if (accion === 'quitar') {
-    let r;
-    try { r = await llamar('quitar_medio', [f.id]); } catch (e) { r = { error: 'No pude sacarlo.' }; }
-    if (r && r.error) { avisar(r.error, 'ojo'); if (r.proyecto) aplicarProyecto(r.proyecto); return; }
-    delete S.medios[f.id];
-    aplicarProyecto(r.proyecto);
-    return;
+    return enCola(async () => {           // en la fila de las ediciones: no se cruza con un deshacer que todavia no llego
+      let r;
+      try { r = await llamar('quitar_medio', [f.id]); } catch (e) { r = { error: 'No pude sacarlo.' }; }
+      if (r && r.error) { avisar(r.error, 'ojo'); if (r.proyecto) aplicarProyecto(r.proyecto); return; }
+      delete S.medios[f.id];
+      aplicarProyecto(r.proyecto);
+    });
   }
   if (accion === 'audio') {
-    let r;
-    try { r = await llamar('agregar_audio', [f.ruta, tiempoDe(S.cuadro)]); } catch (e) { r = { error: 'No pude poner el audio.' }; }
-    if (r && r.proyecto) aplicarProyecto(r.proyecto);
-    if (!r || r.error) avisar((r && r.error) || 'No pude poner el audio.', 'ojo');
-    return;
+    const t = tiempoDe(S.cuadro);
+    return enCola(async () => {
+      let r;
+      try { r = await llamar('agregar_audio', [f.ruta, t]); } catch (e) { r = { error: 'No pude poner el audio.' }; }
+      if (r && r.proyecto) aplicarProyecto(r.proyecto);
+      if (!r || r.error) avisar((r && r.error) || 'No pude poner el audio.', 'ojo');
+    });
   }
   const t = accion === 'final' ? null : tiempoDe(S.cuadro);
   const r = await operar('insertar_fuente', t === null ? [f.id] : [f.id, Math.round(t * 1000) / 1000]);

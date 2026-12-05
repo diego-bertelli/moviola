@@ -23,6 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlsplit
 
 TROZO = 64 * 1024
+TOPE_TOKENS = 4096                  # direcciones de medios e imagenes que se recuerdan (solo rutas: no ocupan nada)
 MAX_CUERPO = 16 * 1024 * 1024      # las palabras de una transcripcion de mas de una hora pasan de 1 MB
 
 _TIPOS_MEDIO = {
@@ -56,6 +57,9 @@ def _rechazar_constante(nombre):
 class _Pedido(BaseHTTPRequestHandler):
     # HTTP/1.1 para que el <video> pueda pedir rangos y reutilizar la conexion.
     protocol_version = 'HTTP/1.1'
+
+    # una conexion que no manda nada (o manda el cuerpo a medias) se corta sola: no se queda ocupando un hilo para siempre
+    timeout = 120
 
     def log_message(self, *a):
         pass  # sin ruido en la consola
@@ -108,6 +112,9 @@ class _Pedido(BaseHTTPRequestHandler):
         if not segmento or not secrets.compare_digest(segmento.encode(), ctx.token.encode()):
             self._error(404)
             return None
+        if not es_post and (self.headers.get('Sec-Fetch-Site') or '').lower() == 'cross-site':
+            self._error(403, 'pedido desde otro sitio')      # otra pagina del navegador no puede pedir cuadros ni medios
+            return None
         if es_post:
             origen = self.headers.get('Origin')
             if origen and origen.lower() not in ctx.origenes_validos:
@@ -134,19 +141,25 @@ class _Pedido(BaseHTTPRequestHandler):
         # La conexion HTTP/1.1 se reutiliza: si un POST responde sin leer su cuerpo,
         # esos bytes se pegan al pedido siguiente ("[]GET /...") y lo rompen con un
         # 501. Por eso el cuerpo se consume SIEMPRE, antes de cualquier decision.
+        # El token se comprueba ANTES de leer el cuerpo: sin el token, un programa cualquiera de la PC no hace leer 16 MB a Moviola.
+        # Si se rechaza sin leerlo, la conexion se cierra (sus bytes no pueden pegarse al pedido siguiente).
         self._cuerpo = b''
+        if es_post:
+            self.close_connection = True              # hasta que el cuerpo se haya leido entero
+        resto = self._resto_autorizado(es_post)
+        if resto is None:
+            return
         if es_post:
             try:
                 largo = int(self.headers.get('Content-Length') or 0)
             except ValueError:
                 largo = -1
             if largo < 0 or largo > MAX_CUERPO:
-                self.close_connection = True      # no se lee: se corta la conexion
                 return self._error(413 if largo > MAX_CUERPO else 400)
             self._cuerpo = self.rfile.read(largo) if largo else b''
-        resto = self._resto_autorizado(es_post)
-        if resto is None:
-            return
+            if len(self._cuerpo) != largo:
+                return                                 # se corto a la mitad
+            self.close_connection = False
         ctx = self.server.ctx
         try:
             if resto.startswith('api/'):
@@ -163,7 +176,7 @@ class _Pedido(BaseHTTPRequestHandler):
         except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
             raise
         except Exception as e:
-            ctx.registrar('servidor ' + self.path[:60] + ' -> ' + repr(e))
+            ctx.registrar('servidor ' + self.path.replace(ctx.token, '<token>')[:60] + ' -> ' + repr(e))   # el token no va al disco
             self._error(500, 'error interno')
 
     # ------------------------------------------------------------------- API
@@ -231,9 +244,11 @@ class _Pedido(BaseHTTPRequestHandler):
                 if ctx.medio_ruta and secrets.compare_digest(partes[1].encode(), (ctx.medio_token or '').encode()):
                     ruta = ctx.medio_ruta
             elif partes[0] == 'imagen':
-                ruta = ctx.imagenes.get(partes[1])    # la imagen de un efecto: cada una con su token
+                with ctx._lock_tokens:
+                    ruta = ctx.imagenes.get(partes[1])    # la imagen de un efecto: cada una con su token
             else:
-                ruta = ctx.extras.get(partes[1])      # audio extra: cada archivo con su propio token
+                with ctx._lock_tokens:
+                    ruta = ctx.extras.get(partes[1])      # audio extra: cada archivo con su propio token
         if not ruta or not os.path.isfile(ruta):
             return self._error(404)
 
@@ -310,8 +325,9 @@ class ServidorLocal:
         self.token = secrets.token_urlsafe(24)
         self.medio_ruta = None
         self.medio_token = None
-        self.extras = {}            # token -> ruta: audios extra para escuchar en la vista previa
+        self.extras = {}            # token -> ruta: audios y videos de los medios para la vista previa
         self.imagenes = {}          # token -> ruta: imagenes de los efectos (el logo encima) para verlas en el visor
+        self._lock_tokens = threading.Lock()      # los publican los hilos de pedidos y los de las copias para reproducir
         self.ultimo_latido = time.time()
         self.hubo_latido = False
 
@@ -335,28 +351,30 @@ class ServidorLocal:
 
     def publicar_extra(self, ruta):
         """URL para un audio extra (musica, locucion). A diferencia de publicar(), no invalida las anteriores:
-        la vista previa puede necesitar varios a la vez. Mismo archivo, misma URL. Tope de 32."""
+        la vista previa puede necesitar varios a la vez (un video con 40 fotos tiene 40 medios). Mismo archivo, misma URL."""
         ruta = os.path.abspath(ruta)
-        token = next((t for t, r in self.extras.items() if r == ruta), None)
-        if token is None:
-            token = secrets.token_urlsafe(16)
-            self.extras[token] = ruta
-            while len(self.extras) > 32:
-                self.extras.pop(next(iter(self.extras)))
+        with self._lock_tokens:
+            token = next((t for t, r in self.extras.items() if r == ruta), None)
+            if token is None:
+                token = secrets.token_urlsafe(16)
+                self.extras[token] = ruta
+                while len(self.extras) > TOPE_TOKENS:
+                    self.extras.pop(next(iter(self.extras)))
         nombre = os.path.basename(ruta).replace(' ', '_')
         return f'http://127.0.0.1:{self.puerto}/{self.token}/extra/{token}/{nombre}'
 
     def publicar_imagen(self, ruta):
-        """URL para la imagen de un efecto. Aparte de los audios (no los desplaza) y solo de imagenes. Mismo archivo, misma URL. Tope de 32."""
+        """URL para la imagen de un efecto. Aparte de los audios (no los desplaza) y solo de imagenes. Mismo archivo, misma URL."""
         ruta = os.path.abspath(ruta)
         if os.path.splitext(ruta)[1].lower() not in _EXT_IMAGEN:
             raise ValueError('no es una imagen')
-        token = next((t for t, r in self.imagenes.items() if r == ruta), None)
-        if token is None:
-            token = secrets.token_urlsafe(16)
-            self.imagenes[token] = ruta
-            while len(self.imagenes) > 32:
-                self.imagenes.pop(next(iter(self.imagenes)))
+        with self._lock_tokens:
+            token = next((t for t, r in self.imagenes.items() if r == ruta), None)
+            if token is None:
+                token = secrets.token_urlsafe(16)
+                self.imagenes[token] = ruta
+                while len(self.imagenes) > TOPE_TOKENS:
+                    self.imagenes.pop(next(iter(self.imagenes)))
         nombre = os.path.basename(ruta).replace(' ', '_')
         return f'http://127.0.0.1:{self.puerto}/{self.token}/imagen/{token}/{nombre}'
 

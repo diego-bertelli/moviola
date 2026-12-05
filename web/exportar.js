@@ -333,6 +333,7 @@ function mostrarResultado(e) {
   const avisos = [];
   if (e.respaldo) avisos.push((e.motivo_respaldo || 'La GPU no funcionó.') + ' Se exportó con el procesador, con el mismo resultado.');
   if (e.copia && e.adelanto_max > 0.001) avisos.push('Los tramos empiezan en un cuadro clave: alguno arranca hasta ' + String(e.adelanto_max.toFixed(2)).replace('.', ',') + ' s antes de lo marcado.');
+  if (e.aviso_duracion) avisos.push(e.aviso_duracion);
   if (e.ia_cpu) avisos.push('La placa de video no pudo con la IA: se usó el procesador, por eso tardó tanto.');
   if (e.sin_caras) avisos.push((e.sin_caras === 1 ? 'En un clip con «Difuminar caras» no encontré ninguna cara' : 'En ' + e.sin_caras + ' clips con «Difuminar caras» no encontré ninguna cara') + ': revisá el video antes de publicarlo.');
   if (e.pidio_normalizar && !e.normalizado) avisos.push('El volumen no se normalizó: no se encontró sonido que medir.');

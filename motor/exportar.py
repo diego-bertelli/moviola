@@ -31,6 +31,8 @@ import os
 import re
 import shutil
 import subprocess
+from motor import popen as _popen          # atado a Moviola: si se cierra, se cierra
+from motor import vigilar_cancelacion as _vigilar
 import tempfile
 from fractions import Fraction
 
@@ -45,6 +47,7 @@ from motor import limpiar_voz as _voz
 from motor import separar as _separar
 from motor import subtitulos as _sub
 from motor.proyecto import TOL
+from motor import SOLO_ARCHIVOS            # FFmpeg solo abre archivos (nada de direcciones de internet)
 
 _SIN_VENTANA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -777,7 +780,7 @@ def _escribir_grafo(texto):
 def _comando_base(plan, grafo_ruta):
     cmd = [_proxy._ffmpeg(), "-v", "error", "-y", "-nostdin"]
     for e in plan.entradas:
-        cmd += ["-fflags", "+igndts", "-ss", "%.6f" % e["ss"], "-t", "%.6f" % e["t"], "-protocol_whitelist", "file", "-i", e["ruta"]]
+        cmd += ["-fflags", "+igndts", "-ss", "%.6f" % e["ss"], "-t", "%.6f" % e["t"], *SOLO_ARCHIVOS, "-i", e["ruta"]]
     cmd += ["-/filter_complex", grafo_ruta]
     return cmd
 
@@ -800,7 +803,7 @@ def _medir_volumen(p, objetivo, cancelar, trabajo=None):
         cmd = _comando_base(plan, grafo)
         cmd[1:3] = ["-hide_banner", "-loglevel", "info"]
         cmd += ["-map", "[aout]", "-f", "null", "-"]
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+        proc = _popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                 encoding="utf-8", errors="replace", creationflags=_SIN_VENTANA)
         salida = []
         for linea in proc.stdout:
@@ -826,9 +829,10 @@ def _medir_volumen(p, objetivo, cancelar, trabajo=None):
 
 
 def _correr(cmd, total_us, avisar, cancelar, parcial, cwd=None):
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+    proc = _popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                             encoding="utf-8", errors="replace", creationflags=_SIN_VENTANA, cwd=cwd)
     errores = []
+    apagar = _vigilar(proc, cancelar)          # un analisis (estabilizar) no escribe nada: cancelar no puede esperar a la proxima linea
     try:
         for linea in proc.stdout:
             linea = linea.strip()
@@ -842,6 +846,8 @@ def _correr(cmd, total_us, avisar, cancelar, parcial, cwd=None):
             elif linea and not _proxy._RUIDO.match(linea):
                 errores.append(linea)
         proc.wait()
+        if cancelar is not None and cancelar.is_set():
+            raise Cancelado()
     except BaseException:
         if proc.poll() is None:
             proc.kill()
@@ -849,9 +855,14 @@ def _correr(cmd, total_us, avisar, cancelar, parcial, cwd=None):
         if parcial:
             _proxy._borrar(parcial)
         raise
+    finally:
+        apagar()
     if proc.returncode != 0:
         if parcial:
             _proxy._borrar(parcial)
+        if any("/filter_complex" in e and "nrecognized option" in e for e in errores):
+            raise ExportError("No pude exportar: el FFmpeg de esta computadora es anterior a la versión 7, que es la que necesita "
+                              "Moviola. Instalá Moviola con su instalador (trae el suyo) o actualizá FFmpeg.")
         detalle = (errores[-1] if errores else "ffmpeg terminó con error %s" % proc.returncode)
         detalle = re.sub(r"\[[^\]]*\]\s*", "", detalle)[:200]      # sin los prefijos tecnicos de ffmpeg
         raise ExportError("No pude exportar. %s" % detalle)
@@ -903,7 +914,7 @@ def _correr_preparaciones(plan, cancelar, al_avanzar=None):
         grafo = _escribir_grafo("[0:%d]%s,vidstabdetect=shakiness=5:accuracy=9:mincontrast=0.1:result=%s[o]" % (prep["indice"], prep["prefijo"], prep["trf"]))
         try:
             cmd = [_proxy._ffmpeg(), "-v", "error", "-y", "-nostdin", "-fflags", "+igndts", "-ss", "%.6f" % prep["ss"], "-t", "%.6f" % prep["t"],
-                   "-protocol_whitelist", "file", "-i", prep["ruta"], "-/filter_complex", grafo, "-map", "[o]", "-f", "null", "-"]
+                   *SOLO_ARCHIVOS, "-i", prep["ruta"], "-/filter_complex", grafo, "-map", "[o]", "-f", "null", "-"]
             _correr(cmd, None, None, cancelar, None, cwd=plan.trabajo)
         finally:
             _proxy._borrar(grafo)
@@ -1056,8 +1067,14 @@ def _exportar(p, carpeta, nombre_base, formato, encuadre, foco, es_audio, extens
         duracion, tipos = _duracion_de(parcial)
         if duracion <= 0 or not tipos:
             raise ExportError("El archivo exportado salió vacío.")
+        # Una duracion distinta de la esperada ya no borra el archivo (despues de una exportacion de horas el costo era alto): se
+        # guarda y se avisa, para que la persona lo revise. Solo si falta casi todo se considera fallida.
+        aviso_duracion = ""
         if abs(duracion - plan.duracion) > (0.25 if not gif else max(0.25, 0.04 * plan.duracion)):
-            raise ExportError("El archivo exportado dura %.2f s y tenía que durar %.2f s." % (duracion, plan.duracion))
+            if duracion < 0.5 * plan.duracion:
+                raise ExportError("El archivo exportado dura %.2f s y tenía que durar %.2f s." % (duracion, plan.duracion))
+            aviso_duracion = ("El archivo dura %.2f s y tenía que durar %.2f s: revisalo antes de publicarlo (puede faltar o sobrar "
+                              "un pedacito al final)." % (duracion, plan.duracion)).replace(".", ",", 2)
         # nunca se pisa nada: si mientras tanto aparecio el nombre, se usa el siguiente
         final = destino
         if os.path.exists(final):
@@ -1078,4 +1095,4 @@ def _exportar(p, carpeta, nombre_base, formato, encuadre, foco, es_audio, extens
     return {"archivo": final, "duracion": duracion, "formato": formato, "tamano": (plan.ancho, plan.alto) if not es_audio else None,
             "fps": plan.fps if not es_audio else None, "usado": usado, "respaldo": respaldo, "motivo_respaldo": motivo,
             "normalizacion": medicion, "subtitulos": escritos, "ia_cpu": bool(ia_cpu),
-            "sin_caras": plan.sin_caras}
+            "sin_caras": plan.sin_caras, "aviso_duracion": aviso_duracion}

@@ -254,7 +254,7 @@ def main():
 
     class PopenFalso(popen_real):                                           # solo el explorador es de mentira; ffmpeg anda
         def __new__(cls, cmd, *a, **k):
-            if isinstance(cmd, (list, tuple)) and cmd and cmd[0] == "explorer":
+            if isinstance(cmd, (list, tuple)) and cmd and os.path.basename(str(cmd[0])).lower() in ("explorer", "explorer.exe"):
                 LLAMADOS_EXPLORADOR.append(list(cmd))
                 return object.__new__(cls)
             return popen_real(cmd, *a, **k)

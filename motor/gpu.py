@@ -18,7 +18,7 @@ Dos cuidados que salieron de medir en la PC de desarrollo:
     la velocidad y "Automatico" solo usa la GPU donde gana.
 """
 
-from motor import herramienta as _herramienta
+from motor import herramienta as _herramienta, programa_de_windows, OPCIONES_SOLO_ARCHIVOS
 import hashlib
 import json
 import os
@@ -102,7 +102,7 @@ def listar_equipo():
         orden = ("$g = Get-CimInstance Win32_VideoController | Select-Object Name,AdapterCompatibility,DriverVersion;"
                  "$c = (Get-CimInstance Win32_Processor | Select-Object -First 1).Name;"
                  "@{gpus=@($g); cpu=$c} | ConvertTo-Json -Compress -Depth 3")
-        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", orden], capture_output=True,
+        r = subprocess.run([programa_de_windows("powershell"), "-NoProfile", "-NonInteractive", "-Command", orden], capture_output=True,
                            encoding="utf-8", errors="replace", timeout=30, creationflags=_SIN_VENTANA)
         datos = json.loads(r.stdout or "{}")
         for g in datos.get("gpus") or []:
@@ -210,9 +210,9 @@ def _sondear_decodificacion(tmp):
     def decodificar(ruta, tipo):
         t0 = time.perf_counter()
         if tipo is None:
-            cont = av.open(ruta)
+            cont = av.open(ruta, options=OPCIONES_SOLO_ARCHIVOS)
         else:
-            cont = av.open(ruta, hwaccel=HWAccel(device_type=tipo, allow_software_fallback=False))
+            cont = av.open(ruta, options=OPCIONES_SOLO_ARCHIVOS, hwaccel=HWAccel(device_type=tipo, allow_software_fallback=False))
         flujo = cont.streams.video[0]
         flujo.thread_type = "AUTO"
         n = sum(1 for _ in cont.decode(flujo))
@@ -423,7 +423,16 @@ def leer_ajustes(ruta):
 
 
 def guardar_ajustes(ruta, datos):
-    tmp = ruta + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(datos, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, ruta)
+    tmp = "%s.%d.tmp" % (ruta, os.getpid())     # dos Moviola abiertas no comparten el temporal
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(datos, f, ensure_ascii=False, indent=1)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, ruta)
+    except BaseException:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise

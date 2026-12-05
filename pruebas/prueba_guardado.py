@@ -122,6 +122,7 @@ def main():
         d = json.load(open(ruta_p, encoding="utf-8"))
         for f in d["fuentes"].values():
             f["ruta"] = os.path.join(destino, os.path.basename(f["ruta"]))
+            f.pop("ruta_relativa", None)        # si no, los encuentra por la ruta desde el proyecto (que es lo que tiene que hacer)
         json.dump(d, open(ruta_json, "w", encoding="utf-8"))
         return ruta_json
 

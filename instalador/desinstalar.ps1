@@ -61,7 +61,8 @@ try {
     Write-Host '  (tus videos y tus proyectos .moviola no se tocan)' -ForegroundColor Gray
     if (-not (Preguntar-SiNo 'Sigo?' $true)) { Write-Host '  No se quitó nada.'; exit 0 }
 
-    $corren = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($Destino, [StringComparison]::OrdinalIgnoreCase) })
+    $prefijoDestino = $Destino.TrimEnd('\') + '\'      # con la barra final: ...\Moviola2 no es ...\Moviola
+    $corren = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($prefijoDestino, [StringComparison]::OrdinalIgnoreCase) })
     if ($corren.Count -gt 0) {
         Write-Host '  Moviola está abierto.' -ForegroundColor Yellow
         if (Preguntar-SiNo 'Lo cierro ahora (se pierde lo que no se haya guardado)?' $false) {
@@ -140,7 +141,22 @@ try {
     if ((Test-Path -LiteralPath $datos) -and ([System.IO.Path]::GetFullPath($datos).TrimEnd('\') -ne $Destino.TrimEnd('\'))) {
         $quitar = $TodoLoBajado
         if (-not $quitar) { $quitar = Preguntar-SiNo 'También borro tus ajustes y la caché de Moviola? (si vas a reinstalar, conviene dejarlos)' $false }
-        if ($quitar) { Remove-Item -LiteralPath $datos -Recurse -Force; Write-Host '  [ok] Ajustes y caché' -ForegroundColor Green }
+        if ($quitar) {
+            # la copia de recuperación es trabajo sin guardar: no se va con «ajustes y caché». Solo se borra si se pide aparte
+            # (con -TodoLoBajado nunca: ese modo no pregunta)
+            $recup = @(Get-ChildItem -LiteralPath $datos -Filter 'recuperacion*.moviola' -File -ErrorAction SilentlyContinue)
+            $borrarRecup = $false
+            if ($recup.Count -gt 0 -and -not $TodoLoBajado) {
+                $borrarRecup = Preguntar-SiNo 'Hay trabajo sin guardar de Moviola (copia de recuperación). ¿Lo borro también? Si decís que no, queda en esa carpeta.' $false
+            }
+            Get-ChildItem -LiteralPath $datos -Force | Where-Object { $borrarRecup -or -not ($_.Name -like 'recuperacion*.moviola') } |
+                Remove-Item -Recurse -Force
+            if (-not (Get-ChildItem -LiteralPath $datos -Force)) { Remove-Item -LiteralPath $datos -Force }
+            Write-Host '  [ok] Ajustes y caché' -ForegroundColor Green
+            if ($recup.Count -gt 0 -and -not $borrarRecup) {
+                Write-Host ('  [--] Se deja el trabajo sin guardar (copia de recuperación) en ' + $datos) -ForegroundColor Gray
+            }
+        }
         else { Write-Host ('  [--] Se dejan los ajustes y la caché en ' + $datos) -ForegroundColor Gray }
     }
 

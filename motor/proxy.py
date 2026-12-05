@@ -22,17 +22,19 @@ variable a fijo, la pausa mostraria el cuadro equivocado.
     deja un proxy corrupto que despues se reuse.
 """
 
+from motor import popen as _popen          # atado a Moviola: si se cierra, se cierra
 from motor import herramienta as _herramienta
 import hashlib
 import json
 import os
-import re
 import shutil
+import re
 import subprocess
 import threading
 import time
 
 from motor import gpu as _gpu
+from motor import SOLO_ARCHIVOS            # FFmpeg solo abre archivos (nada de direcciones de internet)
 
 # Sube cuando cambia COMO se genera: invalida los proxies viejos del cache.
 VERSION = 3
@@ -106,7 +108,7 @@ def sondear(ruta):
     if clave in _memo_info:
         return _memo_info[clave]
     try:
-        r = subprocess.run([_ffprobe(), "-v", "error", "-protocol_whitelist", "file", "-show_format", "-show_streams", "-of", "json", ruta],
+        r = subprocess.run([_ffprobe(), "-v", "error", *SOLO_ARCHIVOS, "-show_format", "-show_streams", "-of", "json", ruta],
                            capture_output=True, encoding="utf-8", errors="replace",
                            creationflags=_SIN_VENTANA, timeout=60)
         datos = json.loads(r.stdout or "{}")
@@ -158,7 +160,7 @@ def ruta_proxy(ruta_original, carpeta_cache, alto_max=720, pista_audio=0):
 
 def _duracion_de(ruta):
     try:
-        r = subprocess.run([_ffprobe(), "-v", "error", "-protocol_whitelist", "file", "-show_entries", "format=duration:stream=codec_type",
+        r = subprocess.run([_ffprobe(), "-v", "error", *SOLO_ARCHIVOS, "-show_entries", "format=duration:stream=codec_type",
                             "-of", "json", ruta], capture_output=True, encoding="utf-8", errors="replace",
                            creationflags=_SIN_VENTANA, timeout=30)
         datos = json.loads(r.stdout or "{}")
@@ -251,7 +253,7 @@ def _armar_comando(ruta, parcial, info, alto_max, pista_audio, codificador=None)
     # de TODOS los pts y pasa a usar el dts del paquete. En capturas de pantalla y videos
     # de WhatsApp el pts va ~1,25 s adelantado del dts, y el proxy quedaba con ese atraso
     # hasta el final (medido en un video real de 15 min). Ignorando el dts, usa siempre el pts.
-    cmd += ["-fflags", "+igndts", "-protocol_whitelist", "file", "-i", ruta]
+    cmd += ["-fflags", "+igndts", *SOLO_ARCHIVOS, "-i", ruta]
     audios = info["audios"]
     audio = audios[pista_audio] if 0 <= pista_audio < len(audios) else (audios[0] if audios else None)
     if video is not None:
@@ -322,7 +324,7 @@ def generar(ruta_original, carpeta_cache, al_progresar=None, alto_max=720, pista
 
         def ejecutar(cod):
             cmd = _armar_comando(ruta_original, parcial, info, alto_max, pista_audio, cod)
-            proceso = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+            proceso = _popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                        encoding="utf-8", errors="replace", creationflags=_SIN_VENTANA)
             errores = []
             try:
@@ -382,21 +384,34 @@ def generar(ruta_original, carpeta_cache, al_progresar=None, alto_max=720, pista
 
 
 def limpiar(carpeta_cache, max_bytes=5 * 1024 ** 3):
-    """Borra .parcial viejos y, si el cache pasa de max_bytes, los proxies menos usados."""
+    """Borra .parcial viejos y, si el cache pasa de max_bytes, los proxies menos usados. Cuenta tambien los videos de las fotos
+    (cache/fotos): se rehacen solos desde la foto si un proyecto los necesita, y antes se juntaban sin tope."""
     if not os.path.isdir(carpeta_cache):
         return 0
     borrados = 0
     archivos = []
     ahora = time.time()
-    for nombre in os.listdir(carpeta_cache):
-        ruta = os.path.join(carpeta_cache, nombre)
-        if not os.path.isfile(ruta):
-            continue
-        if ".parcial." in nombre and ahora - os.path.getmtime(ruta) > 3600:
-            _borrar(ruta)
-            borrados += 1
-        elif nombre.endswith((".mp4", ".m4a")) and ".parcial." not in nombre:
-            archivos.append((os.path.getmtime(ruta), os.path.getsize(ruta), ruta))
+    fotos = os.path.join(carpeta_cache, "fotos")
+    carpetas = [carpeta_cache] + ([fotos] if os.path.isdir(fotos) else [])
+    for carpeta in carpetas:
+        for nombre in os.listdir(carpeta):
+            ruta = os.path.join(carpeta, nombre)
+            try:
+                if os.path.isdir(ruta):
+                    # una carpeta de trabajo de una foto que quedo de un cierre a mitad de camino
+                    if carpeta == fotos and nombre.startswith("foto-") and ahora - os.path.getmtime(ruta) > 3600:
+                        shutil.rmtree(ruta, ignore_errors=True)
+                    continue
+                if ".parcial." in nombre and ahora - os.path.getmtime(ruta) > 3600:
+                    _borrar(ruta)
+                    borrados += 1
+                elif nombre.endswith((".mp4", ".m4a")) and ".parcial." not in nombre:
+                    # el video de una foto recien hecho puede estar en uso: solo entra si tiene mas de un dia
+                    if carpeta == fotos and ahora - os.path.getmtime(ruta) < 86400:
+                        continue
+                    archivos.append((os.path.getmtime(ruta), os.path.getsize(ruta), ruta))
+            except OSError:
+                continue
     total = sum(a[1] for a in archivos)
     for _, tam, ruta in sorted(archivos):
         if total <= max_bytes:

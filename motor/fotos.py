@@ -26,7 +26,7 @@ import subprocess
 import tempfile
 import threading
 
-from motor import herramienta as _herramienta
+from motor import herramienta as _herramienta, SOLO_ARCHIVOS
 
 EXTENSIONES = ("jpg", "jpeg", "png", "bmp", "gif", "tif", "tiff", "webp")
 DURACION = 60.0           # segundos de video por foto: lo más que puede durar su clip
@@ -153,7 +153,7 @@ def video_de_foto(ruta, carpeta, ancho, alto, fps, fondo="difuminar"):
             componer(ruta, ancho, alto, fondo).save(imagen, compress_level=1)
             ff = _herramienta("ffmpeg")
             tramo = os.path.join(trabajo, "tramo.mp4")
-            r = subprocess.run([ff, "-y", "-v", "error", "-loop", "1", "-framerate", "%.6g" % fps, "-t", str(TRAMO), "-i", imagen,
+            r = subprocess.run([ff, "-y", "-v", "error", "-loop", "1", "-framerate", "%.6g" % fps, "-t", str(TRAMO), *SOLO_ARCHIVOS, "-i", imagen,
                                 "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage", "-crf", "18", "-pix_fmt", "yuv420p",
                                 "-g", str(int(round(fps * TRAMO))), "-an", tramo],
                                capture_output=True, creationflags=_SIN_VENTANA, timeout=300)
@@ -164,7 +164,7 @@ def video_de_foto(ruta, carpeta, ancho, alto, fps, fondo="difuminar"):
             with open(lista, "w", encoding="utf-8") as f:
                 f.write("".join("file '%s'\n" % tramo.replace(os.sep, "/").replace("'", "'\\''") for _ in range(veces)))
             parcial = destino + ".parcial.mp4"
-            r = subprocess.run([ff, "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lista, "-c", "copy",
+            r = subprocess.run([ff, "-y", "-v", "error", "-f", "concat", "-safe", "0", *SOLO_ARCHIVOS, "-i", lista, "-c", "copy",
                                 "-movflags", "+faststart", parcial],
                                capture_output=True, creationflags=_SIN_VENTANA, timeout=300)
             if r.returncode != 0 or not os.path.isfile(parcial):

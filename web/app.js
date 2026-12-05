@@ -1361,15 +1361,24 @@ vigilarAcel(false);
 llamar('latido').catch(() => {});
 setInterval(() => { llamar('latido').catch(() => {}); }, 5000);
 
-// Archivo pasado por linea de comandos (python app.py video.mp4).
-llamar('inicial').then((r) => { if (r && r.ruta) abrir(r.ruta); }).catch(() => {});
+// Al cargar la pagina: si el motor ya tiene algo abierto (se recargo la pagina con F5), se retoma con sus cambios; si no, el
+// archivo pasado por linea de comandos (python app.py video.mp4).
+llamar('retomar').then((d) => {
+  if (d && !d.error && !d.nada && d.ruta) {
+    if (d.solo_audio) aplicarAudio(d.ruta, d);
+    else aplicarVideo(d.ruta, d);
+    return;
+  }
+  return llamar('inicial').then((r) => { if (r && r.ruta) (typeof pedirAbrir === 'function' ? pedirAbrir : abrir)(r.ruta); });
+}).catch(() => {});
 
 /* ============================================================
    gancho para app.py: abrir un archivo pasado por linea de comandos
    (python app.py "C:\ruta\video.mp4")
    ============================================================ */
 window.abrirDesdePython = function (ruta) {
-  if (typeof ruta === 'string' && ruta) abrir(ruta);
+  // un archivo soltado en la ventana nativa llega por aca: pregunta por los cambios sin guardar igual que los botones
+  if (typeof ruta === 'string' && ruta) (typeof pedirAbrir === 'function' ? pedirAbrir : abrir)(ruta);
 };
 
 // El logo animado se queda quieto si Windows pide menos animaciones (se ve el póster, logo.png).

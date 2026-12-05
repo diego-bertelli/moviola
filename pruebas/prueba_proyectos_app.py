@@ -149,7 +149,7 @@ def _correr(w):
     print("=== 5. recuperar el trabajo sin guardar ===")
     w.evaluate_js("operar('dividir', [2.0])")
     time.sleep(3.2)                                  # la copia de recuperacion se escribe 1,5 s despues del ultimo cambio
-    recup = os.path.join(CARPETA_AJUSTES, "recuperacion.moviola")
+    recup = os.path.join(CARPETA_AJUSTES, "recuperacion-%d.moviola" % os.getpid())      # cada Moviola escribe la suya
     ok(os.path.isfile(recup), "tras editar se escribe sola una copia de recuperacion", recup)
     n_clips = js(w, "S.proy.pistas[0].clips.length")
     clic(w, "btn-guardar")
@@ -159,21 +159,26 @@ def _correr(w):
     time.sleep(3.2)
     ok(os.path.isfile(recup), "otro cambio sin guardar: vuelve a escribirse")
     n_sin = js(w, "S.proy.pistas[0].clips.length")
-    # "se cierra la ventana sin guardar": otra sesion del motor ve la copia
+    # "se cierra la ventana sin guardar": la copia queda a nombre de un proceso que ya no existe, y otra sesion del motor la ve
+    ajena = os.path.join(CARPETA_AJUSTES, "recuperacion-4000000.moviola")
+    shutil.copy(recup, ajena)
     api2 = app.API()
     api2.cache = os.path.join(tempfile.mkdtemp(prefix="prueba-proyectos-cache-"), "cache")
     app.crear_servidor(api2)
     r = api2.recientes()
-    ok(r["recuperacion"] and r["recuperacion"]["nombre"] == "src.mp4", "al arrancar de nuevo, el motor ofrece recuperar el trabajo", str(r["recuperacion"]))
+    ok(r["recuperacion"] and r["recuperacion"]["nombre"] == "uno.moviola", "al arrancar de nuevo, el motor ofrece recuperar el trabajo", str(r["recuperacion"]))
     d = api2.abrir_recuperacion()
-    ok(not d.get("error") and d["proyecto"]["sin_guardar"] is True and d["proyecto"]["archivo_proyecto"] == "" and len(api2.proyecto.pista("V1")["clips"]) == n_sin,
-       "recuperar abre exactamente lo ultimo, como proyecto sin nombre y sin guardar", str(d.get("error")))
+    ok(not d.get("error") and d["proyecto"]["sin_guardar"] is True and d["proyecto"]["archivo_proyecto"] == "uno.moviola" and len(api2.proyecto.pista("V1")["clips"]) == n_sin,
+       "recuperar abre exactamente lo ultimo, sin guardar, y «Guardar» vuelve a uno.moviola", str(d.get("error") or d["proyecto"]["archivo_proyecto"]))
+    ok(not os.path.isfile(ajena), "la copia vieja pasa a ser la de esta sesion")
     api2.cerrar()
     ok(os.path.isfile(recup), "cerrar el programa con cambios sin guardar deja la copia para la proxima vez")
+    shutil.copy(recup, ajena)
     api2b = app.API()
     app.crear_servidor(api2b)
+    api2b.recientes()
     api2b.descartar_recuperacion()
-    ok(not os.path.isfile(recup) and api2b.recientes()["recuperacion"] is None, "descartar la borra")
+    ok(not os.path.isfile(ajena) and api2b.recientes()["recuperacion"] is None, "descartar la borra")
     api2b.cerrar()
     os.makedirs(os.path.join(carpeta, "mov"), exist_ok=True)
 

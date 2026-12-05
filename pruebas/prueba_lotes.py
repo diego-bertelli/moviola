@@ -163,6 +163,7 @@ def main():
     datos = json.load(open(pm, encoding="utf-8"))
     for f in datos["fuentes"].values():
         f["ruta"] = os.path.join(TMP, "no-existe", "x.mp4")
+        f.pop("ruta_relativa", None)          # si no, lo encuentra por la ruta desde el proyecto
     json.dump(datos, open(roto, "w", encoding="utf-8"))
     try:
         lotes.procesar(roto, salida, lotes.preparar_preset("whatsapp"))

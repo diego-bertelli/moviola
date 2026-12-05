@@ -193,8 +193,11 @@ def main():
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
     ok("whitelist" in (r.stderr or "").lower(), "con SOLO_ARCHIVOS, FFmpeg se niega a pedir una direccion de internet (lo que haria una lista de reproduccion disfrazada de video)",
        (r.stderr or "").strip()[-90:])
-    for modulo, texto in (("exportar", '"-protocol_whitelist", "file", "-i", e["ruta"]'), ("proxy", '"-protocol_whitelist", "file", "-i", ruta'),
-                          ("audio", '"-protocol_whitelist", "file", "-i", ruta'), ("tiras", '"-protocol_whitelist", "file", "-i", ruta'),
+    # (la lista vive en motor/__init__.py: SOLO_ARCHIVOS para FFmpeg y OPCIONES_SOLO_ARCHIVOS para PyAV)
+    ok(motor.SOLO_ARCHIVOS == ["-protocol_whitelist", "file"] and motor.OPCIONES_SOLO_ARCHIVOS == {"protocol_whitelist": "file"},
+       "las dos listas de «solo archivos» dicen eso")
+    for modulo, texto in (("exportar", '*SOLO_ARCHIVOS, "-i", e["ruta"]'), ("proxy", '*SOLO_ARCHIVOS, "-i", ruta'),
+                          ("audio", '*SOLO_ARCHIVOS, "-i", ruta'), ("tiras", '*SOLO_ARCHIVOS, "-i", ruta'),
                           ("video", '"protocol_whitelist": "file"')):
         with open(os.path.join(RAIZ, "motor", modulo + ".py"), encoding="utf-8") as f:
             ok(texto in f.read(), "motor/%s.py abre solo archivos" % modulo)

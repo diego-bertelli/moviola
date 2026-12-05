@@ -17,9 +17,11 @@ import os
 import re
 import shutil
 import subprocess
+from motor import popen as _popen          # atado a Moviola: si se cierra, se cierra
 import sys
 import threading
 from urllib.parse import parse_qs, urlsplit
+from motor import gancho_de_prueba as _gancho      # las variables de las pruebas no valen en una copia repartida
 
 _SIN_VENTANA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -41,7 +43,7 @@ class ErrorDescarga(ValueError):
 
 def buscar_ytdlp():
     """Ruta del yt-dlp instalado, o None. MOVIOLA_YTDLP (solo para las pruebas) manda sobre todo lo demás."""
-    env = os.environ.get("MOVIOLA_YTDLP")
+    env = _gancho("MOVIOLA_YTDLP")
     if env:
         return env if os.path.isfile(env) else None
     ruta = shutil.which("yt-dlp")
@@ -165,7 +167,7 @@ def descargar(url, carpeta, calidad="1080", cancelar=None, avisar=None):
         "-f", CALIDADES[calidad][1], "-o", plantilla, "--print", "after_move:filepath", "--no-simulate"]
     cmd += (["-x", "--audio-format", "mp3", "--audio-quality", "0"] if calidad == "audio" else ["--merge-output-format", "mp4"])
     cmd += ["--", limpia]                                       # el "--" evita que una direccion se tome por una opcion
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", creationflags=_SIN_VENTANA)
+    proc = _popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", creationflags=_SIN_VENTANA)
     cola, archivo = [], None
     terminado = threading.Event()
 

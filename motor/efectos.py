@@ -29,8 +29,6 @@ import os
 
 from motor import claves as _cl
 
-CATEGORIAS = ("video", "audio")
-ETAPAS = ("antes", "despues")      # antes o despues de ENCUADRAR (llevar la imagen al tamano de salida)
 EXTENSIONES_LUT = (".cube", ".3dl")
 EXTENSIONES_IMAGEN = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
 # Efectos que arman un subgrafo con una entrada extra (una imagen, un color de fondo): no son un filtro mas de la cadena.
@@ -582,10 +580,6 @@ def _anim(ctx, pid, var="t"):
     return _cl.expresion(lista, ctx["fuente_t"](var))
 
 
-def _x(pos, margen):
-    return {"izquierda": "%d" % margen, "centro": "(W-w)/2", "derecha": "W-w-%d" % margen}[pos.rsplit("_", 1)[-1] if "_" in pos else "centro"]
-
-
 def _xy(posicion, margen, ancho_txt, alto_txt):
     """Expresiones x, y de ffmpeg para un ancla de las 9 posiciones. Con (W,w,H,h) del overlay o (w,text_w,h,text_h) del texto."""
     vert, _, horiz = posicion.partition("_")
@@ -678,11 +672,6 @@ def es_preparado_video(tipo):
 def es_caras(tipo):
     """True si el efecto de VIDEO lo hace la pasada cuadro a cuadro de motor/caras.py (caras, fondo y objetos), no un filtro."""
     return tipo in ("difuminar_caras", "quitar_fondo_ia", "difuminar_objeto")
-
-
-def necesita_preparacion(tipo, params):
-    """True si, con estos valores, el efecto necesita una pasada de análisis ANTES de exportar (estabilizar bien)."""
-    return tipo == "estabilizar"
 
 
 def _par(n):

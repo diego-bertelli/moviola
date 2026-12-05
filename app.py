@@ -74,10 +74,11 @@ AQUI_REGISTRO = os.path.join(DATOS, 'editor.log')
 
 
 def _registrar(texto):
-    """Deja una nota en editor.log (se recorta solo). Sirve para soporte."""
+    """Deja una nota en editor.log. Sirve para soporte. Al pasar de 256 KB pasa a editor.log.1 (se pisa el .1 anterior): no se
+    pierde el rastro justo cuando hay muchos errores."""
     try:
         if os.path.exists(AQUI_REGISTRO) and os.path.getsize(AQUI_REGISTRO) > 256 * 1024:
-            os.remove(AQUI_REGISTRO)
+            os.replace(AQUI_REGISTRO, AQUI_REGISTRO + '.1')
         with open(AQUI_REGISTRO, 'a', encoding='utf-8') as f:
             f.write(time.strftime('%Y-%m-%d %H:%M:%S') + ' ' + texto + os.linesep)
     except Exception:
@@ -115,8 +116,9 @@ from motor.audio import picos
 from motor.tiras import tira
 from motor.servidor import ServidorLocal
 
-from motor.proyecto import Proyecto, ErrorEdicion
+from motor.proyecto import Proyecto, ErrorEdicion, buscar_archivo, es_ruta_de_red, revisar_datos
 from motor import efectos as efectos_mod
+from motor import programa_de_windows
 from motor import fotos as fotos_mod
 from motor import limpiar_voz as limpiar_voz_mod
 try:
@@ -217,6 +219,26 @@ try:
 except Exception:
     class _Cancelado(Exception):
         pass
+
+
+def _proceso_vivo(pid):
+    """Si el proceso `pid` sigue corriendo (para saber si una copia de recuperacion es de otra Moviola abierta)."""
+    if sys.platform == 'win32':
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        h = k32.OpenProcess(0x1000, False, int(pid))         # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return False
+        try:
+            codigo = ctypes.c_ulong()
+            return bool(k32.GetExitCodeProcess(h, ctypes.byref(codigo))) and codigo.value == 259     # STILL_ACTIVE
+        finally:
+            k32.CloseHandle(h)
+    try:
+        os.kill(int(pid), 0)
+        return True
+    except OSError:
+        return False
 
 
 def _no_constante(nombre):
@@ -335,8 +357,9 @@ def _version_ffmpeg():
     if not _FFMPEG_VERSION:
         texto = ''
         try:
-            exe = shutil.which('ffmpeg')
-            if exe:
+            from motor import herramienta
+            exe = herramienta('ffmpeg')
+            if os.path.isfile(exe):
                 r = subprocess.run([exe, '-version'], capture_output=True, text=True, timeout=10,
                                    creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
                 primera = (r.stdout or '').splitlines()[0] if r.stdout else ''
@@ -345,6 +368,20 @@ def _version_ffmpeg():
             texto = ''
         _FFMPEG_VERSION.append(texto)
     return _FFMPEG_VERSION[0]
+
+
+FFMPEG_MINIMO = 7          # exportar usa «-/filter_complex», que aparecio en FFmpeg 7
+
+
+def _ffmpeg_viejo():
+    """Un texto si el FFmpeg de esta PC es anterior al que necesita Moviola; None si esta bien o no se sabe (una version de
+    desarrollo como «N-12345-g...» no dice el numero)."""
+    import re
+    m = re.match(r'n?(\d+)\.', _version_ffmpeg() or '')
+    if m and int(m.group(1)) < FFMPEG_MINIMO:
+        return ('El FFmpeg de esta computadora es la versión %s y Moviola necesita la %d o más nueva: con esta no se puede exportar. '
+                'Instalá Moviola con su instalador (trae el suyo) o actualizá FFmpeg.' % (_version_ffmpeg(), FFMPEG_MINIMO))
+    return None
 
 
 class API:
@@ -357,6 +394,7 @@ class API:
         self._cambios = 0             # cuantas veces cambio el proyecto desde que se abrio
         self._cambios_guardados = 0   # el valor de _cambios cuando se guardo por ultima vez
         self._temporizador_recup = None
+        self._recup_ofrecida = None   # la copia de un cierre anterior que se mostro en la pantalla de inicio
         self.fid_principal = None     # el archivo que esta abierto en el visor (el primer video del proyecto)
         self.videos = {}              # fid -> Video ya abierto de los OTROS videos del proyecto (los cuadros del visor)
         self.medios = {}              # fid -> lo que la interfaz necesita saber de cada archivo del panel de medios
@@ -371,6 +409,8 @@ class API:
         self.proyecto = None
         self.picos_fuentes = {}
         self._lock_proyecto = threading.Lock()
+        self._lock_abrir = threading.RLock()
+        self._lock_modelos = threading.Lock()      # cargar y usar los modelos de IA que quedan en memoria (caras, fondo, traducir)       # abrir un archivo es una sola operacion (ver _abrir)
         # Exportacion (motor/exportar.py): un trabajo a la vez, en segundo plano.
         self.exportacion = {'estado': 'ninguna', 'progreso': 0.0}
         self._lock_export = threading.Lock()
@@ -404,6 +444,7 @@ class API:
         self._epoca_proxy = 0
         self._cancelar_proxy = None
         self._lock_proxy = threading.Lock()
+        self._cupo_proxies = threading.BoundedSemaphore(2)   # copias de los otros videos: de a dos (20 ProRes no arrancan 20 FFmpeg)
         if proxy_mod is not None:
             # Mantiene el cache acotado (5 GB) sin hacer esperar el arranque.
             threading.Thread(target=self._limpiar_cache, daemon=True).start()
@@ -430,29 +471,44 @@ class API:
             gpu_mod.guardar_ajustes(self.ajustes_ruta, ajustes)
             return ajustes
 
+    def trabajo_en_curso(self):
+        """El nombre del trabajo largo que esta corriendo («una exportación»...) o None."""
+        for candado, estado, valor, nombre in ((self._lock_export, 'exportacion', 'exportando', 'una exportación'),
+                                               (self._lock_lote, 'lote', 'procesando', 'un preset sobre varios archivos'),
+                                               (self._lock_transcripcion, 'transcripcion', 'transcribiendo', 'una transcripción'),
+                                               (self._lock_traduccion, 'traduccion', 'traduciendo', 'una traducción'),
+                                               (self._lock_seguimiento, 'seguimiento', 'siguiendo', 'el seguimiento de un objeto'),
+                                               (self._lock_fotos, 'fotos', 'armando', 'el video con fotos'),
+                                               (self._lock_descarga, 'descarga', 'bajando', 'una descarga')):
+            with candado:
+                if getattr(self, estado).get('estado') == valor:
+                    return nombre
+        with self._lock_proxy:
+            if self.estado_proxy.get('estado') == 'generando' or any(est.get('estado') == 'generando' for est in self.proxies.values()):
+                return 'la copia para reproducir de un video'
+        return None
+
     def ocupada(self):
-        """True si hay un trabajo largo en curso (exportar, preset, transcribir, bajar): no es momento de apagarse."""
-        with self._lock_export:
-            if self.exportacion.get('estado') == 'exportando':
-                return True
-        with self._lock_lote:
-            if self.lote.get('estado') == 'procesando':
-                return True
-        with self._lock_transcripcion:
-            if self.transcripcion.get('estado') == 'transcribiendo':
-                return True
-        with self._lock_seguimiento:
-            if self.seguimiento.get('estado') == 'siguiendo':
-                return True
-        with self._lock_descarga:
-            return self.descarga.get('estado') == 'bajando'
+        """True si hay un trabajo largo en curso (exportar, preset, transcribir, bajar...): no es momento de apagarse."""
+        return self.trabajo_en_curso() is not None
+
+    def motivo_para_no_cerrar(self):
+        """Lo que se perderia al cerrar la ventana ahora, en palabras, o None si se puede cerrar sin preguntar."""
+        partes = []
+        trabajo = self.trabajo_en_curso()
+        if trabajo:
+            partes.append('Hay %s en curso: se va a cancelar.' % trabajo)
+        if self.proyecto is not None and self._cambios != self._cambios_guardados:
+            partes.append('Hay cambios sin guardar (quedan en la copia de recuperación para la próxima vez).')
+        return ' '.join(partes) or None
 
     def _cancelar_todo(self, espera=6.0):
         """Al cerrar: se cancela lo que este corriendo y se espera un poco a que cada trabajo mate su programa (ffmpeg, whisper, yt-dlp) y
         borre su archivo a medias. Sin esto quedaba un ffmpeg trabajando solo y un «.parcial» en la carpeta de la persona."""
         for candado, evento in ((self._lock_export, '_cancelar_export'), (self._lock_lote, '_cancelar_lote'),
                                 (self._lock_transcripcion, '_cancelar_transcripcion'), (self._lock_descarga, '_cancelar_descarga'),
-                                (self._lock_seguimiento, '_cancelar_seguimiento'), (self._lock_fotos, '_cancelar_fotos')):
+                                (self._lock_seguimiento, '_cancelar_seguimiento'), (self._lock_fotos, '_cancelar_fotos'),
+                                (self._lock_traduccion, '_cancelar_traduccion')):
             with candado:
                 e = getattr(self, evento)
             if e is not None:
@@ -470,7 +526,7 @@ class API:
         m = {'abrir': self.abrir, 'elegir_archivo': self.elegir_archivo, 'inicial': self.inicial,
              'acerca_de': self.acerca_de, 'acerca_licencia': self.acerca_licencia, 'proxy_estado': self.proxy_estado, 'gpu_estado': self.gpu_estado, 'gpu_modo': self.gpu_modo,
              'gpu_comprobar': self.gpu_comprobar, 'gpu_visto': self.gpu_visto,
-             'proyecto_estado': self.proyecto_estado, 'agregar_audio': self.agregar_audio,
+             'proyecto_estado': self.proyecto_estado, 'retomar': self.retomar, 'agregar_audio': self.agregar_audio,
              'picos_fuente': self.picos_fuente, 'efectos_catalogo': self.efectos_catalogo,
              'analizar_silencios': self.analizar_silencios, 'medir_volumen': self.medir_volumen,
              'sincronizar_audio': self.sincronizar_audio,
@@ -593,12 +649,41 @@ class API:
             self.picos_fuentes = {fid: info.get('picos', [])}
             self.fid_principal = fid
             self.medios = {}
-            self.proxies = {}
+            self._soltar_proxies()
 
     # --- recuperacion: una copia del trabajo sin guardar, por si se cierra la ventana o se corta la luz ---
 
+    # Cada Moviola abierta escribe SU copia (recuperacion-<proceso>.moviola): dos ventanas no se pisan, y abrir otro archivo nunca borra
+    # la copia de un cierre anterior (es de otro proceso). Esa copia vieja se borra solo cuando se recupera o se descarta a mano.
+
     def _ruta_recuperacion(self):
-        return os.path.join(os.path.dirname(self.ajustes_ruta), 'recuperacion.moviola')
+        """La copia de ESTA Moviola."""
+        return os.path.join(os.path.dirname(self.ajustes_ruta), 'recuperacion-%d.moviola' % os.getpid())
+
+    def _recuperaciones_ajenas(self):
+        """Las copias que dejaron Moviolas que ya no estan abiertas (la mas nueva primero). Incluye la recuperacion.moviola de
+        las versiones anteriores."""
+        carpeta = os.path.dirname(self.ajustes_ruta)
+        out = []
+        try:
+            nombres = os.listdir(carpeta)
+        except OSError:
+            return []
+        for n in nombres:
+            if n == 'recuperacion.moviola':
+                pid = None
+            elif n.startswith('recuperacion-') and n.endswith('.moviola') and n[13:-8].isdigit():
+                pid = int(n[13:-8])
+                if pid == os.getpid() or _proceso_vivo(pid):
+                    continue                         # la de esta ventana, o la de otra Moviola que sigue abierta
+            else:
+                continue
+            ruta = os.path.join(carpeta, n)
+            try:
+                out.append((os.path.getmtime(ruta), ruta))
+            except OSError:
+                pass
+        return [r for _, r in sorted(out, reverse=True)]
 
     def _marcar_cambio(self):
         self._cambios += 1
@@ -619,16 +704,21 @@ class API:
             _registrar('no pude escribir la recuperacion: ' + repr(e))
 
     def _guardar_copia(self, ruta):
-        self.proyecto.guardar(ruta)
+        # anota de que proyecto viene: al recuperarla, «Guardar» vuelve a ese archivo en vez de pedir un nombre nuevo
+        self.proyecto.guardar(ruta, extra={'recuperacion_de': self.ruta_proyecto or ''})
 
-    def _borrar_recuperacion(self):
-        if self._temporizador_recup is not None:
-            self._temporizador_recup.cancel()
-            self._temporizador_recup = None
-        try:
-            os.remove(self._ruta_recuperacion())
-        except OSError:
-            pass
+    def _borrar_recuperacion(self, cancelar=False):
+        """Borra la copia de ESTA Moviola. Bajo el candado del proyecto: no se cruza con una escritura en curso. Solo con `cancelar`
+        (se abre otra cosa) se descarta tambien la escritura pendiente; al guardar no: un cambio hecho justo despues tiene que
+        quedar copiado."""
+        with self._lock_proyecto:
+            if cancelar and self._temporizador_recup is not None:
+                self._temporizador_recup.cancel()
+                self._temporizador_recup = None
+            try:
+                os.remove(self._ruta_recuperacion())
+            except OSError:
+                pass
 
     def _proyecto_dict(self):
         d = self.proyecto.a_dict()
@@ -641,6 +731,24 @@ class API:
         for p in d['pistas']:
             for c in p['clips']:
                 c['transicion_max'] = self.proyecto.transicion_maxima(c['id'])
+        return d
+
+    def retomar(self):
+        """Lo mismo que devolvio abrir() la ultima vez, con el proyecto de AHORA: si la pagina se recarga (F5 en el navegador),
+        vuelve a mostrar lo que el motor tiene abierto, con sus cambios, en vez de la pantalla de inicio."""
+        with self._lock_proyecto:
+            previa = getattr(self, '_ultima_apertura', None)
+            if self.proyecto is None or not previa or previa.get('ruta') != self.ruta:
+                return {'nada': True}
+            d = dict(previa)
+            d['proyecto'] = self._proyecto_dict()
+            d['duracion_proyecto'] = self.proyecto.duracion()
+        with self._lock_proxy:
+            est = dict(self.estado_proxy)
+        if est.get('estado') == 'listo' and est.get('url'):
+            d.update(reproducible=True, proxy='listo', url=est['url'])
+        elif est.get('estado') in ('generando', 'error'):
+            d['proxy'] = est['estado']
         return d
 
     def proyecto_estado(self):
@@ -669,24 +777,46 @@ class API:
 
     def agregar_audio(self, ruta, inicio=0.0):
         """Pone un audio (otro archivo, musica, locucion) en la linea de tiempo, en una pista extra."""
+        # leer el archivo y su espectro (un audio de tres horas tarda) va SIN el candado del proyecto: mientras tanto se puede
+        # seguir editando, la pagina pregunta el estado y la copia de recuperacion se escribe
+        with self._lock_proyecto:
+            if self.proyecto is None:
+                return {'error': 'No hay nada abierto para editar.'}
+        ruta = os.path.abspath(str(ruta))
+        if es_ruta_de_red(ruta):
+            return {'error': 'Moviola no abre archivos de una carpeta de red: copialo a esta PC.'}
+        if not os.path.isfile(ruta):
+            with self._lock_proyecto:
+                return {'error': 'No encontré el archivo: ' + ruta, 'proyecto': self._proyecto_dict()}
+        with self._lock_proyecto:
+            ya = self.proyecto is not None and any(f['ruta'] == ruta for f in self.proyecto.fuentes.values())
+        datos = lista_picos = None
+        if not ya:
+            try:
+                datos = self._datos_solo_audio(ruta)
+            except Exception as e:
+                _registrar('agregar audio ' + ruta + ': ' + repr(e))
+                with self._lock_proyecto:
+                    return {'error': 'No pude usar ese archivo como audio. ' + _explicar(e),
+                            'proyecto': self._proyecto_dict() if self.proyecto is not None else None}
+            try:
+                lista_picos = picos(ruta, 2000).get('picos', [])
+            except Exception as e:
+                _registrar('picos del audio extra fallaron: ' + repr(e))
+                lista_picos = []
         with self._lock_proyecto:
             if self.proyecto is None:
                 return {'error': 'No hay nada abierto para editar.'}
             try:
-                ruta = os.path.abspath(ruta)
-                if not os.path.isfile(ruta):
-                    return {'error': 'No encontré el archivo: ' + ruta, 'proyecto': self._proyecto_dict()}
                 fid = next((k for k, f in self.proyecto.fuentes.items() if f['ruta'] == ruta), None)
                 if fid is None:
-                    datos = self._datos_solo_audio(ruta)
+                    if datos is None:                     # justo lo sacaron mientras se leia: se lee de nuevo, ya sin apuro
+                        datos = self._datos_solo_audio(ruta)
+                        lista_picos = []
                     fid = self.proyecto.agregar_fuente(
                         ruta, 'audio', datos['duracion'], None, datos['pistas_audio'], codec=datos['codec'],
                         web_compatible=datos['web_compatible'], url=self.servidor.publicar_extra(ruta))
-                    try:
-                        self.picos_fuentes[fid] = picos(ruta, 2000).get('picos', [])
-                    except Exception as e:
-                        _registrar('picos del audio extra fallaron: ' + repr(e))
-                        self.picos_fuentes[fid] = []
+                    self.picos_fuentes[fid] = lista_picos
                 cid = self.proyecto.agregar_audio(fid, float(inicio))
             except ErrorEdicion as e:
                 return {'error': str(e), 'proyecto': self._proyecto_dict()}
@@ -738,7 +868,8 @@ class API:
 
     def imagen_efecto(self, cid, eid):
         """URL de la imagen de un efecto «Logo o imagen encima», para mostrarla en el visor. Solo sirve la imagen que la
-        persona eligio para ESE efecto del proyecto abierto (la pagina no puede pedir cualquier archivo del disco)."""
+        persona eligio para ESE efecto del proyecto abierto. Ojo: esto no es una barrera de seguridad; con el token la API abre y
+        escribe archivos donde se le pida (abrir, agregar_medio, exportar_iniciar). La barrera es el token (ver motor/servidor.py)."""
         if not (isinstance(cid, str) and isinstance(eid, str)):
             return {'error': 'Pedido no válido.'}
         with self._lock_proyecto:
@@ -763,11 +894,7 @@ class API:
         with self._lock_proyecto:
             if self.proyecto is None:
                 return None
-            copia = Proyecto()
-            copia.fuentes = dict(self.proyecto.fuentes)
-            copia.pistas = copy.deepcopy(self.proyecto.pistas)
-            copia.subtitulos = copy.deepcopy(self.proyecto.subtitulos)
-            return copia
+            return self.proyecto.instantanea()
 
     def analizar_escenas(self, que=None, umbral_escena=10.0, negro_min=0.3, congelado_min=1.0):
         """Busca cambios de escena, tramos negros y tramos congelados en V1, en tiempos de la linea de tiempo actual. No cambia nada:
@@ -833,9 +960,10 @@ class API:
         umbral = caras_mod.UMBRALES.get(str(sensibilidad), caras_mod.UMBRALES['alta'])
         try:
             png = medidores_mod.medir(copia, t, 'cuadro')
-            if self._detector_caras is None:
-                self._detector_caras = caras_mod.Detector()
-            marcado, n = caras_mod.marcar(png, umbral, bool(chicas), self._detector_caras)
+            with self._lock_modelos:           # dos clics rapidos no cargan el modelo dos veces ni lo usan a la vez
+                if self._detector_caras is None:
+                    self._detector_caras = caras_mod.Detector()
+                marcado, n = caras_mod.marcar(png, umbral, bool(chicas), self._detector_caras)
         except medidores_mod.ErrorMedidor as e:
             return {'error': str(e)}
         except caras_mod.ErrorCaras as e:
@@ -869,9 +997,10 @@ class API:
             png = medidores_mod.medir(copia, t, 'cuadro')
             with Image.open(io.BytesIO(png)) as im:
                 rgb = np.asarray(im.convert('RGB'))
-            if self._recortador is None:
-                self._recortador = fondo_mod.Recortador()
-            sal = fondo_mod.un_cuadro(rgb, p, self._recortador)
+            with self._lock_modelos:           # el Recortador guarda estado entre cuadros: de a un pedido por vez
+                if self._recortador is None:
+                    self._recortador = fondo_mod.Recortador()
+                sal = fondo_mod.un_cuadro(rgb, p, self._recortador)
             buf = io.BytesIO()
             Image.fromarray(sal).save(buf, 'PNG')
         except medidores_mod.ErrorMedidor as e:
@@ -962,7 +1091,7 @@ class API:
             return {'error': 'No encuentro el archivo bajado.'}
         try:
             if sys.platform == 'win32':
-                subprocess.Popen(['explorer', '/select,', os.path.normpath(ruta)])
+                subprocess.Popen([programa_de_windows('explorer'), '/select,', os.path.normpath(ruta)])
             return {'ok': True}
         except Exception as e:
             _registrar('mostrar descarga fallo: ' + repr(e))
@@ -1019,8 +1148,9 @@ class API:
                     self.traduccion['progreso'] = round(float(f), 3)
 
         try:
-            if self._traductor is None:
-                self._traductor = traducir_mod.Traductor()
+            with self._lock_modelos:
+                if self._traductor is None:
+                    self._traductor = traducir_mod.Traductor()
             cambios = traducir_mod.traducir_frases(frases, de, a, self._traductor, evento, avance)
             with self._lock_traduccion:
                 self.traduccion = {'estado': 'listo', 'progreso': 1.0, 'cambios': cambios, 'de': de, 'a': a}
@@ -1435,6 +1565,8 @@ class API:
             return {'error': 'Formato desconocido.'}
         if (perfil not in exportar_mod.PERFILES and perfil != 'copia') or calidad not in exportar_mod.CALIDADES:
             return {'error': 'El tipo de archivo o la calidad no son válidos.'}
+        if perfil != 'copia' and _ffmpeg_viejo():
+            return {'error': _ffmpeg_viejo()}
         if not os.path.isdir(carpeta):
             return {'error': 'La carpeta de destino no existe: ' + carpeta}
         try:
@@ -1451,12 +1583,7 @@ class API:
         with self._lock_proyecto:
             if self.proyecto is None:
                 return {'error': 'No hay nada abierto para exportar.'}
-            # Solo hacen falta las pistas (las fuentes no se modifican); copiar tambien el historial de
-            # deshacer seria copiar hasta 200 estados para nada.
-            copia = Proyecto()
-            copia.fuentes = dict(self.proyecto.fuentes)
-            copia.pistas = copy.deepcopy(self.proyecto.pistas)
-            copia.subtitulos = copy.deepcopy(self.proyecto.subtitulos)
+            copia = self.proyecto.instantanea()             # sin el historial de deshacer: hasta 200 estados que no hacen falta
         if any(subs.values()) and not copia.subtitulos['frases']:
             return {'error': 'Pediste subtítulos pero no hay ninguna frase: transcribí o escribí alguna primero.'}
         acel = self._acel_efectiva()
@@ -1469,10 +1596,13 @@ class API:
         if codificador and exportar_mod.PERFILES[perfil]['gpu'] == 'hevc':
             codificador = gpu_mod.codificador_hevc_disponible(self.deteccion, codificador)   # puede ser None: se usa el procesador
         evento = threading.Event()
-        with self._lock_export:
-            # Se vuelve a mirar ADENTRO del mismo candado que lo marca: dos pedidos a la vez no pasan los dos.
+        with self._lock_export, self._lock_lote:
+            # Se vuelve a mirar ADENTRO de los candados que lo marcan (siempre en este orden: exportar y despues lote): dos pedidos
+            # a la vez, ni dos exportaciones ni una exportacion y un preset, no pasan los dos.
             if self.exportacion.get('estado') == 'exportando':
                 return {'error': 'Ya hay una exportación en curso.'}
+            if self.lote.get('estado') == 'procesando':
+                return {'error': 'Hay un preset procesando archivos: esperá a que termine o cancelalo.'}
             self._cancelar_export = evento
             self.exportacion = {'estado': 'exportando', 'progreso': 0.0, 'formato': formato}
         threading.Thread(target=self._exportar, daemon=True, args=(
@@ -1501,7 +1631,8 @@ class API:
                     'subtitulos': [os.path.basename(x) for x in r.get('subtitulos', [])],
                     'perfil': ('Sin recodificar' if perfil == 'copia' else exportar_mod.PERFILES[perfil]['nombre']) if formato in exportar_mod.FORMATOS_VIDEO else '',
                     'calidad': calidad, 'copia': perfil == 'copia', 'adelanto_max': r.get('adelanto_max', 0.0),
-                    'ia_cpu': bool(r.get('ia_cpu')), 'sin_caras': int(r.get('sin_caras') or 0)}
+                    'ia_cpu': bool(r.get('ia_cpu')), 'sin_caras': int(r.get('sin_caras') or 0),
+                    'aviso_duracion': r.get('aviso_duracion') or ''}
         except _Cancelado:
             with self._lock_export:
                 self.exportacion = {'estado': 'cancelado', 'progreso': 0.0}
@@ -1583,7 +1714,9 @@ class API:
             if self.exportacion.get('estado') == 'exportando':
                 return {'error': 'Hay una exportación en curso: esperá a que termine.'}
         evento = threading.Event()
-        with self._lock_lote:
+        with self._lock_export, self._lock_lote:                 # mismo orden que exportar_iniciar
+            if self.exportacion.get('estado') == 'exportando':
+                return {'error': 'Hay una exportación en curso: esperá a que termine.'}
             if self.lote.get('estado') == 'procesando':
                 return {'error': 'Ya hay un preset procesando archivos.'}
             self._cancelar_lote = evento
@@ -1670,14 +1803,15 @@ class API:
 
     def mostrar_en_carpeta(self):
         """Abre el explorador de archivos con el ULTIMO archivo exportado seleccionado.
-        No recibe ninguna ruta de la interfaz: solo abre lo que la app misma exporto."""
+        No recibe ninguna ruta de la interfaz: solo abre lo que la app misma exporto. (Es para que la interfaz no tenga que
+        saber la ruta, no una barrera de seguridad: con el token, otros metodos abren cualquier archivo. La barrera es el token.)"""
         with self._lock_export:
             ruta = self._ultimo_export
         if not ruta or not os.path.isfile(ruta):
             return {'error': 'No encuentro el archivo exportado.'}
         try:
             if sys.platform == 'win32':
-                subprocess.Popen(['explorer', '/select,', os.path.normpath(ruta)])
+                subprocess.Popen([programa_de_windows('explorer'), '/select,', os.path.normpath(ruta)])
             else:
                 import webbrowser
                 webbrowser.open('file://' + os.path.dirname(ruta))
@@ -1708,7 +1842,7 @@ class API:
             self.deteccion = det
             self._cambiar_ajustes(lambda a: a.__setitem__('deteccion', det))      # se relee: en estos 10 s pudo cambiar otra cosa
             self.error_gpu = ''
-        except Exception as e:
+        except Exception:
             _registrar('deteccion de GPU fallo: ' + traceback.format_exc())
             self.error_gpu = 'No pude comprobar la aceleración por GPU.'
         finally:
@@ -1886,7 +2020,7 @@ class API:
             'licencia': 'GNU GPL v3 o posterior',
             'garantia': 'Se distribuye SIN NINGUNA GARANTÍA.',
             'herramientas': [
-                {'nombre': 'FFmpeg', 'hay': bool(ff), 'detalle': ff or 'No encontrado: hace falta para exportar.'},
+                {'nombre': 'FFmpeg', 'hay': bool(ff) and not _ffmpeg_viejo(), 'detalle': (_ffmpeg_viejo() or ff) if ff else 'No encontrado: hace falta para exportar.'},
                 {'nombre': 'Transcribir (whisper)', 'hay': bool(w and m), 'detalle': (os.path.basename(m) if (w and m) else 'No está instalado: sin él no se transcribe.')},
                 {'nombre': 'Bajar de YouTube (yt-dlp)', 'hay': bool(y), 'detalle': os.path.basename(y) if y else 'No está instalado: winget install yt-dlp.yt-dlp'},
                 {'nombre': 'Limpiar la voz (DeepFilterNet)', 'hay': bool(df), 'detalle': os.path.basename(df) if df else 'No está instalado: lo instala el instalador de Moviola.'},
@@ -1976,7 +2110,13 @@ class API:
             return self._abrir_fotos([os.path.abspath(ruta)], {'formato': 'foto'}, recordar=os.path.abspath(ruta))
         return self._abrir(ruta)
 
-    def _abrir(self, ruta, _datos_proyecto=None, _ruta_proyecto=None, _recuperando=False, _foto=None, _recordar=None):
+    def _abrir(self, *args, **kwargs):
+        """Abrir es una sola operacion: dos aperturas a la vez (dos pedidos cruzados) se hacen una despues de la otra, y el visor
+        nunca queda con el video de un archivo y el proyecto de otro."""
+        with self._lock_abrir:
+            return self._abrir_uno(*args, **kwargs)
+
+    def _abrir_uno(self, ruta, _datos_proyecto=None, _ruta_proyecto=None, _recuperando=False, _foto=None, _recordar=None):
         """Con `_datos_proyecto` (uso interno de abrir_proyecto) abre ESE archivo como el principal y arma el proyecto guardado en vez de uno nuevo."""
         try:
             ruta = os.path.abspath(ruta)
@@ -2019,10 +2159,11 @@ class API:
                 self._instalar_proyecto(*preparado)
             else:
                 self._armar_proyecto(ruta, info, tabla, foto=_foto)
-            self.ruta_proyecto = _ruta_proyecto
-            self._cambios = self._cambios_guardados = 0
+            with self._lock_proyecto:
+                self.ruta_proyecto = _ruta_proyecto
+                self._cambios = self._cambios_guardados = 0
             if not _recuperando:
-                self._borrar_recuperacion()
+                self._borrar_recuperacion(cancelar=True)      # la copia de lo que ESTA ventana tenia abierto (ya se aceptó descartarlo)
             if not _recuperando and _recordar != '':          # '' (varias fotos): no hay un archivo que reabra lo mismo
                 self._recordar(_ruta_proyecto or _recordar or ruta, 'proyecto' if _ruta_proyecto else 'video')
             with self._lock_proyecto:
@@ -2051,6 +2192,8 @@ class API:
             # El WebView rechaza file://, asi que el medio va por el servidor local. Si el
             # navegador no puede reproducir este formato se prepara un proxy en segundo plano.
             self._preparar_reproduccion(ruta, info)
+            with self._lock_proyecto:
+                self._ultima_apertura = {k: v for k, v in info.items() if k != 'proyecto'}
             return info
         except ErrorEdicion as e:
             return {'error': str(e)}
@@ -2309,6 +2452,7 @@ class API:
                         if dur >= lo:
                             p.poner_transicion(c['grupo'], o['transicion'], round(dur, 2))
                 p._deshacer, p._rehacer = [], []          # armar el proyecto no es algo que se deshaga paso a paso
+                self._marcar_cambio()                     # es trabajo nuevo: cuenta como sin guardar y se escribe su recuperacion
                 info['proyecto'] = self._proyecto_dict()
                 info['duracion_proyecto'] = p.duracion()
             return info
@@ -2330,6 +2474,7 @@ class API:
         if hecho is not None:
             return self._con_estado_de_reproduccion(fid, dict(hecho))
         try:
+            self._abrir_video_sin_trabar(fid, ruta)
             with self.lock:
                 v = self._video_de(fid) if fid != self.fid_principal else self.video
                 info = dict(v.info())
@@ -2389,7 +2534,12 @@ class API:
                 if est is not None:
                     est['progreso'] = round(float(f), 3)
 
+        while not self._cupo_proxies.acquire(timeout=0.25):      # espera su turno; si mientras tanto se cancela, ni empieza
+            if evento.is_set():
+                return
         try:
+            if evento.is_set():
+                return
             acel = self._acel_efectiva()
             cod = acel['codificar']['codificador'] if (acel and acel['codificar']['usa'] == 'gpu') else None
             r = proxy_mod.generar(ruta, self.cache, al_progresar=avance, cancelar=evento, codificador=cod)
@@ -2406,6 +2556,8 @@ class API:
                 est = self.proxies.get(fid)
                 if est is not None:
                     est.update(estado='error', error=str(e) if isinstance(e, proxy_mod.ProxyError) else 'No pude preparar la reproducción de este archivo.')
+        finally:
+            self._cupo_proxies.release()
 
     def _con_estado_de_reproduccion(self, fid, info):
         with self._lock_proxy:
@@ -2486,6 +2638,15 @@ class API:
             self.picos_fuentes = picos_f
             self.fid_principal = next((k for k, f in p.fuentes.items() if os.path.abspath(f['ruta']) == ruta_principal), None)
             self.medios = {}
+            self._soltar_proxies()
+
+    def _soltar_proxies(self):
+        """Se cambia de proyecto: las copias para reproducir que se estaban haciendo para el anterior se cancelan (si no, ffmpeg
+        seguia trabajando para medios que ya no estan abiertos). Bajo el candado de las copias, como todo lo demas que las toca."""
+        with self._lock_proxy:
+            for est in self.proxies.values():
+                if est.get('evento') is not None:
+                    est['evento'].set()
             self.proxies = {}
 
     def _recordar(self, ruta, tipo):
@@ -2508,37 +2669,68 @@ class API:
         ajustes = gpu_mod.leer_ajustes(self.ajustes_ruta)
         out = []
         for x in ajustes.get('recientes', []):
-            if isinstance(x, dict) and isinstance(x.get('ruta'), str) and os.path.isfile(x['ruta']):
+            if isinstance(x, dict) and isinstance(x.get('ruta'), str) and not es_ruta_de_red(x['ruta']) and os.path.isfile(x['ruta']):
                 out.append({'ruta': x['ruta'], 'nombre': os.path.basename(x['ruta']), 'carpeta': os.path.dirname(x['ruta']),
                             'tipo': 'proyecto' if x['ruta'].lower().endswith(EXT_PROYECTO) else 'video', 'fecha': x.get('fecha', '')})
         recup = None
-        ruta_r = self._ruta_recuperacion()
-        if os.path.isfile(ruta_r):
+        self._recup_ofrecida = None
+        for ruta_r in self._recuperaciones_ajenas():
             try:
                 with open(ruta_r, encoding='utf-8') as f:
                     d = json.load(f)
                 rutas = [x.get('ruta') for x in d['fuentes'].values()]
-                if rutas and all(isinstance(x, str) and os.path.isfile(x) for x in rutas):       # si los archivos ya no estan, no hay nada que recuperar
-                    recup = {'nombre': os.path.basename(rutas[0]), 'fecha': time.strftime('%Y-%m-%d %H:%M', time.localtime(os.path.getmtime(ruta_r)))}
-            except (OSError, ValueError, KeyError, AttributeError):
-                recup = None
+                if not rutas or not all(isinstance(x, str) for x in rutas):
+                    continue
+                # se ofrece aunque falte algun archivo (un disco externo desconectado): al recuperarla se dice cual falta
+                origen = d.get('recuperacion_de') if isinstance(d.get('recuperacion_de'), str) else ''
+                recup = {'nombre': os.path.basename(origen or rutas[0]),
+                         'fecha': time.strftime('%Y-%m-%d %H:%M', time.localtime(os.path.getmtime(ruta_r)))}
+                self._recup_ofrecida = ruta_r
+                break
+            except (OSError, ValueError, KeyError, AttributeError, TypeError):
+                continue
         return {'recientes': out[:8], 'recuperacion': recup}
 
     def abrir_recuperacion(self):
-        """Abre la copia del trabajo que quedo sin guardar. Queda como proyecto SIN nombre y sin guardar."""
-        ruta = self._ruta_recuperacion()
-        if not os.path.isfile(ruta):
+        """Abre la copia del trabajo que quedo sin guardar. Queda sin guardar; si venia de un proyecto que sigue en su lugar,
+        «Guardar» vuelve a ese archivo."""
+        ruta = getattr(self, '_recup_ofrecida', None)
+        if not ruta or not os.path.isfile(ruta):
+            ajenas = self._recuperaciones_ajenas()
+            ruta = ajenas[0] if ajenas else None
+        if not ruta:
             return {'error': 'No hay ningún trabajo para recuperar.'}
+        try:
+            with open(ruta, encoding='utf-8') as f:
+                origen = json.load(f, parse_constant=_no_constante).get('recuperacion_de')
+        except (OSError, ValueError, AttributeError, RecursionError):
+            origen = None
         r = self.abrir_proyecto(ruta, True)
         if not r.get('error'):
             with self._lock_proyecto:
-                self.ruta_proyecto = None
+                self.ruta_proyecto = origen if (isinstance(origen, str) and origen and not es_ruta_de_red(origen)
+                                                and os.path.isfile(origen)) else None
                 self._cambios_guardados = self._cambios - 1          # distinto de _cambios: figura sin guardar
                 r['proyecto'] = self._proyecto_dict()
+            # ahora el trabajo es de ESTA ventana: se escribe su copia y recien despues se borra la vieja
+            self._escribir_recuperacion()
+            if os.path.isfile(self._ruta_recuperacion()):
+                try:
+                    os.remove(ruta)
+                except OSError:
+                    pass
+            self._recup_ofrecida = None
         return r
 
     def descartar_recuperacion(self):
-        self._borrar_recuperacion()
+        """Descarta la copia de un cierre anterior que se ofrecio en la pantalla de inicio."""
+        ruta = getattr(self, '_recup_ofrecida', None)
+        if ruta:
+            try:
+                os.remove(ruta)
+            except OSError:
+                pass
+        self._recup_ofrecida = None
         return {'ok': True}
 
     def olvidar_reciente(self, ruta):
@@ -2564,12 +2756,12 @@ class API:
                     datos = json.load(f, parse_constant=_no_constante)
             except (OSError, ValueError, RecursionError):
                 return {'error': 'No pude leer el proyecto: el archivo está dañado.'}
-            if not isinstance(datos, dict) or datos.get('version') != 1 or not isinstance(datos.get('fuentes'), dict) or not datos['fuentes']:
-                return {'error': 'Ese archivo no es un proyecto de Moviola (o es de otra versión del programa).'}
+            # antes de mirar el disco: la forma general y que ninguna ruta sea de red (preguntar si existe ya conecta con el servidor)
+            problema = revisar_datos(datos)
+            if problema:
+                return {'error': problema}
             faltan = []
             for f in datos['fuentes'].values():
-                if not isinstance(f, dict) or not isinstance(f.get('ruta'), str):
-                    return {'error': 'El proyecto está dañado y no se puede abrir.'}
                 if not os.path.isfile(f['ruta']) and isinstance(f.get('foto'), dict):
                     # el video de una foto vive en el caché: si se borró (o el proyecto viene de otra PC), se arma de nuevo desde la foto
                     foto = f['foto'].get('ruta') if isinstance(f['foto'].get('ruta'), str) else ''
@@ -2586,9 +2778,9 @@ class API:
                         faltan.append(os.path.basename(foto or f['ruta']))
                         continue
                 if not os.path.isfile(f['ruta']):
-                    al_lado = os.path.join(os.path.dirname(ruta), os.path.basename(f['ruta']))      # por si se movio la carpeta entera
-                    if os.path.isfile(al_lado):
-                        f['ruta'] = al_lado
+                    hallado = buscar_archivo(f, ruta)          # por si se movio la carpeta entera (o a otra PC)
+                    if hallado:
+                        f['ruta'] = hallado
                     else:
                         faltan.append(os.path.basename(f['ruta']))
             if faltan:
@@ -2651,7 +2843,7 @@ class API:
             if self.proyecto is None:
                 return {'error': 'No hay nada abierto para guardar.'}
             try:
-                self.proyecto.guardar(ruta)
+                self.proyecto.guardar(ruta, copia_previa=True)
             except OSError as e:
                 return {'error': 'No pude guardar el proyecto. ' + _explicar(e)}
             self.ruta_proyecto = ruta
@@ -2692,6 +2884,21 @@ class API:
         if not ruta:
             return {'cancelado': True}
         return self._guardar_en(ruta)
+
+    def _abrir_video_sin_trabar(self, fid, ruta):
+        """Abre un video del proyecto que todavia no esta abierto SIN tener `self.lock`: si el archivo no trae los tiempos por paquete,
+        Video lo recorre entero para armar su indice, y mientras tanto el visor tiene que seguir mostrando cuadros."""
+        with self.lock:
+            if fid is None or fid == self.fid_principal or fid in self.videos:
+                return
+        v = Video(ruta)
+        with self.lock:
+            if fid in self.videos:                             # otro hilo lo abrio mientras tanto
+                v.cerrar()
+                return
+            self.videos[fid] = v
+            while len(self.videos) > 3:
+                self.videos.pop(next(iter(self.videos))).cerrar()
 
     def _video_de(self, fid):
         """El Video abierto de un archivo del proyecto (el principal, o uno de los otros, que se abre la primera vez que se pide).
@@ -2763,6 +2970,23 @@ def _ventana(api, servidor, depurar):
                                     width=ancho, height=alto, min_size=(min(480, ancho), min(360, alto)))
     api.ventana = ventana
 
+    def al_cerrar():
+        # Corre en el hilo de la ventana, antes de cerrarla: devolver False la deja abierta. Solo pregunta si hay algo que perder.
+        try:
+            motivo = api.motivo_para_no_cerrar()
+        except Exception as e:
+            _registrar('al cerrar: ' + repr(e))
+            return True
+        if not motivo or sys.platform != 'win32':
+            return True
+        import ctypes
+        MB_OKCANCEL, MB_ICONWARNING, MB_DEFBUTTON2, MB_SETFOREGROUND = 0x1, 0x30, 0x100, 0x10000
+        r = ctypes.windll.user32.MessageBoxW(None, motivo + '\n\n¿Cerrar Moviola igual?', 'Cerrar Moviola',
+                                             MB_OKCANCEL | MB_ICONWARNING | MB_DEFBUTTON2 | MB_SETFOREGROUND)
+        return r == 1                                           # IDOK
+
+    ventana.events.closing += al_cerrar
+
     def al_iniciar(w):
         # Arrastrar un archivo a la ventana: el navegador no entrega la ruta, pero
         # pywebview si (pywebviewFullPath). Sin verificar a mano: si falla, avisa.
@@ -2795,7 +3019,10 @@ def _navegador(api, servidor):
     if sys.stdout is not None:
         print('Moviola abierta en el navegador. Cerrá la pestaña para terminar.')
     if not webbrowser.open(url):
-        _registrar('no pude abrir el navegador; la direccion es ' + url)
+        # la direccion lleva el token (la llave de la API): va a la consola, nunca al registro, que queda en el disco
+        _registrar('no pude abrir el navegador (la direccion se mostro en la consola)')
+        if sys.stdout is not None:
+            print('No pude abrir el navegador. Abrí esta dirección: ' + url)
     import queue
     global _COLA_PRINCIPAL
     _COLA_PRINCIPAL = cola = queue.Queue()      # los dialogos de archivos (tkinter) se atienden en este hilo, el principal

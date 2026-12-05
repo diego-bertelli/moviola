@@ -458,10 +458,15 @@ function limpiarMarcas() {
 // Las operaciones salen de a una y en orden: dos pedidos en vuelo podrian responder al reves y dejar en pantalla
 // un proyecto viejo (pasa al mantener apretada una tecla).
 let colaOperar = Promise.resolve();
-function operar(nombre, args) {
-  const hecho = colaOperar.then(() => operarYa(nombre, args));
+/** Pone `fn` (que cambia el proyecto) en la misma fila que las ediciones: sacar un medio o sumar un audio no se adelantan a un
+ *  Ctrl+Z que todavia esta esperando. */
+function enCola(fn) {
+  const hecho = colaOperar.then(fn);
   colaOperar = hecho.catch(() => {});
   return hecho;
+}
+function operar(nombre, args) {
+  return enCola(() => operarYa(nombre, args));
 }
 
 async function operarYa(nombre, args) {

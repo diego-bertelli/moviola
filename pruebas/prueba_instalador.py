@@ -75,7 +75,7 @@ def main():
     ok(os.path.isfile(os.path.join(INST, "paquete", "moviola.ico")) and os.path.isfile(os.path.join(INST, "LEEME-INSTALADOR.txt")), "trae el icono y el LEEME")
     texto = open(os.path.join(INST, "instalador", "instalar.ps1"), encoding="utf-8-sig").read()
     shas = re.findall(r"sha\s*=\s*'([0-9a-f]+)'", texto)
-    ok(len(shas) == 19 and all(re.fullmatch(r"[0-9a-f]{64}", s) for s in shas), "las 19 sumas SHA-256 fijadas (4 modelos, whisper, DeepFilterNet, Real-ESRGAN, RIFE, YuNet, RVM, Demucs, 2 de traducir y 6 de SAM 2) tienen forma de SHA-256", str(len(shas)))
+    ok(len(shas) == 20 and all(re.fullmatch(r"[0-9a-f]{64}", s) for s in shas), "las 20 sumas SHA-256 fijadas (4 modelos, whisper, yt-dlp, DeepFilterNet, Real-ESRGAN, RIFE, YuNet, RVM, Demucs, 2 de traducir y 6 de SAM 2) tienen forma de SHA-256", str(len(shas)))
     leeme = open(os.path.join(INST, "LEEME-INSTALADOR.txt"), encoding="utf-8-sig").read()
     documentadas = set(re.findall(r"(?<![\w-])-(Silencioso|SinWhisper|SinYtdlp|SinVoz|SinIAImagen|SinCaras|SinFondo|SinDemucs|SinTraducir|SinObjetos|SinWebView2|SinAccesos|SinEscritorio|SinAsociar|Forzar|Destino|Whisper|Modelos|Modelo|DeepFilter|RealESRGAN|RIFE|Caras|Fondo|Demucs|Traducir|Objetos)", leeme))
     declaradas = set(re.findall(r"\[(?:switch|string|ValidateSet[^\]]*\]\[string)\]\$(\w+)", texto))

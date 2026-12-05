@@ -11,11 +11,13 @@ Analizar no cambia nada; cortar es Proyecto.dividir_varios y sacar tramos es Pro
 
 import re
 import subprocess
+from motor import popen as _popen          # atado a Moviola: si se cierra, se cierra
 
 from motor import exportar as _ex
 from motor import proxy as _proxy
 from motor.proyecto import TOL
 from motor.silencios import _a_linea, _unir
+from motor import SOLO_ARCHIVOS            # FFmpeg solo abre archivos (nada de direcciones de internet)
 
 _SIN_VENTANA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 _ESCENA = re.compile(r"lavfi\.scd\.time:\s*(-?[\d.]+)")
@@ -44,9 +46,9 @@ def _detectar(ruta, indice, que, umbral, negro_min, congelado_min, cancelar):
         filtros.append("blackdetect=d=%.3f:pic_th=0.98:pix_th=0.10" % negro_min)
     if "congelados" in que:
         filtros.append("freezedetect=n=-60dB:d=%.3f" % congelado_min)
-    cmd = [_proxy._ffmpeg(), "-nostdin", "-hide_banner", "-nostats", "-v", "info", "-protocol_whitelist", "file", "-i", ruta, "-map", "0:%d" % int(indice), "-an", "-sn", "-dn",
+    cmd = [_proxy._ffmpeg(), "-nostdin", "-hide_banner", "-nostats", "-v", "info", *SOLO_ARCHIVOS, "-i", ruta, "-map", "0:%d" % int(indice), "-an", "-sn", "-dn",
            "-vf", ",".join(filtros), "-f", "null", "-"]
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", creationflags=_SIN_VENTANA)
+    proc = _popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", creationflags=_SIN_VENTANA)
     out = {"escenas": [], "negros": [], "congelados": []}
     abierto = {"negros": None, "congelados": None}
     try:

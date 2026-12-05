@@ -12,7 +12,8 @@
     1. Moviola (con su propio Python, sus bibliotecas y FFmpeg: viene dentro del paquete, no baja nada).
     2. whisper.cpp (whisper-cli), para transcribir subtitulos.        -> %LOCALAPPDATA%\Programs\whisper.cpp
     3. Un modelo de whisper (ggml-*.bin), a eleccion.                   -> %USERPROFILE%\whisper-modelos
-    4. yt-dlp, para bajar videos o audio de YouTube.                    -> <carpeta de Moviola>\bin
+    4. yt-dlp, para bajar videos o audio de YouTube (version fija; con -YtdlpUltima, la ultima).
+                                                                        -> <carpeta de Moviola>\bin
     5. DeepFilterNet (deep-filter), para «Limpiar la voz (IA)».       -> %LOCALAPPDATA%\Programs\DeepFilterNet
     6. Real-ESRGAN y RIFE, para «Mejorar la resolución (IA)» y la cámara lenta con IA.
                                                                         -> %LOCALAPPDATA%\Programs\Real-ESRGAN y \RIFE
@@ -36,6 +37,7 @@ param(
     [string]$Modelos = (Join-Path $env:USERPROFILE 'whisper-modelos'),
     [switch]$SinWhisper,
     [switch]$SinYtdlp,
+    [switch]$YtdlpUltima,
     [string]$DeepFilter = (Join-Path $env:LOCALAPPDATA 'Programs\DeepFilterNet'),
     [switch]$SinVoz,
     [string]$RealESRGAN = (Join-Path $env:LOCALAPPDATA 'Programs\Real-ESRGAN'),
@@ -82,7 +84,11 @@ $URL_MODELOS = 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/'
 # whisper.cpp: una version fija, la que se probo con Moviola (la ultima "etiquetada" no trae programas para Windows)
 $WHISPER_ZIP = @{ url = 'https://github.com/ggml-org/whisper.cpp/releases/download/b5454/whisper-bin-x64.zip'
                   sha = '6ba69e3482d7826214f90a6a9c84ca07782aec1e1d0c6a7c30c994fd5d816ccb'; version = 'b5454' }
-# yt-dlp: siempre la ultima (YouTube cambia seguido); se verifica con el archivo de sumas de esa misma version
+# yt-dlp: una version fija con su SHA-256 escrito aca (verificado contra el SHA2-256SUMS de esa version y contra GitHub). YouTube
+# cambia seguido: si deja de bajar, se actualiza esta version, o se instala con -YtdlpUltima (la ultima, verificada solo con las
+# sumas que publica el mismo sitio).
+$YTDLP_FIJO = @{ url = 'https://github.com/yt-dlp/yt-dlp/releases/download/2026.11.23/yt-dlp.exe'
+                 sha = '622ed48023cac1daa52a3bf3a6ac38f03514de214b5f0fa069389fd0f6d17e5c'; version = '2026.11.23' }
 $YTDLP_URL = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe'
 $YTDLP_SUMAS = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/SHA2-256SUMS'
 # DeepFilterNet (limpiar la voz): una version fija, la que se probo con Moviola. (Ojo: PowerShell no distingue mayusculas, por eso
@@ -216,13 +222,16 @@ function Extraer-Partes([string]$zip, [string]$carpeta, [string]$quitar, [string
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $z = [System.IO.Compression.ZipFile]::OpenRead($zip)
     $n = 0
+    $raiz = [System.IO.Path]::GetFullPath($carpeta).TrimEnd('\') + '\'
     try {
         foreach ($e in $z.Entries) {
             if (-not $e.Name) { continue }
             $rel = $e.FullName
             if ($quitar -and $rel.StartsWith($quitar)) { $rel = $rel.Substring($quitar.Length) }
             if (-not ($quedarse | Where-Object { $rel -eq $_ -or $rel.StartsWith($_ + '/') })) { continue }
-            $destino = Join-Path $carpeta ($rel -replace '/', '\')
+            $destino = [System.IO.Path]::GetFullPath((Join-Path $carpeta ($rel -replace '/', '\')))
+            # una entrada con «..» no puede escribir fuera de la carpeta, aunque el .zip venga de una fuente confiable
+            if (-not $destino.StartsWith($raiz, [StringComparison]::OrdinalIgnoreCase)) { throw ('El archivo ' + $zip + ' tiene una entrada que sale de su carpeta: ' + $e.FullName) }
             New-Item -ItemType Directory -Path (Split-Path -Parent $destino) -Force | Out-Null
             [System.IO.Compression.ZipFileExtensions]::ExtractToFile($e, $destino, $true)
             $n++
@@ -378,7 +387,9 @@ function Parece-Moviola([string]$carpeta) {
 # Si allá ya hay uno más nuevo, se deja ese; el de la carpeta vieja queda al lado como «.anterior». La caché no se lleva (se rehace sola).
 function Rescatar-Datos([string]$carpeta) {
     $perfil = Join-Path $env:LOCALAPPDATA 'Moviola'
-    foreach ($nombre in @('ajustes.json', 'recuperacion.moviola')) {
+    # la copia de recuperación: recuperacion.moviola (hasta la 1.2.3) o una por cada ventana abierta (recuperacion-<proceso>.moviola)
+    $nombres = @('ajustes.json') + @(Get-ChildItem -LiteralPath $carpeta -Filter 'recuperacion*.moviola' -File -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
+    foreach ($nombre in $nombres) {
         $origen = Join-Path $carpeta $nombre
         if (-not (Test-Path -LiteralPath $origen -PathType Leaf)) { continue }
         try {
@@ -427,6 +438,21 @@ try {
     if (-not $anterior -and (Test-Path -LiteralPath $Destino)) {
         $vieja = Parece-Moviola $Destino
         if ($vieja) {
+            # Sin la marca, «parece Moviola» no alcanza para borrar una carpeta entera: podría ser el código fuente (con .git y
+            # las pruebas) o una copia portátil con proyectos guardados adentro. Eso no se toca nunca.
+            $ajeno = @('.git', 'pruebas', 'docs') | Where-Object { Test-Path -LiteralPath (Join-Path $Destino $_) }
+            $ajeno += @(Get-ChildItem -LiteralPath $Destino -Filter '*.moviola' -File -ErrorAction SilentlyContinue |
+                        Where-Object { $_.Name -notlike 'recuperacion*.moviola' } | ForEach-Object { $_.Name })
+            if ($ajeno.Count -gt 0) {
+                throw ('La carpeta ' + $Destino + ' tiene Moviola pero también otras cosas (' + (($ajeno | Select-Object -First 4) -join ', ') +
+                       '): no la borro. Elegí otra con  -Destino "C:\\otra\\carpeta".')
+            }
+            if (-not $Silencioso) {
+                Ojo ('En ' + $Destino + ' hay una instalación de Moviola ' + $vieja + ' que no llegó al final. Para completarla tengo que borrar esa carpeta entera.')
+                $r = ''
+                try { $r = Read-Host ('  Para confirmar, escribí el nombre de la carpeta (' + (Split-Path -Leaf $Destino) + ')') } catch { }
+                if ($r.Trim() -ne (Split-Path -Leaf $Destino)) { throw 'No confirmaste: no toqué nada.' }
+            }
             Info ('Encontré Moviola ' + $vieja + ' de una instalación que no llegó al final: la completo.')
             $anterior = [pscustomobject]@{ version = $vieja }
         }
@@ -439,7 +465,8 @@ try {
         }
     }
     if ($anterior) {
-        $corren = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($Destino, [StringComparison]::OrdinalIgnoreCase) })
+        $prefijoDestino = $Destino.TrimEnd('\') + '\'      # con la barra final: ...\Moviola2 no es ...\Moviola
+        $corren = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($prefijoDestino, [StringComparison]::OrdinalIgnoreCase) })
         if ($corren.Count -gt 0) {
             Ojo 'Moviola está abierto. Hay que cerrarlo para actualizarlo.'
             if (Preguntar-SiNo 'Lo cierro ahora (se pierde lo que no se haya guardado)?' $false) {
@@ -641,17 +668,24 @@ try {
         } elseif (-not (Conexion)) {
             Ojo 'No hay conexión: no puedo bajar yt-dlp.'
         } else {
-            Info 'Bajando yt-dlp (la última versión, 23 MB)...'
-            $sumas = Join-Path $env:TEMP 'moviola-yt-sumas.txt'
             $esperada = ''
-            if (Descargar $YTDLP_SUMAS $sumas) {
-                foreach ($l in (Get-Content -LiteralPath $sumas)) { if ($l -match '^([0-9a-fA-F]{64})\s+\*?yt-dlp\.exe\s*$') { $esperada = $Matches[1] } }
-                Remove-Item -LiteralPath $sumas -Force -ErrorAction SilentlyContinue
+            $origen = $YTDLP_FIJO.url
+            if ($YtdlpUltima) {
+                Info 'Bajando yt-dlp (la última versión, 23 MB; -YtdlpUltima)...'
+                $origen = $YTDLP_URL
+                $sumas = Join-Path $env:TEMP 'moviola-yt-sumas.txt'
+                if (Descargar $YTDLP_SUMAS $sumas) {
+                    foreach ($l in (Get-Content -LiteralPath $sumas)) { if ($l -match '^([0-9a-fA-F]{64})\s+\*?yt-dlp\.exe\s*$') { $esperada = $Matches[1] } }
+                    Remove-Item -LiteralPath $sumas -Force -ErrorAction SilentlyContinue
+                }
+            } else {
+                Info ('Bajando yt-dlp ' + $YTDLP_FIJO.version + ' (23 MB)...')
+                $esperada = $YTDLP_FIJO.sha
             }
             if (-not $esperada) { Ojo 'No pude leer la suma de verificación de yt-dlp: no lo instalo.' }
             else {
                 $nuevo = Join-Path $Destino 'bin\yt-dlp.exe'
-                if (Descargar $YTDLP_URL $nuevo $esperada) {
+                if (Descargar $origen $nuevo $esperada) {
                     $ytdlp = $nuevo
                     $ytdlpNuevo = $true
                     Bien ('yt-dlp instalado y verificado: ' + $nuevo)
