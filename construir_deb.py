@@ -38,8 +38,9 @@ SIN_COPIAR = {"__pycache__"}
 
 # python3 >= 3.12: las bibliotecas van con versión y suma fijas, para 3.12, 3.13 y 3.14 (linux/requirements-linux.txt).
 # ffmpeg >= 6 (7:6.0 con la «época» de Debian): con el 4.4 de Mint 21 y Ubuntu 22.04 o el 5.1 de Debian 12 no se puede exportar.
-# python3-setuptools: arma proxy-tools (pywebview), que no publica ruedas, sin bajar nada más.
-DEPENDE = ("python3 (>= 3.12), python3-venv, python3-setuptools, python3-gi, gir1.2-gtk-3.0, gir1.2-webkit2-4.1 | gir1.2-webkit2-4.0, "
+# python3-setuptools y python3-wheel: arman proxy-tools (pywebview), que no publica ruedas, sin bajar nada más. Con el setuptools 68
+# de Mint 22 y Ubuntu 24.04, sin python3-wheel el armado falla («invalid command 'bdist_wheel'») y la instalación queda a medias.
+DEPENDE = ("python3 (>= 3.12), python3-venv, python3-setuptools, python3-wheel, python3-gi, gir1.2-gtk-3.0, gir1.2-webkit2-4.1 | gir1.2-webkit2-4.0, "
            "python3-tk, ffmpeg (>= 7:6.0), xdg-utils, gstreamer1.0-plugins-good, gstreamer1.0-libav, "     # GStreamer: la ventana reproduce H.264 y AAC
            "fontconfig, fonts-liberation2 | fonts-liberation, fonts-dejavu-core, "     # letras libres en lugar de Arial, Times, Segoe UI (motor/letras.py)
            "util-linux")     # setpriv: cada programa que lanza Moviola muere con ella (motor.popen)

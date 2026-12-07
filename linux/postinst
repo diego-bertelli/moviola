@@ -11,6 +11,8 @@ PY=/usr/bin/python3
 case "$1" in
     configure)
         V=/opt/moviola/venv
+        LISTO=/opt/moviola/venv/.moviola-listo      # la marca de que todo quedó instalado: la miran los lanzadores de /usr/bin
+        rm -f "$LISTO"
         if [ -x "$V/bin/python" ] && ! "$V/bin/python" -c 'import sys' >/dev/null 2>&1; then
             rm -rf "$V"              # quedó de otra versión de Python (por ejemplo, después de actualizar Mint)
         fi
@@ -32,6 +34,7 @@ case "$1" in
             echo "Moviola: las bibliotecas quedaron instaladas pero no cargan. Probá: sudo dpkg --configure -a" >&2
             exit 1
         }
+        : > "$LISTO"
         # la ventana propia: si no carga, Moviola igual anda, en el navegador
         "$V/bin/python" -c '
 import gi
@@ -45,6 +48,13 @@ from gi.repository import Gtk, WebKit2
         if command -v update-desktop-database >/dev/null 2>&1; then update-desktop-database -q /usr/share/applications || true; fi
         if command -v update-mime-database >/dev/null 2>&1; then update-mime-database /usr/share/mime || true; fi
         if command -v gtk-update-icon-cache >/dev/null 2>&1; then gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true; fi
+        # Un acceso directo en el Escritorio de quien instala (con sudo, o con el instalador gráfico, que usa pkexec). Los demás
+        # usuarios lo reciben la primera vez que abren Moviola. Nunca frena la instalación.
+        U="${SUDO_USER:-}"
+        if [ -z "$U" ] && [ -n "${PKEXEC_UID:-}" ]; then U=$(getent passwd "$PKEXEC_UID" | cut -d: -f1); fi
+        if [ -n "$U" ] && [ "$U" != root ] && command -v runuser >/dev/null 2>&1; then
+            runuser -l "$U" -c '/usr/bin/moviola --acceso-directo-primera-vez' >/dev/null 2>&1 || true
+        fi
         echo "Moviola quedó instalado. Para transcribir, bajar de YouTube y las funciones con IA, corré (sin sudo):"
         echo "    moviola-componentes"
         ;;

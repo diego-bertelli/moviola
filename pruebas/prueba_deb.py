@@ -80,6 +80,8 @@ def parte_deb():
        "moviola %s para amd64" % v)
     ok("ffmpeg" in campos["Depends"] and "gir1.2-webkit2-4.1 | gir1.2-webkit2-4.0" in campos["Depends"] and "python3-venv" in campos["Depends"],
        "depende de ffmpeg, WebKit (4.1 o 4.0) y python3-venv")
+    ok("python3-setuptools" in campos["Depends"] and "python3-wheel" in campos["Depends"],
+       "depende de python3-setuptools y python3-wheel (sin wheel, el setuptools 68 de Mint 22 no arma proxy-tools)")
     ok(ficha.endswith("\n") and "\r" not in ficha, "la ficha termina en salto de línea y sin \\r")
     for s in ("./postinst", "./prerm", "./postrm"):
         m = ctl[s][0]
@@ -138,7 +140,53 @@ def parte_scripts(contenido):
     pi = open(os.path.join(RAIZ, "linux", "postinst"), encoding="utf-8").read()
     ok("--system-site-packages" in pi and "requirements-linux.txt" in pi and "exit 1" in pi,
        "postinst arma el venv con los paquetes del sistema (GTK) y falla claro si pip no puede")
-
+    marca = ".moviola-listo"
+    ok(pi.index('rm -f "$LISTO"') < pi.index("pip install") < pi.index("import av, numpy") < pi.index(': > "$LISTO"'),
+       "postinst borra la marca al empezar y la deja recién cuando las bibliotecas cargan")
+    for n in ("usr/bin/moviola", "usr/bin/moviola-cli"):
+        c = contenido[n].decode()
+        ok(marca in c and "no terminó de instalarse" in c and c.index(marca) < c.index("exec "),
+           n + ": si la instalación quedó a medias lo dice, en vez de mostrar un error de Python")
+    if os.name != "nt":
+        lanzador = open(os.path.join(RAIZ, "linux", "moviola"), encoding="utf-8").read()
+        with tempfile.TemporaryDirectory() as t:
+            os.makedirs(os.path.join(t, "bin"))
+            casa = os.path.join(t, "casa")
+            escritorio = os.path.join(casa, "Escritorio")
+            os.makedirs(escritorio)
+            falso = os.path.join(t, "bin", "python")
+            with open(falso, "w") as fh:
+                fh.write("#!/bin/sh\necho ARRANCO\n")
+            os.chmod(falso, 0o755)
+            guion = os.path.join(t, "moviola")
+            with open(guion, "w", encoding="utf-8") as fh:
+                fh.write(lanzador.replace("/opt/moviola/venv", t)
+                         .replace("/usr/share/applications/moviola.desktop", os.path.join(RAIZ, "linux", "moviola.desktop"))
+                         .replace('[ "$(id -u)" != 0 ]', "true"))          # para poder probarlo también como root
+            entorno = dict(os.environ, HOME=casa, XDG_DATA_HOME=os.path.join(casa, "datos"), PATH="/usr/bin:/bin")
+            entorno.pop("XDG_CONFIG_HOME", None)
+            correr = lambda *a: subprocess.run([sh, guion, *a], capture_output=True, text=True, env=entorno)   # noqa: E731
+            icono = os.path.join(escritorio, "moviola.desktop")
+            r = correr()
+            ok(r.returncode == 1 and "no terminó de instalarse" in r.stderr and "ARRANCO" not in r.stdout,
+               "con el entorno creado pero sin la marca, el lanzador avisa y no arranca", (r.stdout + r.stderr).strip()[:120])
+            ok(not os.path.exists(icono), "y no deja nada en el Escritorio")
+            open(os.path.join(t, marca), "w").close()
+            r = correr()
+            ok(r.returncode == 0 and "ARRANCO" in r.stdout, "con la marca, arranca", (r.stdout + r.stderr).strip()[:120])
+            ok(os.path.isfile(icono) and os.access(icono, os.X_OK) and "Exec=moviola" in open(icono, encoding="utf-8").read(),
+               "la primera vez deja «Moviola» en el Escritorio, ejecutable")
+            os.remove(icono)
+            correr()
+            ok(not os.path.exists(icono), "si el usuario lo borra, no vuelve a aparecer")
+            r = correr("--acceso-directo")
+            ok(r.returncode == 0 and os.path.isfile(icono) and "ARRANCO" not in r.stdout, "«moviola --acceso-directo» lo rehace, sin abrir Moviola")
+            shutil.rmtree(escritorio)
+            shutil.rmtree(os.path.join(casa, "datos"))
+            r = correr()
+            ok(r.returncode == 0 and "ARRANCO" in r.stdout, "sin carpeta de Escritorio, arranca igual", (r.stdout + r.stderr).strip()[:120])
+        ok("--acceso-directo-primera-vez" in pi and "SUDO_USER" in pi and "PKEXEC_UID" in pi and "|| true" in pi,
+           "postinst deja el acceso directo a quien instala (sudo o pkexec) y nunca frena la instalación")
 
 def parte_escritorio(contenido):
     print("=== 3. el menú y el tipo de archivo ===")

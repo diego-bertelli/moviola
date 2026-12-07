@@ -1,8 +1,36 @@
 #!/bin/sh
 # Moviola — abre el editor (lo instala el paquete moviola en /usr/bin). GPL-3.0-or-later.
 V=/opt/moviola/venv/bin/python
-if [ ! -x "$V" ]; then
-    echo "Moviola no terminó de instalarse (faltan sus bibliotecas de Python). Probá: sudo dpkg --configure -a" >&2
+
+# Deja «Moviola» en el Escritorio de quien lo corre, como hace el instalador de Windows. Una sola vez por usuario: si lo
+# borra, no vuelve (queda anotado en su carpeta de datos). Con "siempre" lo rehace igual. Nunca frena el arranque.
+acceso_directo() {
+    [ -n "$HOME" ] && [ -d "$HOME" ] && [ "$(id -u)" != 0 ] || return 0
+    M="${XDG_DATA_HOME:-$HOME/.local/share}/moviola"
+    [ "$1" = siempre ] || [ ! -e "$M/.acceso-directo" ] || return 0
+    E=$(xdg-user-dir DESKTOP 2>/dev/null) || E=
+    if [ -z "$E" ] || [ "$E" = "$HOME" ] || [ "$E" = "$HOME/" ]; then
+        E=
+        for c in "$HOME/Escritorio" "$HOME/Desktop"; do
+            if [ -d "$c" ]; then E=$c; break; fi
+        done
+    fi
+    mkdir -p "$M" 2>/dev/null && : > "$M/.acceso-directo" 2>/dev/null
+    [ -n "$E" ] && [ -d "$E" ] || return 0
+    if [ -e "$E/moviola.desktop" ] && [ "$1" != siempre ]; then return 0; fi
+    cp /usr/share/applications/moviola.desktop "$E/moviola.desktop" 2>/dev/null || return 0
+    chmod +x "$E/moviola.desktop" 2>/dev/null
+    gio set "$E/moviola.desktop" metadata::trusted true >/dev/null 2>&1 || true      # en GNOME, que no pregunte si es de confianza
+    return 0
+}
+case "$1" in
+    --acceso-directo) acceso_directo siempre; exit 0 ;;
+    --acceso-directo-primera-vez) acceso_directo; exit 0 ;;
+esac
+
+if [ ! -x "$V" ] || [ ! -e /opt/moviola/venv/.moviola-listo ]; then
+    echo "Moviola no terminó de instalarse (faltan sus bibliotecas de Python). Con internet, probá: sudo dpkg --configure -a" >&2
     exit 1
 fi
+acceso_directo
 exec "$V" /opt/moviola/app.py "$@"
