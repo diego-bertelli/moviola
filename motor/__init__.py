@@ -232,29 +232,25 @@ def _cerrar_hijos():
 
 
 _lanzador = None       # en Linux: la cola del hilo fijo que lanza los programas (ver popen)
+_setpriv = None        # ruta de setpriv ("" si no esta); se busca una sola vez
 
 
 def _atar_a_moviola():
-    """En Linux, la funcion que corre el hijo antes de arrancar: le pide al nucleo que lo mate (SIGKILL) si muere quien lo lanzo
-    (prctl PR_SET_PDEATHSIG). Asi un FFmpeg no queda trabajando solo si Moviola se cierra de golpe (kill -9, se corta la luz de
-    la sesion...): auditoria, L5. None si no se puede (otro Unix, sin libc)."""
+    """En Linux, el prefijo con el que se lanza cada programa para que el nucleo lo mate (SIGKILL) si muere quien lo lanzo
+    (prctl PR_SET_PDEATHSIG): «setpriv --pdeathsig KILL -- programa ...». Asi un FFmpeg no queda trabajando solo si Moviola
+    se cierra de golpe (auditoria, L5). setpriv es de util-linux, que esta en todo Debian, Ubuntu y Mint.
+
+    NO se usa preexec_fn: corre codigo de Python en el hijo, entre el fork y el exec, y con otros hilos vivos el hijo puede
+    quedar esperando para siempre un candado que nadie va a soltar (lo avisa la documentacion de subprocess). Pasaba siempre
+    en pruebas/prueba_audio.py: «Cortar silencios» no volvia nunca. None si no hay setpriv (queda el cierre al salir)."""
+    global _setpriv
     import sys
     if not sys.platform.startswith("linux"):
         return None
-    try:
-        import ctypes
-        prctl = ctypes.CDLL(None, use_errno=True).prctl     # se busca ANTES del fork: en el hijo solo se llama
-        prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]
-        prctl.restype = ctypes.c_int
-    except (OSError, AttributeError):
-        return None
-    padre = os.getpid()
-
-    def antes_de_arrancar():
-        prctl(1, 9, 0, 0, 0)                               # PR_SET_PDEATHSIG = 1, SIGKILL = 9
-        if os.getppid() != padre:                          # Moviola murio entre el fork y el prctl
-            os._exit(1)
-    return antes_de_arrancar
+    if _setpriv is None:
+        import shutil
+        _setpriv = shutil.which("setpriv", path="/usr/bin:/bin:/usr/sbin:/sbin") or ""
+    return [_setpriv, "--pdeathsig", "KILL", "--"] if _setpriv else None
 
 
 def _lanzar_desde_hilo_fijo(args, kwargs):
@@ -294,9 +290,14 @@ def popen(*args, **kwargs):
     import subprocess
     global _hijos
     if os.name != "nt":
-        atar = None if ("preexec_fn" in kwargs or kwargs.get("start_new_session")) else _atar_a_moviola()
+        orden = args[0] if args else kwargs.get("args")
+        atar = None if (kwargs.get("shell") or kwargs.get("executable") or not isinstance(orden, (list, tuple))) \
+            else _atar_a_moviola()
         if atar:
-            kwargs["preexec_fn"] = atar
+            if args:
+                args = (atar + list(orden),) + tuple(args[1:])
+            else:
+                kwargs["args"] = atar + list(orden)
             proc = _lanzar_desde_hilo_fijo(args, kwargs)
         else:
             proc = subprocess.Popen(*args, **kwargs)
