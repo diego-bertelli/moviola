@@ -82,7 +82,12 @@ def main():
     if not sys.platform.startswith("linux"):
         ok(motor._atar_a_moviola() is None, "fuera de Linux no se usa prctl (Windows: Job Object)")
     else:
-        ok(callable(motor._atar_a_moviola()), "en Linux se ata con PR_SET_PDEATHSIG")
+        atar = motor._atar_a_moviola()
+        ok(isinstance(atar, list) and "--pdeathsig" in atar and os.path.isabs(atar[0]),
+           "en Linux se ata con PR_SET_PDEATHSIG (setpriv, sin preexec_fn)", repr(atar))
+        import inspect
+        ok("preexec_fn" not in inspect.getsource(motor.popen),
+           "popen no usa preexec_fn (con hilos vivos puede colgar al hijo antes de arrancar)")
         # el hilo que lanzó el programa termina: el programa tiene que seguir
         caja = {}
         h = threading.Thread(target=lambda: caja.update(p=motor.popen(["sleep", "30"])))
