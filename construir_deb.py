@@ -41,7 +41,8 @@ SIN_COPIAR = {"__pycache__"}
 # python3-setuptools: arma proxy-tools (pywebview), que no publica ruedas, sin bajar nada más.
 DEPENDE = ("python3 (>= 3.12), python3-venv, python3-setuptools, python3-gi, gir1.2-gtk-3.0, gir1.2-webkit2-4.1 | gir1.2-webkit2-4.0, "
            "python3-tk, ffmpeg (>= 7:6.0), xdg-utils, gstreamer1.0-plugins-good, gstreamer1.0-libav, "     # GStreamer: la ventana reproduce H.264 y AAC
-           "fontconfig, fonts-liberation2 | fonts-liberation, fonts-dejavu-core")     # letras libres en lugar de Arial, Times, Segoe UI (motor/letras.py)
+           "fontconfig, fonts-liberation2 | fonts-liberation, fonts-dejavu-core, "     # letras libres en lugar de Arial, Times, Segoe UI (motor/letras.py)
+           "util-linux")     # setpriv: cada programa que lanza Moviola muere con ella (motor.popen)
 RECOMIENDA = "git, cmake, build-essential, pciutils, va-driver-all, mesa-vulkan-drivers"      # VA-API y Vulkan: cualquier placa
 
 DESCRIPCION = """Editor de video local, simple y libre
@@ -91,6 +92,9 @@ class Tar:
         self.t.close()
 
 
+TEXTOS = (".py", ".js", ".css", ".html", ".json", ".md", ".txt", ".svg")     # van con fin de línea de Unix
+
+
 def _leer(ruta):
     with open(ruta, "rb") as f:
         return f.read()
@@ -118,7 +122,8 @@ def archivos_del_programa():
     v = version()
     lista = []
     for n in SUELTOS:
-        lista.append(("%s/%s" % (PREFIJO, n), _leer(os.path.join(AQUI, n)), 0o644))
+        ruta_suelto = os.path.join(AQUI, n)
+        lista.append(("%s/%s" % (PREFIJO, n), _texto_lf(ruta_suelto) if n.lower().endswith(TEXTOS) else _leer(ruta_suelto), 0o644))
     for c in CARPETAS:
         for raiz, carpetas, nombres in os.walk(os.path.join(AQUI, c)):
             carpetas[:] = sorted(d for d in carpetas if d not in SIN_COPIAR)
@@ -127,7 +132,8 @@ def archivos_del_programa():
                     continue
                 origen = os.path.join(raiz, n)
                 rel = os.path.relpath(origen, AQUI).replace(os.sep, "/")
-                lista.append(("%s/%s" % (PREFIJO, rel), _leer(origen), 0o644))
+                datos = _texto_lf(origen) if n.lower().endswith(TEXTOS) else _leer(origen)     # sin finales de Windows
+                lista.append(("%s/%s" % (PREFIJO, rel), datos, 0o644))
     lista.append(("%s/moviola_componentes.py" % PREFIJO, _texto_lf(os.path.join(LINUX, "moviola_componentes.py")), 0o644))
     lista.append(("%s/requirements-linux.txt" % PREFIJO, _texto_lf(os.path.join(LINUX, "requirements-linux.txt")), 0o644))
     licencia = _leer(os.path.join(AQUI, "LICENSE"))

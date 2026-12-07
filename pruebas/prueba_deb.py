@@ -90,6 +90,8 @@ def parte_deb():
         miembros = t.getmembers()
         contenido = {m.name[2:]: t.extractfile(m).read() for m in miembros if m.isfile()}
     ok(all(m.uid == 0 and m.gid == 0 and m.uname == "root" for m in miembros), "todo es de root")
+    con_cr = [n for n, d in contenido.items() if n.endswith((".py", ".js", ".css", ".html", ".json")) and b"\r\n" in d]
+    ok(not con_cr, "los textos van con fin de línea de Unix", ", ".join(con_cr[:5]))
     ok(all(m.name.startswith("./") and ".." not in m.name.split("/") and "\\" not in m.name for m in miembros), "rutas limpias")
     programas = {"usr/bin/moviola", "usr/bin/moviola-cli", "usr/bin/moviola-componentes"}
     ok(all((m.mode == 0o755) == (m.isdir() or m.name[2:] in programas) for m in miembros), "programas y carpetas 755, lo demás 644")
