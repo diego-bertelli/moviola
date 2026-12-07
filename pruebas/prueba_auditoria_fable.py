@@ -245,8 +245,8 @@ def main():
     print("=== N4. version de FFmpeg ===")
     viejo_v = list(app._FFMPEG_VERSION)
     try:
-        app._FFMPEG_VERSION[:] = ["6.1.1-3ubuntu5"]
-        ok(bool(app._ffmpeg_viejo()), "un FFmpeg 6 se avisa", app._ffmpeg_viejo())
+        app._FFMPEG_VERSION[:] = ["6.1.1-3ubuntu5" if os.name == "nt" else "5.1.6-0+deb12u1"]     # el minimo: 7 en Windows, 6 en Linux
+        ok(bool(app._ffmpeg_viejo()), "un FFmpeg anterior al minimo se avisa", app._ffmpeg_viejo())
         r = api.exportar_iniciar({"formato": "original", "carpeta": ex.TMP, "nombre": "x"})
         ok("anterior" in (r.get("error") or "") or "versión" in (r.get("error") or ""), "y exportar no arranca, con ese mensaje", r.get("error"))
         for v in ("7.1.1-full_build-www.gyan.dev", "n8.0", "N-118520-g1a2b3c", ""):

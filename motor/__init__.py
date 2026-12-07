@@ -56,7 +56,8 @@ def falta_componente():
 
 def abrir_con_el_sistema(ruta, seleccionar=False):
     """Muestra un archivo o una carpeta con lo que use el sistema: el Explorador (con el archivo elegido, si seleccionar) en
-    Windows; en Linux, xdg-open de la carpeta (no todos los gestores de archivos saben marcar un archivo)."""
+    Windows; en Linux, el gestor de archivos con el archivo marcado (D-Bus, org.freedesktop.FileManager1: Nemo, Nautilus,
+    Dolphin, Thunar...) o, si no hay quien atienda, xdg-open de la carpeta."""
     import subprocess
     if os.name == "nt":
         if seleccionar:
@@ -64,11 +65,40 @@ def abrir_con_el_sistema(ruta, seleccionar=False):
         else:
             os.startfile(ruta)
         return
+    if seleccionar and _mostrar_por_dbus(ruta):
+        return
     destino = os.path.dirname(ruta) if seleccionar else ruta
     xdg = shutil.which("xdg-open")
     if not xdg:
         raise OSError("No encuentro xdg-open para abrir %s" % destino)
     subprocess.Popen([xdg, destino], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def _mostrar_por_dbus(ruta):
+    """Le pide al gestor de archivos que muestre `ruta` marcada (ShowItems de org.freedesktop.FileManager1), con gdbus o
+    dbus-send. True si alguno contesto bien (auditoria, L8)."""
+    import pathlib
+    import subprocess
+    try:
+        uri = pathlib.Path(os.path.abspath(ruta)).as_uri()
+    except ValueError:
+        return False
+    pedidos = []
+    gdbus = shutil.which("gdbus")
+    if gdbus and "'" not in uri:
+        pedidos.append([gdbus, "call", "--session", "--dest", "org.freedesktop.FileManager1", "--object-path",
+                        "/org/freedesktop/FileManager1", "--method", "org.freedesktop.FileManager1.ShowItems", "['%s']" % uri, ""])
+    dbus_send = shutil.which("dbus-send")
+    if dbus_send and "," not in uri:          # dbus-send separa los elementos de la lista con comas
+        pedidos.append([dbus_send, "--session", "--print-reply", "--dest=org.freedesktop.FileManager1", "/org/freedesktop/FileManager1",
+                        "org.freedesktop.FileManager1.ShowItems", "array:string:" + uri, "string:"])
+    for cmd in pedidos:
+        try:
+            if subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10).returncode == 0:
+                return True
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return False
 
 
 def herramienta(nombre):
@@ -187,6 +217,8 @@ def _job():
         return None
 
 
+import threading as _threading
+_lock_lanzador = _threading.Lock()
 _hijos = None          # en Linux: los programas lanzados con popen que siguen vivos (se cierran al salir de Moviola)
 
 
@@ -199,14 +231,75 @@ def _cerrar_hijos():
             pass
 
 
+_lanzador = None       # en Linux: la cola del hilo fijo que lanza los programas (ver popen)
+
+
+def _atar_a_moviola():
+    """En Linux, la funcion que corre el hijo antes de arrancar: le pide al nucleo que lo mate (SIGKILL) si muere quien lo lanzo
+    (prctl PR_SET_PDEATHSIG). Asi un FFmpeg no queda trabajando solo si Moviola se cierra de golpe (kill -9, se corta la luz de
+    la sesion...): auditoria, L5. None si no se puede (otro Unix, sin libc)."""
+    import sys
+    if not sys.platform.startswith("linux"):
+        return None
+    try:
+        import ctypes
+        prctl = ctypes.CDLL(None, use_errno=True).prctl     # se busca ANTES del fork: en el hijo solo se llama
+        prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]
+        prctl.restype = ctypes.c_int
+    except (OSError, AttributeError):
+        return None
+    padre = os.getpid()
+
+    def antes_de_arrancar():
+        prctl(1, 9, 0, 0, 0)                               # PR_SET_PDEATHSIG = 1, SIGKILL = 9
+        if os.getppid() != padre:                          # Moviola murio entre el fork y el prctl
+            os._exit(1)
+    return antes_de_arrancar
+
+
+def _lanzar_desde_hilo_fijo(args, kwargs):
+    """PR_SET_PDEATHSIG mira el HILO que lanzo el programa, no el proceso: un FFmpeg lanzado desde el hilo de un pedido (que
+    termina enseguida) moriria con el. Por eso en Linux todos se lanzan desde un hilo que dura lo que dura Moviola."""
+    global _lanzador
+    import queue
+    import threading
+    if _lanzador is None:
+        with _lock_lanzador:
+            if _lanzador is None:
+                cola = queue.Queue()
+
+                def atender():
+                    import subprocess
+                    while True:
+                        a, k, caja, listo = cola.get()
+                        try:
+                            caja["proc"] = subprocess.Popen(*a, **k)
+                        except BaseException as e:      # noqa: B902 - se relanza en quien pidio
+                            caja["error"] = e
+                        listo.set()
+                threading.Thread(target=atender, name="moviola-lanzador", daemon=True).start()
+                _lanzador = cola
+    caja, listo = {}, threading.Event()
+    _lanzador.put((args, kwargs, caja, listo))
+    listo.wait()
+    if "error" in caja:
+        raise caja["error"]
+    return caja["proc"]
+
+
 def popen(*args, **kwargs):
-    """subprocess.Popen, pero el programa queda atado a Moviola (ver _job): si Moviola se cierra, se cierra tambien.
-    En Linux no hay «Job Object»: se recuerdan los programas y se cierran al salir (si Moviola muere de golpe, con un
-    kill -9, pueden quedar; en Windows tampoco pasa eso)."""
+    """subprocess.Popen, pero el programa queda atado a Moviola: si Moviola se cierra, se cierra tambien.
+    Windows: un «Job Object» (ver _job). Linux: PR_SET_PDEATHSIG (el nucleo lo mata aunque Moviola muera de golpe) y, por las
+    dudas, se recuerdan los programas y se cierran al salir. En otros Unix, solo lo segundo."""
     import subprocess
     global _hijos
-    proc = subprocess.Popen(*args, **kwargs)
     if os.name != "nt":
+        atar = None if ("preexec_fn" in kwargs or kwargs.get("start_new_session")) else _atar_a_moviola()
+        if atar:
+            kwargs["preexec_fn"] = atar
+            proc = _lanzar_desde_hilo_fijo(args, kwargs)
+        else:
+            proc = subprocess.Popen(*args, **kwargs)
         if _hijos is None:
             import atexit
             import weakref
@@ -214,6 +307,7 @@ def popen(*args, **kwargs):
             atexit.register(_cerrar_hijos)
         _hijos.add(proc)
         return proc
+    proc = subprocess.Popen(*args, **kwargs)
     h = _job()
     if h:
         try:
@@ -223,6 +317,70 @@ def popen(*args, **kwargs):
         except Exception:
             pass                                           # sin el atado el programa anda igual
     return proc
+
+
+# --------------------------------------------------------------- carpetas temporales
+
+def prefijo_temporal(tipo):
+    """El comienzo del nombre de una carpeta o archivo temporal de Moviola: moviola-<tipo>-<pid>-. Con el numero de proceso, una
+    Moviola que arranca sabe cuales quedaron de una que ya no esta (ver limpiar_temporales_huerfanos)."""
+    return "moviola-%s-%d-" % (tipo, os.getpid())
+
+
+def _proceso_vivo(pid):
+    if pid == os.getpid():
+        return True
+    if os.name == "nt":
+        try:
+            import ctypes
+            k = ctypes.windll.kernel32
+            h = k.OpenProcess(0x1000, False, pid)          # PROCESS_QUERY_LIMITED_INFORMATION
+            if not h:
+                return ctypes.GetLastError() == 5         # acceso denegado: existe (de otro usuario)
+            try:
+                codigo = ctypes.c_ulong()
+                return bool(k.GetExitCodeProcess(h, ctypes.byref(codigo))) and codigo.value == 259     # STILL_ACTIVE
+            finally:
+                k.CloseHandle(h)
+        except Exception:
+            return True                                    # ante la duda, no se borra
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except OSError:
+        return True                                        # existe, de otro usuario
+
+
+def limpiar_temporales_huerfanos(carpeta=None, edad=600):
+    """Borra las carpetas y archivos moviola-<tipo>-<pid>-* de la carpeta temporal cuyo proceso ya no existe y que tienen mas de
+    `edad` segundos: lo que dejo una Moviola que se corto a mitad de una exportacion (auditoria, L5). Devuelve cuantos borro."""
+    import tempfile
+    carpeta = carpeta or tempfile.gettempdir()
+    try:
+        nombres = os.listdir(carpeta)
+    except OSError:
+        return 0
+    import re
+    import time
+    borrados = 0
+    for n in nombres:
+        m = re.match(r"^moviola-[a-z]+-(\d+)-", n)
+        if not m:
+            continue
+        ruta = os.path.join(carpeta, n)
+        try:
+            if time.time() - os.path.getmtime(ruta) < edad or _proceso_vivo(int(m.group(1))):
+                continue
+            if os.path.isdir(ruta) and not os.path.islink(ruta):
+                shutil.rmtree(ruta, ignore_errors=True)
+            else:
+                os.remove(ruta)
+            borrados += 1
+        except OSError:
+            pass
+    return borrados
 
 
 def vigilar_cancelacion(proc, cancelar):

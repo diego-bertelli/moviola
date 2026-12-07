@@ -514,7 +514,7 @@ def main():
         _gpu_mod._ARGS_FINAL.update(real_final)
     ok(r["usado"] == "gpu" and not r["respaldo"], "exporta pasando la imagen por la placa", r.get("motivo_respaldo", ""))
     ok(leer_codigos(r["archivo"]) == esperados(p, tiempos), "y el resultado es exacto igual")
-    ok(not [f for f in os.listdir(tempfile.gettempdir()) if f.startswith("grafo-") and
+    ok(not [f for f in os.listdir(tempfile.gettempdir()) if f.startswith("moviola-grafo-") and
             os.path.getmtime(os.path.join(tempfile.gettempdir(), f)) > time.time() - 30], "no deja el grafo de la placa en la carpeta temporal")
 
     print("=== 12. muchisimos cortes (el filtro no entra en la linea de comandos) ===")

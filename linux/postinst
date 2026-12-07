@@ -1,26 +1,47 @@
 #!/bin/sh
 # Moviola: después de copiar los archivos, arma el entorno de Python con sus bibliotecas (hace falta internet la primera vez).
+#
+# - Con /usr/bin/python3, el del sistema: es para el que están python3-gi (la ventana) y python3-tk (los diálogos). Un python3
+#   distinto primero en el PATH de root armaba un entorno donde la ventana no carga.
+# - Versiones exactas y con su suma SHA-256 (--require-hashes), solo ruedas ya armadas (salvo proxy-tools, que no publica ruedas:
+#   se arma con el setuptools del sistema, sin bajar nada más).
+# - Al final se comprueba que carga todo, la ventana (GTK y WebKit2) y tkinter incluidos.
 set -e
+PY=/usr/bin/python3
 case "$1" in
     configure)
         V=/opt/moviola/venv
         if [ -x "$V/bin/python" ] && ! "$V/bin/python" -c 'import sys' >/dev/null 2>&1; then
             rm -rf "$V"              # quedó de otra versión de Python (por ejemplo, después de actualizar Mint)
         fi
+        if [ -x "$V/bin/python" ] && [ "$("$V/bin/python" -c 'import sys; print(sys.version_info[:2])')" != "$("$PY" -c 'import sys; print(sys.version_info[:2])')" ]; then
+            rm -rf "$V"              # armado con otro Python que el del sistema
+        fi
         if [ ! -x "$V/bin/python" ]; then
-            python3 -m venv --system-site-packages "$V"
+            "$PY" -m venv --system-site-packages "$V"
         fi
         echo "Moviola: instalando sus bibliotecas de Python (la primera vez baja unos 150 MB)..."
-        if ! "$V/bin/python" -m pip install --disable-pip-version-check --no-input --quiet --upgrade \
+        if ! "$V/bin/python" -m pip install --disable-pip-version-check --no-input --quiet \
+                --require-hashes --only-binary :all: --no-binary proxy-tools --no-build-isolation \
                 -r /opt/moviola/requirements-linux.txt; then
             echo "Moviola: no pude instalar las bibliotecas de Python. Revisá la conexión a internet y volvé a probar con:" >&2
             echo "    sudo dpkg --configure -a" >&2
             exit 1
         fi
-        "$V/bin/python" -c 'import av, numpy, PIL, webview' || {
+        "$V/bin/python" -c 'import av, numpy, PIL, webview, tkinter' || {
             echo "Moviola: las bibliotecas quedaron instaladas pero no cargan. Probá: sudo dpkg --configure -a" >&2
             exit 1
         }
+        # la ventana propia: si no carga, Moviola igual anda, en el navegador
+        "$V/bin/python" -c '
+import gi
+gi.require_version("Gtk", "3.0")
+try:
+    gi.require_version("WebKit2", "4.1")
+except ValueError:
+    gi.require_version("WebKit2", "4.0")
+from gi.repository import Gtk, WebKit2
+' >/dev/null 2>&1 || echo "Moviola: la ventana propia (GTK con WebKit2) no carga: se va a abrir en el navegador." >&2
         if command -v update-desktop-database >/dev/null 2>&1; then update-desktop-database -q /usr/share/applications || true; fi
         if command -v update-mime-database >/dev/null 2>&1; then update-mime-database /usr/share/mime || true; fi
         if command -v gtk-update-icon-cache >/dev/null 2>&1; then gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true; fi

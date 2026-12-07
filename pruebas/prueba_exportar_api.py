@@ -150,14 +150,22 @@ def main():
     print("=== 6. mostrar en la carpeta ===")
     llamados = []
     real = app.subprocess.Popen
+    import motor as _motor
+    real_dbus = _motor._mostrar_por_dbus
     app.subprocess.Popen = lambda cmd, *a, **k: llamados.append(cmd) or None
+    _motor._mostrar_por_dbus = lambda ruta: llamados.append(["dbus", ruta]) or True      # Linux: el gestor de archivos por D-Bus
     try:
         s, r = c.llamar("mostrar_en_carpeta")
         s2, r2 = c.llamar("mostrar_en_carpeta", "C:\\Windows\\System32\\cmd.exe")
     finally:
         app.subprocess.Popen = real
-    ok(r == {"ok": True} and llamados and os.path.basename(llamados[0][0]).lower() == "explorer.exe" and os.path.isabs(llamados[0][0]) and llamados[0][1] == "/select," and llamados[0][2].endswith("largo-v1.mp4"),
-       "abre el explorador con el ultimo archivo exportado seleccionado", str(llamados[:1]))
+        _motor._mostrar_por_dbus = real_dbus
+    if os.name == "nt":
+        ok(r == {"ok": True} and llamados and os.path.basename(llamados[0][0]).lower() == "explorer.exe" and os.path.isabs(llamados[0][0]) and llamados[0][1] == "/select," and llamados[0][2].endswith("largo-v1.mp4"),
+           "abre el explorador con el ultimo archivo exportado seleccionado", str(llamados[:1]))
+    else:
+        ok(r == {"ok": True} and llamados and llamados[0][0] == "dbus" and llamados[0][1].endswith("largo-v1.mp4"),
+           "le pide al gestor de archivos que muestre el ultimo archivo exportado", str(llamados[:1]))
     ok(len(llamados) == 1, "y si la interfaz le pasa una ruta cualquiera NO la abre (no acepta rutas)", f"{len(llamados)} llamada(s), estado {s2}")
 
     print("=== 7. GPU: solo si se eligio de forma explicita ===")

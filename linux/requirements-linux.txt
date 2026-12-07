@@ -1,11 +1,49 @@
 # Las bibliotecas de Python de Moviola en Linux. Las instala el paquete .deb (postinst) en /opt/moviola/venv, un entorno aparte que
-# además ve las del sistema (python3-gi: la ventana GTK). Rangos y no versiones fijas: Linux Mint 21 trae Python 3.10 y Mint 22, el
-# 3.12, y no hay las mismas versiones para los dos. En Windows se probó con: av 19.0.2, numpy 2.5.5, pillow 12.3.0, pywebview 6.2.1,
-# onnxruntime-directml 1.24.3, ctranslate2 4.9.1, sentencepiece 0.2.3.
-av>=13,<20
-numpy>=1.24,<3
-pillow>=10,<13
-pywebview>=5,<7
-onnxruntime>=1.17,<2
-ctranslate2>=4.3,<5
-sentencepiece>=0.2,<0.3
+# además ve las del sistema (python3-gi: la ventana GTK).
+#
+# Versiones EXACTAS y con su suma SHA-256 (pip --require-hashes): dos instalaciones del mismo .deb quedan iguales, y lo que se
+# baja se verifica, como en el instalador de Windows y en moviola-componentes. Las sumas son las de las ruedas para Linux x86_64
+# de Python 3.12 (Mint 22, Ubuntu 24.04), 3.13 (Debian 13) y 3.14 (Ubuntu 26.04, Mint 23). Todas son ruedas salvo proxy-tools (una dependencia
+# de pywebview que solo publica el código fuente: se arma con el setuptools del sistema, sin bajar nada más).
+# Se arma con docs/desarrollo/fijar_bibliotecas_linux.py: para cambiar una versión, volver a correrlo; no editar a mano.
+av==19.0.2 \
+    --hash=sha256:9c1da7aad0fa6c13b4a5c1e7985be0d13f8526a96284573acaf3d55ead6d3fe8
+bottle==0.13.5 \
+    --hash=sha256:34b4b21ca35a387d7870a5d05550620eb4eedc19210b8746040f809358f7ffa8
+ctranslate2==4.9.2 \
+    --hash=sha256:649808ad11c3c21b8fe6679b15a01960260c34f0e977d076222f0ec098dd2769 \
+    --hash=sha256:81d33ffa285c16ae5e3525d800b2c8227163b1e5ffe685416afa11b653e4aba5 \
+    --hash=sha256:cf093cc49c02c8d16d5d3df12a3034e91d349d0815987d0c064ead6e738e7ee6
+flatbuffers==25.12.19 \
+    --hash=sha256:7634f50c427838bb021c2d66a3d1168e9d199b0607e6329399f04846d42e20b4
+numpy==2.5.5 \
+    --hash=sha256:704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507 \
+    --hash=sha256:824025655df929268bfe6b47ed91a00d14209a6f760847cf150be446829e1ce4 \
+    --hash=sha256:c48960d420e90cf305cb1fde0d4e6082cc90512cda87a9acf0b6e04e91cf4abe
+onnxruntime==1.32.0 \
+    --hash=sha256:02ea12a28c069ea8510093d95a7f6ff8126bfd9fc5c0d3381c03b80fb2b424ba \
+    --hash=sha256:48b878f9551d465aa79ee94ecaf49a1f6b5d27f2975efa775ded374db14d0af1 \
+    --hash=sha256:99e1074c4b2197accd5073052a465361be17b89c093b8ffb6e6bd8f986c52df8
+packaging==26.4 \
+    --hash=sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2
+pillow==12.3.0 \
+    --hash=sha256:0847a763afefb695bc912d7c131e7e0632d4edc1d8698f58ddabec8e46b8b6d3 \
+    --hash=sha256:251bf95b67017e27b13d82f5b326234ca62d70f9cf4c2b9032de2358a3b12c7b \
+    --hash=sha256:78cb2c6865a35ab8ff8b75fd122f6033b92a62c82801110e48ddd6c936a45d91
+protobuf==7.36.2 \
+    --hash=sha256:89f23aa53c24553a2416fd4fd1ec06f74fa42b14b546d8883128813f775bbfd2 \
+    --hash=sha256:bdb3a345d48db958e6ce1f18e508beb0cc981d64f24088427549c866cd039f1e
+proxy-tools==0.1.0 \
+    --hash=sha256:ccb3751f529c047e2d8a58440d86b205303cf0fe8146f784d1cbcd94f0a28010
+pywebview==6.2.1 \
+    --hash=sha256:9d07275f53894ab4d5e2e0e996227193e7187dec276d9b624dccbce029216b46
+pyyaml==6.0.4 \
+    --hash=sha256:50588147ab2c6a59b5f990a4905db80899a6c2bd197e046a6201f1e67587e794 \
+    --hash=sha256:93bfb2459195406a518e2f487a9bbf01df240175f31e06f5a252ac6734c7bbf0 \
+    --hash=sha256:c604dc2613c417130479cdd6e55c2faa691b6365aa82b3dafddfcecc2eaf1ac7
+sentencepiece==0.2.3 \
+    --hash=sha256:22dce81a65b8a1819eef9fef4970d6581ea0cbde7f58fbbbb42521535eba15e2 \
+    --hash=sha256:4d82f2a0f704f5d0cf027bc8cc5ad49e23c11a9cc0b5bd08ca51985917963bf5 \
+    --hash=sha256:cc3189b79c1ffda767f71b04238c27ac746f3b7abc263eab9a41c4cf46aee49e
+typing-extensions==4.16.0 \
+    --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8

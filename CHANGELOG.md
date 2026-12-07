@@ -4,6 +4,41 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+### Cambiado
+- **Manual rearmado por tareas** (`docs/MANUAL.md`): instalar en Windows y en Linux, un primer video en cinco minutos, y un
+  capítulo por cosa que se quiere hacer (tapar caras, mejorar el sonido, animar un ajuste, que la placa de video trabaje…).
+  Suma lo que faltaba de la 1.3.0 (efectos con IA, sincronizar el audio, claves, escenas y capítulos, exportar sin recodificar,
+  traducir subtítulos) y problemas frecuentes nuevos (instalador que parece colgado, Moviola en el navegador, la GPU, FFmpeg
+  viejo en Linux). Capturas nuevas con un video de muestra.
+- **El manual en PDF**: `python construir_manual_pdf.py` arma `dist/Manual-de-Moviola-<versión>.pdf` (A4, con portada e índice
+  con enlaces) imprimiéndolo con el Edge de Windows sin abrir ventanas.
+
+- **El instalador de Windows habla 10 idiomas**: pregunta el idioma al empezar (o `-Idioma en`), recuerda el de Moviola si ya
+  estaba elegido y lo deja guardado para la app. El desinstalador usa el mismo.
+- **Linux, más firme** (revisión del paquete `.deb`, todavía en prueba):
+  - Pide Debian 13, Ubuntu 24.04, Linux Mint 22 o más nuevos: necesita FFmpeg 6 (`ffmpeg (>= 7:6.0)`); Debian 12 trae el 5.1.
+    Suma lo que faltaba para la ventana (GTK y WebKit2), los diálogos (`python3-tk`) y las letras (`fontconfig`, Liberation,
+    DejaVu).
+  - Las bibliotecas de Python se instalan con versión exacta y su suma SHA-256 (`pip --require-hashes`), con el Python del
+    sistema, y al final se comprueba que cargan.
+  - La ventana propia usa GTK sí o sí, y el arrastre de archivos anda (en Linux la página no deja usar `eval`).
+  - Las letras de texto y subtítulos (Arial, Segoe UI, Georgia...) usan una libre equivalente si no están: antes no se podía
+    exportar nada con texto.
+  - La dirección con la llave del servidor ya no va en la línea de comandos del navegador (cualquier usuario de la computadora la
+    podía leer): se abre una página de arranque que solo puede leer tu usuario y se borra apenas carga.
+  - Si Moviola se cierra de golpe, FFmpeg y los demás programas se cierran con ella, y al abrirla se borran las carpetas
+    temporales que quedaron.
+  - Las descargas van a la carpeta de videos del sistema en tu idioma («Vídeos»), el registro a `~/.local/state/moviola` y el
+    caché a `~/.cache/moviola`. Se prefieren el yt-dlp y el whisper que instaló `moviola-componentes`. «Mostrar en la carpeta»
+    marca el archivo en el gestor de archivos. Con Chromium o Firefox de snap (Ubuntu) también abre.
+  - En modo navegador, al cerrar la pestaña Moviola termina a los pocos segundos (antes esperaba hasta 90).
+
+### Arreglado
+- En el modo navegador con Brave en Windows, la ruta del programa estaba mal escrita y no lo encontraba.
+- En una pantalla de 1360 de ancho (o una ventana angosta) con un proyecto abierto, la barra de arriba se partía en dos filas y
+  «Exportar…» quedaba solo abajo: el nombre del archivo medía su ancho entero antes de achicarse. Ahora toma el lugar que sobra
+  y se corta con «…»; recién si ni así entra, la barra pasa a dos filas.
+
 ## [1.3.0] - 2026-12-05
 
 ### Agregado

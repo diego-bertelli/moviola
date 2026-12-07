@@ -59,7 +59,8 @@ param(
     [switch]$SinAsociar,
     [switch]$Silencioso,
     [switch]$Forzar,
-    [switch]$SinSalida
+    [switch]$SinSalida,
+    [string]$Idioma = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -81,6 +82,9 @@ try {
     }
 } catch { }
 
+# El idioma de los mensajes (ver idioma.ps1): Write-Host y Read-Host traducen lo que muestran.
+. (Join-Path $PSScriptRoot 'idioma.ps1')
+
 # ----------------------------------------------------------------------------------------------------------- lo que se baja
 
 $MODELO_POR_DEFECTO = 'turbo-q5'
@@ -90,9 +94,9 @@ $CATALOGO = [ordered]@{
     'turbo-q5' = @{ archivo = 'ggml-large-v3-turbo-q5_0.bin'; bytes = 574041195;  sha = '394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2'
                     texto = 'large-v3-turbo comprimido: casi igual de bueno, ocupa un tercio' }
     'small'    = @{ archivo = 'ggml-small.bin';              bytes = 487601967;  sha = '1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b'
-                    texto = 'small: mas rapido, sirve para voz clara' }
+                    texto = 'small: más rápido, sirve para voz clara' }
     'base'     = @{ archivo = 'ggml-base.bin';               bytes = 147951465;  sha = '60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe'
-                    texto = 'base: el mas liviano, se equivoca mas' }
+                    texto = 'base: el más liviano, se equivoca más' }
 }
 $URL_MODELOS = 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/'
 # whisper.cpp: una version fija, la que se probo con Moviola (la ultima "etiquetada" no trae programas para Windows)
@@ -161,17 +165,17 @@ $avisos = New-Object System.Collections.ArrayList
 # ----------------------------------------------------------------------------------------------------------- utilidades
 
 function Titulo([string]$t) { Write-Host ''; Write-Host $t -ForegroundColor Cyan }
-function Bien([string]$t) { Write-Host ('  [ok] ' + $t) -ForegroundColor Green }
+function Bien([string]$t) { Write-Host ('  [ok] ' + (T $t)) -ForegroundColor Green }
 function Info([string]$t) { Write-Host ('       ' + $t) }
-function Ojo([string]$t) { Write-Host ('  [!]  ' + $t) -ForegroundColor Yellow; [void]$avisos.Add($t) }
+function Ojo([string]$t) { $t = T $t; Write-Host ('  [!]  ' + $t) -ForegroundColor Yellow; [void]$avisos.Add($t) }
 function Resumir([string]$nombre, [string]$estado, [string]$detalle) { [void]$resumen.Add(@{ nombre = $nombre; estado = $estado; detalle = $detalle }) }
 
 function Preguntar-SiNo([string]$texto, [bool]$defecto) {
     if ($Silencioso) { return $defecto }
-    $sufijo = if ($defecto) { '[S/n]' } else { '[s/N]' }
-    try { $r = Read-Host ('  ' + $texto + ' ' + $sufijo) } catch { return $defecto }
+    $sufijo = if ($defecto) { T '[S/n]' } else { T '[s/N]' }
+    try { $r = Read-Host ('  ' + (T $texto) + ' ' + $sufijo) } catch { return $defecto }
     if ([string]::IsNullOrWhiteSpace($r)) { return $defecto }
-    return ($r.Trim().ToLower() -in @('s', 'si', 'sí', 'y', 'yes'))
+    return ($r.Trim().ToLower() -in $RESPUESTAS_SI)
 }
 
 function Formato-Tamano([double]$bytes) {
@@ -439,6 +443,12 @@ $registro = Join-Path $env:TEMP 'moviola-instalacion.log'
 try { Start-Transcript -Path $registro -Force | Out-Null } catch { }
 
 try {
+    # El idioma: el de -Idioma, si no se pregunta (Enter = el que ya estaba elegido, o español de la Argentina)
+    $idiomaPedido = $Idioma
+    $Idioma = Elegir-Idioma $idiomaPedido ([bool]$Silencioso)
+    $guardarIdioma = (-not $Silencioso) -or [bool](Normalizar-Idioma $idiomaPedido)
+    Cargar-Idioma $Idioma
+
     Write-Host ''
     Write-Host '  MOVIOLA - instalador' -ForegroundColor Magenta
     Write-Host '  Editor de video y audio, local. Software libre (GNU GPL v3 o posterior), sin ninguna garantía.'
@@ -472,7 +482,7 @@ try {
                         Where-Object { $_.Name -notlike 'recuperacion*.moviola' } | ForEach-Object { $_.Name })
             if ($ajeno.Count -gt 0) {
                 throw ('La carpeta ' + $Destino + ' tiene Moviola pero también otras cosas (' + (($ajeno | Select-Object -First 4) -join ', ') +
-                       '): no la borro. Elegí otra con  -Destino "C:\\otra\\carpeta".')
+                       '): no la borro. Elegí otra con  -Destino "C:\otra\carpeta".')
             }
             if (-not $Silencioso) {
                 Ojo ('En ' + $Destino + ' hay una instalación de Moviola ' + $vieja + ' que no llegó al final. Para completarla tengo que borrar esa carpeta entera.')
@@ -487,7 +497,7 @@ try {
     if (Test-Path -LiteralPath $Destino) {
         $hay = @(Get-ChildItem -LiteralPath $Destino -Force -ErrorAction SilentlyContinue)
         if ($hay.Count -gt 0 -and -not $anterior) {
-            throw ('La carpeta ' + $Destino + ' ya existe, tiene archivos y no la creó este instalador: no la toco. Elegí otra con  -Destino "C:\\otra\\carpeta".' +
+            throw ('La carpeta ' + $Destino + ' ya existe, tiene archivos y no la creó este instalador: no la toco. Elegí otra con  -Destino "C:\otra\carpeta".' +
                    ' (Detalle: ' + $script:MotivoMarca + '; no tiene app.py, web y motor de Moviola.)')
         }
     }
@@ -649,7 +659,7 @@ try {
                     for ($i = 0; $i -lt $claves.Count; $i++) {
                         $k = $claves[$i]
                         $marca = if ($k -eq $MODELO_POR_DEFECTO) { '  (recomendado)' } else { '' }
-                        Write-Host ('    [{0}] {1}, {2}{3}' -f ($i + 1), $CATALOGO[$k].texto, (Formato-Tamano $CATALOGO[$k].bytes), $marca)
+                        Write-Host ('    [{0}] {1}, {2}{3}' -f ($i + 1), (T $CATALOGO[$k].texto), (Formato-Tamano $CATALOGO[$k].bytes), (T $marca))
                     }
                     Write-Host '    [5] ninguno: escribo los subtítulos a mano'
                     $r = ''
@@ -785,7 +795,7 @@ try {
             Info 'Agrandan la imagen y arman la cámara lenta con la placa de video (cualquier placa, con Vulkan).'
             if (Preguntar-SiNo ('Los bajo? Son ' + (Formato-Tamano $total) + ' de descarga y quedan unos 70 MB instalados.') $true) {
                 foreach ($pa in $faltan) {
-                    Info ('Bajando ' + $pa.nombre + ' ' + $pa.zip.version + ' (' + (Formato-Tamano $pa.zip.bytes) + ')...')
+                    Info ('Bajando ' + $pa.nombre + ' versión ' + $pa.zip.version + ' (' + (Formato-Tamano $pa.zip.bytes) + ')...')
                     $propia = (-not (Test-Path -LiteralPath $pa.carpeta)) -or (@(Get-ChildItem -LiteralPath $pa.carpeta -Force -ErrorAction SilentlyContinue).Count -eq 0)
                     $zip = Join-Path $env:TEMP ('moviola-' + $pa.clave + '.zip')
                     if (Descargar $pa.zip.url $zip $pa.zip.sha) {
@@ -807,7 +817,7 @@ try {
     # el de separar la voz (166 MB) pregunta. Cada uno se puede omitir con su -Sin...
     $sueltos = @(
         @{ clave = 'caras'; omitir = $SinCaras; opcion = '-SinCaras'; carpeta = $Caras; m = $YUNET; preguntar = $false
-           nombre = 'Caras (YuNet)'; de = 'el modelo de caras'; para = '«Difuminar caras» y «Seguir a la persona»' },
+           nombre = 'Caras (YuNet)'; de = 'el modelo para detectar caras'; para = '«Difuminar caras» y «Seguir a la persona»' },
         @{ clave = 'fondo'; omitir = $SinFondo; opcion = '-SinFondo'; carpeta = $Fondo; m = $RVM; preguntar = $false
            nombre = 'Quitar el fondo (RobustVideoMatting)'; de = 'el modelo para quitar el fondo'; para = '«Quitar el fondo (IA)»' },
         @{ clave = 'demucs'; omitir = $SinDemucs; opcion = '-SinDemucs'; carpeta = $Demucs; m = $SEPARADOR; preguntar = $true
@@ -999,19 +1009,49 @@ try {
     }
     New-Item -ItemType Directory -Path (Join-Path $Destino 'instalador') -Force | Out-Null
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'desinstalar.ps1') -Destination (Join-Path $Destino 'instalador\desinstalar.ps1') -Force
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'idioma.ps1') -Destination (Join-Path $Destino 'instalador\idioma.ps1') -Force
+    if (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'idiomas')) {
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'idiomas') -Destination (Join-Path $Destino 'instalador') -Recurse -Force
+    }
     [System.IO.File]::WriteAllText((Join-Path $Destino 'Desinstalar-Moviola.bat'),
         "@echo off`r`nchcp 65001 >nul`r`ntitle Desinstalar Moviola`r`npowershell -NoProfile -ExecutionPolicy Bypass -File `"%~dp0instalador\desinstalar.ps1`" %*`r`nif not `"%MOVIOLA_SIN_PAUSA%`"==`"1`" pause`r`n",
         (New-Object System.Text.UTF8Encoding($false)))
     [System.IO.File]::WriteAllText((Join-Path $Destino $MARCA), ($manifiesto | ConvertTo-Json), (New-Object System.Text.UTF8Encoding($false)))
 
+    # El idioma elegido queda para Moviola (el mismo "idioma" de ajustes.json que cambia «Acerca de»). Lo escribe el Python de
+    # Moviola, que sabe leer y guardar el JSON sin romper los demás ajustes.
+    $python = Join-Path $Destino 'python\python.exe'
+    if ($guardarIdioma) {
+        $env:MOVIOLA_IDIOMA_ELEGIDO = $Idioma
+        $codigoIdioma = @'
+import json, os
+d = os.path.join(os.environ.get('LOCALAPPDATA') or os.path.expanduser('~'), 'Moviola')
+r = os.path.join(d, 'ajustes.json')
+a = {}
+if os.path.exists(r):
+    with open(r, encoding='utf-8-sig') as f:
+        a = json.load(f)                # si está roto, no se toca (sale con error y el instalador avisa)
+    if not isinstance(a, dict):
+        raise SystemExit(1)
+a['idioma'] = os.environ['MOVIOLA_IDIOMA_ELEGIDO']
+os.makedirs(d, exist_ok=True)
+with open(r + '.tmp', 'w', encoding='utf-8') as f:
+    json.dump(a, f, ensure_ascii=False, indent=1)
+os.replace(r + '.tmp', r)
+'@
+        $guardado = $false
+        try { & $python -I -c $codigoIdioma 2>&1 | Out-Null; $guardado = ($LASTEXITCODE -eq 0) } catch { }
+        if (-not $guardado) { Ojo 'No pude guardar el idioma elegido: Moviola va a usar el del sistema (se cambia en «Acerca de»).' }
+        Remove-Item Env:\MOVIOLA_IDIOMA_ELEGIDO -ErrorAction SilentlyContinue
+    }
+
     # ------------------------------------------------------------------------------------------------------- el final
     Titulo 'Qué quedó instalado'
-    $python = Join-Path $Destino 'python\python.exe'
     Write-Host ''
     foreach ($r in $resumen) {
         $simbolo = switch ($r.estado) { 'ok' { '[ok]' } 'omitido' { '[--]' } 'navegador' { '[ok]' } default { '[!!]' } }
         $color = switch ($r.estado) { 'ok' { 'Green' } 'omitido' { 'Gray' } 'navegador' { 'Yellow' } default { 'Yellow' } }
-        Write-Host ('  {0} {1,-28} {2}' -f $simbolo, $r.nombre, $r.detalle) -ForegroundColor $color
+        Write-Host ('  {0} {1,-28} {2}' -f $simbolo, (T $r.nombre), (T $r.detalle)) -ForegroundColor $color
     }
     if ($avisos.Count -gt 0) {
         Write-Host ''

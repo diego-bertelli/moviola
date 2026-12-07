@@ -16,7 +16,9 @@ param(
     [string]$Destino = (Join-Path $env:LOCALAPPDATA 'Programs\Moviola'),
     [switch]$Silencioso,
     [switch]$TodoLoBajado,
-    [switch]$DesdeCopia
+    [switch]$DesdeCopia,
+    [string]$Idioma = '',
+    [string]$Mensajes = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -30,7 +32,8 @@ if (-not $DesdeCopia) {
     Copy-Item -LiteralPath $PSCommandPath -Destination $copia -Force
     # si lo ejecutan desde la carpeta instalada, esa es la que hay que quitar
     if (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $propia) $MARCA)) { $Destino = Split-Path -Parent $propia }
-    $argumentos = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $copia, '-DesdeCopia', '-Destino', $Destino)
+    $argumentos = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $copia, '-DesdeCopia', '-Destino', $Destino, '-Mensajes', $propia)
+    if ($Idioma) { $argumentos += @('-Idioma', $Idioma) }
     if ($Silencioso) { $argumentos += '-Silencioso' }
     if ($TodoLoBajado) { $argumentos += '-TodoLoBajado' }
     & powershell.exe @argumentos
@@ -39,12 +42,23 @@ if (-not $DesdeCopia) {
     exit $codigo
 }
 
+# El idioma de los mensajes: el de -Idioma o el que se eligió al instalar (ajustes.json); acá no se pregunta. idioma.ps1 y la
+# carpeta idiomas están junto al desinstalador original (-Mensajes), no junto a esta copia.
+$idiomaDe = if ($Mensajes) { Join-Path $Mensajes 'idioma.ps1' } else { Join-Path $PSScriptRoot 'idioma.ps1' }
+if (Test-Path -LiteralPath $idiomaDe) {
+    . $idiomaDe
+    Cargar-Idioma (Elegir-Idioma $Idioma $true)
+} else {
+    function T([string]$texto) { return $texto }
+    $RESPUESTAS_SI = @('s', 'si', 'sí', 'y', 'yes')
+}
+
 function Preguntar-SiNo([string]$texto, [bool]$defecto) {
     if ($Silencioso) { return $defecto }
-    $sufijo = if ($defecto) { '[S/n]' } else { '[s/N]' }
-    try { $r = Read-Host ('  ' + $texto + ' ' + $sufijo) } catch { return $defecto }
+    $sufijo = if ($defecto) { T '[S/n]' } else { T '[s/N]' }
+    try { $r = Read-Host ('  ' + (T $texto) + ' ' + $sufijo) } catch { return $defecto }
     if ([string]::IsNullOrWhiteSpace($r)) { return $defecto }
-    return ($r.Trim().ToLower() -in @('s', 'si', 'sí', 'y', 'yes'))
+    return ($r.Trim().ToLower() -in $RESPUESTAS_SI)
 }
 
 try {

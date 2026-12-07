@@ -18,6 +18,53 @@ class SistemaAPI:
             gpu_mod.guardar_ajustes(self.ajustes_ruta, ajustes)
             return ajustes
 
+    # --- idioma de la interfaz (motor/idiomas.py) ---
+
+    def _ajustes_leidos(self):
+        try:
+            with open(self.ajustes_ruta, encoding='utf-8') as f:
+                datos = json.load(f)
+            return datos if isinstance(datos, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def _idioma_js(self):
+        """idioma.js: el idioma elegido y sus textos. Lo pide la página al cargar, antes que cualquier otro script."""
+        codigo = idiomas_mod.actual(self._ajustes_leidos())
+        idiomas_mod.fijar(codigo)                       # los selectores de archivos y los cuadros del sistema, en el mismo idioma
+        return idiomas_mod.script(codigo)
+
+    def idiomas(self):
+        return {'actual': idiomas_mod.actual(self._ajustes_leidos()),
+                'lista': [{'codigo': c, 'nombre': n} for c, n in idiomas_mod.IDIOMAS]}
+
+    def idioma_faltantes(self, textos):
+        """Solo para armar las traducciones: con MOVIOLA_FALTANTES=<archivo>, la página manda los textos que mostró sin
+        traducción y se anotan ahí (uno por renglón). Sin esa variable no hace nada."""
+        destino = os.environ.get('MOVIOLA_FALTANTES')
+        if not destino or not isinstance(textos, list):
+            return {}
+        with self._lock_ajustes:
+            with open(destino, 'a', encoding='utf-8') as f:
+                for t in textos[:2000]:
+                    if isinstance(t, str) and len(t) < 2000:
+                        f.write(json.dumps(t, ensure_ascii=False) + '\n')
+        return {}
+
+    def idioma_elegir(self, codigo):
+        """Guarda el idioma; la página se vuelve a cargar para mostrarlo."""
+        codigo = idiomas_mod.normalizar(codigo)
+        if codigo not in idiomas_mod.CODIGOS:
+            return {'error': 'Ese idioma no está.'}
+        if gpu_mod is None:
+            return {'error': 'No pude guardar el idioma.'}
+        try:
+            self._cambiar_ajustes(lambda a: a.__setitem__('idioma', codigo))
+        except OSError as e:
+            _registrar('no pude guardar el idioma: ' + repr(e))
+            return {'error': 'No pude guardar el idioma.'}
+        return {'ok': True, 'idioma': codigo}
+
     # --- aceleracion por GPU ---
 
     def _detectar_gpu(self, forzar=False):

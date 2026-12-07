@@ -31,6 +31,7 @@ import os
 import re
 import shutil
 import subprocess
+from motor import prefijo_temporal
 from motor import opcion_grafo_en_archivo      # «-/filter_complex» (FFmpeg 7) o «-filter_complex_script» (FFmpeg 6)
 from motor import popen as _popen          # atado a Moviola: si se cierra, se cierra
 from motor import vigilar_cancelacion as _vigilar
@@ -40,6 +41,7 @@ from fractions import Fraction
 from motor import caras as _caras
 from motor import claves as _cl
 from motor import efectos as _fx
+from motor import letras as _letras
 from motor import fondo as _fondo
 from motor import gpu as _gpu
 from motor import ia_video as _ia
@@ -229,6 +231,7 @@ class _Plan:
         self.preparaciones = []           # pasadas de analisis que hay que correr ANTES de exportar (estabilizar bien)
         self.sin_caras = 0                # clips con «Difuminar caras» donde no se encontro ninguna (se avisa al terminar)
         self._copias = {}
+        self._familias = {}              # clave de letra -> familia del archivo que se usa (para el .ass)
         self.formato = formato
         self.encuadre = encuadre
         self.foco = foco
@@ -349,18 +352,21 @@ class _Plan:
         return nombre
 
     def _fuente_letra(self, clave):
-        """Copia la letra elegida desde las fuentes de Windows a la carpeta de trabajo y devuelve su nombre."""
+        """Copia la letra elegida a la carpeta de trabajo y devuelve su nombre. En Linux puede ser una libre parecida (letras.py):
+        su familia queda en self._familias para el .ass de los subtítulos."""
         if "@" + clave in self._copias:
             return self._copias["@" + clave]
-        archivo = _fx.FUENTES[clave][1]
-        ruta = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "Fonts", archivo)
-        if not os.path.isfile(ruta):
+        hallada = _letras.buscar(clave)
+        if not hallada:
             raise ExportError("Esta computadora no tiene la letra «%s»: elegí otra." % _fx.FUENTES[clave][0])
         if self.trabajo is None:
             raise ExportError("No se puede escribir texto en este tipo de exportacion.")
-        nombre = "letra%d.ttf" % (len(self._copias) + 1)
+        ruta, familia = hallada
+        ext = os.path.splitext(ruta)[1].lower()
+        nombre = "letra%d%s" % (len(self._copias) + 1, ext if ext in _letras.EXTENSIONES else ".ttf")
         shutil.copyfile(ruta, os.path.join(self.trabajo, nombre))
         self._copias["@" + clave] = nombre
+        self._familias[clave] = familia
         return nombre
 
     def _video(self, pista):
@@ -408,7 +414,8 @@ class _Plan:
             est = self.subs["estilo"]
             letra = self._fuente_letra(est["fuente"])          # la letra viaja a la carpeta de trabajo: libass la busca ahi (fontsdir)
             with io.open(os.path.join(self.trabajo, "subs.ass"), "w", encoding="utf-8", newline="\n") as fh:
-                fh.write(_sub.a_ass(self.subs["frases"], est, self.ancho, self.alto, self.duracion, self.subs.get("palabras")))
+                fh.write(_sub.a_ass(self.subs["frases"], est, self.ancho, self.alto, self.duracion, self.subs.get("palabras"),
+                                    familia=self._familias.get(est["fuente"])))
             self.lineas.append("[vcat]ass=filename=subs.ass:fontsdir=.[%s]" % ("vsub" if self.gif else "vout"))
             ultimo = "vsub"
         if self.gif:
@@ -772,7 +779,7 @@ class _Plan:
 # --------------------------------------------------------------- ejecucion
 
 def _escribir_grafo(texto):
-    fd, ruta = tempfile.mkstemp(prefix="grafo-", suffix=".txt")
+    fd, ruta = tempfile.mkstemp(prefix=prefijo_temporal("grafo"), suffix=".txt")
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write(texto)
     return ruta
@@ -790,7 +797,7 @@ def _medir_volumen(p, objetivo, cancelar, trabajo=None):
     """Primera pasada de loudnorm: mide la mezcla final sin escribir nada. `trabajo`: la carpeta de la exportación
     (lo que se prepare para medir, como la voz limpia, queda ahí y la exportación lo reusa); si no se da, se usa una propia."""
     if trabajo is None:
-        propia = tempfile.mkdtemp(prefix="moviola-medir-")
+        propia = tempfile.mkdtemp(prefix=prefijo_temporal("medir"))
         try:
             return _medir_volumen(p, objetivo, cancelar, propia)
         finally:
@@ -1000,7 +1007,7 @@ def exportar(p, carpeta, nombre_base=None, formato="original", encuadre="recorta
             avance[0] = fraccion
             al_progresar(fraccion)
 
-    trabajo = tempfile.mkdtemp(prefix="moviola-export-")
+    trabajo = tempfile.mkdtemp(prefix=prefijo_temporal("export"))
     try:
         medicion = None
         if normalizar:

@@ -1,10 +1,10 @@
 # Cómo colaborar
 
-¡Gracias por querer aportar a Moviola! Es un editor de video y audio **local** (sin internet, sin cuentas) para Windows.
+¡Gracias por querer aportar a Moviola! Es un editor de video y audio **local** (sin internet, sin cuentas) para Windows y Linux.
 
 ## Antes de empezar
 
-- Leé `README.md` (qué hace y cómo está armado) y `DECISIONES.md` (por qué se hizo cada cosa así).
+- Leé [`docs/DESARROLLO.md`](docs/DESARROLLO.md) (cómo está armado, cómo se corre y cómo se prueba) y [`docs/desarrollo/DECISIONES.md`](docs/desarrollo/DECISIONES.md) (por qué se hizo cada cosa así).
 - Todo aporte se licencia bajo **GPL-3.0-or-later**, igual que el resto del proyecto (ver `LICENCIA.md`).
   Al abrir un pull request aceptás eso.
 - Los archivos nuevos de código llevan el encabezado de copyright y el `SPDX-License-Identifier: GPL-3.0-or-later`
@@ -21,7 +21,7 @@
 
 ## Cómo probar
 
-Las pruebas están en `pruebas/` y se corren de a una, con Python 3.13 y las dependencias de `README.md`:
+Las pruebas están en `pruebas/`. Se corren todas con `python pruebas/correr_todas.py` (tarda unos 35 minutos) o de a una, con Python 3.13 y las dependencias de `requirements.txt`:
 
 ```
 python -I pruebas/prueba_proyecto.py
@@ -37,10 +37,10 @@ Cambios en el exportador o en el modelo de edición: agregá un caso a la prueba
 
 - Código y comentarios en castellano rioplatense, claros y sin jerga innecesaria; los mensajes que ve la persona
   se escriben para una persona, no para un programador.
-- JavaScript sin frameworks ni dependencias (`web/`); Python con la biblioteca estándar más PyAV, pywebview y Pillow.
+- JavaScript sin frameworks ni dependencias (`web/`); Python con la biblioteca estándar más lo de `requirements.txt`.
 - Un bug encontrado merece una prueba que lo cubra.
 
 ## Reportar un problema
 
-Abrí un *issue* con: qué hiciste, qué esperabas, qué pasó, la versión de Windows, y el contenido de `editor.log`
-(está junto al programa o en `%LOCALAPPDATA%\Moviola`). **No subas videos personales.**
+Abrí un *issue* con: qué hiciste, qué esperabas, qué pasó, el sistema (versión de Windows o de Linux), y el contenido de `editor.log`
+(en Windows, junto al programa o en `%LOCALAPPDATA%\Moviola`; en Linux, en `~/.local/state/moviola`). **No subas videos personales.**

@@ -23,6 +23,8 @@ os.environ["EDITOR_AJUSTES"] = os.path.join(tempfile.mkdtemp(prefix="prueba-sinc
 os.environ["MOVIOLA_DEEPFILTER"] = os.path.join(tempfile.gettempdir(), "no-existe-deep-filter.exe")
 
 import webview  # noqa: E402
+if os.name != "nt":
+    os.environ.setdefault("MOVIOLA_PRUEBA_EVAL", "1")      # Linux: evaluate_js usa eval() y la CSP lo frena
 
 import app  # noqa: E402
 import prueba_exportar as ex  # noqa: E402

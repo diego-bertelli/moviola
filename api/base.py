@@ -34,7 +34,7 @@ def _carpeta_de_datos():
         # Instalada con el instalador: los ajustes, el registro y la cache (hasta 5 GB) no van dentro de la carpeta del programa
         # (desinstalar o actualizar no tiene que llevarselos).
         try:
-            os.makedirs(en_perfil, exist_ok=True)
+            os.makedirs(en_perfil, mode=0o700, exist_ok=True)
             return en_perfil
         except OSError:
             pass
@@ -46,14 +46,41 @@ def _carpeta_de_datos():
         return AQUI
     except OSError:
         try:
-            os.makedirs(en_perfil, exist_ok=True)
+            os.makedirs(en_perfil, mode=0o700, exist_ok=True)
             return en_perfil
         except OSError:
             return tempfile.gettempdir()
 
 
 DATOS = _carpeta_de_datos()
-AQUI_LOG = os.path.join(DATOS, 'ultimo-error.log')
+
+
+def _carpeta_xdg(variable, por_defecto, si_no):
+    """En Linux, con los datos en el perfil (~/.local/share/moviola), cada cosa va donde la buscan los programas de limpieza y
+    de copias de seguridad (auditoria, L8): el registro en $XDG_STATE_HOME/moviola (~/.local/state) y el cache en
+    $XDG_CACHE_HOME/moviola (~/.cache, que las copias de seguridad saltean). En Windows y en una copia portatil, `si_no`."""
+    if os.name == 'nt' or DATOS != carpeta_datos_usuario():
+        return si_no
+    base = os.environ.get(variable) or os.path.join(os.path.expanduser('~'), *por_defecto)
+    carpeta = os.path.join(base, 'moviola')
+    try:
+        os.makedirs(carpeta, mode=0o700, exist_ok=True)
+        return carpeta
+    except OSError:
+        return si_no
+
+
+REGISTROS = _carpeta_xdg('XDG_STATE_HOME', ('.local', 'state'), DATOS)
+CACHE = _carpeta_xdg('XDG_CACHE_HOME', ('.cache',), os.path.join(DATOS, 'cache'))
+if CACHE != os.path.join(DATOS, 'cache') and os.path.isdir(os.path.join(DATOS, 'cache')):
+    # el cache de antes (hasta 5 GB) estaba en la carpeta de datos: se muda (o se borra, si esta en otro disco: es cache)
+    try:
+        os.rmdir(CACHE)
+        os.replace(os.path.join(DATOS, 'cache'), CACHE)
+    except OSError:
+        shutil.rmtree(os.path.join(DATOS, 'cache'), ignore_errors=True)
+        os.makedirs(CACHE, mode=0o700, exist_ok=True)
+AQUI_LOG = os.path.join(REGISTROS, 'ultimo-error.log')
 
 
 def _anotar_falla(tipo, valor, rastro):
@@ -70,7 +97,7 @@ def _anotar_falla(tipo, valor, rastro):
 
 sys.excepthook = _anotar_falla
 
-AQUI_REGISTRO = os.path.join(DATOS, 'editor.log')
+AQUI_REGISTRO = os.path.join(REGISTROS, 'editor.log')
 
 
 def _registrar(texto):
@@ -122,6 +149,7 @@ from motor import programa_de_windows
 from motor import fotos as fotos_mod
 from motor import limpiar_voz as limpiar_voz_mod
 from motor.trabajos import Trabajo
+from motor import idiomas as idiomas_mod
 try:
     from motor import sin_recodificar as sin_recodificar_mod
 except ImportError:
@@ -236,6 +264,34 @@ _AUDIO_WEB_CODEC = {'mp3', 'mp3float', 'aac', 'vorbis', 'opus', 'flac',
                     'pcm_s16le', 'pcm_s24le', 'pcm_s32le', 'pcm_u8', 'pcm_f32le'}
 
 
+def _hay_ventana_gtk():
+    """Linux: True si se puede abrir la ventana propia (pywebview con GTK 3 y WebKit2, de python3-gi) y hay una pantalla. Prueba
+    WebKit2 4.1 y después 4.0, en el mismo orden que pywebview, para no pedir otra versión que la que va a usar."""
+    if sys.platform == 'win32' or not (os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY')):
+        return False
+    try:
+        import gi
+        gi.require_version('Gtk', '3.0')
+        for v in ('4.1', '4.0'):
+            try:
+                gi.require_version('WebKit2', v)
+                break
+            except ValueError:
+                continue
+        else:
+            return False
+        from gi.repository import Gtk, WebKit2  # noqa: F401
+        import webview
+        return hasattr(webview.Window, 'run_js')         # pywebview 6 o más nuevo (ver L4 en la auditoría)
+    except Exception:
+        return False
+
+
+def _hay_ventana_propia():
+    """True si Moviola puede abrir su propia ventana: WebView2 en Windows, GTK con WebKit2 en Linux. Si no, va al navegador."""
+    return _hay_webview2() if sys.platform == 'win32' else _hay_ventana_gtk()
+
+
 def _hay_webview2():
     """True si el runtime de WebView2 esta instalado (Windows 11 lo trae)."""
     if sys.platform != 'win32':
@@ -301,12 +357,20 @@ def _tipos_tk(tipos):
     return out
 
 
+def _tipo_traducido(tipo):
+    """'Fotos (*.jpg;*.png)' -> 'Photos (*.jpg;*.png)': se traduce el nombre, no las extensiones."""
+    nombre, _, resto = tipo.partition(' (')
+    return idiomas_mod.tr(nombre) + (' (' + resto if resto else '')
+
+
 def _elegir(ventana, modo, titulo, tipos=(), carpeta=None, nombre=None, extension=None):
     """El selector de archivos del sistema, el mismo para todos los «Elegir…». Con la ventana de Moviola, el de pywebview; en
     modo navegador (ventana None), el de tkinter, con los mismos tipos de archivo.
     modo: 'uno', 'varios', 'carpeta' o 'guardar' (con carpeta, nombre y extension de partida).
     Devuelve la ruta ('' si se canceló), o con 'varios' la lista (vacía si se canceló). Si el selector falla, la excepción sube:
     cada «Elegir…» avisa a su manera."""
+    titulo = idiomas_mod.tr(titulo)
+    tipos = tuple(_tipo_traducido(t) for t in tipos)
     if ventana is not None:
         import webview
         if modo == 'carpeta':

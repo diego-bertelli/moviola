@@ -95,7 +95,8 @@ def main():
     ok(e["disponible"] is True and e["motivo"] == "", "con yt-dlp (el de mentira) el estado dice que se puede")
     os.environ["MOVIOLA_YTDLP"] = os.path.join(TMP, "no_esta.exe")
     e = descargas.estado()
-    ok(e["disponible"] is False and "winget install yt-dlp.yt-dlp" in e["motivo"] and "no lo descarga" in e["motivo"], "sin yt-dlp: dice como conseguirlo y que Moviola no lo descarga por su cuenta", e["motivo"])
+    como = "winget install yt-dlp.yt-dlp" if os.name == "nt" else "moviola-componentes"
+    ok(e["disponible"] is False and como in e["motivo"] and "no lo descarga" in e["motivo"], "sin yt-dlp: dice como conseguirlo y que Moviola no lo descarga por su cuenta", e["motivo"])
     ok(da_error(descargas.descargar, "https://youtu.be/dQw4w9WgXcQ", TMP) is not None, "y bajar sin la herramienta da ese mismo error")
     os.environ["MOVIOLA_YTDLP"] = os.path.join(AQUI, "falso_ytdlp.py")
 

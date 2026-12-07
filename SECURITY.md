@@ -36,11 +36,13 @@ Moviola es un proyecto personal sin garantía: se responde cuando se puede.
 - Abrir archivos de video de origen dudoso expone a los errores que tenga FFmpeg, como en cualquier reproductor.
 - **El token es la única barrera.** Quien tiene el token puede pedirle a la API que abra cualquier video, audio o imagen de la PC y que
   exporte a cualquier carpeta donde el usuario pueda escribir. El token vive solo en la memoria y en la dirección de la página; en modo
-  navegador queda en el historial del navegador. Quien ya puede ejecutar programas con tu usuario puede leerlo: Moviola no protege
-  contra eso. El servidor comprueba el token antes de leer el cuerpo de un pedido y corta las conexiones que no mandan nada.
+  navegador queda en el historial del navegador (en Linux no va en la línea de comandos del navegador, que cualquier usuario de la
+  computadora puede leer en `/proc`: se le pasa una página de arranque que solo puede leer tu usuario y que se borra apenas carga).
+  Quien ya puede ejecutar programas con tu usuario puede leerlo: Moviola no protege contra eso. El servidor comprueba el
+  token antes de leer el cuerpo de un pedido y corta las conexiones que no mandan nada.
 - El instalador y los `.bat` no están firmados.
 - Corriendo desde el código, Moviola usa el FFmpeg de la PC: hace falta la 7 o más nueva («Acerca de» avisa si es más vieja). El
   paquete y el instalador traen el suyo, y `versiones.json` dice qué versiones de Python, bibliotecas y FFmpeg lleva.
 
-Lo que se revisó y cómo está en `AUDITORIA-F8.md` y en `DECISIONES.md`; las pruebas de regresión, en `pruebas/prueba_auditoria.py`,
+Lo que se revisó y cómo está en [`docs/desarrollo/AUDITORIA-F8.md`](docs/desarrollo/AUDITORIA-F8.md) y en [`docs/desarrollo/DECISIONES.md`](docs/desarrollo/DECISIONES.md); las pruebas de regresión, en `pruebas/prueba_auditoria.py`,
 `pruebas/prueba_auditoria_fable.py`, `pruebas/prueba_fuzz_api.py`, `pruebas/prueba_servidor.py` y `pruebas/prueba_revision.py`.

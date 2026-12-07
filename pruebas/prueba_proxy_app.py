@@ -29,6 +29,8 @@ os.chdir(RAIZ)
 os.environ.setdefault("EDITOR_SIN_GPU", "1")      # estas pruebas no necesitan la deteccion de GPU
 
 import webview  # noqa: E402
+if os.name != "nt":
+    os.environ.setdefault("MOVIOLA_PRUEBA_EVAL", "1")      # Linux: evaluate_js usa eval() y la CSP lo frena
 from PIL import Image, ImageChops, ImageStat  # noqa: E402
 
 import app  # noqa: E402

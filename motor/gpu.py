@@ -18,7 +18,7 @@ Dos cuidados que salieron de medir en la PC de desarrollo:
     la velocidad y "Automatico" solo usa la GPU donde gana.
 """
 
-from motor import herramienta as _herramienta, programa_de_windows, OPCIONES_SOLO_ARCHIVOS
+from motor import herramienta as _herramienta, programa_de_windows, OPCIONES_SOLO_ARCHIVOS, prefijo_temporal
 import hashlib
 import json
 import os
@@ -94,7 +94,7 @@ _ARGS_FINAL = {
 def args_codificador(nombre, calidad="proxy"):
     """Argumentos de ffmpeg para codificar H.264 con ese codificador por hardware.
     calidad 'proxy' (copia de reproduccion, prioriza velocidad) o 'final' (exportar, prioriza calidad).
-    Sin verificar en hardware real: salen de la documentacion de ffmpeg (ver README)."""
+    Sin verificar en hardware real: salen de la documentacion de ffmpeg (ver docs/DESARROLLO.md)."""
     return list((_ARGS_FINAL if calidad == "final" else _ARGS_CODIFICADOR)[nombre])
 
 
@@ -354,7 +354,7 @@ def detectar():
     """Prueba todo de verdad. Tarda unos segundos: se hace una vez y se guarda."""
     equipo = listar_equipo()
     disponibles = _nombres_de_codificadores()
-    tmp = tempfile.mkdtemp(prefix="gpu-")
+    tmp = tempfile.mkdtemp(prefix=prefijo_temporal("gpu"))
     try:
         codificadores = _sondear_codificadores(equipo, disponibles)
         decodificadores, nota = _sondear_decodificacion(tmp)

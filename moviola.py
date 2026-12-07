@@ -294,7 +294,7 @@ def cmd_herramientas(a):
 
 def armar():
     ap = argparse.ArgumentParser(prog="moviola.py", description="Moviola sin ventana: procesar, exportar y analizar videos desde la línea de comandos.",
-                                 epilog="Moviola corre todo en tu PC: no usa internet. Más en README.md.")
+                                 epilog="Moviola corre todo en tu PC: no usa internet. Más en https://github.com/diego-bertelli/moviola (docs/DESARROLLO.md).")
     sp = ap.add_subparsers(dest="comando", metavar="comando")
     sp.required = True
 

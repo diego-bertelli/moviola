@@ -57,6 +57,15 @@ def post(srv, nombre, cuerpo_bytes):
 
 def main():
     print("=== 1. un programa plantado en la carpeta actual no se ejecuta ===")
+    if os.name != "nt":
+        ok(True, "(solo Windows busca programas en la carpeta actual: no se prueba)")
+    else:
+        _carpeta_actual()
+
+    return _resto()
+
+
+def _carpeta_actual():
     trampa = os.path.join(TMP, "carpeta-ajena")
     os.makedirs(trampa)
     falso = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "whoami.exe")
@@ -80,6 +89,8 @@ def main():
         ok(os.path.isabs(rutas[-1]) and rutas[-1].lower().endswith(os.path.join("bin", "no-existe.exe")), "y un programa que no esta devuelve una ruta completa (no un nombre suelto)", rutas[-1])
     ok(os.environ.get("NoDefaultCurrentDirectoryInExePath") == "1", "la variable que le dice a Windows que no mire la carpeta actual queda puesta")
 
+
+def _resto():
     print("=== 2. un proyecto con numeros que no son numeros no pasa ===")
     src = ex.crear_fuente(os.path.join(ex.TMP, "rev.mp4"), dur=6)
     api = app.API()
@@ -210,7 +221,7 @@ def main():
     finally:
         if not ya:
             os.remove(marca)
-    ok(os.path.normcase(carpeta) != os.path.normcase(RAIZ) and os.path.basename(carpeta) == "Moviola", "con la marca del instalador: %LOCALAPPDATA%\\Moviola", carpeta)
+    ok(os.path.normcase(carpeta) != os.path.normcase(RAIZ) and os.path.basename(carpeta).lower() == "moviola", "con la marca del instalador: %LOCALAPPDATA%\\Moviola", carpeta)
     ok(os.path.normcase(app._carpeta_de_datos()) == os.path.normcase(RAIZ), "sin la marca (portatil, desarrollo): al lado del programa")
 
     print("=== 10. los subtitulos dependen solo de la pista de voz ===")

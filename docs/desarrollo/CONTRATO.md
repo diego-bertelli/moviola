@@ -2,7 +2,7 @@
 
 > **Documento histórico.** Es el contrato de la primera etapa (cuando varios agentes escribían módulos en paralelo) y describe la PC donde se
 > midió. Lo de «todo por CPU» vale para ESA placa: hoy el programa detecta la GPU de cada equipo y ofrece los modos CPU / GPU / Automático
-> (ver README.md y DECISIONES.md).
+> (ver [`../DESARROLLO.md`](../DESARROLLO.md) y [`DECISIONES.md`](DECISIONES.md)).
 
 Hardware medido (Ryzen 5 5600GT 6c/12t, 32 GB, RX 6500 XT, NVMe).
 **La GPU NO sirve: no tiene encoder (h264_amf falla con -22) y su decode es más lento que el software. TODO POR CPU.**

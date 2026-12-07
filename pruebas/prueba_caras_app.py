@@ -26,6 +26,8 @@ os.environ["MOVIOLA_CARAS"] = os.path.join(AQUI, "falso_caras.py")
 
 import av  # noqa: E402
 import webview  # noqa: E402
+if os.name != "nt":
+    os.environ.setdefault("MOVIOLA_PRUEBA_EVAL", "1")      # Linux: evaluate_js usa eval() y la CSP lo frena
 
 import app  # noqa: E402
 import prueba_caras as pc  # noqa: E402

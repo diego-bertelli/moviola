@@ -50,6 +50,13 @@ CSP = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline';
        "font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
 
+def _csp():
+    """La politica de la pagina. Solo en las pruebas con ventana en Linux (MOVIOLA_PRUEBA_EVAL, que una copia repartida ignora) se
+    permite eval(): pywebview con GTK lo usa en evaluate_js para devolverle a la prueba lo que lee de la pagina."""
+    from motor import gancho_de_prueba
+    return CSP.replace("script-src 'self'", "script-src 'self' 'unsafe-eval'") if gancho_de_prueba("MOVIOLA_PRUEBA_EVAL") else CSP
+
+
 def _rechazar_constante(nombre):
     raise ValueError('constante no valida: ' + nombre)
 
@@ -84,7 +91,7 @@ class _Pedido(BaseHTTPRequestHandler):
         if self.close_connection:
             self.send_header('Connection', 'close')
         if tipo.startswith('text/html'):
-            self.send_header('Content-Security-Policy', CSP)
+            self.send_header('Content-Security-Policy', _csp())
         for clave, valor in (extra or {}).items():
             self.send_header(clave, valor)
         self.end_headers()
@@ -172,6 +179,10 @@ class _Pedido(BaseHTTPRequestHandler):
                 return self._cuadro(con_cuerpo)
             if resto.startswith(('media/', 'extra/', 'imagen/')):
                 return self._medio(resto, con_cuerpo)
+            if resto == 'idioma.js' and ctx.idioma:
+                # el idioma elegido y sus textos, antes que cualquier otro script (index.html lo carga primero): la página
+                # se traduce sin mostrarse un instante en castellano
+                return self._enviar(200, _TIPOS_ESTATICOS['.js'], ctx.idioma(), con_cuerpo=con_cuerpo)
             return self._estatico(resto or 'index.html', con_cuerpo)
         except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
             raise
@@ -186,6 +197,10 @@ class _Pedido(BaseHTTPRequestHandler):
         if nombre == 'latido':
             ctx.ultimo_latido = time.time()
             ctx.hubo_latido = True
+            return self._json(200, {'ok': True})
+        if nombre == 'adios':
+            # la pagina se esta yendo (se cerro la pestaña, o se recarga: entonces enseguida llega el latido de la nueva)
+            ctx.ultimo_adios = time.time()
             return self._json(200, {'ok': True})
         funcion = ctx.metodos.get(nombre)
         if funcion is None:
@@ -317,8 +332,9 @@ class ServidorLocal:
     """metodos: {nombre: funcion} que la interfaz puede llamar por POST /api/<nombre>.
     cuadro: funcion (n, ancho) -> bytes JPEG (o None)."""
 
-    def __init__(self, raiz_web, metodos, cuadro, registrar=None):
+    def __init__(self, raiz_web, metodos, cuadro, registrar=None, idioma=None):
         self.raiz_web = os.path.normpath(os.path.abspath(raiz_web))
+        self.idioma = idioma                # funcion () -> bytes de idioma.js (el idioma y sus textos), o None
         self.metodos = dict(metodos)
         self.cuadro = cuadro
         self.registrar = registrar or (lambda texto: None)
@@ -330,6 +346,7 @@ class ServidorLocal:
         self._lock_tokens = threading.Lock()      # los publican los hilos de pedidos y los de las copias para reproducir
         self.ultimo_latido = time.time()
         self.hubo_latido = False
+        self.ultimo_adios = None
 
         self.srv = _Servidor(('127.0.0.1', 0), _Pedido)
         self.srv.ctx = self
@@ -377,6 +394,13 @@ class ServidorLocal:
                     self.imagenes.pop(next(iter(self.imagenes)))
         nombre = os.path.basename(ruta).replace(' ', '_')
         return f'http://127.0.0.1:{self.puerto}/{self.token}/imagen/{token}/{nombre}'
+
+    def segundos_desde_adios(self):
+        """Segundos desde que la pagina aviso que se iba, si despues no volvio a latir (una recarga late enseguida); si no, None."""
+        a = self.ultimo_adios
+        if a is None or (self.hubo_latido and self.ultimo_latido > a):
+            return None
+        return time.time() - a
 
     def segundos_sin_latido(self):
         """None si la pagina nunca mando un latido (todavia no cargo)."""

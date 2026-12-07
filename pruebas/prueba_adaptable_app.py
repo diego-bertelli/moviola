@@ -26,6 +26,8 @@ TMP = tempfile.mkdtemp(prefix="prueba-adaptable-")
 os.environ["EDITOR_AJUSTES"] = os.path.join(TMP, "ajustes.json")
 
 import webview  # noqa: E402
+if os.name != "nt":
+    os.environ.setdefault("MOVIOLA_PRUEBA_EVAL", "1")      # Linux: evaluate_js usa eval() y la CSP lo frena
 
 import app  # noqa: E402
 import prueba_exportar as ex  # noqa: E402
@@ -121,6 +123,21 @@ def _correr(w, src):
             ok(m["props"]["t"] > m["carriles"]["t"] and m["visor"]["b"] <= m["edicion"]["t"] < m["carriles"]["t"], etiqueta + ": en este orden: visor, herramientas, linea de tiempo, propiedades")
     w.resize(1400, 900)
     time.sleep(0.8)
+
+    # el TV de Diego (1360x768) con un proyecto sin guardar: todos los botones de arriba y un nombre largo. La barra iba en dos
+    # filas y «Exportar» quedaba solo abajo, porque el nombre del archivo medía su ancho entero antes de achicarse.
+    for an, al in ((1360, 768), (1280, 720)):
+        w.resize(an, al)
+        time.sleep(0.9)
+        w.evaluate_js("""(() => { const m = document.getElementById('marca-proyecto'); m.hidden = false; m.textContent = 'Proyecto sin guardar';
+            ['btn-ir-inicio', 'btn-guardar', 'btn-guardar-como'].forEach((id) => { document.getElementById(id).hidden = false; });
+            document.getElementById('nombre-archivo').textContent = 'Campamento de verano en las sierras, día 3 (versión final).mp4'; })()""")
+        time.sleep(0.6)
+        m = js(w, MEDIR)
+        nom = js(w, "(() => { const n = document.getElementById('nombre-archivo'); return [n.clientWidth, n.scrollWidth]; })()")
+        ok(m["barra"]["h"] <= 60 and m["exportar"]["t"] < m["barra"]["t"] + 20,
+           "%dx%d con un proyecto sin guardar: la barra de arriba va en una sola fila, con «Exportar» arriba" % (an, al), "barra %s px, exportar %s" % (m["barra"]["h"], m["exportar"]))
+        ok(nom[0] >= 80, "%dx%d: el nombre del archivo se sigue viendo (cortado con «…»)" % (an, al), "%s de %s px" % tuple(nom))
 
     print("=== 3. un dialogo en un celular ===")
     w.resize(390, 844)

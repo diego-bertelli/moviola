@@ -22,6 +22,7 @@ const ac = {
   herramientas: $('ac-herramientas'),
   componentes: $('ac-componentes'),
   error:      $('ac-error'),
+  idioma:     $('ac-idioma'),
   ver:        $('ac-licencia-ver'),
   cerrar:     $('ac-cerrar')
 };
@@ -59,6 +60,7 @@ async function abrirAcerca() {
     ac.herramientas.appendChild(li);
   });
   ac.componentes.textContent = d.componentes.map((c) => c.nombre + ' (' + c.licencia + ')').join(' · ');
+  llenarIdiomas();
   errorAc('');
   ac.dlg.showModal();
   ac.cerrar.focus();
@@ -72,6 +74,36 @@ async function verLicencia() {
   try { r = await llamar('acerca_licencia'); } catch (e) { r = { error: 'No pude abrir la licencia.' }; }
   if (r && r.error) errorAc(r.error);
 }
+
+/* el idioma: se guarda y la página se vuelve a cargar (el proyecto abierto sigue en el programa y vuelve igual) */
+function llenarIdiomas() {
+  if (ac.idioma.options.length) return;
+  (window.idiomasDisponibles || []).forEach((i) => {
+    const op = document.createElement('option');
+    op.value = i.codigo;
+    op.textContent = i.nombre;
+    op.lang = i.codigo;
+    ac.idioma.appendChild(op);
+  });
+  ac.idioma.value = window.idiomaActual || 'es-AR';
+}
+
+async function cambiarIdioma() {
+  const codigo = ac.idioma.value;
+  if (codigo === window.idiomaActual) return;
+  ac.idioma.disabled = true;
+  let r;
+  try { r = await llamar('idioma_elegir', [codigo]); } catch (e) { r = { error: 'No pude guardar el idioma.' }; }
+  if (r && r.error) {
+    ac.idioma.disabled = false;
+    ac.idioma.value = window.idiomaActual || 'es-AR';
+    errorAc(r.error);
+    return;
+  }
+  location.reload();
+}
+
+ac.idioma.addEventListener('change', cambiarIdioma);
 
 [ac.abrirBarra, ac.abrirInicio].forEach((b) => b.addEventListener('click', () => { abrirAcerca(); b.blur(); }));
 ac.cerrar.addEventListener('click', cerrarAcerca);

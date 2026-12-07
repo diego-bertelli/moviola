@@ -26,6 +26,8 @@ FALSO = os.path.join(AQUI, "falso_traducir.py")
 os.environ["MOVIOLA_ARGOS"] = FALSO
 
 import webview  # noqa: E402
+if os.name != "nt":
+    os.environ.setdefault("MOVIOLA_PRUEBA_EVAL", "1")      # Linux: evaluate_js usa eval() y la CSP lo frena
 
 import app  # noqa: E402
 import prueba_exportar as ex  # noqa: E402

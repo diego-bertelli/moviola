@@ -4,7 +4,7 @@
 # Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
 """Arma el paquete de Moviola para Linux (Debian, Ubuntu, Linux Mint): dist/moviola_<version>_amd64.deb.
 
-Uso (desde cualquier sistema, no hace falta dpkg):   python construir_deb.py
+Uso (desde cualquier sistema, no hace falta dpkg):   python construir_deb.py [destino.deb] [--version=1.3.0+prueba1]
 
 Un .deb es un archivo «ar» con tres partes: debian-binary («2.0»), control.tar.gz (la ficha del paquete y los scripts que corren al
 instalar y desinstalar) y data.tar.xz (los archivos, con la ruta donde van). Se arma a mano con tarfile para poder fijar el dueño
@@ -36,8 +36,12 @@ CARPETAS = ("api", "motor", "web")
 SUELTOS = ("app.py", "moviola.py")
 SIN_COPIAR = {"__pycache__"}
 
-DEPENDE = ("python3 (>= 3.10), python3-venv, python3-gi, gir1.2-gtk-3.0, gir1.2-webkit2-4.1 | gir1.2-webkit2-4.0, python3-tk, "
-           "ffmpeg, xdg-utils, gstreamer1.0-plugins-good, gstreamer1.0-libav")      # GStreamer: la ventana reproduce H.264 y AAC
+# python3 >= 3.12: las bibliotecas van con versión y suma fijas, para 3.12, 3.13 y 3.14 (linux/requirements-linux.txt).
+# ffmpeg >= 6 (7:6.0 con la «época» de Debian): con el 4.4 de Mint 21 y Ubuntu 22.04 o el 5.1 de Debian 12 no se puede exportar.
+# python3-setuptools: arma proxy-tools (pywebview), que no publica ruedas, sin bajar nada más.
+DEPENDE = ("python3 (>= 3.12), python3-venv, python3-setuptools, python3-gi, gir1.2-gtk-3.0, gir1.2-webkit2-4.1 | gir1.2-webkit2-4.0, "
+           "python3-tk, ffmpeg (>= 7:6.0), xdg-utils, gstreamer1.0-plugins-good, gstreamer1.0-libav, "     # GStreamer: la ventana reproduce H.264 y AAC
+           "fontconfig, fonts-liberation2 | fonts-liberation, fonts-dejavu-core")     # letras libres en lugar de Arial, Times, Segoe UI (motor/letras.py)
 RECOMIENDA = "git, cmake, build-essential, pciutils, va-driver-all, mesa-vulkan-drivers"      # VA-API y Vulkan: cualquier placa
 
 DESCRIPCION = """Editor de video local, simple y libre
@@ -156,8 +160,10 @@ def _miembro_ar(nombre, datos, mtime):
     return cab.encode("ascii") + datos + (b"\n" if len(datos) % 2 else b"")
 
 
-def armar(destino=None):
-    v = version()
+def armar(destino=None, v=None):
+    """v: otra version para el paquete (por ejemplo 1.3.0+prueba1, para probar antes de publicar: apt la toma como mas nueva
+    que la 1.3.0)."""
+    v = v or version()
     mtime = int(time.time())
     lista = archivos_del_programa()
 
@@ -191,7 +197,11 @@ def armar(destino=None):
 
 
 if __name__ == "__main__":
-    ruta = armar(sys.argv[1] if len(sys.argv) > 1 else None)
+    otra = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--version=")), None)
+    if otra and not re.fullmatch(r"[0-9][0-9A-Za-z.+~]*", otra):
+        sys.exit("--version: solo números, letras y . + ~ (por ejemplo 1.3.0+prueba1)")
+    sueltos = [a for a in sys.argv[1:] if not a.startswith("--")]
+    ruta = armar(sueltos[0] if sueltos else None, otra)
     print("Listo: %s  (%.1f MB)" % (ruta, os.path.getsize(ruta) / 1e6))
     with open(ruta, "rb") as f:
         print("SHA-256: " + hashlib.sha256(f.read()).hexdigest())

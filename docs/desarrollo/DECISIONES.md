@@ -657,3 +657,12 @@ de cada decisión para que Diego pueda revisarla y revertirla.
   Además, el registro de la notebook terminaba en «Versión anterior borrada»: el paso que sigue prueba el Python recién copiado
   (`import av, webview, PIL, numpy`) y la primera vez el antivirus revisa cada biblioteca. `Probar-Programa` esperaba sin tope
   (Start-Process -Wait): ahora muestra «Probando que Moviola arranque…» y espera hasta 5 minutos; si pasa, avisa y sigue.
+- **El manual, ordenado por tareas y no por pantallas** (después de la 1.3.0). Quien abre el manual quiere hacer algo («tapar
+  una cara», «que la música baje cuando hablo»), no recorrer menús: cada capítulo es una tarea, con el nombre exacto de los
+  botones tal como aparecen (se sacaron del HTML y del catálogo de efectos, no de memoria). Un capítulo «Tu primer video en cinco
+  minutos» para quien nunca editó. Las capturas salen de la ventana real con un video de muestra armado para eso (degradés de
+  FFmpeg y una voz de Windows): sin videos ni carpetas personales. Se toman a 1360x768, la resolución del TV de Diego.
+- **El nombre del archivo en la barra crece desde 0** (`flex: 1 1 0`, mínimo 14ch). Con `flex: 1 1 auto` la barra decidía si
+  pasar a dos filas midiendo el nombre y sus datos enteros, y a 1360 de ancho mandaba «Exportar…» solo a la segunda fila aunque
+  el nombre podía achicarse con «…». El mínimo va con `#barra .barra__archivo` porque `#barra > * { min-width: 0 }` lo pisa.
+  Lo encontró una captura del manual; `prueba_adaptable_app.py` lo cubre a 1360x768 y 1280x720.

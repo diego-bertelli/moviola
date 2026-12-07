@@ -24,6 +24,7 @@ from motor import carpeta_programas as _carpeta_programas, EXE as _EXE      # d�
 from motor import popen as _popen          # atado a Moviola: si se cierra, se cierra
 import threading
 import tempfile
+from motor import prefijo_temporal as _prefijo_temporal
 
 from motor import efectos as _fx
 from motor import SOLO_ARCHIVOS
@@ -206,14 +207,16 @@ def _tiempos_de_palabras(f, por_id):
     return out
 
 
-def a_ass(frases, estilo, ancho, alto, duracion=None, palabras=None):
+def a_ass(frases, estilo, ancho, alto, duracion=None, palabras=None, familia=None):
     """Un .ass listo para `ass=` de ffmpeg, en la resolución exacta de la salida (1 unidad = 1 píxel).
 
     Con el estilo «karaoke», cada frase se escribe una vez por palabra, con la que se dice del color de resaltado: el texto no se mueve
-    y la palabra va cambiando de color a medida que se dice. `palabras` son las palabras medidas del proyecto (opcional)."""
+    y la palabra va cambiando de color a medida que se dice. `palabras` son las palabras medidas del proyecto (opcional). `familia`:
+    la de la letra que se usa de verdad (en Linux puede ser una libre en lugar de la de Windows; ver letras.py)."""
     est = limpiar_estilo(estilo)
     por_id = {w["id"]: w for w in palabras} if palabras else {}
-    familia, negrita = FAMILIAS[est["fuente"]]
+    familia_catalogo, negrita = FAMILIAS[est["fuente"]]
+    familia = familia or familia_catalogo
     tam = max(8, int(round(alto * est["tamano"] / 100.0)))
     color = _rgb(_fx.COLORES_TEXTO[est["color"]])
     if est["caja"]:
@@ -259,6 +262,11 @@ _PROGRESO = re.compile(r"progress\s*=\s*(\d+)\s*%")
 
 def buscar_whisper():
     """Ruta del whisper-cli instalado, o None."""
+    if os.name != "nt" and _carpeta_programas():
+        # en Linux, primero el que compilo moviola-componentes (la version que se probo con Moviola): auditoria, L8
+        propio = os.path.join(_carpeta_programas(), "whisper.cpp", "whisper-cli")
+        if os.path.isfile(propio):
+            return propio
     ruta = shutil.which("whisper-cli")
     if ruta and os.path.isabs(ruta):
         return ruta
@@ -643,7 +651,7 @@ def transcribir_completo(p, idioma="es", max_letras=32, cancelar=None, avisar=No
         if avisar:
             avisar(min(0.999, max(0.0, f)))
 
-    carpeta = tempfile.mkdtemp(prefix="moviola-voz-")
+    carpeta = tempfile.mkdtemp(prefix=_prefijo_temporal("voz"))
     try:
         copia = p.instantanea()
         copia.pistas = [pista for pista in copia.pistas if pista["id"] == a1["id"]]      # solo la voz

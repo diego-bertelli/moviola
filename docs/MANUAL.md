@@ -1,111 +1,198 @@
 # Manual de Moviola
 
 Moviola es un editor de video y audio que funciona **en tu computadora**: no necesita internet, no pide una cuenta y no sube tus
-archivos a ningún lado. Con Moviola podés cortar, ordenar clips, sumar música, poner subtítulos, un logo o un título, y guardar el
-resultado en el formato que necesites (para redes, para WhatsApp, para YouTube o para archivar).
+archivos a ningún lado. Sirve para cortar, ordenar clips, sumar música, poner subtítulos, un logo o un título, tapar caras, limpiar
+la voz y guardar el resultado en el formato que necesites: para redes, para WhatsApp, para YouTube o para archivar.
 
-Este manual va de lo básico a lo avanzado. No hace falta saber nada de edición: cada palabra técnica se explica la primera vez que
-aparece.
+Este manual está ordenado **por lo que querés hacer**. No hace falta saber nada de edición: cada palabra técnica se explica la
+primera vez que aparece, y al final hay un [glosario](#palabras-raras-explicadas).
 
-> **Versión:** 1.2.0 · **Licencia:** GNU GPL v3 o posterior (software libre) · **Código:** https://github.com/diego-bertelli/moviola
+> **Versión:** 1.3.0 · **Licencia:** GNU GPL v3 o posterior (software libre) · **Código:** https://github.com/diego-bertelli/moviola
 
 ---
 
 ## Índice
 
-1. [Instalar Moviola](#1-instalar-moviola)
-2. [La pantalla de inicio](#2-la-pantalla-de-inicio)
-3. [La pantalla de edición: qué es cada parte](#3-la-pantalla-de-edición-qué-es-cada-parte)
+**Empezar**
+
+1. [Instalar Moviola](#1-instalar-moviola) (Windows y Linux)
+2. [Tu primer video en cinco minutos](#2-tu-primer-video-en-cinco-minutos)
+3. [Conocer la pantalla](#3-conocer-la-pantalla)
+
+**Editar**
+
 4. [Moverse por el video](#4-moverse-por-el-video)
 5. [Cortar y ordenar](#5-cortar-y-ordenar)
-6. [Varios videos, música y audios extra](#6-varios-videos-música-y-audios-extra)
-7. [Cortar los silencios de una vez](#7-cortar-los-silencios-de-una-vez)
-8. [Subtítulos automáticos](#8-subtítulos-automáticos)
-9. [Editar por texto](#9-editar-por-texto)
-10. [Efectos: color, logo, texto y sonido](#10-efectos-color-logo-texto-y-sonido)
-11. [Transiciones, velocidad y fundidos](#11-transiciones-velocidad-y-fundidos)
-12. [Exportar: guardar el video terminado](#12-exportar-guardar-el-video-terminado)
-13. [Proyectos: guardar el trabajo para seguir después](#13-proyectos-guardar-el-trabajo-para-seguir-después)
-14. [Recetas («presets») y muchos videos a la vez](#14-recetas-presets-y-muchos-videos-a-la-vez)
-15. [Bajar un video de YouTube](#15-bajar-un-video-de-youtube)
-16. [Video con fotos](#16-video-con-fotos)
-17. [Atajos de teclado](#17-atajos-de-teclado)
-18. [Preguntas frecuentes y problemas](#18-preguntas-frecuentes-y-problemas)
-19. [Palabras raras, explicadas](#19-palabras-raras-explicadas)
+6. [Sumar videos, fotos, música y voces](#6-sumar-videos-fotos-música-y-voces)
+7. [Sacar los silencios de una vez](#7-sacar-los-silencios-de-una-vez)
+8. [Encontrar escenas y armar capítulos para YouTube](#8-encontrar-escenas-y-armar-capítulos-para-youtube)
+
+**Lo que se dice**
+
+9. [Poner subtítulos (y traducirlos)](#9-poner-subtítulos-y-traducirlos)
+10. [Editar borrando palabras](#10-editar-borrando-palabras)
+
+**Imagen y sonido**
+
+11. [Corregir la luz y el color](#11-corregir-la-luz-y-el-color)
+12. [Poner un logo o un título](#12-poner-un-logo-o-un-título)
+13. [Hacer que un ajuste cambie con el tiempo](#13-hacer-que-un-ajuste-cambie-con-el-tiempo)
+14. [Tapar caras u objetos, y cambiar el fondo](#14-tapar-caras-u-objetos-y-cambiar-el-fondo)
+15. [Mejorar el sonido](#15-mejorar-el-sonido)
+16. [Transiciones, velocidad y cámara lenta](#16-transiciones-velocidad-y-cámara-lenta)
+
+**Terminar**
+
+17. [Exportar: guardar el video terminado](#17-exportar-guardar-el-video-terminado)
+18. [Hacer muchos videos de una vez](#18-hacer-muchos-videos-de-una-vez)
+19. [Guardar el proyecto para seguir después](#19-guardar-el-proyecto-para-seguir-después)
+
+**Más**
+
+20. [Armar un video con fotos](#20-armar-un-video-con-fotos)
+21. [Bajar un video de YouTube](#21-bajar-un-video-de-youtube)
+22. [Que la placa de video haga el trabajo pesado](#22-que-la-placa-de-video-haga-el-trabajo-pesado)
+23. [Atajos de teclado](#23-atajos-de-teclado)
+24. [Problemas frecuentes](#24-problemas-frecuentes)
+
+[Palabras raras, explicadas](#palabras-raras-explicadas) · [Sobre Moviola](#sobre-moviola)
 
 ---
 
 ## 1. Instalar Moviola
 
-Moviola funciona en **Windows 11** de 64 bits (Windows 10 debería andar, pero no se probó).
+### En Windows
+
+Moviola funciona en **Windows 10 y 11** de 64 bits.
 
 1. Entrá a la página de versiones: https://github.com/diego-bertelli/moviola/releases
-2. Bajá el archivo `Moviola-1.2.0-instalador.zip` (pesa unos 220 MB).
+2. Bajá `Moviola-1.3.0-instalador.zip` (pesa unos 285 MB).
 3. Descomprimilo (botón derecho → *Extraer todo…*).
 4. Hacé doble clic en **`Instalar-Moviola.bat`**.
 
-Se abre una ventana negra (la «consola») que va contando lo que hace. **No pide permisos de administrador**: se instala solo para
-tu usuario. Además de Moviola, ofrece bajar:
+Se abre una ventana negra (la «consola») que cuenta lo que hace en ocho pasos. **No pide permisos de administrador**: se instala
+solo para tu usuario. No hagas clic adentro de esa ventana mientras trabaja; si lo hacés, no pasa nada, pero es más prolijo
+dejarla tranquila.
 
-- **whisper**, el programa que escucha la voz y escribe los subtítulos, con un **modelo** (el «diccionario» que usa para
-  reconocer palabras; los hay más chicos y rápidos o más grandes y precisos). Si ya lo tenías, lo reconoce y no lo baja de nuevo.
-- **yt-dlp**, el programa que baja videos de YouTube.
+Además de Moviola, el instalador **pregunta** si querés bajar las herramientas que usan algunas funciones. Todas son libres y
+gratis, y cualquiera se puede saltear y sumar después volviendo a correr el instalador:
 
-Todo lo que baja lo comprueba con una **suma de verificación** (una huella del archivo) antes de usarlo. Al terminar quedan accesos en
-el menú Inicio y en el escritorio, y los proyectos de Moviola (`.moviola`) se abren con doble clic.
+| Herramienta | Para qué | Pesa |
+|---|---|---|
+| **whisper** y un modelo | Escuchar la voz y escribir los subtítulos | desde 148 MB (el recomendado, 574 MB) |
+| **yt-dlp** | Bajar videos de YouTube | 23 MB |
+| **DeepFilterNet** | Limpiar la voz | 27 MB |
+| **IA para la imagen** | Mejorar la resolución y la cámara lenta con IA | 477 MB de descarga, unos 70 MB instalados |
+| Caras, fondo, objetos | Tapar caras, quitar el fondo, seguir objetos | 230 KB, 15 MB y 74 MB |
+| Separar voz y música | Dejar solo la voz o solo la música | 166 MB |
+| Traducción | Traducir los subtítulos sin internet | 373 MB |
 
-**Actualizar:** se hace igual. El instalador nuevo reemplaza al viejo y conserva tus ajustes.
+Todo lo que baja lo comprueba con una **suma de verificación** (una huella del archivo): si no coincide, no lo instala. Al terminar
+quedan accesos en el menú Inicio y en el escritorio, y los proyectos de Moviola (`.moviola`) se abren con doble clic.
 
-**Desinstalar:** desde *Configuración → Aplicaciones → Aplicaciones instaladas → Moviola*, o con `Desinstalar-Moviola.bat` dentro
-de la carpeta del programa. Tus videos y proyectos no se tocan.
+La primera vez, al final, el instalador prueba que Moviola arranque. Puede tardar un par de minutos porque el antivirus revisa los
+archivos nuevos: es normal.
 
 > Windows puede mostrar un aviso azul («Windows protegió su PC») porque el instalador no está firmado con un certificado pago. Si lo
 > bajaste de la página oficial, tocá *Más información → Ejecutar de todas formas*.
 
+### En Linux (Debian, Ubuntu, Linux Mint) — en prueba
+
+Hay un paquete `.deb` para Linux Mint 22, Ubuntu 24.04 y Debian 13 o más nuevos, de 64 bits.
+
+1. Bajá `moviola_1.3.0_amd64.deb` de la misma página de versiones.
+2. Instalalo desde una terminal (con internet, porque baja lo que necesita):
+
+   ```
+   sudo apt install ./moviola_1.3.0_amd64.deb
+   ```
+
+3. Para sumar whisper, yt-dlp y los modelos de IA, corré (sin `sudo`):
+
+   ```
+   moviola-componentes
+   ```
+
+Moviola queda en el menú, y los proyectos `.moviola` se abren con doble clic. Las funciones con IA andan con el procesador.
+
+> Moviola necesita **FFmpeg 6 o más nuevo**. Mint 22, Ubuntu 24.04 y Debian 13 ya lo traen; Linux Mint 21 y Debian 12
+> traen uno más viejo, que no alcanza para exportar.
+
+### Actualizar y desinstalar
+
+**Actualizar:** se hace igual que instalar. La versión nueva reemplaza a la vieja y conserva tus ajustes.
+
+**Desinstalar en Windows:** desde *Configuración → Aplicaciones → Aplicaciones instaladas → Moviola*, o con
+`Desinstalar-Moviola.bat` dentro de la carpeta del programa. Lo que se bajó aparte (whisper, los modelos) lo pregunta uno por uno.
+
+**Desinstalar en Linux:** `sudo apt remove moviola`.
+
+En los dos casos, **tus videos y proyectos no se tocan**.
+
 ---
 
-## 2. La pantalla de inicio
+## 2. Tu primer video en cinco minutos
+
+Si nunca editaste, empezá por acá. Vas a sacarle el principio y el final a un video y guardarlo listo para mandar.
+
+1. Abrí Moviola y tocá **Editar un video**. Elegí el archivo (o arrastralo a la ventana).
+2. Tocá **Espacio** para verlo. Cuando llegues a donde querés que empiece, pausá con **Espacio** otra vez.
+3. Tocá **Dividir** (o la tecla **S**): el video queda partido en dos en ese punto.
+4. Hacé clic en el pedazo de la izquierda (se marca en coral) y tocá **Borrar** (o **Supr**). El resto se corre solo al principio.
+5. Repetí lo mismo con el final: llevá la línea roja hasta donde querés que termine, **Dividir**, elegí el pedazo de la derecha y
+   **Borrar**.
+6. Tocá **Exportar…** (arriba a la derecha), elegí la calidad **Liviana** si es para WhatsApp, y **Exportar**.
+7. Al terminar, **Mostrar en la carpeta** te lleva al archivo nuevo.
+
+Tu video original **no cambió**: Moviola siempre guarda el resultado en un archivo aparte. Si te equivocaste en cualquier paso,
+**Ctrl + Z** lo deshace.
+
+---
+
+## 3. Conocer la pantalla
+
+### La pantalla de inicio
 
 ![La pantalla de inicio de Moviola](manual/01-inicio.png)
 
-- **Editar un video**: abrís un archivo y empezás a trabajar. También podés **arrastrar** el archivo a la ventana.
-- **Crear un proyecto**: elegís varios videos y Moviola los pone uno detrás de otro.
-- **Abrir un proyecto**: retomás un trabajo guardado (archivo `.moviola`).
-- **Procesar varios**: le aplicás una receta a muchos videos de una vez (ver [capítulo 14](#14-recetas-presets-y-muchos-videos-a-la-vez)).
-- **Bajar de YouTube**: ver [capítulo 15](#15-bajar-un-video-de-youtube).
-- **Video con fotos**: ver [capítulo 16](#16-video-con-fotos).
+| Botón | Para qué |
+|---|---|
+| **Editar un video** | Abrís un video, un audio o una foto y empezás a trabajar. También podés arrastrar el archivo a la ventana |
+| **Crear un proyecto** | Elegís varios videos y Moviola los pone uno detrás de otro |
+| **Abrir un proyecto** | Seguís con un trabajo guardado (archivo `.moviola`) |
+| **Procesar varios** | Le aplicás un preset a muchos videos de una vez ([capítulo 18](#18-hacer-muchos-videos-de-una-vez)) |
+| **Video con fotos** | Armás un video con fotos ([capítulo 20](#20-armar-un-video-con-fotos)) |
+| **Bajar de YouTube** | Bajás un video para editarlo ([capítulo 21](#21-bajar-un-video-de-youtube)) |
 
-Con un proyecto abierto, el botón **Inicio** (arriba, en la barra) vuelve a esta pantalla sin cerrar nada: para abrir otra cosa
-o retomar un reciente. **Volver al proyecto** (o `Esc`) te deja donde estabas.
+Abajo aparecen los últimos proyectos que abriste. Si Moviola se cerró de golpe (un corte de luz, por ejemplo) con cambios sin
+guardar, acá te ofrece **Recuperarlo**.
 
-Abajo aparecen los últimos proyectos que abriste. Si Moviola se cerró de golpe (un corte de luz, por ejemplo) con cambios sin guardar,
-acá te ofrece **recuperarlos**.
+Con un proyecto abierto, el botón **Inicio** de la barra de arriba vuelve a esta pantalla sin cerrar nada. **Volver al proyecto**
+(o `Esc`) te deja donde estabas.
 
-Moviola abre casi cualquier formato: MP4, MOV, MKV, AVI, WebM, MPG y muchos más, audios como MP3, WAV, FLAC u OGG, y fotos
-(JPG, PNG y otras).
+Moviola abre casi cualquier formato: MP4, MOV, MKV, AVI, WebM, MPG y muchos más; audios como MP3, WAV, FLAC u OGG; y fotos
+(JPG, PNG, WebP y otras).
 
----
-
-## 3. La pantalla de edición: qué es cada parte
+### La pantalla de edición
 
 ![La pantalla de edición](manual/02-edicion.png)
 
 | Zona | Para qué sirve |
 |---|---|
-| **Arriba** | El nombre del archivo, sus datos (tamaño, cuadros por segundo, formato), *Guardar*, *Abrir*, **Con un preset…** y **Exportar…** |
-| **Izquierda: el visor** | Lo que se ve en el cuadro actual, con los efectos, el logo y los subtítulos aproximados |
-| **Debajo del visor** | El número de **cuadro** y el **tiempo**, y los botones para avanzar y retroceder |
-| **Derecha: el panel, con tres pestañas** | **Clip**: volumen, fundidos, velocidad y lo demás del clip elegido. **Efectos**: sus efectos y la transición. **Archivos**: los videos y audios del proyecto, y los botones para sumar más. El número de cada pestaña dice cuántos efectos o archivos hay |
-| **La franja de herramientas** | Justo arriba de la línea de tiempo, en cinco grupos: marcar un tramo, cortar, deshacer y rehacer, lo que se dice (silencios, subtítulos, editar por texto) e imagen (escenas, medidores). A la derecha, el zoom y el imán |
-| **Abajo: la línea de tiempo** | El montaje: cada pista es una fila. **V1** es el video, **A1** su sonido y **A2**, **A3**… la música o las voces que sumes |
+| **Arriba** | El nombre del archivo y sus datos, **Inicio**, **Abrir…**, **Guardar**, el control de **Aceleración** (CPU o GPU), **Con un preset…** y **Exportar…** |
+| **El visor** | Lo que se ve en el cuadro actual, con los efectos, el logo y los subtítulos |
+| **Debajo del visor** | El número de **cuadro** y el **tiempo**, y los botones para reproducir, avanzar y retroceder |
+| **El panel de la derecha** | Tres pestañas: **Clip** (volumen, fundidos, velocidad y lo demás del clip elegido), **Efectos** (sus efectos y la transición) y **Archivos** (los videos y audios del proyecto, y los botones para sumar más). El número de cada pestaña dice cuántos efectos o archivos hay |
+| **La franja de herramientas** | Justo arriba de la línea de tiempo, en cinco grupos: marcar un tramo, cortar, deshacer y rehacer, lo que se dice (silencios, subtítulos, editar por texto) e imagen (escenas, medidores). A la derecha, el imán y el zoom |
+| **La línea de tiempo** | El montaje. Cada pista es una fila: **V1** es el video, **A1** su sonido, y **A2**, **A3**… la música o las voces que sumes |
 
-En una pantalla angosta algunas herramientas muestran solo el ícono; al pasar el mouse dicen qué hacen.
+En una pantalla chica algunas herramientas muestran solo el ícono; al pasar el mouse dicen qué hacen.
 
 La **línea roja** que cruza la línea de tiempo es el **cursor**: marca el instante que muestra el visor. Casi todo lo que hacés pasa
 «en el cursor».
 
-En la pista de audio se ve la **onda** del sonido: los picos altos son voz o ruido, las partes planas son silencio. Sirve para encontrar
-dónde cortar sin escuchar todo.
+En las pistas de audio se ve la **onda** del sonido: los picos altos son voz o ruido, las partes planas son silencio. Sirve para
+encontrar dónde cortar sin escuchar todo.
 
 > **Un video es una sucesión de fotos.** Cada foto se llama **cuadro** (o *frame*). Un video de «30 fps» muestra 30 cuadros por
 > segundo. Moviola te deja ir cuadro por cuadro, así que podés cortar exactamente donde quieras.
@@ -120,53 +207,71 @@ dónde cortar sin escuchar todo.
 - **Inicio / Fin**: ir al principio o al final.
 - **J / K / L**: un segundo atrás, pausa, reproducir (como en los editores profesionales).
 - **Un clic en la línea de tiempo** lleva el cursor ahí.
-- **Ctrl + rueda del mouse** (o `+` / `−`) acerca o aleja la línea de tiempo para ver más detalle; `0` vuelve a mostrar todo.
+- **Ctrl + rueda del mouse** (o `+` / `−`) acerca o aleja la línea de tiempo; `0` (o **Ajustar**) vuelve a mostrar todo.
 
-Algunos formatos (por ejemplo, video de celulares nuevos en HEVC, o archivos de cámaras profesionales) no se pueden reproducir
-directamente en la ventana. En ese caso Moviola prepara solo, en segundo plano, una **copia liviana** para mirar (se llama **proxy**) y
-muestra una barra de avance. Mientras tanto podés recorrer el video cuadro por cuadro. El archivo exportado siempre sale del original,
-no de la copia.
+Algunos formatos (video de celulares nuevos en HEVC, archivos de cámaras profesionales) no se pueden reproducir directo en la
+ventana. En ese caso Moviola prepara sola, en segundo plano, una **copia liviana** para mirar (se llama **proxy**) y muestra una
+barra de avance. Mientras tanto podés recorrer el video cuadro por cuadro. El archivo exportado siempre sale del original, no de la
+copia.
 
 ---
 
 ## 5. Cortar y ordenar
 
-**Cortar en un punto:** llevá el cursor al lugar y tocá **Dividir** (o la tecla **S**). El clip queda partido en dos.
+**Cortar en un punto:** llevá el cursor al lugar y tocá **Dividir** (o **S**). El clip queda partido en dos.
 
-**Borrar un clip:** hacé clic en él (se marca en coral) y tocá **Borrar** (o **Supr**). El hueco se cierra solo: lo que sigue se corre
-hacia la izquierda.
+**Borrar un clip:** hacé clic en él (se marca en coral) y tocá **Borrar** (o **Supr**). El hueco se cierra solo: lo que sigue se
+corre hacia la izquierda.
 
 **Borrar un tramo:** marcá dónde empieza con **Entrada** (**I**) y dónde termina con **Salida** (**O**), y tocá **Borrar**. Para
-quedarte solo con ese tramo y tirar el resto, usá **Recortar**. **Esc** saca las marcas.
+quedarte solo con ese tramo y tirar el resto, usá **Recortar**. **Sacar marcas** (o **Esc**) las quita.
 
 **Con el mouse:**
 
-- **Arrastrá un clip** para ponerlo antes o después de otro.
+- **Arrastrá un clip** para ponerlo antes o después de otro. En la pestaña **Clip** también están **◀ Mover antes** y
+  **Mover después ▶**.
 - **Tirá del borde** de un clip para acortarlo (o alargarlo, si el archivo original tiene más material).
-- El **imán** pega los bordes al cursor, a las marcas y a los otros cortes, para que no queden huecos de un cuadro. Mantené **Alt**
+- El **Imán** pega los bordes al cursor, a las marcas y a los otros cortes, para que no queden huecos de un cuadro. Mantené **Alt**
   mientras arrastrás para soltarlo un momento. **Esc** cancela el arrastre.
+
+**Editar la imagen y el sonido por separado:** **Separar audio** (en la pestaña **Clip**) despega el sonido del video, para cortar
+uno sin el otro.
 
 **Deshacer y rehacer:** **Ctrl + Z** y **Ctrl + Y**. Funciona con todo, incluso con los cortes en grupo.
 
 ---
 
-## 6. Varios videos, música y audios extra
+## 6. Sumar videos, fotos, música y voces
 
-**Sumar videos o fotos:** en la pestaña **Archivos** del panel de la derecha, *Agregar videos o fotos…*, o arrastrá los archivos a ese panel. Cada foto entra como un clip de unos segundos que podés alargar. Cada archivo aparece
-con sus botones **Al final** (lo pone al final del montaje) o **En el cursor** (lo mete donde está la línea roja).
+**Sumar videos o fotos:** en la pestaña **Archivos**, **Agregar videos o fotos…**, o arrastrá los archivos a ese panel. Cada foto
+entra como un clip de unos segundos que podés alargar. Cada archivo aparece con sus botones **Al final** (lo pone al final del
+montaje) o **En el cursor** (lo mete donde está la línea roja).
 
-**Sumar música o una voz:** con *Agregar audio…*, en la misma pestaña **Archivos**. El audio va a una pista nueva (A2, A3…) desde el
-cursor. Lo podés arrastrar adonde quieras.
+**Sumar música o una voz:** con **Agregar audio…**, en la misma pestaña. El audio va a una pista nueva (A2, A3…) desde el cursor, y
+lo podés arrastrar adonde quieras.
 
-**El volumen y los fundidos** de cada clip se ajustan en la pestaña **Clip** del panel. Un **fundido** es una entrada o salida gradual: el sonido sube
-o baja de a poco, o la imagen aparece desde negro (o blanco).
+**Volumen y fundidos:** se ajustan en la pestaña **Clip**. Un **fundido** es una entrada o salida gradual: el sonido sube o baja de a
+poco, o la imagen aparece desde negro (o blanco). **Silenciar el audio** apaga una pista entera sin borrarla.
 
-**Que la música baje cuando alguien habla:** elegí un clip de la pista de música y activá *Bajar cuando habla el audio del video*. Esta
-técnica se llama **ducking**: mientras suena la voz, la música baja; cuando la voz calla, vuelve.
+**Que la música baje cuando alguien habla:** elegí un clip de la pista de música y activá **Bajar cuando habla el audio del video**.
+Esta técnica se llama **ducking**: mientras suena la voz, la música baja; cuando la voz calla, vuelve.
+
+**Sincronizar un audio grabado aparte.** Si grabaste el sonido con otro aparato (un grabador, un micrófono corbatero, el celular),
+Moviola lo pone en su lugar exacto:
+
+1. Sumalo con **Agregar audio…**, más o menos donde va.
+2. Elegí ese clip y tocá **Sincronizar con el audio de la cámara** (en la pestaña **Clip**). Moviola compara los dos sonidos y lo
+   corre al lugar justo, con un error menor a dos milésimas de segundo.
+3. Te ofrece **Silenciar el audio de la cámara**, para que quede solo el bueno.
+
+Funciona aunque ya hayas cortado el video. Si los dos audios no grabaron lo mismo, avisa y no mueve nada. Todo se deshace con
+**Ctrl + Z**.
+
+**Medir el volumen del proyecto** (en la pestaña **Clip**) te dice qué tan fuerte va a sonar el video exportado.
 
 ---
 
-## 7. Cortar los silencios de una vez
+## 7. Sacar los silencios de una vez
 
 ![Cortar silencios](manual/06-silencios.png)
 
@@ -174,17 +279,37 @@ Ideal para clases, entrevistas o videos de redes: saca las pausas sin tener que 
 
 1. Tocá **Silencios…**
 2. Ajustá:
-   - **Es silencio por debajo de**: qué tan bajo tiene que ser el sonido para contar como silencio, en **dB** (decibeles: la medida
-     del volumen; −35 dB es bastante bajo, −50 dB es casi nada).
-   - **Dura al menos**: las pausas más cortas que esto se respetan (las pausas cortas son parte de hablar natural).
+   - **Es silencio por debajo de**: qué tan bajo tiene que ser el sonido para contar como silencio, en **dB** (decibeles, la medida
+     del volumen: −35 dB es bastante bajo, −50 dB es casi nada).
+   - **Dura al menos**: las pausas más cortas que esto se respetan, porque son parte de hablar natural.
    - **Dejar de margen**: un poquito de aire antes y después de cada corte, para que no suene «mordido».
 3. **Buscar silencios** te muestra cuántos encontró, cuánto suman y cómo quedaría el video, sin cambiar nada todavía.
-4. **Cortar los silencios** los saca todos juntos. El video, el audio y la música quedan sincronizados, y un solo **Ctrl + Z** los
-   devuelve.
+4. **Cortar los N silencios** (el botón dice cuántos) los saca todos juntos. El video, el audio y la música quedan sincronizados, y un solo **Ctrl + Z** los devuelve.
 
 ---
 
-## 8. Subtítulos automáticos
+## 8. Encontrar escenas y armar capítulos para YouTube
+
+Tocá **Escenas…** en la franja de herramientas. Moviola busca:
+
+- los **cambios de escena** (donde la toma cambia de golpe),
+- los **tramos negros**,
+- los **tramos congelados** (la imagen no se mueve).
+
+Con **Buscar** los encuentra; después podés **Cortar en los cambios**, **Sacar los negros** o **Sacar los congelados**. Un solo
+**Deshacer** lo devuelve todo.
+
+**Capítulos para YouTube.** En el mismo diálogo, Moviola arma el texto para pegar en la descripción del video («0:00 …»,
+«1:23 …»), y YouTube divide la barra en partes con nombre.
+
+- Corta en **los cambios de escena** o en **las pausas de lo que se dice** (esto último si el video ya tiene subtítulos).
+- Elegís cuánto dura **cada capítulo como mínimo**. Si YouTube no los va a mostrar (pide al menos tres, de diez segundos o más),
+  te avisa.
+- El título de cada capítulo sale de lo primero que se dice en él, o «Parte N». Corregilo y tocá **Copiar los capítulos**.
+
+---
+
+## 9. Poner subtítulos (y traducirlos)
 
 ![Subtítulos](manual/03-subtitulos.png)
 
@@ -194,23 +319,27 @@ computadora**. Nada se manda a internet.
 1. Tocá **Subtítulos…**
 2. Elegí el **idioma** y cuántas **letras por frase** querés (menos letras = frases más cortas, mejor para celular).
 3. Tocá **Transcribir**. La primera vez tarda un poco más porque carga el modelo. Se ve el avance.
-4. Revisá la lista: cada frase tiene su tiempo de inicio y de fin. Corregí lo que haga falta, borrá con la ✕ o sumá una frase a mano
-   en el cursor. El botón ▸ la reproduce.
-5. Elegí **cómo se ven**: letra, tamaño, color, contorno negro, fondo oscuro, todo en mayúsculas, posición y distancia al borde.
-   Con **Resaltar la palabra que se dice** se logra el efecto **karaoke**, muy usado en redes.
+4. Revisá la lista: cada frase tiene su tiempo de inicio y de fin. Corregí lo que haga falta, borrá con la ✕ o sumá una con
+   **Agregar una frase acá** (en el cursor). El botón ▸ la reproduce.
+5. Elegí **cómo se ven**: letra, tamaño, color, contorno, fondo oscuro, todo en mayúsculas, posición y distancia al borde. Con
+   **Resaltar la palabra que se dice** se logra el efecto **karaoke**, muy usado en redes.
 
-Los subtítulos se ven en el visor mientras editás. Al exportar podés **quemarlos** (quedan dibujados sobre la imagen, para redes) o
-guardarlos aparte como archivo **.srt** o **.vtt** (el formato que aceptan YouTube y los reproductores, para activarlos o no).
+Al exportar podés **quemarlos** (quedan dibujados sobre la imagen, para redes) o guardarlos aparte como archivo **.srt** o **.vtt**
+(el formato que aceptan YouTube y los reproductores, para activarlos o no).
 
-Los subtítulos se transcriben de la pista **A1** (la voz del video), tal como quedó el montaje. Si después cortás algo, Moviola te avisa
-que conviene transcribir de nuevo.
+Los subtítulos se transcriben de la pista **A1** (la voz del video), tal como quedó el montaje. Si después cortás algo, Moviola
+avisa que conviene transcribir de nuevo.
 
-> Si el botón *Transcribir* aparece apagado, falta whisper. Instalalo de nuevo con el instalador (se ofrece solo) o sumá las frases a
-> mano.
+**Traducir los subtítulos, sin internet.** En el mismo diálogo, elegí de qué idioma a cuál y tocá **Traducir las frases**. Moviola
+traduce oraciones enteras y deja los tiempos como estaban. De fábrica traduce entre español e inglés. **Ctrl + Z** vuelve al
+original. Las frases traducidas dejan de tener karaoke.
+
+> Si **Transcribir** o **Traducir** aparecen apagados, falta la herramienta. Volvé a correr el instalador, que la ofrece (en Linux,
+> `moviola-componentes`). El botón **i** (Acerca de) muestra qué herramientas encontró Moviola.
 
 ---
 
-## 9. Editar por texto
+## 10. Editar borrando palabras
 
 ![Editar por texto](manual/04-texto.png)
 
@@ -218,187 +347,293 @@ Es la forma más rápida de editar una charla: el video se convierte en texto y 
 
 1. Tocá **Por texto…** (si todavía no hay transcripción, te ofrece hacerla).
 2. Elegí palabras: un clic, **Shift + clic** para un tramo, o arrastrando.
-3. Apretá **Supr**: se corta el video, el audio, la música y los subtítulos en ese lugar. **Ctrl + Z** lo deshace.
+3. Apretá **Supr** (o **Borrar**): se corta el video, el audio, la música y los subtítulos en ese lugar. **Ctrl + Z** lo deshace.
 
 Además:
 
-- **Muletillas**: encuentra los «eh», «mmm», «o sea», «bueno» o «digamos» y los podés borrar todos juntos.
-- **Pausas largas**: las marcas ‖ con un número muestran cuánto dura cada silencio. Podés acortarlas todas de una vez.
+- **Muletillas**: encuentra los «eh», «mmm», «o sea», «bueno» o «digamos». **Marcarlas en el texto** las elige todas para borrarlas
+  juntas.
+- **Pausas largas**: las marcas ‖ con un número muestran cuánto dura cada silencio. **Acortarlas** las achica todas de una vez.
 - **Doble clic** en una palabra la corrige (cambia el subtítulo, no el audio).
-- **Espacio** escucha desde la palabra elegida.
+- **Espacio** (o **▶ Escuchar**) reproduce desde la palabra elegida.
 
 ---
 
-## 10. Efectos: color, logo, texto y sonido
+## 11. Corregir la luz y el color
 
-![El efecto Logo o imagen encima](manual/05-logo.png)
-
-Elegí un clip con un clic y abrí la pestaña **Efectos** del panel: ahí están **Efectos de video** y **Efectos de audio**. elegí uno de la lista y tocá
-**Agregar**. Cada efecto tiene su tarjeta con controles; la casilla la prende o la apaga sin perder los valores, las flechas ↑ ↓
-cambian el orden y la ✕ lo quita.
-
-**De imagen:**
+Elegí un clip con un clic y abrí la pestaña **Efectos**. Elegí un efecto de la lista y tocá **Agregar**. Cada efecto tiene su tarjeta
+con controles: la casilla lo prende o lo apaga sin perder los valores, las flechas ↑ ↓ cambian el orden y la ✕ lo quita.
 
 | Efecto | Qué hace |
 |---|---|
 | Brillo, contraste y saturación | Corrige la luz y el color (se ve en el visor mientras lo movés) |
 | Temperatura de color | Más cálido (anaranjado) o más frío (azulado) |
 | Curvas de luz | Aclara u oscurece las sombras y las luces por separado |
-| LUT de color | Aplica un «look» de color guardado en un archivo `.cube` (los traen muchos paquetes de color) |
+| LUT de color (.cube) | Aplica un «look» de color guardado en un archivo (los traen muchos paquetes de color) |
 | Reducir ruido de imagen | Limpia el grano de las tomas con poca luz |
 | Enfocar o suavizar | Marca más los detalles, o los suaviza |
+| **Mejorar la resolución (IA)** | Agranda la imagen dos, tres o cuatro veces y recupera detalle: para un video chico o viejo |
 | Estabilizar | Calma las sacudidas de una toma hecha a mano |
 | Rotar, Voltear | Gira de a 90° o da vuelta como un espejo |
 | Recortar bordes | Saca barras negras o algo que se coló en el borde |
 | Corregir distorsión de lente | Endereza las líneas curvas de un gran angular |
 | Enderezar el horizonte | Gira un poco la imagen y la amplía para que no queden esquinas negras |
-| **Logo o imagen encima** | Pone un logo o una marca de agua (ver abajo) |
-| Quitar el fondo verde o azul | La técnica de **pantalla verde** (*chroma key*): vuelve transparente el fondo y pone otro detrás |
-| Texto o título | Escribe un texto sobre la imagen, con letra, color, posición y tramo |
 | Zoom lento | Acerca o aleja la imagen de a poco, como en los documentales |
 
-**Logo o imagen encima, paso a paso:**
+**Mejorar la resolución (IA)** usa la placa de video. Con **Filmación** da el mejor resultado y es lento; **Dibujos o animación** es
+unas 25 veces más rápido.
 
-1. Agregá el efecto y tocá **Elegir…** para buscar la imagen. Conviene un `.png` con **fondo transparente**: se ve solo el dibujo, sin
-   recuadro.
-2. **Ubicalo**: elegí una de las 9 posiciones de la lista, o **arrastrá el logo con el mouse en el visor** y soltalo donde quieras.
-   Con el arrastre aparecen dos controles para afinar el lugar con números.
-3. Ajustá el **tamaño** (en % del ancho del video), la **opacidad** (menos opacidad = marca de agua suave) y el **margen**.
-4. Si querés que aparezca solo un rato, usá **Aparece a los** y **Desaparece a los** (en segundos desde el principio del clip; 0 = hasta
-   el final). El botón **Usar donde está la línea roja** toma el tiempo del cursor.
+**Medidores.** Para corregir el color con precisión, tocá **Medidores** en la franja de herramientas. Se abre un panel con la
+**forma de onda** (la luz de cada parte de la imagen), el **vectorscopio** (cuánto color hay y de qué tono) y el **histograma**
+(cuántos puntos oscuros, medios y claros hay). Muestran el cuadro que se ve, con los efectos aplicados, y se actualizan al mover el
+cursor.
 
-**De sonido:** quitar graves o agudos, graves y agudos (como el control de tono de un equipo), quitar ruido de fondo, quitar clics,
-nivelar la voz, compresor (achica la diferencia entre lo fuerte y lo suave), puerta de ruido (silencia lo que está por debajo de un
-nivel), limitador (evita que sature), eco, cambiar el tono y al revés.
-
-**Que un ajuste cambie con el tiempo (claves):** los ajustes que tienen los botones ◀ ◆ ▶ se pueden animar. Llevá la línea roja a un
-lugar, poné el valor y tocá ◆: eso es una **clave**. Poné otra más adelante con otro valor y Moviola pasa de uno al otro en línea recta.
-Para verlas todas juntas, tocá el **triángulo ▸** que aparece abajo a la izquierda del clip: debajo de la película se abre una fila por
-cada ajuste animado, con la curva del valor y un rombo por clave.
-
-- **Arrastrá un rombo** para cambiar la clave de lugar (queda en un cuadro exacto y se deshace con Ctrl+Z).
-- **Un clic** en el rombo lleva la línea roja hasta esa clave; ahí cambiás su valor en el panel.
-- Con el rombo elegido, las **flechas** lo corren de a un cuadro (con **Shift**, de a diez) y **Supr** lo borra.
-
-> La vista previa es **aproximada**: muestra el color básico, el volteo, el logo y los subtítulos. Los demás efectos se ven en el
-> archivo exportado, que siempre es el resultado exacto. La tarjeta de cada efecto avisa cuándo es así.
+> La vista previa del visor es **aproximada** para algunos efectos. El archivo exportado siempre es el resultado exacto, y la tarjeta
+> de cada efecto avisa cuándo algo se ve recién al exportar.
 
 ---
 
-## 11. Transiciones, velocidad y fundidos
+## 12. Poner un logo o un título
 
-**Transición:** elegí el clip que viene **después** de un corte. En *Transición* elegí el tipo (disolvencia, fundido por negro o por
-blanco, deslizar, cortina, círculo, pixelar, acercarse…) y la duración. La transición se arma con un poquito de imagen que sobra a cada
-lado del corte, así que **no cambia lo que dura el video**.
+![El efecto Logo o imagen encima](manual/05-logo.png)
 
-**Velocidad:** de ¼× (cuatro veces más lento) a 4× (cuatro veces más rápido). Opciones:
+**Un logo o una marca de agua:**
+
+1. Elegí el clip, pestaña **Efectos**, agregá **Logo o imagen encima** y tocá **Elegir…** para buscar la imagen. Conviene un `.png`
+   con **fondo transparente**: se ve solo el dibujo, sin recuadro.
+2. **Ubicalo**: elegí una de las nueve posiciones de la lista, o **arrastrá el logo con el mouse en el visor** y soltalo donde
+   quieras.
+3. Ajustá el **tamaño** (en % del ancho del video), la **opacidad** (menos opacidad = marca de agua suave) y el **margen**.
+4. Si querés que aparezca solo un rato, usá **Aparece a los** y **Desaparece a los** (en segundos desde el principio del clip;
+   0 = hasta el final). **Usar donde está la línea roja** toma el tiempo del cursor.
+
+**Un título o un texto:** agregá **Texto o título**, escribilo y elegí letra, color, posición y en qué tramo del clip aparece.
+
+**Otro fondo con pantalla verde:** **Quitar el fondo verde o azul** vuelve transparente un fondo de color liso y pone otro detrás
+(un color o una imagen). Esta técnica se llama **chroma key**. Para quitar el fondo **sin** pantalla verde, ver el
+[capítulo 14](#14-tapar-caras-u-objetos-y-cambiar-el-fondo).
+
+---
+
+## 13. Hacer que un ajuste cambie con el tiempo
+
+Algunos ajustes se pueden **animar**: que el logo cruce la pantalla, que la imagen se aclare de a poco, que la música baje en un
+momento justo. Se animan el lugar, el tamaño y la opacidad del logo; el brillo, el contraste y la saturación; y el volumen de los
+clips de audio.
+
+Debajo de cada ajuste animable aparecen los botones **◀ ◆ ▶**:
+
+1. Llevá la línea roja a un lugar, poné el valor que querés y tocá **◆**: eso es una **clave** (en inglés, *keyframe*).
+2. Llevá la línea roja más adelante, poné otro valor y tocá **◆** de nuevo.
+3. Entre las dos claves, Moviola pasa de un valor al otro de a poco.
+
+- **◀** y **▶** saltan de una clave a la otra. Tocar **◆** sobre una clave la quita. **Sin claves** vuelve al valor fijo.
+- Con el logo animado, **arrastrarlo en el visor** pone una clave en ese lugar.
+- Las claves quedan pegadas a ese momento del video: si cortás o acelerás el clip, siguen en su lugar.
+
+**Ver y mover las claves:** tocá el **triángulo ▸** que aparece abajo a la izquierda del clip. Debajo se abre una fila por cada
+ajuste animado, con la curva del valor y un rombo por clave.
+
+- **Arrastrá un rombo** para cambiar la clave de lugar.
+- **Un clic** en el rombo lleva la línea roja hasta esa clave; ahí cambiás su valor en el panel.
+- Con el rombo elegido, las **flechas** lo corren de a un cuadro (con **Shift**, de a diez) y **Supr** lo borra.
+
+---
+
+## 14. Tapar caras u objetos, y cambiar el fondo
+
+Estos efectos usan inteligencia artificial que corre **en tu computadora**. Si el instalador no los bajó, la tarjeta del efecto
+avisa qué falta.
+
+**Difuminar caras** (efecto de video). Busca las caras en cada cuadro y las tapa con un óvalo difuminado, pixelado o negro: para
+publicar un video sin mostrar quién aparece. Una cara que el detector pierde un instante sigue tapada. **Ver las caras en este
+cuadro** muestra, antes de exportar, qué caras encuentra.
+
+**Difuminar un objeto** (efecto de video). Tapa algo que marcás vos (una patente, un cartel, una persona) y lo sigue por todo el
+clip:
+
+1. Agregá el efecto y tocá **Marcar uno nuevo en el visor…**
+2. Hacé clic sobre el objeto (con **Shift**, sobre lo que **no** es). Moviola lo pinta para que veas qué va a seguir.
+3. **Seguirlo en todo el clip** lo busca cuadro por cuadro, en segundo plano. Se puede cancelar.
+
+Se elige si se difumina, se pixela o se tapa en negro, con un rectángulo o un óvalo. El objeto queda guardado en el proyecto: con
+**Pegar a un objeto**, en el efecto del logo, el logo lo acompaña cuando se mueve.
+
+**Quitar el fondo (IA)** (efecto de video). Separa a la persona del fondo **sin pantalla verde** y pone atrás el mismo fondo
+difuminado, un color liso o una imagen. **Ver cómo queda en este cuadro** lo muestra antes de exportar.
+
+**Seguir a la persona** (al exportar). Si pasás un video horizontal a vertical, el recorte se mueve suave detrás de las caras en vez
+de quedarse fijo en el centro. Ver el [capítulo 17](#17-exportar-guardar-el-video-terminado).
+
+---
+
+## 15. Mejorar el sonido
+
+Elegí un clip de audio (o el video, para su sonido) y en la pestaña **Efectos** buscá **Efectos de audio**.
+
+| Efecto | Qué hace |
+|---|---|
+| **Limpiar la voz (IA)** | Saca el ruido de fondo y deja la voz, también con ruidos que cambian: tránsito, gente, viento |
+| **Separar voz y música (IA)** | Deja solo la voz, solo la música, o baja una de las dos. Con la voz en 0 queda la pista para karaoke |
+| Quitar ruido de fondo | Baja el ruido parejo (soplido, ventilador, zumbido). Si se exagera, la voz suena metálica |
+| Quitar graves / Quitar agudos | Corta los golpes de micrófono o el siseo |
+| Graves y agudos | Como el control de tono de un equipo de música |
+| Quitar clics | Repara chasquidos cortos |
+| Nivelar la voz | Sube las partes bajas de una voz hasta emparejarlas con las fuertes |
+| Compresor | Achica la diferencia entre lo fuerte y lo suave |
+| Puerta de ruido | Silencia lo que suena por debajo de un nivel (el ruido entre frases) |
+| Limitador | Impide que el sonido pase de un tope, para que no sature |
+| Eco | Repite el sonido con un retraso |
+| Cambiar el tono | Sube o baja el tono sin cambiar la velocidad |
+| Al revés | Reproduce el audio de atrás para adelante |
+
+Para la voz de una charla grabada con ruido, lo más efectivo suele ser **Limpiar la voz (IA)** y después **Nivelar la voz**. Los
+efectos con IA tardan un poco más al exportar.
+
+Al exportar, **Normalizar el volumen** deja el video al nivel que usan las redes ([capítulo 17](#17-exportar-guardar-el-video-terminado)).
+
+---
+
+## 16. Transiciones, velocidad y cámara lenta
+
+**Transición:** elegí el clip que viene **después** de un corte; en la pestaña **Efectos**, en *Transición*, elegí el tipo
+(disolvencia, fundido por negro o por blanco, deslizar, cortina, círculo que se abre, pixelar, acercarse…) y la duración. La
+transición se arma con un poquito de imagen que sobra a cada lado del corte, así que **no cambia lo que dura el video**.
+
+**Velocidad** (pestaña **Clip**): de ¼× (cuatro veces más lento) a 4× (cuatro veces más rápido).
 
 - **Mantener el tono del audio**: que la voz no suene como ardilla ni como monstruo.
-- **Cámara lenta suave**: inventa los cuadros intermedios para que la cámara lenta no se vea a saltos (tarda más al exportar).
+- **Cámara lenta**: debajo de 1×, elegís cómo se rellenan los cuadros que faltan:
+  - **Repetir cuadros**: lo más rápido, se ve a saltitos.
+  - **Inventar cuadros (rápido)**: más suave.
+  - **Inventar cuadros con IA (mejor, lento)**: el más prolijo, sobre todo en movimientos rápidos.
 - **Al revés**: reproduce el clip de atrás para adelante.
 - **Repetir este clip**: lo copia varias veces seguidas.
 
 ---
 
-## 12. Exportar: guardar el video terminado
+## 17. Exportar: guardar el video terminado
 
 ![Exportar](manual/07-exportar.png)
 
 Editar en Moviola no cambia tus archivos originales: el resultado se arma recién al **exportar**. Tocá **Exportar…** (o **Ctrl + E**).
 
-- **Video**: **Original** (como vino), **Vertical 9:16** (Reels, TikTok, historias), **Horizontal 16:9** (YouTube) o **Cuadrado 1:1**.
-  Si el video no tiene esa forma, elegís si se **recorta** (y de qué lado) o si se dejan **barras**.
-- **Tipo de archivo**: MP4 con H.264 es el más compatible (sirve para todo). También hay H.265 y AV1 (pesan menos, pero algunos equipos
-  viejos no los abren), WebM, ProRes (para seguir editando en programas profesionales) y GIF (sin sonido, corto).
-  El **códec** es la forma en que se comprime el video; el nombre del tipo de archivo te dice cuál usa.
-- **Calidad**: Alta, Equilibrada o Liviana (menos calidad, archivo más chico: bueno para WhatsApp).
+- **Video**: **Original** (como vino), **Vertical 9:16** (Reels, TikTok, historias), **Horizontal 16:9** (YouTube) o
+  **Cuadrado 1:1**. Si el video no tiene esa forma, elegís **Recortar**, **Dejar barras** o **Seguir a la persona** (el recorte
+  acompaña a quien habla).
+- **Tipo de archivo**: **MP4 · H.264** es el más compatible y sirve para todo. También hay H.265 y AV1 (pesan menos, pero algunos
+  equipos viejos no los abren), WebM, ProRes (para seguir editando en programas profesionales), MKV y GIF animado (sin sonido,
+  corto). El **códec** es la forma en que se comprime el video.
+- **Sin recodificar (solo cortes, rápido)**: si solo cortaste, sin efectos ni música, copia los pedazos tal cual. No pierde calidad
+  y tarda segundos. Cada tramo puede arrancar un poquito antes del corte (el diálogo avisa cuánto); si no se puede usar, dice por
+  qué.
+- **Calidad**: **Alta**, **Equilibrada** o **Liviana** (archivo más chico: bueno para WhatsApp).
 - **Solo el audio**: WAV, MP3, FLAC, M4A, Opus u OGG (para un podcast, por ejemplo).
 - **Subtítulos**: quemarlos sobre el video y/o guardarlos como `.srt` o `.vtt`.
-- **Normalizar el volumen**: lleva el volumen a **−14 LUFS**, el nivel que usan las redes y las plataformas (LUFS es una medida del
-  volumen *percibido*, como lo oye una persona).
+- **Normalizar el volumen**: lleva el volumen a **−14 LUFS**, el nivel que usan las redes y las plataformas (LUFS mide el volumen
+  como lo oye una persona).
 - **Guardar en** y **Nombre**: dónde y cómo se llama. Moviola **nunca pisa un archivo**: si ya existe, numera (`-v1`, `-v2`…).
 
-Durante la exportación se ve el avance y se puede **cancelar** sin que quede un archivo a medias. Al terminar, **Mostrar en la carpeta**
-abre el explorador con el archivo elegido.
-
-**Aceleración (CPU / GPU):** arriba a la derecha dice qué usa Moviola para procesar. Algunas placas de video (**GPU**) codifican mucho
-más rápido que el procesador (**CPU**). Moviola **prueba de verdad** qué puede hacer tu PC y te lo cuenta; si la GPU no sirve o es más
-lenta, usa el procesador.
+Durante la exportación se ve el avance y se puede **cancelar** sin que quede un archivo a medias. Al terminar, **Mostrar en la
+carpeta** abre el explorador con el archivo elegido, y **Exportar otra** vuelve al diálogo.
 
 ---
 
-## 13. Proyectos: guardar el trabajo para seguir después
+## 18. Hacer muchos videos de una vez
 
-Un **proyecto** (archivo `.moviola`) guarda tus cortes, efectos, subtítulos y ajustes, **no los videos**: los videos quedan donde
-estaban, y el proyecto los nombra. Por eso, si movés o borrás un video, el proyecto avisa que no lo encuentra.
+Un **preset** (una «receta») hace varios pasos de una: cortar silencios, subtitular, nivelar el volumen y exportar.
 
-- **Guardar** (**Ctrl + S**) y **Guardar como…** están arriba.
-- Mientras trabajás, Moviola guarda una **copia de recuperación** cada tanto. Si se cierra de golpe, la pantalla de inicio te ofrece
-  recuperarla.
-- Si vas a abrir otra cosa con cambios sin guardar, te pregunta antes. El botón *Guardar •* (con el punto) indica que hay cambios
-  sin guardar.
-
----
-
-## 14. Recetas («presets») y muchos videos a la vez
-
-Una **receta** hace varios pasos de una: cortar silencios, subtitular, nivelar el volumen y exportar.
-
-| Receta | Para |
+| Preset | Para |
 |---|---|
 | Reel vertical | Vertical, con subtítulos quemados (Reels, TikTok, Shorts) |
 | YouTube horizontal | Horizontal, con un archivo `.srt` aparte |
-| Podcast | Solo audio en MP3 |
+| Podcast (solo audio) | Solo el audio, en MP3 |
 | WhatsApp liviano | Archivo chico, para mandar |
 | Clase o charla | Horizontal, sin silencios largos y con subtítulos abajo: para material de formación |
 
-- Con un video abierto: **Con un preset…**, arriba, al lado de *Exportar*. Se aplica sobre una copia: tu proyecto no cambia.
-- Con muchos videos: **Procesar varios** en la pantalla de inicio. Elegís los archivos y la receta, y Moviola los hace uno por uno.
+- **Con un video abierto:** **Con un preset…**, arriba, al lado de *Exportar*. Se aplica sobre una copia: tu proyecto no cambia.
+- **Con muchos videos:** **Procesar varios** en la pantalla de inicio. Elegís los archivos y el preset, tocás **Empezar** y Moviola
+  los hace uno por uno.
 
 ---
 
-## 15. Bajar un video de YouTube
+## 19. Guardar el proyecto para seguir después
 
-![Bajar de YouTube](manual/08-youtube.png)
+Un **proyecto** (archivo `.moviola`) guarda tus cortes, efectos, subtítulos y ajustes, **no los videos**: los videos quedan donde
+estaban y el proyecto los nombra. Si movés la carpeta entera (con el proyecto y los videos adentro), los vuelve a encontrar; si
+movés o borrás un video suelto, el proyecto avisa que no lo encuentra.
 
-Para videos **tuyos**, de **libre difusión** o con una licencia que permita usarlos. Moviola no esquiva ninguna protección: si YouTube
-no deja bajar un video, te dice por qué y no pasa nada más.
+- **Guardar** (**Ctrl + S**) y **Guardar como…** están arriba. *Guardar •* (con el punto) indica que hay cambios sin guardar.
+- Mientras trabajás, Moviola guarda una **copia de recuperación** cada tanto. Si se cierra de golpe, la pantalla de inicio te ofrece
+  **Recuperarlo**.
+- Cada vez que guardás, la versión anterior queda como `.bak` al lado, por las dudas.
+- Si vas a cerrar o abrir otra cosa con cambios sin guardar, te pregunta antes: **Guardar y seguir**, **Seguir sin guardar** o
+  **Volver**.
 
-1. **Bajar de YouTube** (en la pantalla de inicio o en la pestaña Archivos).
-2. Pegá la dirección del video.
-3. Elegí **Video MP4** (con la calidad máxima) o **Solo el audio MP3**.
-4. Marcá **Tengo derecho a usar este video** y tocá **Bajar el video**.
-
-Se guarda en tu carpeta *Videos\Moviola descargas* y queda listo para editar o sumar al proyecto.
+> Por seguridad, Moviola no abre proyectos que están en una carpeta de red (`\\servidor\...`). Copialos a tu PC primero.
 
 ---
 
-## 16. Video con fotos
+## 20. Armar un video con fotos
 
 Para armar un video con fotos de un viaje, un acto o un campamento, sin cortar nada.
 
-1. En la pantalla de inicio, **Video con fotos**, y elegí las fotos (con `Ctrl` o `Shift` se eligen varias). Van en el orden en
-   que las elegiste; después se pueden mover en la línea de tiempo. También podés mezclar **videos** entre las fotos: entran
-   enteros y con su sonido.
+1. En la pantalla de inicio, **Video con fotos**, y elegí las fotos (con `Ctrl` o `Shift` se eligen varias). Van en el orden en que
+   las elegiste; después se pueden mover en la línea de tiempo. También podés mezclar **videos** entre las fotos: entran enteros y
+   con su sonido.
 2. Elegí:
    - **Formato**: horizontal 16:9 (YouTube), vertical 9:16 (reels e historias), cuadrado, o el de la primera foto.
    - **Cada foto dura**: de 1 a 15 segundos.
    - **Lo que sobra a los costados**: una foto vertical en un video horizontal deja dos franjas. Se llenan con la misma foto
      difuminada, o con negro.
-   - **Entre un clip y otro**: disolvencia, fundido a negro o corte directo. Va entre dos fotos seguidas; junto a un video entero
-     no entra, porque al video no le sobra imagen antes ni después del corte (si lo recortás un poco, se la podés poner a mano).
+   - **Entre un clip y otro**: disolvencia, fundido a negro o corte directo. Va entre dos fotos seguidas.
    - **Zoom lento en cada foto**: se acerca o se aleja de a poco, como en los documentales.
-3. **Armar el video**. Moviola prepara cada foto (un par de segundos cada una) y abre el resultado como cualquier proyecto.
+3. **Armar el video**. Moviola prepara cada foto y abre el resultado como cualquier proyecto.
 
-Cada foto queda como un clip: se alarga tirando del borde (hasta casi un minuto), se le ponen efectos y se le suma música en
-**Archivos**. Las fotos del celular que vienen «acostadas» se enderezan solas.
+Cada foto queda como un clip: se alarga tirando del borde, se le ponen efectos y se le suma música desde **Archivos**. Las fotos del
+celular que vienen «acostadas» se enderezan solas.
 
-Una foto suelta también se abre con **Editar un video** o arrastrándola a la ventana, y se suma a un proyecto con **Agregar
-videos o fotos…** (en **Archivos**). Guardá el proyecto: las fotos quedan donde estaban y Moviola las vuelve a buscar ahí.
+Una foto suelta también se abre con **Editar un video** o arrastrándola a la ventana.
 
 ---
 
-## 17. Atajos de teclado
+## 21. Bajar un video de YouTube
+
+![Bajar de YouTube](manual/08-youtube.png)
+
+Para videos **tuyos**, de **libre difusión** o con una licencia que permita usarlos. Moviola no esquiva ninguna protección: si
+YouTube no deja bajar un video, te dice por qué y no pasa nada más.
+
+1. **Bajar de YouTube** (en la pantalla de inicio o en la pestaña **Archivos**).
+2. Pegá la dirección del video.
+3. Elegí **Video MP4** o **Solo el audio MP3**.
+4. Elegí la **Calidad del video**, marcá **Tengo derecho a usar este video** y tocá **Bajar el video**.
+
+Se guarda en tu carpeta de videos, en *Moviola descargas*. Al terminar podés **Editarlo**, **Agregarlo al proyecto** o
+**Mostrar en la carpeta**.
+
+---
+
+## 22. Que la placa de video haga el trabajo pesado
+
+Algunas placas de video (**GPU**) codifican el video mucho más rápido que el procesador (**CPU**). Moviola sabe usar las de
+**NVIDIA**, **AMD** e **Intel**, y además caminos genéricos que andan con casi cualquier placa (Direct3D 12 y Media Foundation en
+Windows, VA-API en Linux, Vulkan en los dos).
+
+Arriba a la derecha, el botón **Aceleración** dice qué está usando. Al tocarlo:
+
+- **Automático** (lo recomendado): Moviola **prueba de verdad** qué puede hacer tu PC y usa la placa solo si anda y conviene.
+- **GPU** o **CPU**: para forzar uno.
+- **Volver a comprobar**: repite la prueba (por ejemplo, después de actualizar el controlador de la placa).
+
+Si la placa falla en medio de una exportación, Moviola sigue con el procesador, sin que tengas que hacer nada.
+
+> En Linux, las placas NVIDIA necesitan el controlador propietario (en Mint, *Administrador de controladores*). Las Intel y AMD
+> andan con los controladores libres que ya vienen.
+
+---
+
+## 23. Atajos de teclado
 
 | Tecla | Acción |
 |---|---|
@@ -408,9 +643,9 @@ videos o fotos…** (en **Archivos**). Guardá el proyecto: las fotos quedan don
 | Inicio / Fin | Principio / final |
 | J / K / L | Un segundo atrás / pausa / reproducir |
 | I / O | Marcar entrada / salida |
-| Esc | Sacar las marcas (o cancelar un arrastre) |
+| Esc | Sacar las marcas, cancelar un arrastre o volver al proyecto |
 | S | Dividir en el cursor |
-| Supr | Borrar el clip elegido, el tramo marcado o las palabras elegidas |
+| Supr | Borrar el clip elegido, el tramo marcado, las palabras elegidas o la clave elegida |
 | Ctrl + Z / Ctrl + Y | Deshacer / rehacer |
 | Ctrl + S | Guardar el proyecto |
 | Ctrl + E | Exportar |
@@ -420,28 +655,46 @@ videos o fotos…** (en **Archivos**). Guardá el proyecto: las fotos quedan don
 
 ---
 
-## 18. Preguntas frecuentes y problemas
+## 24. Problemas frecuentes
 
 **¿Moviola manda algo a internet?**
-No. Todo se procesa en tu computadora. Solo se conecta si vos le pedís bajar un video de YouTube, y el instalador, para bajar whisper y
-yt-dlp.
+No. Todo se procesa en tu computadora. Solo se conecta si le pedís bajar un video de YouTube, y el instalador, para bajar las
+herramientas que elegiste.
 
 **¿Cuesta algo? ¿Tiene marca de agua?**
-No y no. Es software libre (ver abajo).
+No y no. Es software libre ([ver abajo](#sobre-moviola)).
+
+**El instalador parece colgado.**
+Al final prueba que Moviola arranque, y la primera vez el antivirus revisa los archivos nuevos: puede tardar un par de minutos.
+Esperá. Si pasaron más de cinco, el instalador sigue solo y avisa. El registro de la instalación queda en
+`%TEMP%\moviola-instalacion.log`.
+
+**Moviola se abrió en el navegador y no en su propia ventana.**
+Pasa si falta el componente de Windows que dibuja la ventana (WebView2). Moviola se abre igual, como una ventana aparte de Chrome
+o Edge, y funciona igual. Para tener la ventana propia, volvé a correr el instalador: ofrece instalar WebView2.
 
 **El video se ve pero no se puede reproducir.**
-Es un formato que la ventana no reproduce directo. Esperá a que termine la barra *Preparando la reproducción*. Mientras tanto podés
-moverte cuadro por cuadro.
+Es un formato que la ventana no reproduce directo. Esperá a que termine la barra *Preparando la reproducción*. Mientras tanto
+podés moverte cuadro por cuadro.
 
 **Un efecto no se ve en el visor.**
-Algunos efectos solo se ven en el archivo exportado (la tarjeta lo avisa). Exportá con calidad *Liviana* para probar rápido.
+Algunos efectos solo se ven en el archivo exportado (la tarjeta lo avisa). Exportá con calidad *Liviana* para probar rápido, o
+usá los botones *Ver… en este cuadro* que traen los efectos con IA.
 
-**El botón Transcribir está apagado.**
-Falta whisper o su modelo. Volvé a correr el instalador, que lo ofrece. El botón *i* (Acerca de) muestra qué herramientas encontró
-Moviola en tu PC.
+**Un botón o un efecto dice que falta algo.**
+Falta la herramienta que usa (whisper, un modelo de IA). Volvé a correr el instalador y elegí sumarla (en Linux,
+`moviola-componentes`). **Acerca de** (la **i** de arriba, o **F1**) muestra qué encontró Moviola.
+
+![Acerca de Moviola: qué herramientas encontró en la computadora](manual/09-acerca.png)
+
+**La exportación con la placa de video falló.**
+Moviola sigue sola con el procesador. Si pasa siempre, elegí **CPU** en el botón **Aceleración** o tocá **Volver a comprobar**.
+
+**En Linux, no exporta y habla de FFmpeg.**
+Tu sistema tiene un FFmpeg anterior al 6 (por ejemplo, Linux Mint 21). Hace falta Mint 22, Ubuntu 24.04 o más nuevo.
 
 **Moviola se cerró de golpe.**
-Al abrirlo de nuevo, la pantalla de inicio ofrece **Recuperarlo**. Si algo falla, Moviola deja un archivo `ultimo-error.log` con los
+Al abrirla de nuevo, la pantalla de inicio ofrece **Recuperarlo**. Si algo falla, Moviola deja un archivo `ultimo-error.log` con los
 detalles: si nos lo mandás, nos ayuda a arreglarlo.
 
 **Encontré un error o se me ocurrió una mejora.**
@@ -449,16 +702,19 @@ detalles: si nos lo mandás, nos ayuda a arreglarlo.
 
 ---
 
-## 19. Palabras raras, explicadas
+## Palabras raras, explicadas
 
 | Palabra | Qué quiere decir |
 |---|---|
 | **Clip** | Un pedazo de video o de audio en la línea de tiempo |
 | **Pista** | Una fila de la línea de tiempo (V1 = video, A1 = su sonido, A2… = audios extra) |
 | **Cuadro / frame / fps** | Cada foto del video / cuántas fotos por segundo |
+| **Clave / keyframe** | Un valor fijado en un momento; entre dos claves, el ajuste cambia de a poco |
 | **Códec** | La forma en que se comprime el video o el audio (H.264, H.265, AV1, AAC, MP3…) |
 | **Exportar** | Armar el archivo final con todos los cambios |
+| **Recodificar** | Volver a comprimir el video al exportar; sin recodificar, se copian los pedazos tal cual |
 | **Proxy** | Una copia liviana que se usa solo para mirar mientras editás |
+| **Preset** | Una receta que hace varios pasos de una |
 | **dB (decibel)** | La unidad del volumen |
 | **LUFS** | El volumen como lo percibe una persona; las redes piden −14 |
 | **Ducking** | Bajar la música automáticamente cuando alguien habla |
@@ -467,15 +723,17 @@ detalles: si nos lo mandás, nos ayuda a arreglarlo.
 | **Quemar subtítulos** | Dibujarlos sobre la imagen (no se pueden apagar) |
 | **.srt / .vtt** | Archivos de subtítulos aparte, que se activan o no en el reproductor |
 | **GPU / CPU** | La placa de video / el procesador |
+| **IA (inteligencia artificial)** | Programas entrenados con muchos ejemplos; en Moviola corren en tu PC, sin internet |
 | **whisper** | El programa libre que convierte la voz en texto |
-| **FFmpeg** | El motor libre que lee, procesa y graba el video; Moviola está construido sobre él |
+| **FFmpeg** | El motor libre que lee, procesa y graba el video; Moviola está construida sobre él |
 
 ---
 
 ## Sobre Moviola
 
-Moviola es **software libre** bajo la licencia **GNU GPL v3 o posterior**: lo podés usar para lo que quieras, ver cómo está hecho,
-cambiarlo y compartirlo, siempre que lo que compartas siga siendo libre. Se distribuye **sin ninguna garantía**.
+Moviola es **software libre** bajo la licencia **GNU GPL v3 o posterior**: la podés usar para lo que quieras, ver cómo está hecha,
+cambiarla y compartirla, siempre que lo que compartas siga siendo libre. Se distribuye **sin ninguna garantía**.
 
-Lo hicieron Diego Bertelli y Claude (Anthropic). Por debajo trabajan otros programas libres: FFmpeg, PyAV, pywebview, Pillow, Python,
-whisper.cpp y yt-dlp.
+La hicieron Diego Bertelli y Claude (Anthropic). Por debajo trabajan otros programas libres: FFmpeg, PyAV, pywebview, Pillow, NumPy,
+ONNX Runtime, Python, whisper.cpp y yt-dlp, y los modelos de IA DeepFilterNet, Real-ESRGAN, RIFE, YuNet, RobustVideoMatting,
+HT-Demucs, SAM 2 y Argos Translate. **Acerca de** muestra la licencia de cada uno.

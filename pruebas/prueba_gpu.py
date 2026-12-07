@@ -96,7 +96,8 @@ def main():
     ok(dt < 60, "detectar() termina en un tiempo razonable", f"{dt:.1f} s")
     ok(det["procesador"] != "" and len(det["gpus"]) >= 1, "reconoce el procesador y la placa de video",
        f"{det['procesador']} / {[g['nombre'] for g in det['gpus']]}")
-    ok(set(det["codificadores"]) >= {"h264_nvenc", "h264_qsv", "h264_amf", "h264_mf"}, "prueba los codificadores principales")
+    principales = {"h264_nvenc", "h264_qsv", "h264_amf"} | ({"h264_mf"} if os.name == "nt" else {"h264_vaapi"})
+    ok(set(det["codificadores"]) >= principales, "prueba los codificadores principales", str(sorted(det["codificadores"])))
     todos_explicados = all(c["ok"] or c["motivo"] for c in det["codificadores"].values())
     ok(todos_explicados, "cada codificador que no anda trae su motivo en castellano")
     ok(all("Task finished" not in c["motivo"] and "vost#" not in c["motivo"] for c in det["codificadores"].values()),
@@ -105,7 +106,7 @@ def main():
         fab = {"h264_nvenc": "NVIDIA", "h264_qsv": "Intel"}[n]
         if not any(g["fabricante"] == fab for g in det["gpus"]):
             ok(det["codificadores"][n]["ok"] is False, f"{n} no se da por disponible sin una placa {fab}")
-    mf = det["codificadores"]["h264_mf"]
+    mf = det["codificadores"].get("h264_mf") or {"ok": False, "etiqueta": "", "motivo": "(no es Windows)"}
     ok(not mf["ok"] or "hardware" in mf["etiqueta"].lower(),
        "Media Foundation solo cuenta como GPU si se obliga a usar hardware (el de Microsoft es por software)", mf["motivo"][:60])
     for tipo, por_codec in det["decodificadores"].items():

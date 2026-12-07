@@ -154,7 +154,7 @@ PARA ARRANCAR
 
   Si algo no arranca: Moviola-consola.bat muestra el error en una consola.
   Para procesar muchos videos sin ventana (por ejemplo, un reel con subtitulos de toda una carpeta):
-  Moviola-comandos.bat procesar "C:\\mis videos" --preset reel   (ver "moviola.py presets" y README.md).
+  Moviola-comandos.bat procesar "C:\\mis videos" --preset reel   (las recetas: Moviola-comandos.bat presets).
   Si la ventana no abre (Windows sin WebView2): Moviola-navegador.bat lo abre en tu navegador;
   al cerrar la pestana, el programa se apaga.
 

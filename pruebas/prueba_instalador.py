@@ -63,7 +63,7 @@ def main():
         return 1
 
     print("=== 1. los scripts ===")
-    for nombre in ("instalar.ps1", "desinstalar.ps1"):
+    for nombre in ("instalar.ps1", "desinstalar.ps1", "idioma.ps1"):
         ruta = os.path.join(INST, "instalador", nombre)
         crudo = open(ruta, "rb").read()
         ok(crudo.startswith(b"\xef\xbb\xbf"), nombre + ": UTF-8 con BOM (sin BOM PowerShell 5 rompe las tildes)")
@@ -77,9 +77,9 @@ def main():
     shas = re.findall(r"sha\s*=\s*'([0-9a-f]+)'", texto)
     ok(len(shas) == 20 and all(re.fullmatch(r"[0-9a-f]{64}", s) for s in shas), "las 20 sumas SHA-256 fijadas (4 modelos, whisper, yt-dlp, DeepFilterNet, Real-ESRGAN, RIFE, YuNet, RVM, Demucs, 2 de traducir y 6 de SAM 2) tienen forma de SHA-256", str(len(shas)))
     leeme = open(os.path.join(INST, "LEEME-INSTALADOR.txt"), encoding="utf-8-sig").read()
-    documentadas = set(re.findall(r"(?<![\w-])-(Silencioso|SinWhisper|SinYtdlp|SinVoz|SinIAImagen|SinCaras|SinFondo|SinDemucs|SinTraducir|SinObjetos|SinWebView2|SinAccesos|SinEscritorio|SinAsociar|Forzar|Destino|Whisper|Modelos|Modelo|DeepFilter|RealESRGAN|RIFE|Caras|Fondo|Demucs|Traducir|Objetos)", leeme))
+    documentadas = set(re.findall(r"(?<![\w-])-(Silencioso|SinWhisper|SinYtdlp|SinVoz|SinIAImagen|SinCaras|SinFondo|SinDemucs|SinTraducir|SinObjetos|SinWebView2|SinAccesos|SinEscritorio|SinAsociar|Forzar|Idioma|Destino|Whisper|Modelos|Modelo|DeepFilter|RealESRGAN|RIFE|Caras|Fondo|Demucs|Traducir|Objetos)", leeme))
     declaradas = set(re.findall(r"\[(?:switch|string|ValidateSet[^\]]*\]\[string)\]\$(\w+)", texto))
-    ok(len(documentadas) == 27 and documentadas <= declaradas, "todas las opciones que explica el LEEME existen en instalar.ps1", str(sorted(documentadas - declaradas)))
+    ok(len(documentadas) == 28 and documentadas <= declaradas, "todas las opciones que explica el LEEME existen en instalar.ps1", str(sorted(documentadas - declaradas)))
 
     print("=== 2. instalar (sin internet) ===")
     destino = os.path.join(TMP, "Moviola")
@@ -88,7 +88,7 @@ def main():
     ok("No hay conexión" in s and "falta whisper-cli" in s, "avisa que sin conexion no pudo bajar whisper, el modelo ni yt-dlp y lo deja dicho")
     ok("no puedo bajar DeepFilterNet" in s and "Limpiar la voz (DeepFilterNet)" in s, "ni DeepFilterNet, y lo dice en el resumen")
     ok("no puedo bajar la IA para la imagen" in s and "IA para la imagen (Real-ESRGAN y RIFE)" in s, "ni Real-ESRGAN y RIFE, y también lo dice")
-    ok("no puedo bajar el modelo de caras" in s and "Caras (YuNet)" in s, "ni el modelo de caras, y también lo dice")
+    ok("no puedo bajar el modelo para detectar caras" in s and "Caras (YuNet)" in s, "ni el modelo de caras, y también lo dice")
     ok("no puedo bajar el modelo para quitar el fondo" in s and "no puedo bajar el modelo para separar la voz" in s
        and "Quitar el fondo (RobustVideoMatting)" in s and "Separar voz y música (Demucs)" in s, "ni los de quitar el fondo y separar la voz")
     ok("no puedo bajar el modelo para seguir objetos" in s and "Seguir objetos (SAM 2)" in s, "ni el de seguir objetos")
@@ -168,6 +168,27 @@ def main():
     c, s = instalar(os.path.join(TMP, "Moviola2"))
     ok("whisper-cli ya está" in s and "Ya hay un modelo de whisper: ggml-base.bin" in s, "si whisper y un modelo ya estan, no los baja")
 
+    print("=== 5b. en otro idioma ===")
+    ok(all(os.path.isfile(os.path.join(INST, "instalador", "idiomas", c + ".json")) for c in ("textos", "es", "en", "pt-BR", "fr", "de", "it", "zh-CN", "ja", "ru")),
+       "el instalador trae los mensajes en los 9 idiomas")
+    c, s = instalar(os.path.join(TMP, "Moviola2"), "-Idioma", "en")
+    ok(c == 0 and "Copying the files" in s and "whisper-cli is already there" in s and "No connection: I can't download DeepFilterNet." in s and "What got installed" in s
+       and "Transcribe (whisper)" in s and "No connection: I can't download the face detection model." in s, "con -Idioma en, los mensajes salen en inglés", "codigo %s" % c)
+    quedan = [x for x in ("No hay conexión", "Bajando", "Se omite", "Qué quedó", "ya está", "Copiando") if x in s]
+    ok(not quedan, "y no queda ningún mensaje en castellano", str(quedan))
+    ajustes = json.load(open(os.path.join(DATOS, "ajustes.json"), encoding="utf-8"))
+    ok(ajustes.get("idioma") == "en" and ajustes.get("mio") == "nuevo", "el idioma queda guardado para Moviola, sin perder los demás ajustes", str(ajustes))
+    c, s = instalar(os.path.join(TMP, "Moviola2"))
+    ok(c == 0 and "What got installed" in s, "con -Silencioso y sin -Idioma usa el que ya estaba elegido", "codigo %s" % c)
+    roto = os.path.join(TMP, "perfil-roto")
+    os.makedirs(os.path.join(roto, "Moviola"))
+    open(os.path.join(roto, "Moviola", "ajustes.json"), "w", encoding="utf-8").write("{roto")
+    c, s = ps(["-File", os.path.join(INST, "instalador", "instalar.ps1"), "-Silencioso", "-SinAccesos", "-SinWebView2", "-Idioma", "de",
+               "-Destino", os.path.join(TMP, "Moviola3"), "-Whisper", os.path.join(TMP, "whisper"), "-Modelos", os.path.join(TMP, "modelos")],
+              {"LOCALAPPDATA": roto})
+    ok(c == 0 and open(os.path.join(roto, "Moviola", "ajustes.json"), encoding="utf-8").read() == "{roto"
+       and "Die gewählte Sprache ließ sich nicht speichern" in s, "un ajustes.json roto no se pisa: avisa y sigue", "codigo %s" % c)
+
     print("=== 6. desinstalar ===")
     # los accesos de la Moviola instalada de verdad (si hay) no se tocan: antes desinstalar una copia los borraba
     _ps = lambda: [os.path.join(os.environ.get("APPDATA", ""), r"Microsoft\Windows\Start Menu\Programs\Moviola")]
@@ -184,8 +205,9 @@ def main():
     antes_accesos = accesos_reales()
     c, s = ps(["-File", os.path.join(INST, "instalador", "desinstalar.ps1"), "-Destino", ajena, "-Silencioso"])      # el del instalador (no el instalado: ese siempre quita su propia carpeta)
     ok(c == 1 and os.path.isfile(os.path.join(ajena, "mis-cosas.txt")), "no borra una carpeta que no tiene la marca del instalador")
-    c, s = ps(["-File", os.path.join(destino, "instalador", "desinstalar.ps1"), "-Silencioso"])
+    c, s = ps(["-File", os.path.join(destino, "instalador", "desinstalar.ps1"), "-Silencioso"], {"LOCALAPPDATA": PERFIL})
     ok(c == 0 and not os.path.exists(destino), "desinstalar desde la carpeta instalada la borra entera (aunque el script viva adentro)", "codigo %s" % c)
+    ok("Moviola was removed from this PC." in s, "y habla en el idioma que se eligió al instalar", (s.strip().splitlines() or [""])[-1][:80])
     ok(os.path.isdir(os.path.join(TMP, "Moviola2")) and os.path.isfile(os.path.join(TMP, "modelos", "ggml-base.bin")), "y no toca otra instalacion ni los modelos")
     ok(accesos_reales() == antes_accesos, "y no borra los accesos del menu Inicio ni del Escritorio de otra instalacion", "%s -> %s" % (antes_accesos, accesos_reales()))
 

@@ -53,7 +53,7 @@ La ley de derecho de autor **no está resuelta** para obras hechas con inteligen
 
 - **El nombre "Moviola".** La GPL no concede derechos sobre nombres ni marcas (la GPLv3, sección 7, lo permite expresamente).
   "Moviola" es además el nombre histórico de las mesas de montaje de cine y consta como marca de EE. UU. en otro rubro
-  (ver `DECISIONES.md`). Para compartirlo gratis o usarlo en una organización no suele haber problema; antes de **vender**
+  (ver [`docs/desarrollo/DECISIONES.md`](docs/desarrollo/DECISIONES.md)). Para compartirlo gratis o usarlo en una organización no suele haber problema; antes de **vender**
   el programa o publicarlo comercialmente con ese nombre conviene una **búsqueda formal de marcas** (INPI, USPTO).
   Quien haga una versión modificada puede tener que cambiarle el nombre.
 - **El logo**, cuando exista: se decidirá su licencia por separado (puede ser la misma GPL o una de contenido, como

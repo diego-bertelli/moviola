@@ -18,6 +18,7 @@ import subprocess
 from motor import popen as _popen          # atado a Moviola: si se cierra, se cierra
 from motor import vigilar_cancelacion as _vigilar
 import tempfile
+from motor import prefijo_temporal as _prefijo_temporal
 
 import av
 
@@ -189,7 +190,7 @@ def exportar(p, carpeta, nombre_base=None, al_progresar=None, cancelar=None):
     nombre_base = _ex._nombre_seguro(nombre_base)
     destino = _ex.siguiente_destino(carpeta, nombre_base, ext)
     parcial = destino[:-len(ext)] + ".parcial" + ext
-    trabajo = tempfile.mkdtemp(prefix="moviola-copia-")
+    trabajo = tempfile.mkdtemp(prefix=_prefijo_temporal("copia"))
     try:
         partes = []
         for i, t in enumerate(tramos):

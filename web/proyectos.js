@@ -188,10 +188,14 @@ async function cargarRecientes() {
     tipo.className = 'reciente__tipo';
     tipo.textContent = x.tipo === 'proyecto' ? 'Proyecto' : 'Video';
     nombre.appendChild(tipo);
-    nombre.appendChild(document.createTextNode(x.nombre));
+    const nombreTexto = document.createElement('span');
+    nombreTexto.textContent = x.nombre;
+    nombreTexto.dataset.sinTraducir = '';                  // el nombre de un archivo no se traduce (ver i18n.js)
+    nombre.appendChild(nombreTexto);
     const carpeta = document.createElement('span');
     carpeta.className = 'reciente__carpeta';
     carpeta.textContent = x.carpeta;
+    carpeta.dataset.sinTraducir = '';
     carpeta.title = x.ruta;
     abrirBtn.appendChild(nombre);
     abrirBtn.appendChild(carpeta);

@@ -11,6 +11,7 @@
 # que toca a todos los trabajos a la vez (ocupada, cerrar) y el arranque de la ventana o del navegador.
 from api.base import *  # noqa: F401,F403
 from api import base as _base
+from motor import limpiar_temporales_huerfanos, prefijo_temporal
 from api.proyecto import ProyectoAPI
 from api.edicion import EdicionAPI
 from api.medios import MediosAPI
@@ -35,7 +36,7 @@ class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, 
         self.videos = {}              # fid -> Video ya abierto de los OTROS videos del proyecto (los cuadros del visor)
         self.medios = {}              # fid -> lo que la interfaz necesita saber de cada archivo del panel de medios
         self.proxies = {}             # fid -> estado de la copia de reproduccion de un video que no es el principal
-        self.temp = tempfile.mkdtemp(prefix='editor-video-')
+        self.temp = tempfile.mkdtemp(prefix=prefijo_temporal('sesion'))
         self.servidor = None          # se asigna en main(): ServidorLocal
         self.ventana = None           # ventana de pywebview, si hay
         self.archivo_inicial = None
@@ -77,7 +78,7 @@ class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, 
         self._rastreador = None         # SAM 2 queda cargado entre una marca y otra
         self._lock_rastreador = threading.Lock()
         # Proxy de reproduccion (formatos que el WebView no puede reproducir).
-        self.cache = os.path.join(DATOS, 'cache')
+        self.cache = CACHE                # Linux: ~/.cache/moviola; si no, la carpeta cache de los datos
         self.estado_proxy = {'ruta': None, 'estado': 'nada', 'progreso': 0.0, 'url': '', 'error': ''}
         self._epoca_proxy = 0
         self._cancelar_proxy = None
@@ -118,9 +119,9 @@ class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, 
         partes = []
         trabajo = self.trabajo_en_curso()
         if trabajo:
-            partes.append('Hay %s en curso: se va a cancelar.' % trabajo)
+            partes.append(_base.idiomas_mod.tr('Hay %s en curso: se va a cancelar.' % trabajo))
         if self.proyecto is not None and self._cambios != self._cambios_guardados:
-            partes.append('Hay cambios sin guardar (quedan en la copia de recuperación para la próxima vez).')
+            partes.append(_base.idiomas_mod.tr('Hay cambios sin guardar (quedan en la copia de recuperación para la próxima vez).'))
         return ' '.join(partes) or None
 
     def _cancelar_todo(self, espera=6.0):
@@ -139,6 +140,7 @@ class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, 
     def metodos(self):
         """Lo que la interfaz puede llamar por HTTP (POST /api/<nombre>)."""
         m = {'abrir': self.abrir, 'elegir_archivo': self.elegir_archivo, 'inicial': self.inicial,
+             'idiomas': self.idiomas, 'idioma_elegir': self.idioma_elegir, 'idioma_faltantes': self.idioma_faltantes,
              'acerca_de': self.acerca_de, 'acerca_licencia': self.acerca_licencia, 'proxy_estado': self.proxy_estado, 'gpu_estado': self.gpu_estado, 'gpu_modo': self.gpu_modo,
              'gpu_comprobar': self.gpu_comprobar, 'gpu_visto': self.gpu_visto,
              'proyecto_estado': self.proyecto_estado, 'retomar': self.retomar, 'agregar_audio': self.agregar_audio,
@@ -201,7 +203,7 @@ class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, 
 
 def crear_servidor(api):
     """Arma el servidor local enganchado a la API."""
-    servidor = ServidorLocal(os.path.join(AQUI, 'web'), api.metodos(), api.cuadro_jpeg, _registrar)
+    servidor = ServidorLocal(os.path.join(AQUI, 'web'), api.metodos(), api.cuadro_jpeg, _registrar, idioma=api._idioma_js)
     api.servidor = servidor
     return servidor
 
@@ -229,8 +231,8 @@ def _preguntar_cerrar_gtk(motivo):
         gi.require_version('Gtk', '3.0')
         from gi.repository import Gtk
         d = Gtk.MessageDialog(modal=True, message_type=Gtk.MessageType.WARNING, buttons=Gtk.ButtonsType.OK_CANCEL,
-                              text='Cerrar Moviola')
-        d.format_secondary_text(motivo + '\n\n¿Cerrar Moviola igual?')
+                              text=_base.idiomas_mod.tr('Cerrar Moviola'))
+        d.format_secondary_text(motivo + '\n\n' + _base.idiomas_mod.tr('¿Cerrar Moviola igual?'))
         d.set_default_response(Gtk.ResponseType.CANCEL)
         r = d.run()
         d.destroy()
@@ -291,13 +293,18 @@ def _ventana(api, servidor, depurar):
             return _preguntar_cerrar_gtk(motivo)
         import ctypes
         MB_OKCANCEL, MB_ICONWARNING, MB_DEFBUTTON2, MB_SETFOREGROUND = 0x1, 0x30, 0x100, 0x10000
-        r = ctypes.windll.user32.MessageBoxW(None, motivo + '\n\n¿Cerrar Moviola igual?', 'Cerrar Moviola',
+        r = ctypes.windll.user32.MessageBoxW(None, motivo + '\n\n' + _base.idiomas_mod.tr('¿Cerrar Moviola igual?'),
+                                             _base.idiomas_mod.tr('Cerrar Moviola'),
                                              MB_OKCANCEL | MB_ICONWARNING | MB_DEFBUTTON2 | MB_SETFOREGROUND)
         return r == 1                                           # IDOK
 
     ventana.events.closing += al_cerrar
 
     def al_iniciar(w):
+        # run_js (pywebview 6) y no evaluate_js: en Linux evaluate_js arma un eval() y la politica de la pagina (script-src 'self')
+        # lo rechaza (auditoria, L4). Aca no hace falta la respuesta.
+        correr = getattr(w, 'run_js', None) or w.evaluate_js
+
         # Arrastrar un archivo a la ventana: el navegador no entrega la ruta, pero
         # pywebview si (pywebviewFullPath). Sin verificar a mano: si falla, avisa.
         def soltar(evento):
@@ -307,19 +314,21 @@ def _ventana(api, servidor, depurar):
             except Exception:
                 ruta = None
             if ruta:
-                w.evaluate_js('window.abrirDesdePython(' + json.dumps(ruta) + ')')
+                correr('window.abrirDesdePython(' + json.dumps(ruta) + ')')
             else:
-                w.evaluate_js("avisar('No pude leer la ruta del archivo soltado. Usá el botón Abrir.', 'ojo')")
+                correr("avisar('No pude leer la ruta del archivo soltado. Usá el botón Abrir.', 'ojo')")
         try:
             w.dom.document.events.drop += DOMEventHandler(soltar, True, True)
-            w.evaluate_js('window.__soltarEnPython = true')
+            correr('window.__soltarEnPython = true')
         except Exception as e:
             _registrar('no pude registrar el arrastre de archivos: ' + repr(e))
 
-    webview.start(al_iniciar, ventana, debug=depurar)
+    # en Linux, GTK (python3-gi): pywebview podria elegir Qt si estuviera instalado, y el paquete solo trae lo de GTK
+    webview.start(al_iniciar, ventana, debug=depurar, gui=None if sys.platform == 'win32' else 'gtk')
 
 
 LIMITE_CARGA = 120        # segundos esperando que la pagina cargue por primera vez
+LIMITE_ADIOS = 8          # segundos despues del aviso de cierre de la pagina (pagehide) sin que vuelva a latir (auditoria, L8)
 LIMITE_SIN_LATIDO = 90    # segundos sin latido = se cerro la pestaña (una pestaña oculta late solo una vez por minuto: el navegador la frena)
 
 
@@ -329,7 +338,7 @@ def _navegador_como_app():
     if os.name == 'nt':
         bases = [os.environ.get(v) for v in ('ProgramFiles', 'ProgramFiles(x86)', 'LOCALAPPDATA')]
         relativas = [r'Google\Chrome\Application\chrome.exe', r'Microsoft\Edge\Application\msedge.exe',
-                     r'BraveSoftware\Brave-Browser\Applicationrave.exe', r'Chromium\Application\chrome.exe']
+                     r'BraveSoftware\Brave-Browser\Application\brave.exe', r'Chromium\Application\chrome.exe']
         for rel in relativas:
             for base in bases:
                 if base and os.path.isfile(os.path.join(base, rel)):
@@ -344,15 +353,90 @@ def _navegador_como_app():
     return None
 
 
-def _abrir_como_app(url):
+def _snap_de(programa):
+    """El nombre del snap si el navegador viene de uno (en Ubuntu, Chromium y Firefox), o None. Un navegador de snap solo puede
+    leer y escribir en las carpetas no ocultas de la casa y en ~/snap/<nombre>: ni ~/.local/share/moviola (el perfil aparte y la
+    pagina de arranque) ni /tmp (cada snap tiene el suyo)."""
+    if not programa or os.name == 'nt':
+        return None
+    nombre = os.path.basename(programa)
+    real = os.path.realpath(programa)
+    if real.startswith('/snap/') or os.path.basename(real) == 'snap':
+        return nombre
+    if nombre == 'chromium-browser' and os.path.exists('/snap/bin/chromium'):
+        return 'chromium'            # en Ubuntu, chromium-browser es un guion que arranca el snap
+    return None
+
+
+def _snap_del_navegador_predeterminado():
+    """El snap del navegador predeterminado (xdg-settings dice «firefox_firefox.desktop» para el snap), o None."""
+    if os.name == 'nt':
+        return None
+    try:
+        r = subprocess.run(['xdg-settings', 'get', 'default-web-browser'], capture_output=True, timeout=5)
+        nombre = r.stdout.decode('utf-8', 'replace').strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    import re
+    m = re.match(r'^([a-z0-9-]+)_[^/]*\.desktop$', nombre)
+    return m.group(1) if m and os.path.exists('/snap/bin/' + m.group(1)) else None
+
+
+def _carpeta_para(snap):
+    """Donde el navegador puede leer lo que Moviola le deja: la carpeta de datos, o la del snap."""
+    if snap:
+        return os.path.join(os.path.expanduser('~'), 'snap', snap, 'common', 'moviola')
+    return DATOS
+
+
+def _pagina_de_arranque(url, carpeta):
+    """En Linux, la direccion con el token no va en la linea de comandos del navegador: /proc/<pid>/cmdline la puede leer
+    cualquier usuario de la computadora (auditoria, L3). Se escribe una pagina que solo puede leer el usuario (0600) y que
+    redirige a la direccion verdadera; el navegador recibe la ruta de esa pagina, que no sirve de nada sin poder leerla.
+    Devuelve la ruta, o None si no se pudo (entonces se abre la direccion como siempre)."""
+    import html
+    import secrets
+    try:
+        os.makedirs(carpeta, mode=0o700, exist_ok=True)
+        ruta = os.path.join(carpeta, 'arranque-%s.html' % secrets.token_hex(8))
+        fd = os.open(ruta, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, 'w', encoding='utf-8') as f:
+            d = html.escape(url, quote=True)
+            f.write('<!DOCTYPE html><meta charset="utf-8"><meta name="referrer" content="no-referrer">'
+                    '<meta http-equiv="refresh" content="0;url=' + d + '"><title>Moviola</title>'
+                    '<p><a href="' + d + '">Moviola</a></p>\n')
+        return ruta
+    except OSError as e:
+        _registrar('no pude escribir la pagina de arranque: ' + repr(e))
+        return None
+
+
+def _borrar_arranques_viejos(carpeta, edad=LIMITE_CARGA):
+    """Las paginas de arranque que quedaron de una Moviola que se corto antes de que el navegador cargara."""
+    try:
+        nombres = os.listdir(carpeta)
+    except OSError:
+        return
+    ahora = time.time()
+    for n in nombres:
+        if n.startswith('arranque-') and n.endswith('.html'):
+            ruta = os.path.join(carpeta, n)
+            try:
+                if ahora - os.path.getmtime(ruta) > edad:
+                    os.remove(ruta)
+            except OSError:
+                pass
+
+
+def _abrir_como_app(url, programa=None):
     """Abre Moviola en una ventana propia del navegador. Con un perfil aparte (en la carpeta de datos): es otra instancia, que no se
     mezcla con las pestañas, los favoritos ni las extensiones de siempre. True si arranco."""
-    programa = _navegador_como_app()
+    programa = programa or _navegador_como_app()
     if not programa:
         return False
-    perfil = os.path.join(DATOS, 'navegador')
+    perfil = os.path.join(_carpeta_para(_snap_de(programa)), 'navegador')
     try:
-        os.makedirs(perfil, exist_ok=True)
+        os.makedirs(perfil, mode=0o700, exist_ok=True)
         subprocess.Popen([programa, '--app=' + url, '--user-data-dir=' + perfil, '--no-first-run', '--no-default-browser-check',
                           '--start-maximized'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          close_fds=True)
@@ -363,17 +447,36 @@ def _abrir_como_app(url):
 
 
 def _navegador(api, servidor):
+    import pathlib
     import webbrowser
     url = servidor.url_inicio()
     if sys.stdout is not None:
         print('Moviola abierta en el navegador. Cerrá la ventana para terminar.')
-    if _abrir_como_app(url):
+    programa = _navegador_como_app()
+    arranque = None
+    abrir = url
+    if os.name != 'nt':
+        carpeta = _carpeta_para(_snap_de(programa) if programa else _snap_del_navegador_predeterminado())
+        _borrar_arranques_viejos(carpeta)
+        arranque = _pagina_de_arranque(url, carpeta)
+        if arranque:
+            abrir = pathlib.Path(arranque).as_uri()
+    if programa and _abrir_como_app(abrir, programa):
         pass
-    elif not webbrowser.open(url):
+    elif not webbrowser.open(abrir):
         # la direccion lleva el token (la llave de la API): va a la consola, nunca al registro, que queda en el disco
         _registrar('no pude abrir el navegador (la direccion se mostro en la consola)')
         if sys.stdout is not None:
             print('No pude abrir el navegador. Abrí esta dirección: ' + url)
+
+    def borrar_arranque():
+        nonlocal arranque
+        if arranque:
+            try:
+                os.remove(arranque)
+            except OSError:
+                pass
+            arranque = None
     import queue
     _base._COLA_PRINCIPAL = cola = queue.Queue()      # los dialogos de archivos (tkinter) se atienden en este hilo, el principal
     inicio = time.time()
@@ -390,13 +493,18 @@ def _navegador(api, servidor):
             except queue.Empty:
                 pass
             sin = servidor.segundos_sin_latido()
+            if sin is not None:
+                borrar_arranque()    # ya cargo: la pagina de arranque no hace mas falta
             if sin is None:
                 if time.time() - inicio > LIMITE_CARGA:
                     break            # la pagina nunca cargo
             elif sin > LIMITE_SIN_LATIDO and not api.ocupada():
                 break                # se cerro la pestaña (y no hay una exportacion ni nada largo a medias)
+            elif (servidor.segundos_desde_adios() or 0) > LIMITE_ADIOS and not api.ocupada():
+                break                # la pagina aviso que se iba y no volvio (no era una recarga): no hace falta esperar 90 s
     finally:
         _base._COLA_PRINCIPAL = None
+        borrar_arranque()
 
 
 def main():
@@ -404,14 +512,16 @@ def main():
         os.remove(AQUI_LOG)          # un error viejo no tiene que parecer de esta vez
     except OSError:
         pass
+    # lo que dejo una Moviola que se corto a mitad de una exportacion (en segundo plano: no demora el arranque)
+    threading.Thread(target=limpiar_temporales_huerfanos, name='limpiar-temporales', daemon=True).start()
     api = API()
     servidor = crear_servidor(api)
     argumentos = [a for a in sys.argv[1:] if not a.startswith('--')]
     api.archivo_inicial = os.path.abspath(argumentos[0]) if argumentos else None
     depurar = '--debug' in sys.argv
-    usar_navegador = '--navegador' in sys.argv or not _hay_webview2()
+    usar_navegador = '--navegador' in sys.argv or not _base._hay_ventana_propia()
     if usar_navegador and '--navegador' not in sys.argv:
-        _registrar('WebView2 no encontrado: abro en el navegador')
+        _registrar(('WebView2 no encontrado' if sys.platform == 'win32' else 'sin GTK con WebKit2 (o sin pantalla)') + ': abro en el navegador')
     try:
         if not usar_navegador:
             try:

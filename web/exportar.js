@@ -338,7 +338,7 @@ function mostrarResultado(e) {
   if (e.sin_caras) avisos.push((e.sin_caras === 1 ? 'En un clip con «Difuminar caras» no encontré ninguna cara' : 'En ' + e.sin_caras + ' clips con «Difuminar caras» no encontré ninguna cara') + ': revisá el video antes de publicarlo.');
   if (e.pidio_normalizar && !e.normalizado) avisos.push('El volumen no se normalizó: no se encontró sonido que medir.');
   ex.resAviso.hidden = !avisos.length;
-  ex.resAviso.textContent = avisos.join(' ');
+  ex.resAviso.textContent = avisos.map((x) => window.t(x)).join(' ');      // cada aviso se traduce por separado
   ex.cerrar.focus();
 }
 

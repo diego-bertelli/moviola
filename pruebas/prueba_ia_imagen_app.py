@@ -24,6 +24,8 @@ os.environ["EDITOR_AJUSTES"] = os.path.join(tempfile.mkdtemp(prefix="prueba-ia-a
 os.environ["MOVIOLA_REALESRGAN"] = os.environ["MOVIOLA_RIFE"] = os.path.join(tempfile.gettempdir(), "no-existe-ia.exe")
 
 import webview  # noqa: E402
+if os.name != "nt":
+    os.environ.setdefault("MOVIOLA_PRUEBA_EVAL", "1")      # Linux: evaluate_js usa eval() y la CSP lo frena
 
 import app  # noqa: E402
 import prueba_exportar as ex  # noqa: E402

@@ -12,7 +12,8 @@ Uso (con el Python con el que se desarrolla el editor):
 
 Resultado:  dist\\Moviola-instalador\\
     Instalar-Moviola.bat      doble clic: instala Moviola y, por consola, todo lo que necesita (ver instalador\\instalar.ps1)
-    instalador\\              instalar.ps1 y desinstalar.ps1 (PowerShell 5, el que trae Windows; sin permisos de administrador)
+    instalador\\              instalar.ps1, desinstalar.ps1 e idioma.ps1 (PowerShell 5, el que trae Windows; sin permisos de
+                              administrador), y en idiomas\\ los mensajes en cada idioma
     paquete\\                 Moviola ya armada: su Python, sus bibliotecas y FFmpeg (no se baja nada de esto)
     LEEME-INSTALADOR.txt
 y  dist\\Moviola-instalador.zip
@@ -70,6 +71,8 @@ QUE INSTALA
 SIN PREGUNTAS (para varias PC o para un script)
   Instalar-Moviola.bat -Silencioso                      instala todo con las opciones recomendadas
   Instalar-Moviola.bat -Silencioso -Modelo small        otro modelo: turbo, turbo-q5, small, base o ninguno
+  Instalar-Moviola.bat -Idioma en                       el idioma de los mensajes y de Moviola, sin preguntar
+                                                        (es-AR, es, en, pt-BR, fr, de, it, zh-CN, ja o ru)
   Otras opciones:  -SinWhisper  -SinYtdlp  -YtdlpUltima  -SinVoz  -SinIAImagen  -SinCaras  -SinFondo  -SinDemucs  -SinTraducir  -SinObjetos
                    -SinWebView2  -SinAccesos  -SinEscritorio  -SinAsociar
                    -Destino "D:\\Programas\\Moviola"  -Whisper "carpeta"  -Modelos "carpeta"  -DeepFilter "carpeta"
@@ -166,8 +169,10 @@ def main():
     hacer_icono(os.path.join(paquete, "moviola.ico"))
 
     print("Scripts...")
-    for nombre in ("instalar.ps1", "desinstalar.ps1"):
+    for nombre in ("instalar.ps1", "desinstalar.ps1", "idioma.ps1"):
         escribir_con_bom(os.path.join(AQUI, "instalador", nombre), os.path.join(DESTINO, "instalador", nombre))
+    # los mensajes del instalador en cada idioma (los lee idioma.ps1)
+    shutil.copytree(os.path.join(AQUI, "instalador", "idiomas"), os.path.join(DESTINO, "instalador", "idiomas"))
     with open(os.path.join(AQUI, "instalador", "Instalar-Moviola.bat"), encoding="utf-8") as f:
         bat = f.read().replace("\r\n", "\n")
     with open(os.path.join(DESTINO, "Instalar-Moviola.bat"), "w", encoding="ascii", newline="\r\n") as f:

@@ -106,7 +106,8 @@ function pintarEleccion() {
   });
   pst.archivos.hidden = pst.origen !== 'archivos';
   const p = presetActual();
-  pst.pasos.textContent = p ? 'Hace: ' + p.pasos.join(' → ') + '.' : '';
+  // cada paso se traduce por separado: la frase entera no está en el diccionario
+  pst.pasos.textContent = p ? window.t('Hace: {}.', p.pasos.map((x) => window.t(x)).join(' → ')) : '';
   const puedeTranscribir = !!(pst.cat && pst.cat.transcripcion && pst.cat.transcripcion.disponible);
   pst.subtitulos.disabled = !puedeTranscribir;
   if (!puedeTranscribir) pst.subtitulos.checked = false;

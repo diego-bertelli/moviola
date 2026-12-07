@@ -45,8 +45,10 @@ class ExportarAPI:
         if a['posible']:
             nota = 'Copia los tramos tal cual, sin perder calidad: tarda segundos. Solo sirve para cortes.'
             if a['cortes']:
-                nota += (' Cada tramo empieza en un cuadro clave: %d corte%s arranca%s hasta %s s antes de lo marcado.'
-                         % (a['cortes'], 's' if a['cortes'] > 1 else '', 'n' if a['cortes'] > 1 else '', ('%.2f' % a['adelanto_max']).replace('.', ',')))
+                hasta = ('%.2f' % a['adelanto_max']).replace('.', ',')
+                nota += (' Cada tramo empieza en un cuadro clave: 1 corte arranca hasta %s s antes de lo marcado.' % hasta
+                         if a['cortes'] == 1 else
+                         ' Cada tramo empieza en un cuadro clave: %d cortes arrancan hasta %s s antes de lo marcado.' % (a['cortes'], hasta))
         else:
             nota = 'No se puede en este proyecto. ' + a['motivo']
         return {'clave': 'copia', 'nombre': 'Sin recodificar (solo cortes, rápido)', 'nota': nota, 'ext': a['ext'], 'calidad': False,

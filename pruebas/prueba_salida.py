@@ -56,7 +56,18 @@ def codigos(ruta):
     return ex.leer_codigos(llano)
 
 
+_HAY_VMAF = []
+
+
 def vmaf(salida, referencia):
+    """El puntaje VMAF, o None si este FFmpeg no trae libvmaf (el de Debian y Ubuntu no lo trae): entonces no se mide."""
+    if not _HAY_VMAF:
+        r = subprocess.run(["ffmpeg", "-hide_banner", "-filters"], capture_output=True, text=True)
+        _HAY_VMAF.append(" libvmaf " in r.stdout)
+        if not _HAY_VMAF[0]:
+            print("      (este FFmpeg no trae libvmaf: la calidad no se mide)")
+    if not _HAY_VMAF[0]:
+        return None
     log = "vmaf.json"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", salida, "-i", referencia, "-lavfi",
                     "[0:v]setpts=PTS-STARTPTS,fps=30,format=yuv420p[a];[1:v]setpts=PTS-STARTPTS,fps=30,format=yuv420p[b];[a][b]libvmaf=log_fmt=json:log_path=%s:n_threads=4" % log,
@@ -107,11 +118,12 @@ def main():
         cu = codigos(arch)
         ok(cu == list(range(90)), "%s: los 90 cuadros salen en orden (codigo de barras)" % perfil, str(cu[:4]) + "..." + str(cu[-3:]))
         puntajes[perfil] = vmaf(arch, ref)
-        ok(puntajes[perfil] > (95 if perfil == "mov_prores" else 80), "%s: calidad VMAF %.1f" % (perfil, puntajes[perfil]))
+        if puntajes[perfil] is not None:
+            ok(puntajes[perfil] > (95 if perfil == "mov_prores" else 80), "%s: calidad VMAF %.1f" % (perfil, puntajes[perfil]))
         m = ex.muestras(arch)
         ok(abs(ex.frecuencia(m, 0.25, 0.75) - 400) < 15 and abs(ex.frecuencia(m, 2.25, 2.75) - 500) < 15, "%s: el sonido es el de la fuente (400 Hz y despues 500 Hz)" % perfil,
            "%.0f / %.0f Hz" % (ex.frecuencia(m, 0.25, 0.75), ex.frecuencia(m, 2.25, 2.75)))
-    print("      VMAF:", {k: round(v, 1) for k, v in puntajes.items()})
+    print("      VMAF:", {k: round(v, 1) for k, v in puntajes.items() if v is not None})
 
     print("=== 3. calidades ===")
     pesos, calid = {}, {}
@@ -121,7 +133,8 @@ def main():
         pesos[q] = os.path.getsize(arch)
         calid[q] = vmaf(arch, ref)
     ok(pesos["alta"] > pesos["equilibrada"] > pesos["liviana"], "H.264: mas calidad, archivo mas grande (alta > equilibrada > liviana)", str(pesos))
-    ok(calid["alta"] > calid["equilibrada"] > calid["liviana"] - 0.01 and calid["alta"] > calid["liviana"], "y la calidad medida baja en el mismo orden", str({k: round(v, 1) for k, v in calid.items()}))
+    if None not in calid.values():
+        ok(calid["alta"] > calid["equilibrada"] > calid["liviana"] - 0.01 and calid["alta"] > calid["liviana"], "y la calidad medida baja en el mismo orden", str({k: round(v, 1) for k, v in calid.items()}))
     for perfil in ("mp4_h265", "webm_vp9", "mp4_av1"):
         p, _, _ = ex.armar(src)
         a_, _ = exportar_perfil(p, "q_%s_alta" % perfil, perfil=perfil, calidad="alta")

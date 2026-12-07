@@ -632,8 +632,9 @@ function mostrarAvisoAcel(r, forzar) {
   if (!r.resumen || (!forzar && (!r.avisar || avisoAcelMostrado))) return;
   avisoAcelMostrado = true;
   const res = r.resumen;
-  const partes = [res.titulo + '.'].concat(res.lineas.slice(1, 3));
-  if (res.util && r.modo === 'cpu') partes.push('Podés activarla en «Aceleración», arriba a la derecha.');
+  // cada oración se traduce por separado: el aviso entero no está en el diccionario
+  const partes = [window.t(res.titulo) + '.'].concat(res.lineas.slice(1, 3).map((x) => window.t(x)));
+  if (res.util && r.modo === 'cpu') partes.push(window.t('Podés activarla en «Aceleración», arriba a la derecha.'));
   avisar(partes.join(' '), res.nivel === 'ok' ? 'info' : 'ojo');
   llamar('gpu_visto').catch(() => {});
 }
@@ -1383,6 +1384,16 @@ pintarPlay();
 vigilarAcel(false);
 llamar('latido').catch(() => {});
 setInterval(() => { llamar('latido').catch(() => {}); }, 5000);
+// Al cerrar la pestaña, el aviso: el motor se apaga a los pocos segundos en vez de esperar 90 sin latidos. Una recarga tambien lo
+// manda, pero la pagina nueva late enseguida y el motor sigue.
+// (fetch con keepalive y no sendBeacon: sendBeacon no deja mandar application/json, que es lo unico que acepta el motor)
+window.addEventListener('pagehide', (e) => {
+  if (e.persisted) return;
+  try {
+    fetch(BASE + 'api/adios', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: '[]' })
+      .catch(() => {});
+  } catch (err) { /* el navegador no deja: queda el limite de 90 s sin latidos */ }
+});
 
 // Al cargar la pagina: si el motor ya tiene algo abierto (se recargo la pagina con F5), se retoma con sus cambios; si no, el
 // archivo pasado por linea de comandos (python app.py video.mp4).

@@ -109,7 +109,7 @@
         <div id="objetos-visor"></div>
         <div id="logos-visor"></div>
         <div id="fundido-visor" aria-hidden="true"></div>
-        <p id="subtitulo-visor" aria-hidden="true" hidden></p>
+        <p data-sin-traducir id="subtitulo-visor" aria-hidden="true" hidden></p>
         <div id="preparando" role="status" hidden>
           <span id="preparando-texto">Preparando la reproducción…</span>
           <span class="preparando__riel" aria-hidden="true"><span id="preparando-barra"></span></span>
@@ -421,7 +421,7 @@
 <dialog id="dlg-youtube" aria-labelledby="yt-titulo">
   <form method="dialog" id="yt-form" novalidate>
     <h2 id="yt-titulo" class="exp__titulo">Bajar un video de YouTube</h2>
-    <p class="exp__nota">Para videos <b>tuyos</b>, de <b>libre difusión</b> o con una licencia que permita usarlos. Moviola no esquiva ninguna protección: si YouTube no deja bajar un video, te dice por qué y no pasa nada más.</p>
+    <p class="exp__nota">Para videos tuyos, de libre difusión o con una licencia que permita usarlos. Moviola no esquiva ninguna protección: si YouTube no deja bajar un video, te dice por qué y no pasa nada más.</p>
     <p id="yt-herramienta" class="exp__nota exp__nota--aviso" role="status" hidden></p>
 
     <div id="yt-formulario">
@@ -479,6 +479,11 @@
       <dt>Licencia</dt><dd id="ac-licencia"></dd>
     </dl>
     <p id="ac-garantia" class="exp__nota"></p>
+    <div class="ac__idioma">
+      <label for="ac-idioma"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></svg>Idioma</label>
+      <!-- cada idioma con su nombre en ese idioma: quien no entiende el que está puesto encuentra el suyo -->
+      <select id="ac-idioma" data-sin-traducir></select>
+    </div>
     <div>
       <p class="rotulo">En esta computadora</p>
       <ul id="ac-herramientas" class="ac__lista"></ul>
@@ -551,7 +556,7 @@
     </details>
   </div>
 
-  <div id="tx-texto" tabindex="0" role="textbox" aria-readonly="true" aria-multiline="true" aria-label="El texto de lo que se dice, palabra por palabra"></div>
+  <div data-sin-traducir id="tx-texto" tabindex="0" role="textbox" aria-readonly="true" aria-multiline="true" aria-label="El texto de lo que se dice, palabra por palabra"></div>
   <p id="tx-error" class="exp__error" role="alert" hidden></p>
 </aside>
 
@@ -894,6 +899,8 @@
 <!-- ============ capa de arrastre ============ -->
 <div id="zona-suelta" hidden><p>Soltá el video acá</p></div>
 
+<script src="idioma.js"></script>   <!-- el idioma y sus textos (lo arma el programa: motor/idiomas.py) -->
+<script src="i18n.js"></script>
 <script src="parcial.js"></script>
 <script src="app.js"></script>
 <script src="edicion.js"></script>

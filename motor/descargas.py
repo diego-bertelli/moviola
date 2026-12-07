@@ -47,6 +47,12 @@ def buscar_ytdlp():
     env = _gancho("MOVIOLA_YTDLP")
     if env:
         return env if os.path.isfile(env) else None
+    if os.name != "nt" and _carpeta_programas():
+        # en Linux, primero el que instalo moviola-componentes (version fija, verificada): el de apt suele ser viejo y YouTube
+        # lo rompe en semanas (auditoria, L8)
+        propio = os.path.join(_carpeta_programas(), "yt-dlp", "yt-dlp")
+        if os.path.isfile(propio):
+            return propio
     ruta = shutil.which("yt-dlp")
     if ruta and os.path.isabs(ruta):
         return ruta
@@ -102,11 +108,26 @@ def validar_url(url):
     return "https://www.youtube.com/watch?v=" + vid           # sin lista, sin tiempos ni rastreo: solo el video
 
 
+def _carpeta_de_videos():
+    """La carpeta de videos del usuario. En Linux tiene el nombre del idioma del sistema («Vídeos», «Videos», «Filme»...):
+    la dice xdg-user-dir (auditoria, L8)."""
+    casa = os.path.expanduser("~")
+    if os.name != "nt":
+        xdg = shutil.which("xdg-user-dir")
+        if xdg:
+            try:
+                r = subprocess.run([xdg, "VIDEOS"], capture_output=True, timeout=5)
+                ruta = r.stdout.decode("utf-8", "replace").strip()
+                if r.returncode == 0 and os.path.isabs(ruta) and os.path.normpath(ruta) != os.path.normpath(casa) and os.path.isdir(ruta):
+                    return ruta
+            except (OSError, subprocess.SubprocessError):
+                pass
+    base = os.path.join(casa, "Videos")
+    return base if os.path.isdir(base) else casa
+
+
 def carpeta_por_defecto():
-    base = os.path.join(os.path.expanduser("~"), "Videos")
-    if not os.path.isdir(base):
-        base = os.path.expanduser("~")
-    return os.path.join(base, "Moviola descargas")
+    return os.path.join(_carpeta_de_videos(), "Moviola descargas")
 
 
 # lo que dice yt-dlp, dicho para una persona (lo desconocido se muestra cortado y sin rastros tecnicos)

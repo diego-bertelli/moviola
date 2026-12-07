@@ -154,8 +154,8 @@ body {
 
 /* el archivo abierto: el nombre y, debajo, sus datos técnicos (en una sola línea no entraban) */
 .barra__archivo {
-  flex: 1 1 auto;
-  min-width: 0;
+  flex: 1 1 0;                     /* toma lo que sobra (y corta el nombre con «…») en vez de empujar Exportar a otra fila */
+  min-width: 0;                    /* el mínimo real (14ch) está más abajo, en #barra .barra__archivo */
   display: grid;
   gap: 1px;
 }
@@ -1546,6 +1546,7 @@ body { grid-template-columns: minmax(0, 1fr); height: 100vh; height: 100dvh; }
 #barra, #espacio, #zona-tiempo, #centro, #escena { min-width: 0; }
 #barra > * { min-width: 0; }
 #barra .boton, #barra .acel, #barra .marca, #barra .barra__hilo, #barra .marca-proyecto { flex: none; }
+#barra .barra__archivo { min-width: 14ch; }   /* «#barra > *» le pondría 0 y el nombre desaparecería antes de pasar a dos filas */
 #nombre-archivo { max-width: 48ch; }
 #btn-presets { margin-left: auto; }        /* si el encabezado pasa a dos filas, «Con un preset…» y «Exportar» quedan juntos a la derecha */
 dialog { max-width: 94vw; }
@@ -1636,6 +1637,10 @@ dialog[open] { max-height: 94vh; max-height: 94dvh; }
 .ac__datos { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: 13px; }
 .ac__datos dt { color: var(--texto-3); }
 .ac__datos dd { margin: 0; color: var(--texto-1); }
+.ac__idioma { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; }
+.ac__idioma label { display: inline-flex; align-items: center; gap: 7px; color: var(--texto-2); }
+.ac__idioma svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.ac__idioma select { min-width: 13em; }
 .ac__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .ac__item { display: grid; grid-template-columns: 18px auto minmax(0, 1fr); align-items: baseline; gap: 4px 8px; padding: 7px 10px; font-size: 12.5px; background: var(--panel-alto); border-radius: 8px; border-left: 3px solid var(--menta); }
 .ac__item--no { border-left-color: var(--borde-fuerte); }

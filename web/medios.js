@@ -123,6 +123,7 @@ function pintarMedios() {
     const nombre = document.createElement('span');
     nombre.className = 'medio__nombre';
     nombre.textContent = f.nombre || f.ruta;
+    nombre.dataset.sinTraducir = '';                       // el nombre de un archivo no se traduce (ver i18n.js)
     const foto = (f.foto && typeof f.foto.ruta === 'string') ? f.foto : null;
     nombre.title = foto ? foto.ruta : f.ruta;
     const meta = document.createElement('span');

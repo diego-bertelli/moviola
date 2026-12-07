@@ -14,6 +14,7 @@ cambia el color.
 import shutil
 import subprocess
 import tempfile
+from motor import prefijo_temporal as _prefijo_temporal
 
 from motor import exportar as _ex
 from motor import proxy as _proxy
@@ -68,7 +69,7 @@ def medir(p, t, que="onda", cancelar=None, espera=60):
         copia.recortar_a(a, min(dur, a + largo))
     except Exception as e:
         raise ErrorMedidor("No pude tomar ese cuadro: %s" % e)
-    trabajo = tempfile.mkdtemp(prefix="moviola-medidor-")
+    trabajo = tempfile.mkdtemp(prefix=_prefijo_temporal("medidor"))
     try:
         try:
             plan = _ex._Plan(copia, "original", "recortar", (0.5, 0.5), None, True, False, trabajo=trabajo)

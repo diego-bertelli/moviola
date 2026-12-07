@@ -27,6 +27,8 @@ os.environ["EDITOR_AJUSTES"] = os.path.join(TMP, "ajustes.json")
 os.environ["EDITOR_SIN_GPU"] = "1"
 
 import webview  # noqa: E402
+if os.name != "nt":
+    os.environ.setdefault("MOVIOLA_PRUEBA_EVAL", "1")      # Linux: evaluate_js usa eval() y la CSP lo frena
 
 import app  # noqa: E402
 from motor import gpu  # noqa: E402

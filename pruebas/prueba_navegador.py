@@ -14,6 +14,8 @@ por linea de comandos y que el dialogo de archivos de tkinter se pueda crear en 
 import json
 import os
 import sys
+import shutil
+import tempfile
 import threading
 import time
 import http.client
@@ -107,7 +109,35 @@ def main():
     ok("Unblock-File" in texto, "el instalador tambien quita la marca de todo lo que copia")
 
     # de aca en adelante tampoco se abre de verdad: se anota la direccion
-    app._abrir_como_app = lambda url: abiertos.append(url) or True
+    app._abrir_como_app = lambda url, programa=None: abiertos.append(url) or True
+    app._navegador_como_app = lambda: "chrome-inventado"      # sin esto, sin Chrome iria a webbrowser.open: el navegador de verdad
+
+    print("=== 1d. la direccion con el token no va en la linea de comandos (Linux, auditoria L3) ===")
+    carpeta = tempfile.mkdtemp(prefix="prueba-arranque-")
+    try:
+        url = "http://127.0.0.1:1234/tokenSecreto_-x/index.html"
+        ruta = app._pagina_de_arranque(url, os.path.join(carpeta, "datos"))
+        texto = open(ruta, encoding="utf-8").read() if ruta else ""
+        ok(ruta and os.path.basename(ruta).startswith("arranque-") and 'http-equiv="refresh" content="0;url=' + url in texto,
+           "escribe una pagina que redirige a la direccion verdadera", ruta or "")
+        ok('name="referrer" content="no-referrer"' in texto, "sin mandar de donde viene")
+        if os.name != "nt":
+            ok(oct(os.stat(ruta).st_mode & 0o777) == oct(0o600), "solo la puede leer el usuario (0600)")
+            ok(oct(os.stat(os.path.dirname(ruta)).st_mode & 0o777) == oct(0o700), "en una carpeta 0700")
+        otra = app._pagina_de_arranque(url, os.path.join(carpeta, "datos"))
+        ok(otra and otra != ruta, "cada vez con otro nombre (no pisa la de otra Moviola)")
+        vieja = os.path.join(carpeta, "datos", "arranque-viejo.html")
+        open(vieja, "w").write("x")
+        os.utime(vieja, (time.time() - 3600, time.time() - 3600))
+        app._borrar_arranques_viejos(os.path.join(carpeta, "datos"))
+        ok(not os.path.exists(vieja) and os.path.exists(ruta), "borra las que quedaron de antes y deja las recientes")
+        ok(app._snap_de(None) is None and app._snap_de(sys.executable) is None, "un programa comun no es un snap")
+        ok(app._carpeta_para("chromium") == os.path.join(os.path.expanduser("~"), "snap", "chromium", "common", "moviola"),
+           "con un navegador de snap, la pagina y el perfil van a ~/snap/<nombre>/common (lo unico que puede leer)")
+        ok(app._carpeta_para(None) == app.DATOS, "si no, a la carpeta de datos")
+        ok(app._pagina_de_arranque(url, os.path.join(ruta, "no-se-puede")) is None, "si no puede escribirla, None (abre como antes)")
+    finally:
+        shutil.rmtree(carpeta, ignore_errors=True)
 
     print("=== 2. se cierra la pestaña: el motor se apaga solo ===")
     app.LIMITE_SIN_LATIDO = 2.5
@@ -120,6 +150,33 @@ def main():
     dt = time.time() - t0
     ok(len(abiertos) == 1 and abiertos[0] == srv.url_inicio(), "abre el navegador en la direccion con token")
     ok(3.0 < dt < 9.0, "termina unos segundos despues del ultimo latido", f"{dt:.1f} s (latidos durante ~3 s + 2,5 s de espera)")
+    api.cerrar()
+
+    print("=== 2b. la pagina avisa que se va (pagehide): se apaga enseguida; si era una recarga, no ===")
+    app.LIMITE_SIN_LATIDO = 60
+    app.LIMITE_ADIOS = 1.5
+    api = app.API()
+    srv = app.crear_servidor(api)
+    ok(srv.segundos_desde_adios() is None, "sin aviso, nada")
+
+    def recarga_y_cierre():
+        latido(srv)
+        time.sleep(0.3)
+        llamar(srv, "adios")          # F5: se va la pagina vieja...
+        time.sleep(0.3)
+        latido(srv)                   # ...y la nueva late enseguida
+        time.sleep(2.5)               # mas que LIMITE_ADIOS: si contara la recarga, ya se habria apagado
+        resultado["vivo_tras_recarga"] = hilo_nav.is_alive()
+        llamar(srv, "adios")          # ahora si se cierra la pestaña
+    resultado = {}
+    hilo_nav = threading.Thread(target=app._navegador, args=(api, srv))
+    t0 = time.time()
+    hilo_nav.start()
+    threading.Thread(target=recarga_y_cierre, daemon=True).start()
+    hilo_nav.join(30)
+    dt = time.time() - t0
+    ok(resultado.get("vivo_tras_recarga") is True, "una recarga (aviso y enseguida un latido) no lo apaga")
+    ok(not hilo_nav.is_alive() and dt < 10, "al cerrar la pestaña se apaga a los pocos segundos, no a los 90", f"{dt:.1f} s")
     api.cerrar()
 
     print("=== 3. la pagina nunca carga ===")

@@ -188,7 +188,8 @@ def parte_sistema():
         os.environ.pop("XDG_DATA_HOME", None)
         if xdg is not None:
             os.environ["XDG_DATA_HOME"] = xdg
-    ok("LOCALAPPDATA" in motor.como_conseguir("Caras", "m.onnx", "YuNet"), "Windows: el aviso sigue igual")
+    if os.name == "nt":
+        ok("LOCALAPPDATA" in motor.como_conseguir("Caras", "m.onnx", "YuNet"), "Windows: el aviso sigue igual")
     ok(motor.EXE == ".exe" if os.name == "nt" else motor.EXE == "", "el final de los programas según el sistema")
     from motor import gpu
     ok("vaapi" not in gpu.ACELERADORES if os.name == "nt" else "vaapi" in gpu.ACELERADORES, "aceleradores de este sistema")
