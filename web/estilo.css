@@ -702,6 +702,9 @@ kbd {
 .campo[hidden] { display: none; }
 .campo input[type="range"] { width: 120px; accent-color: var(--coral); cursor: pointer; }
 .campo output { min-width: 46px; font-family: var(--datos); font-size: 11.5px; color: var(--texto-1); }
+/* Los controles nativos, en oscuro: la ventana de Linux (WebKitGTK) dibuja las listas desplegables con su propio fondo y,
+   sin esto, lo pone claro con la letra clara de Moviola encima: no se leía la opción elegida. */
+select { color-scheme: dark; }
 .campo select {
   font-family: var(--texto);
   font-size: 12.5px;

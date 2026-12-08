@@ -55,6 +55,11 @@ WHISPER_COMMIT = "d1be6fde11ac6e0407606b4e42fe72d34add8037"
 # yt-dlp 2026.11.23, la misma versión que en Windows: el «zipapp» (corre con el python3 del sistema). Suma publicada por GitHub.
 YTDLP = ("https://github.com/yt-dlp/yt-dlp/releases/download/2026.11.23/yt-dlp", 3073120,
          "e8665ed64d6b9172773e812f891fb707a0cb1ee8d9ef4fc1acb00cabee4c5256")
+# Deno: el motor de JavaScript que yt-dlp necesita para YouTube desde su versión 2025.11.12 (sin él, YouTube no entrega formatos:
+# «Requested format is not available»). Licencia MIT. La suma es la que publica Deno junto al .zip (…zip.sha256sum), comprobada
+# además al bajarlo.
+DENO = ("https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-unknown-linux-gnu.zip", 41963064,
+        "e890975bc2549807bbcc0b584ffafda72cc7c93349dd99c80483dd784f6c4609")
 # Programas de IA de Linux de las mismas versiones que en Windows. Sus autores no publican sumas: se calcularon al bajarlos de la
 # página de cada versión en GitHub (2026-12-05), con el tamaño que publica GitHub.
 DEEPFILTER = ("https://github.com/Rikorose/DeepFilterNet/releases/download/v0.5.6/deep-filter-0.5.6-x86_64-unknown-linux-musl",
@@ -261,6 +266,27 @@ def instalar_ytdlp():
     ok("yt-dlp: " + destino)
 
 
+def instalar_deno():
+    url, bytes_, sha = DENO
+    destino = os.path.join(DESTINO, "deno", "deno")
+    if os.path.isfile(destino):
+        ok("Deno ya está.")
+        return
+    with tempfile.TemporaryDirectory(prefix="moviola-deno-") as tmp:
+        zip_ruta = os.path.join(tmp, "deno.zip")
+        info("Bajando Deno 2.9.8, que yt-dlp usa para YouTube (%s)..." % megas(bytes_))
+        bajar(url, zip_ruta, bytes_, sha)
+        with zipfile.ZipFile(zip_ruta) as z:
+            if "deno" not in z.namelist():
+                raise Falla("el .zip de Deno no trae el programa.")
+            os.makedirs(os.path.dirname(destino), exist_ok=True)
+            with z.open("deno") as origen, open(destino + ".parcial", "wb") as salida:      # solo ese archivo, con nombre fijo
+                shutil.copyfileobj(origen, salida)
+        os.replace(destino + ".parcial", destino)
+    ejecutable(destino)
+    ok("Deno: " + destino)
+
+
 def instalar_deepfilter():
     url, bytes_, sha = DEEPFILTER
     destino = os.path.join(DESTINO, "DeepFilterNet", "deep-filter")
@@ -339,6 +365,7 @@ def componentes(modelo):
         ("modelo", "Transcribir: el modelo de whisper %s (%s)" % (CATALOGO[modelo][0], megas(CATALOGO[modelo][1])),
          lambda: instalar_modelo(modelo)),
         ("ytdlp", "Bajar de YouTube: yt-dlp", instalar_ytdlp),
+        ("deno", "Bajar de YouTube: Deno (yt-dlp lo necesita)", instalar_deno),
         ("voz", "Limpiar la voz: DeepFilterNet", instalar_deepfilter),
         ("esrgan", "Mejorar la resolución: Real-ESRGAN",
          lambda: instalar_ia_imagen("Real-ESRGAN", ESRGAN, "Real-ESRGAN", "realesrgan-ncnn-vulkan",
@@ -405,7 +432,7 @@ def main(argv=None):
 def mostrar_estado():
     from motor import subtitulos, descargas, limpiar_voz, ia_video, caras, fondo, separar, traducir, objetos
     filas = [("whisper.cpp", subtitulos.buscar_whisper()), ("modelo de whisper", subtitulos.buscar_modelo()),
-             ("yt-dlp", descargas.buscar_ytdlp()), ("DeepFilterNet", limpiar_voz.buscar()),
+             ("yt-dlp", descargas.buscar_ytdlp()), ("Deno (para yt-dlp)", descargas.buscar_deno()), ("DeepFilterNet", limpiar_voz.buscar()),
              ("Real-ESRGAN", ia_video.buscar("realesrgan")), ("RIFE", ia_video.buscar("rife")),
              ("caras", caras.buscar()), ("quitar el fondo", fondo.buscar()), ("separar voz y música", separar.buscar()),
              ("traducir", traducir.carpeta() if os.path.isdir(traducir.carpeta()) else None), ("seguir objetos", objetos.buscar())]
