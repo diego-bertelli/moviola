@@ -18,7 +18,7 @@ Resultado:  dist\\Moviola-instalador\\
     LEEME-INSTALADOR.txt
 y  dist\\Moviola-instalador.zip
 
-Lo que el instalador baja de internet (y verifica con SHA-256): whisper.cpp, un modelo de whisper a eleccion, yt-dlp y, si Windows
+Lo que el instalador baja de internet (y verifica con SHA-256): whisper.cpp, un modelo de whisper a eleccion, yt-dlp, Deno y, si Windows
 no lo trae, WebView2.
 """
 
@@ -48,6 +48,7 @@ QUE INSTALA
   whisper.cpp (whisper-cli)   para transcribir subtitulos      -> %LOCALAPPDATA%\\Programs\\whisper.cpp
   un modelo de whisper        a eleccion (de 141 MB a 1,5 GB)   -> %USERPROFILE%\\whisper-modelos
   yt-dlp                      para bajar de YouTube            -> carpeta de Moviola, bin\\
+  Deno (41 MB)                lo que yt-dlp necesita para YouTube -> carpeta de Moviola, bin\\
   DeepFilterNet (27 MB)       para limpiar la voz con IA       -> %LOCALAPPDATA%\\Programs\\DeepFilterNet
   Real-ESRGAN y RIFE          para agrandar la imagen y la cámara lenta con IA (pregunta antes: 477 MB de descarga, ~70 MB
                               instalados)                      -> %LOCALAPPDATA%\\Programs\\Real-ESRGAN y \\RIFE

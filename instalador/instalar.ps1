@@ -109,6 +109,10 @@ $YTDLP_FIJO = @{ url = 'https://github.com/yt-dlp/yt-dlp/releases/download/2026.
                  sha = '622ed48023cac1daa52a3bf3a6ac38f03514de214b5f0fa069389fd0f6d17e5c'; version = '2026.11.23' }
 $YTDLP_URL = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe'
 $YTDLP_SUMAS = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/SHA2-256SUMS'
+# Deno: el motor de JavaScript que yt-dlp necesita para YouTube. Version fija; el SHA-256 es el que GitHub publica de ese archivo.
+# (La constante no se puede llamar $Deno: se confundiria con la variable de mas abajo.)
+$DENO_ZIP = @{ url = 'https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-pc-windows-msvc.zip'
+               sha = 'cba84b26e0df5ae7f74fc66b86a95b866872a86292ebd84fa1e959927edd93bf'; version = '2.9.8' }
 # DeepFilterNet (limpiar la voz): una version fija, la que se probo con Moviola. (Ojo: PowerShell no distingue mayusculas, por eso
 # esta constante no se puede llamar como el parametro $DeepFilter.)
 $DF_EXE = @{ url = 'https://github.com/Rikorose/DeepFilterNet/releases/download/v0.5.6/deep-filter-0.5.6-x86_64-pc-windows-msvc.exe'
@@ -323,6 +327,18 @@ function Buscar-Ytdlp {
                 $c = Join-Path $d.FullName 'yt-dlp.exe'
                 if (Test-Path -LiteralPath $c) { return $c }
             }
+        }
+    }
+    return $null
+}
+
+# Solo mira donde Moviola despues lo busca (motor\descargas.py): el PATH, su carpeta de programas y su propia carpeta bin.
+function Buscar-Deno {
+    if (-not $Forzar) {
+        $g = Get-Command deno -ErrorAction SilentlyContinue
+        if ($g) { return $g.Source }
+        foreach ($c in @((Join-Path $Destino 'bin\deno.exe'), (Join-Path $env:LOCALAPPDATA 'Programs\deno\deno.exe'))) {
+            if (Test-Path -LiteralPath $c) { return $c }
         }
     }
     return $null
@@ -739,6 +755,28 @@ try {
             else { $vy = (Get-Content -LiteralPath (Join-Path $env:TEMP 'moviola-prueba.out') -ErrorAction SilentlyContinue | Select-Object -First 1); Bien ('yt-dlp responde (versión ' + $vy + ').') }
             Resumir 'Bajar de YouTube (yt-dlp)' 'ok' $ytdlp
         } else { Resumir 'Bajar de YouTube (yt-dlp)' 'falta' 'no se pudo instalar' }
+
+        # Sin un motor de JavaScript, yt-dlp ya no puede bajar de YouTube
+        $denoExe = Buscar-Deno
+        if ($denoExe) {
+            Bien ('Deno ya está: ' + $denoExe)
+        } elseif (-not (Conexion)) {
+            Ojo 'No hay conexión: no puedo bajar Deno.'
+        } else {
+            Info ('Bajando Deno versión ' + $DENO_ZIP.version + ' (41 MB)...')
+            $zip = Join-Path $env:TEMP 'moviola-deno.zip'
+            if (Descargar $DENO_ZIP.url $zip $DENO_ZIP.sha) {
+                $binDir = Join-Path $Destino 'bin'
+                if ((Extraer-Partes $zip $binDir '' @('deno.exe')) -ge 1) {
+                    $denoExe = Join-Path $binDir 'deno.exe'
+                    Bien ('Deno instalado y verificado: ' + $denoExe)
+                }
+                Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
+            }
+            if (-not $denoExe) { Ojo 'No pude bajar Deno (la verificación falló o se cortó la conexión).' }
+        }
+        if ($denoExe) { Resumir 'Deno (YouTube)' 'ok' $denoExe }
+        else { Resumir 'Deno (YouTube)' 'falta' 'no se pudo instalar' }
     }
 
     # ------------------------------------------------------------------------------------------------------- 5. DeepFilterNet
