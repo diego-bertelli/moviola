@@ -227,11 +227,8 @@ def _huella(equipo):
                            timeout=15, creationflags=_SIN_VENTANA).stdout.splitlines()[0]
     except (OSError, IndexError, subprocess.SubprocessError):
         v = "?"
-    try:
-        import av
-        pyav = av.__version__
-    except Exception:
-        pyav = "?"
+    from motor import cuadros
+    pyav = cuadros.VERSION_PYAV
     base = "|".join([str(VERSION), v, pyav, equipo["procesador"]] +
                     ["%s:%s" % (g["nombre"], g["controlador"]) for g in equipo["gpus"]])
     return hashlib.sha1(base.encode("utf-8")).hexdigest()[:16]
@@ -297,6 +294,9 @@ def _nombres_de_codificadores():
 
 def _sondear_decodificacion(tmp):
     """Prueba cada acelerador a traves de PyAV (quien decodifica) y mide si conviene."""
+    from motor import cuadros
+    if not cuadros.HAY_PYAV:
+        return {}, ""                  # sin PyAV (Android) los cuadros los decodifica ffmpeg: no hay nada que probar acá
     try:
         import av
         from av.codec.hwaccel import HWAccel, hwdevices_available

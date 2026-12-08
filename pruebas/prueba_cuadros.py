@@ -57,17 +57,60 @@ print(json.dumps(sal))
 '''
 
 
-def pedir(rutas, sin_pyav):
+HIJO_RGB = r'''
+import json, sys
+sys.path.insert(0, sys.argv[1])
+from motor import cuadros
+sal = {"pyav": cuadros.HAY_PYAV, "archivos": {}}
+for ruta in sys.argv[2:]:
+    try:
+        with cuadros.Video(ruta) as v:
+            cero, tabla = v.info()["inicio"], v.tabla_tiempos()
+        # una meta por cuadro real en un tramo del medio, otra grilla más rala (5 por segundo) y dos pasadas del final
+        metas = tabla[30:42] + [1.0 + k / 5.0 for k in range(6)] + [tabla[-1] + 0.2, tabla[-1] + 0.9]
+        metas = sorted(metas[:12]) , sorted(metas[12:18]), metas[18:]
+        d = {"cero": cero, "tandas": []}
+        for tanda in metas:
+            lista = []
+            for i, a in cuadros.cuadros_rgb(ruta, 0, 160, 90, tanda, cero, None):
+                chico = a.reshape(9, 10, 16, 10, 3).mean(axis=(1, 3))          # 16 x 9 promedios
+                lista.append([i, list(a.shape), [int(x) for x in chico.reshape(-1)]])
+            d["tandas"].append(lista)
+        sal["archivos"][ruta] = d
+    except Exception as e:
+        sal["archivos"][ruta] = {"error": repr(e)}
+try:
+    list(cuadros.cuadros_rgb(sys.argv[2] + ".no-existe", 0, 160, 90, [0.0], 0.0, None)); sal["no_existe"] = "abrió"
+except cuadros.NoAbre:
+    sal["no_existe"] = "NoAbre"
+except Exception as e:
+    sal["no_existe"] = repr(e)
+import threading
+corte = threading.Event(); n = 0
+for i, a in cuadros.cuadros_rgb(sys.argv[2], 0, 160, 90, [k / 25.0 for k in range(60)], 0.0, corte):
+    n += 1
+    if n == 5:
+        corte.set()
+sal["cancelado_en"] = n
+print(json.dumps(sal))
+'''
+
+
+def pedir(rutas, sin_pyav, hijo=None):
     entorno = dict(os.environ)
     entorno.pop("MOVIOLA_SIN_PYAV", None)
     if sin_pyav:
         entorno["MOVIOLA_SIN_PYAV"] = "1"
-    r = subprocess.run([sys.executable, "-I", "-c", HIJO, RAIZ, *rutas], capture_output=True, text=True, env=entorno)
+    r = subprocess.run([sys.executable, "-I", "-c", hijo or HIJO, RAIZ, *rutas], capture_output=True, text=True, env=entorno)
     try:
         return json.loads(r.stdout.strip().splitlines()[-1])
     except (ValueError, IndexError):
         print(r.stderr[-800:])
         return {"pyav": None, "archivos": {}}
+
+
+def distancia(a, b):
+    return sum(abs(x - y) for x, y in zip(a, b)) / float(len(a))
 
 
 def cerca(a, b, tol):
@@ -132,6 +175,51 @@ def main():
     ok(len(con["archivos"].get(p("video.mp4"), {}).get("claves") or []) == 4, "video.mp4: 4 cuadros clave (uno por segundo)")
     ok(len(con["archivos"].get(p("variable.mp4"), {}).get("tabla") or []) > 10, "variable.mp4: la tabla tiene los cuadros que quedaron")
 
+    print("=== cuadros sin comprimir (los que usa «seguir un objeto») ===", flush=True)
+    # cada cuadro cambia de color (el tono gira 14 grados por cuadro): si un camino entrega el cuadro de al lado, se nota
+    color = ["-f", "lavfi", "-i", "testsrc2=s=320x180:r=25:d=4,hue=h=n*14"]
+    crudos = [
+        ("c_fijo.mp4", ffmpeg(*color, *x264, p("c_fijo.mp4"))),
+        ("c_variable.mp4", ffmpeg(*color, "-vf", "select='lt(n,45)+not(mod(n,3))'", "-fps_mode", "vfr", *x264, p("c_variable.mp4"))),
+        ("c_fijo.mkv", ffmpeg(*color, *x264, p("c_fijo.mkv"))),
+        ("c_girado.mp4", ffmpeg("-display_rotation", "90", "-i", p("c_fijo.mp4"), "-c", "copy", p("c_girado.mp4"))),
+        ("c_corrido.mp4", ffmpeg("-itsoffset", "0.52", "-i", p("c_fijo.mp4"), "-i", p("a.m4a"), "-map", "0:v", "-map", "1:a", "-c", "copy", p("c_corrido.mp4"))),
+        ("c_sin_indice.mpg", ffmpeg(*color, "-c:v", "mpeg2video", "-q:v", "3", "-bf", "2", p("c_sin_indice.mpg"))),
+    ]
+    for nombre, hecho in crudos:
+        ok(hecho, "armar " + nombre)
+    rutas_c = [p(n) for n, hecho in crudos if hecho]
+    con, sin = pedir(rutas_c, False, HIJO_RGB), pedir(rutas_c, True, HIJO_RGB)
+    ok(con["pyav"] is True and sin["pyav"] is False, "un proceso leyó con PyAV y el otro con ffmpeg")
+    for ruta in rutas_c:
+        nombre = os.path.basename(ruta)
+        c, s = con["archivos"].get(ruta, {}), sin["archivos"].get(ruta, {})
+        if "tandas" not in c or "tandas" not in s:
+            ok(False, nombre + ": se pudo leer por los dos caminos", "%s / %s" % (c.get("error"), s.get("error")))
+            continue
+        ok(abs(c["cero"] - s["cero"]) < 1e-6, nombre + ": el mismo cero", "%.4f" % c["cero"])
+        t1c, t1s = c["tandas"][0], s["tandas"][0]
+        ok(len(t1c) == len(t1s) == 12 and [x[0] for x in t1c] == [x[0] for x in t1s] and all(x[1] == [90, 160, 3] for x in t1c + t1s),
+           nombre + ": 12 metas, 12 cuadros de 160 x 90 por cada camino", "%d / %d" % (len(t1c), len(t1s)))
+        if len(t1c) == len(t1s) == 12:
+            mismos = [distancia(a[2], b[2]) for a, b in zip(t1c, t1s)]
+            vecinos = [min(distancia(t1c[k][2], t1s[k - 1][2]), distancia(t1c[k][2], t1s[k + 1][2])) for k in range(1, 11)]
+            ok(max(mismos) <= 6.0 and max(mismos) * 3 < min(vecinos), nombre + ": cuadro por cuadro es el mismo (y no el de al lado)",
+               "mismo %.1f, vecino %.1f" % (max(mismos), min(vecinos)))
+        t2c, t2s = c["tandas"][1], s["tandas"][1]
+        ok(len(t2c) == len(t2s) == 6 and max([distancia(a[2], b[2]) for a, b in zip(t2c, t2s)] or [99]) <= 6.0,
+           nombre + ": con metas que no caen en un cuadro eligen el mismo", "%d / %d" % (len(t2c), len(t2s)))
+        t3c, t3s = c["tandas"][2], s["tandas"][2]
+        ok(len(t3c) == len(t3s) == 1 and distancia(t3c[0][2], t3s[0][2]) <= 6.0,
+           nombre + ": pasado el final, el último cuadro una sola vez", "%d / %d" % (len(t3c), len(t3s)))
+    ok(con.get("no_existe") == "NoAbre" and sin.get("no_existe") == "NoAbre", "un archivo que no existe: NoAbre en los dos", "%s / %s" % (con.get("no_existe"), sin.get("no_existe")))
+    ok(con.get("cancelado_en") == 5 and sin.get("cancelado_en") == 5, "al cancelar dejan de entregar", "%s / %s" % (con.get("cancelado_en"), sin.get("cancelado_en")))
+    with open(os.path.join(RAIZ, "motor", "cuadros.py"), encoding="utf-8") as fh:
+        fuente = fh.read()
+    ok(fuente.count('herramienta("ffprobe"), "-v", "error", *SOLO_ARCHIVOS') == 1 and fuente.count('herramienta("ffmpeg")') == 1
+       and '"-v", "error", *SOLO_ARCHIVOS, "-noautorotate"' in fuente and fuente.count("_av.open(") == fuente.count("_av.open(ruta, options=dict(OPCIONES_SOLO_ARCHIVOS"),
+       "motor/cuadros.py abre solo archivos (ffprobe, ffmpeg y PyAV)")
+
     print("=== lo que usa esas funciones, sin PyAV ===", flush=True)
     uso = r'''
 import json, os, sys
@@ -154,6 +242,19 @@ api = app.API(); app.crear_servidor(api)
 r = api.abrir(os.path.join(t, "a.mp3")); sal["abrir_audio"] = r.get("error") or ("solo_audio" if r.get("info", r).get("solo_audio") else "ok")
 r = api.abrir(os.path.join(t, "video.mp4")); sal["abrir_video"] = r.get("error") or "ok"
 sal["cuadro"] = len(api.cuadro_jpeg(10, 320) or b"") > 1000
+from motor import objetos, gpu
+fuente = {"ruta": os.path.join(t, "c_girado.mp4"), "indice": 0, "ancho": 180, "alto": 320, "cero": 0.0, "giro": -90}
+tramo = objetos._leer_tramo(fuente, 1.0, 2.0, 5, None)
+sal["objetos"] = [len(tramo), list(tramo[0][1].shape), [round(x[0], 3) for x in tramo]]
+derecho = objetos._leer_tramo(dict(fuente, ruta=os.path.join(t, "c_fijo.mp4"), ancho=320, alto=180, giro=0), 1.0, 1.0, 5, None)[0][1]
+import numpy as np
+sal["giro"] = float(np.abs(np.rot90(derecho, 3).astype(int) - tramo[0][1].astype(int)).mean())
+try:
+    objetos.leer_cuadro(dict(fuente, ruta=fuente["ruta"] + ".no"), 1.0); sal["objetos_error"] = "abrió"
+except objetos.ErrorObjetos as e:
+    sal["objetos_error"] = str(e)[:40]
+import tempfile
+sal["gpu_decod"] = list(gpu._sondear_decodificacion(tempfile.gettempdir()))
 sal["av_al_final"] = "av" in sys.modules
 print(json.dumps(sal)); sys.stdout.flush(); os._exit(0)
 '''
@@ -170,6 +271,11 @@ print(json.dumps(sal)); sys.stdout.flush(); os._exit(0)
     ok(u.get("tabla_proxy") == 100, "copia liviana: la tabla de tiempos del original")
     ok(u.get("abrir_audio") == "solo_audio" and u.get("abrir_video") == "ok", "la API abre un audio y un video", str((u.get("abrir_audio"), u.get("abrir_video"))))
     ok(u.get("cuadro") is True, "y entrega un cuadro del video")
+    ok((u.get("objetos") or [0])[0] == 6 and u["objetos"][1] == [320, 180, 3] and u["objetos"][2] == [1.0, 1.2, 1.4, 1.6, 1.8, 2.0],
+       "seguir objetos: lee 6 cuadros de un video de celular (parado), ya girados", str(u.get("objetos")))
+    ok(u.get("giro") is not None and u["giro"] < 1.0, "y ffmpeg no lo gira por su cuenta: lo gira Moviola, una sola vez (igual que el mismo video sin la marca de giro)", str(u.get("giro")))
+    ok(str(u.get("objetos_error")).startswith("No pude abrir el video"), "seguir objetos: un archivo que no abre da su error de siempre", str(u.get("objetos_error")))
+    ok(u.get("gpu_decod") == [{}, ""], "la prueba de aceleradores de PyAV no se hace (ni se queja) si no hay PyAV", str(u.get("gpu_decod")))
     ok(u.get("av") is False and u.get("av_al_final") is False, "todo eso sin cargar PyAV")
 
     print()
