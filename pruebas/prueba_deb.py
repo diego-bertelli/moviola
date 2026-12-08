@@ -87,6 +87,23 @@ def parte_deb():
         m = ctl[s][0]
         ok(m.mode == 0o755 and m.uid == 0 and ctl[s][1].startswith(b"#!/bin/sh\n") and b"\r" not in ctl[s][1],
            "%s: 755, root, #!/bin/sh y sin \\r" % s[2:])
+    ok(all(x in campos["Depends"] for x in ("debconf", "git", "cmake", "build-essential")),
+       "depende de debconf (el cartel) y de git, cmake y build-essential (compilar whisper.cpp al instalar)")
+    ok("./config" in ctl and ctl["./config"][0].mode == 0o755 and b"db_input high moviola/componentes" in ctl["./config"][1],
+       "config: pregunta moviola/componentes antes de instalar")
+    pl = ctl["./templates"][1].decode("utf-8") if "./templates" in ctl else ""
+    ok(pl.startswith("Template: moviola/componentes\nType: boolean\nDefault: true\nDescription: ") and "\r" not in pl,
+       "templates: una pregunta de sí o no, que por defecto baja los componentes")
+    cuerpo = pl.split("Description: ", 1)[-1].splitlines()[1:]
+    ok(cuerpo and all(r.startswith(" ") for r in cuerpo), "templates: el texto largo con el formato de debconf")
+    sys.path.insert(0, os.path.join(RAIZ, "linux"))
+    import moviola_componentes as mc
+    renglones, total = mc.cartel()
+    ok(len(renglones) == len(mc.componentes(mc.MODELO_POR_DEFECTO)) and all(("  - " + r) in pl for r in renglones),
+       "el cartel nombra TODOS los componentes, cada uno con su peso", "%d renglones" % len(renglones))
+    ok(("Total: unos " + mc.megas(total)) in pl and total == sum(d[2] for d in mc.descargas_previstas()) and total > 1e9
+       and "150 MB" in pl and "moviola-componentes --todo" in pl,
+       "y dice el total, las bibliotecas de Python y cómo sumarlos después", mc.megas(total))
 
     with tarfile.open(fileobj=io.BytesIO(lzma.decompress(partes[2][1]))) as t:
         miembros = t.getmembers()
@@ -140,6 +157,10 @@ def parte_scripts(contenido):
     pi = open(os.path.join(RAIZ, "linux", "postinst"), encoding="utf-8").read()
     ok("--system-site-packages" in pi and "requirements-linux.txt" in pi and "exit 1" in pi,
        "postinst arma el venv con los paquetes del sistema (GTK) y falla claro si pip no puede")
+    ok(". /usr/share/debconf/confmodule" in pi and all(">&2" in r or ">/dev/null" in r for r in pi.splitlines() if r.strip().startswith("echo ")),
+       "postinst usa debconf y todo lo que le dice a la persona va por la salida de errores")
+    ok(pi.index(': > "$LISTO"') < pi.index("db_get moviola/componentes") < pi.index("moviola-componentes --todo' </dev/null >&2 || "),
+       "los componentes se bajan al final, como quien instala y sin frenar la instalación si algo falla")
     marca = ".moviola-listo"
     ok(pi.index('rm -f "$LISTO"') < pi.index("pip install") < pi.index("import av, numpy") < pi.index(': > "$LISTO"'),
        "postinst borra la marca al empezar y la deja recién cuando las bibliotecas cargan")

@@ -1,12 +1,16 @@
 #!/bin/sh
-# Moviola: después de copiar los archivos, arma el entorno de Python con sus bibliotecas (hace falta internet la primera vez).
+# Moviola: después de copiar los archivos, arma el entorno de Python con sus bibliotecas y, si se aceptó en el cartel de la
+# instalación, baja los componentes (hace falta internet).
 #
 # - Con /usr/bin/python3, el del sistema: es para el que están python3-gi (la ventana) y python3-tk (los diálogos). Un python3
 #   distinto primero en el PATH de root armaba un entorno donde la ventana no carga.
 # - Versiones exactas y con su suma SHA-256 (--require-hashes), solo ruedas ya armadas (salvo proxy-tools, que no publica ruedas:
-#   se arma con el setuptools del sistema, sin bajar nada más).
+#   se arma con el setuptools y el wheel del sistema, sin bajar nada más).
 # - Al final se comprueba que carga todo, la ventana (GTK y WebKit2) y tkinter incluidos.
+# - Usa debconf (el cartel): desde acá la salida normal es de debconf, así que TODO lo que se le dice a la persona va por
+#   la salida de errores (>&2).
 set -e
+. /usr/share/debconf/confmodule
 PY=/usr/bin/python3
 case "$1" in
     configure)
@@ -20,17 +24,17 @@ case "$1" in
             rm -rf "$V"              # armado con otro Python que el del sistema
         fi
         if [ ! -x "$V/bin/python" ]; then
-            "$PY" -m venv --system-site-packages "$V"
+            "$PY" -m venv --system-site-packages "$V" >&2
         fi
-        echo "Moviola: instalando sus bibliotecas de Python (la primera vez baja unos 150 MB)..."
+        echo "Moviola: instalando sus bibliotecas de Python (la primera vez baja unos 150 MB)..." >&2
         if ! "$V/bin/python" -m pip install --disable-pip-version-check --no-input --quiet \
                 --require-hashes --only-binary :all: --no-binary proxy-tools --no-build-isolation \
-                -r /opt/moviola/requirements-linux.txt; then
+                -r /opt/moviola/requirements-linux.txt >&2; then
             echo "Moviola: no pude instalar las bibliotecas de Python. Revisá la conexión a internet y volvé a probar con:" >&2
             echo "    sudo dpkg --configure -a" >&2
             exit 1
         fi
-        "$V/bin/python" -c 'import av, numpy, PIL, webview, tkinter' || {
+        "$V/bin/python" -c 'import av, numpy, PIL, webview, tkinter' >&2 || {
             echo "Moviola: las bibliotecas quedaron instaladas pero no cargan. Probá: sudo dpkg --configure -a" >&2
             exit 1
         }
@@ -45,18 +49,29 @@ except ValueError:
     gi.require_version("WebKit2", "4.0")
 from gi.repository import Gtk, WebKit2
 ' >/dev/null 2>&1 || echo "Moviola: la ventana propia (GTK con WebKit2) no carga: se va a abrir en el navegador." >&2
-        if command -v update-desktop-database >/dev/null 2>&1; then update-desktop-database -q /usr/share/applications || true; fi
-        if command -v update-mime-database >/dev/null 2>&1; then update-mime-database /usr/share/mime || true; fi
-        if command -v gtk-update-icon-cache >/dev/null 2>&1; then gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true; fi
-        # Un acceso directo en el Escritorio de quien instala (con sudo, o con el instalador gráfico, que usa pkexec). Los demás
-        # usuarios lo reciben la primera vez que abren Moviola. Nunca frena la instalación.
+        if command -v update-desktop-database >/dev/null 2>&1; then update-desktop-database -q /usr/share/applications >&2 || true; fi
+        if command -v update-mime-database >/dev/null 2>&1; then update-mime-database /usr/share/mime >&2 || true; fi
+        if command -v gtk-update-icon-cache >/dev/null 2>&1; then gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor >&2 || true; fi
+        # Quién instala (con sudo, o con el instalador gráfico, que usa pkexec): recibe el acceso directo en su Escritorio y los
+        # componentes en su carpeta personal. Los demás usuarios reciben el acceso directo la primera vez que abren Moviola.
         U="${SUDO_USER:-}"
         if [ -z "$U" ] && [ -n "${PKEXEC_UID:-}" ]; then U=$(getent passwd "$PKEXEC_UID" | cut -d: -f1); fi
-        if [ -n "$U" ] && [ "$U" != root ] && command -v runuser >/dev/null 2>&1; then
-            runuser -l "$U" -c '/usr/bin/moviola --acceso-directo-primera-vez' >/dev/null 2>&1 || true
+        if [ "$U" = root ] || ! command -v runuser >/dev/null 2>&1; then U=; fi
+        if [ -n "$U" ]; then
+            runuser -l "$U" -c '/usr/bin/moviola --acceso-directo-primera-vez' </dev/null >/dev/null 2>&1 || true
         fi
-        echo "Moviola quedó instalado. Para transcribir, bajar de YouTube y las funciones con IA, corré (sin sudo):"
-        echo "    moviola-componentes"
+        echo "Moviola quedó instalado." >&2
+        # Los componentes (transcribir, YouTube, limpiar la voz, IA), si se aceptó en el cartel. Nunca frenan la instalación:
+        # si algo falla o se corta, Moviola ya anda y se sigue después con «moviola-componentes --todo».
+        db_get moviola/componentes || RET=true
+        if [ "$RET" = true ] && [ -n "$U" ]; then
+            echo "Moviola: bajando los componentes a la carpeta personal de $U (puede tardar un buen rato)..." >&2
+            runuser -l "$U" -c '/usr/bin/moviola-componentes --todo' </dev/null >&2 || \
+                echo "Moviola: algunos componentes no se pudieron instalar. Para seguir (sin sudo):  moviola-componentes --todo" >&2
+        else
+            echo "Para transcribir, bajar de YouTube y las funciones con IA, corré (sin sudo):  moviola-componentes --todo" >&2
+        fi
         ;;
 esac
+db_stop || true
 exit 0

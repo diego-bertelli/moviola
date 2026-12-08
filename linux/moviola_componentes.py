@@ -383,12 +383,39 @@ def componentes(modelo):
     ]
 
 
+def descargas_previstas(modelo=MODELO_POR_DEFECTO):
+    """Lo que baja cada componente: [(clave, qué es, bytes)]. Sale de las mismas constantes que usa la instalación, así el
+    cartel del instalador y el de «--todo» no pueden quedar viejos. whisper.cpp se compila: baja su código, que pesa poco."""
+    return [
+        ("whisper", "Transcribir: whisper.cpp (se baja el código y se compila, unos minutos)", 0),
+        ("modelo", "Transcribir: el modelo de whisper «%s»" % modelo, CATALOGO[modelo][1]),
+        ("ytdlp", "Bajar de YouTube: yt-dlp", YTDLP[1]),
+        ("deno", "Bajar de YouTube: Deno, que yt-dlp necesita", DENO[1]),
+        ("voz", "Limpiar la voz: DeepFilterNet", DEEPFILTER[1]),
+        ("esrgan", "Mejorar la resolución: Real-ESRGAN", ESRGAN[1]),
+        ("rife", "Cámara lenta con IA: RIFE", RIFE[1]),
+        ("caras", "Difuminar caras y seguir a la persona: YuNet", YUNET[1]),
+        ("fondo", "Quitar el fondo: RobustVideoMatting", RVM[1]),
+        ("demucs", "Separar voz y música: Demucs", DEMUCS[1]),
+        ("traducir", "Traducir subtítulos: Argos Translate", sum(t[1] for t in TRADUCTORES)),
+        ("objetos", "Seguir objetos: SAM 2", sum(s[2] for s in SAM2)),
+    ]
+
+
+def cartel(modelo=MODELO_POR_DEFECTO, claves=None):
+    """Los renglones del aviso: cada componente con su peso, y el total."""
+    filas = [d for d in descargas_previstas(modelo) if claves is None or d[0] in claves]
+    renglones = ["%s%s" % (texto, (": " + megas(n)) if n else "") for _, texto, n in filas]
+    return renglones, sum(n for _, _, n in filas)
+
+
 def main(argv=None):
     a = argparse.ArgumentParser(prog="moviola-componentes", description="Instala los programas y modelos de IA de Moviola.")
     a.add_argument("--todo", action="store_true", help="instalar todo sin preguntar")
     a.add_argument("--modelo", choices=sorted(CATALOGO), default=MODELO_POR_DEFECTO, help="el modelo de whisper")
     a.add_argument("--solo", help="solo estos, separados por coma: " + ",".join(c[0] for c in componentes(MODELO_POR_DEFECTO)))
     a.add_argument("--lista", action="store_true", help="mostrar qué hay, sin instalar nada")
+    a.add_argument("--resumen", action="store_true", help="mostrar qué se bajaría y cuánto pesa, sin instalar nada")
     o = a.parse_args(argv)
     if os.name == "nt":
         print("moviola-componentes es para Linux. En Windows usá el instalador (Instalar-Moviola.bat).")
@@ -407,6 +434,13 @@ def main(argv=None):
         lista = [c for c in lista if c[0] in pedidos]
     if o.lista:
         return mostrar_estado()
+    renglones, total = cartel(o.modelo, {c[0] for c in lista})
+    print("\nSe va a bajar de internet, verificando cada archivo con su suma SHA-256:")
+    for r in renglones:
+        print("  - " + r)
+    print("Total: unos %s. Lo que ya esté instalado no se baja de nuevo.\n" % megas(total))
+    if o.resumen:
+        return 0
     fallas = []
     for clave, texto, funcion in lista:
         titulo(texto)
