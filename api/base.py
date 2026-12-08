@@ -23,14 +23,14 @@ _BIN = os.path.join(AQUI, 'bin')
 if os.path.isdir(_BIN):
     os.environ['PATH'] = _BIN + os.pathsep + os.environ.get('PATH', '')
 
-from motor import abrir_con_el_sistema, carpeta_datos_usuario, falta_componente      # motor/__init__.py no importa nada pesado
+from motor import abrir_con_el_sistema, carpeta_datos_usuario, es_android, falta_componente      # motor/__init__.py no importa nada pesado
 
 
 def _carpeta_de_datos():
     """Donde se escriben el registro, los ajustes y el cache: al lado del programa si se puede escribir ahi
     (carpeta propia, pendrive); si no (Archivos de programa, carpeta de red de solo lectura), en el perfil."""
     en_perfil = carpeta_datos_usuario()
-    if os.path.isfile(os.path.join(AQUI, '.moviola-instalado')) or os.path.isfile(os.path.join(AQUI, '.moviola-deb')):
+    if os.path.isfile(os.path.join(AQUI, '.moviola-instalado')) or os.path.isfile(os.path.join(AQUI, '.moviola-deb')) or es_android():
         # Instalada con el instalador: los ajustes, el registro y la cache (hasta 5 GB) no van dentro de la carpeta del programa
         # (desinstalar o actualizar no tiene que llevarselos).
         try:

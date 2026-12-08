@@ -1,0 +1,92 @@
+# Moviola
+# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic)
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
+"""El arranque de Moviola dentro de la app de Android.
+
+En Windows y Linux, app.main() abre una ventana (pywebview) o el navegador. En Android la ventana es el WebView de la app:
+acá solo se levanta lo de siempre —la API y el servidor local— y se le devuelve a la app la dirección que tiene que
+cargar. No hay pywebview, ni tkinter, ni PyAV (ver motor/cuadros.py).
+
+La app (Kotlin, con Chaquopy) lo usa así, una sola vez, desde su servicio en primer plano:
+
+    arranque = Python.getInstance().getModule("arranque")
+    url = arranque.callAttr("iniciar", filesDir.path, cacheDir.path,
+                            mapOf("ffmpeg" to "$nativeLibraryDir/libffmpeg.so",
+                                  "ffprobe" to "$nativeLibraryDir/libffprobe.so")).toString()
+    webView.loadUrl(url)
+
+y al cerrarse: arranque.callAttr("cerrar"). Mientras arranque.callAttr("ocupada") sea verdadero hay una exportación o un
+trabajo largo en curso: el servicio no tiene que detenerse.
+
+pruebas/prueba_android_simulado.py lo corre en una PC con todo lo que en Android no existe bloqueado.
+"""
+
+import os
+import sys
+import tempfile
+import threading
+
+_estado = {}
+_candado = threading.Lock()
+
+
+def _raiz():
+    """La carpeta donde están app.py, api/, motor/ y web/. En la app, la misma de este archivo; en el repositorio, dos más arriba."""
+    aqui = os.path.dirname(os.path.abspath(__file__))
+    for carpeta in (aqui, os.path.dirname(os.path.dirname(aqui))):
+        if os.path.isfile(os.path.join(carpeta, "app.py")) and os.path.isdir(os.path.join(carpeta, "web")):
+            return carpeta
+    raise RuntimeError("no encuentro el programa (app.py y web/) al lado de arranque.py")
+
+
+def iniciar(datos, cache, programas):
+    """Levanta Moviola y devuelve la dirección que tiene que cargar el WebView (lleva la llave de la API: no se registra
+    ni se muestra). Si ya estaba levantada, devuelve la misma.
+
+    datos: carpeta privada de la app que dura (ajustes, registro, proyectos recientes, copias de recuperación).
+    cache: carpeta privada que el sistema puede vaciar (copias livianas, temporales).
+    programas: {"ffmpeg": ruta, "ffprobe": ruta}, con las rutas completas dentro de la app."""
+    with _candado:
+        if _estado:
+            return _estado["servidor"].url_inicio()
+        datos, cache = os.path.abspath(str(datos)), os.path.abspath(str(cache))
+        temporales = os.path.join(cache, "tmp")
+        for carpeta in (datos, cache, temporales):
+            os.makedirs(carpeta, mode=0o700, exist_ok=True)
+        # Antes de importar nada de Moviola: al importarse decide dónde escribe.
+        os.environ["HOME"] = datos
+        os.environ["XDG_DATA_HOME"] = os.path.join(datos, "datos")
+        os.environ["XDG_STATE_HOME"] = os.path.join(datos, "estado")
+        os.environ["XDG_CACHE_HOME"] = cache
+        os.environ["TMPDIR"] = temporales
+        tempfile.tempdir = None                       # que tempfile vuelva a mirar TMPDIR
+
+        raiz = _raiz()
+        if raiz not in sys.path:
+            sys.path.insert(0, raiz)
+        import motor
+        for nombre in ("ffmpeg", "ffprobe"):
+            motor.fijar_herramienta(nombre, str(dict(programas)[nombre]))
+
+        import app
+        threading.Thread(target=app.limpiar_temporales_huerfanos, name="limpiar-temporales", daemon=True).start()
+        api = app.API()
+        servidor = app.crear_servidor(api)
+        _estado.update(api=api, servidor=servidor)
+        return servidor.url_inicio()
+
+
+def ocupada():
+    """True si hay una exportación u otro trabajo largo en curso (la app no tiene que cortar el servicio)."""
+    api = _estado.get("api")
+    return bool(api is not None and api.ocupada())
+
+
+def cerrar():
+    """Cierra el servidor y borra los temporales de la sesión. Después se puede volver a iniciar."""
+    with _candado:
+        api = _estado.get("api")
+        _estado.clear()
+        if api is not None:
+            api.cerrar()
