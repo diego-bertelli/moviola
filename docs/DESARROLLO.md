@@ -218,6 +218,9 @@ Para aislarse usan dos variables de entorno: `EDITOR_AJUSTES` (otro archivo de a
 | `prueba_dialogos.py`, `prueba_crear_proyecto_app.py`, `prueba_adaptable_app.py`, `prueba_acerca_app.py` | diálogos del sistema, «Crear un proyecto», la interfaz en distintas pantallas y «Acerca de» |
 | `prueba_instalador.py` | el instalador y el desinstalador, sin internet y sin tocar el perfil del usuario |
 | `prueba_revision.py` | regresiones de la revisión de la 1.1.0: programa plantado en la carpeta actual, proyecto con `NaN`, cerrar con trabajos en curso, ajustes que se pisaban, transcripción larga |
+| `prueba_video_cli.py`, `prueba_cuadros.py` | Android: el motor sin PyAV (`motor/video_cli.py`, `motor/cuadros.py`) **comparado contra PyAV** sobre los mismos archivos: datos, tabla de tiempos, cuadros clave y cuadros |
+| `prueba_android_simulado.py` | Android: Moviola levantada con `android/python/arranque.py`, con PyAV, pywebview, tkinter, GTK y onnxruntime bloqueados y el PATH vacío; abre, entrega cuadros, edita y exporta por HTTP |
+| `prueba_selector.py`, `prueba_selector_app.py` | Android: el selector de archivos de la página: que no salga de las carpetas permitidas, los cuatro modos, y en la **ventana real** (también en tamaño de celular) |
 
 Las que usan dos videos reales del autor los buscan en la carpeta de la variable `MOVIOLA_VIDEOS_REALES` y, si no está, saltean esa parte. Con los dos reales
 (un VFR de 15 min y un MPEG-2 entrelazado de 654 MB) se encontraron bugs que los clips

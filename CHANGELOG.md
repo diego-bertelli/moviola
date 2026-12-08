@@ -5,6 +5,11 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 ## [1.4.0] - 2026-12-09
 
 ### Agregado
+- **Android, etapa 1** (rama `android`; todavía no hay APK). El motor anda sin PyAV, sin pywebview y sin tkinter, que en
+  Android no existen: `motor/cuadros.py` elige PyAV o, si no está, `ffprobe` y `ffmpeg`; `android/python/arranque.py` levanta la
+  API y el servidor para el WebView de la app; y los «Elegir…» tienen un selector de archivos dentro de la página, que solo
+  recorre las carpetas del teléfono que la app permite. En Windows y Linux nada de esto actúa. Plan y mediciones:
+  `docs/desarrollo/ANDROID.md`.
 - **Deno en el instalador de Windows** (2.9.8, con su SHA-256, 41 MB): yt-dlp lo necesita para bajar de YouTube. Si ya está en la
   computadora, no se baja. Con `-SinYtdlp` tampoco.
 - **Linux: se instala todo solo.** El `.deb` avisa qué va a bajar (unos 1,9 GB) y baja los componentes sin preguntar; si a quien
@@ -13,6 +18,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 - **Linux: Deno** para YouTube y acceso directo en el escritorio.
 
 ### Cambiado
+- **Con el dedo, nada que se toque mide menos de 44 px** (pantallas táctiles: `@media (pointer: coarse)`).
 - **Manual rearmado por tareas** (`docs/MANUAL.md`): instalar en Windows y en Linux, un primer video en cinco minutos, y un
   capítulo por cosa que se quiere hacer (tapar caras, mejorar el sonido, animar un ajuste, que la placa de video trabaje…).
   Suma lo que faltaba de la 1.3.0 (efectos con IA, sincronizar el audio, claves, escenas y capítulos, exportar sin recodificar,
