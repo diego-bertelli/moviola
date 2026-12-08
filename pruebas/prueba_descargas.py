@@ -112,6 +112,22 @@ def main():
     prohibidas = ("--cookies", "--cookies-from-browser", "--geo-bypass", "--geo-verification-proxy", "--proxy", "--username", "--password", "--extractor-args", "--allow-unplayable-formats")
     ok(not any(any(a.startswith(p) for a in args) for p in prohibidas), "NO usa cookies, proxies, cambio de pais ni nada que esquive una proteccion", str(args))
     ok("--ffmpeg-location" in args, "usa el ffmpeg de Moviola")
+    os.environ["MOVIOLA_DENO"] = os.path.join(TMP, "no_esta")
+    descargas.descargar("https://youtu.be/dQw4w9WgXcQ", carpeta, "480")   # se baja de nuevo: la de arriba pudo usar el Deno de esta PC
+    args = argumentos()[-1]
+    ok(descargas.buscar_deno() is None and "--js-runtimes" not in args, "sin Deno no se le pasa ningún motor de JavaScript")
+    ok("Deno" in descargas.explicar("ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats for a list")
+       and ("moviola-componentes" if os.name != "nt" else "winget") in descargas.explicar("ERROR: Requested format is not available."),
+       "«Requested format is not available» sin Deno: dice que falta Deno y cómo conseguirlo")
+    deno = os.path.join(TMP, "deno-de-mentira")
+    open(deno, "w").close()
+    os.environ["MOVIOLA_DENO"] = deno
+    descargas.descargar("https://youtu.be/dQw4w9WgXcQ", carpeta, "480")
+    args = argumentos()[-1]
+    ok("--js-runtimes" in args and args[args.index("--js-runtimes") + 1] == "deno:" + deno and args.index("--js-runtimes") < args.index("--"),
+       "con Deno se le pasa a yt-dlp su ruta (--js-runtimes deno:RUTA), antes del «--»", str(args[-5:]))
+    ok("Deno" not in descargas.explicar("ERROR: Requested format is not available."), "y con Deno, ese error ya no le echa la culpa")
+    os.environ.pop("MOVIOLA_DENO")
     r2 = descargas.descargar("https://youtu.be/dQw4w9WgXcQ", carpeta, "mejor")
     ok(r2["archivo"] != r["archivo"] and os.path.isfile(r["archivo"]) and os.path.isfile(r2["archivo"]), "bajar de nuevo el mismo video NO pisa el anterior", os.path.basename(r2["archivo"]))
     ra = descargas.descargar("https://youtu.be/dQw4w9WgXcQ", carpeta, "audio")

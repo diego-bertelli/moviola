@@ -75,6 +75,7 @@ consola, todo lo que Moviola necesita:
 | whisper.cpp (`whisper-cli`) | `%LOCALAPPDATA%\Programs\whisper.cpp` | GitHub, versión fija `b5454` (la probada), con su SHA-256 |
 | un modelo de whisper a elegir (turbo, turbo comprimido, small, base) | `%USERPROFILE%\whisper-modelos` | Hugging Face, con su SHA-256 |
 | yt-dlp | `<Moviola>\bin\yt-dlp.exe` | GitHub, versión fija 2026.11.23 con SHA-256 (con `-YtdlpUltima`, la última) |
+| Deno (el motor de JavaScript que yt-dlp usa con YouTube) | `<Moviola>\bin\deno.exe` | GitHub, versión fija 2.9.8 con SHA-256 |
 | WebView2 (la ventana) | del sistema | Microsoft, solo si Windows no lo trae |
 | accesos (Inicio, Escritorio), «Aplicaciones instaladas», doble clic en `.moviola` | `HKCU` y carpetas del usuario | — |
 
@@ -94,9 +95,12 @@ Hay un paquete `.deb` para Linux Mint 22, Ubuntu 24.04 y Debian 13 o más nuevos
 sistema con `python construir_deb.py` (no hace falta dpkg) y queda en `dist/moviola_<versión>_amd64.deb`.
 
 ```
-sudo apt install ./moviola_1.3.0_amd64.deb      # con internet: baja FFmpeg, GTK, WebKit y las bibliotecas de Python
-moviola-componentes                             # sin sudo: whisper, yt-dlp y los modelos de IA, en ~/.local/share/moviola
+sudo apt install ./moviola_<versión>_amd64.deb  # con internet: FFmpeg, GTK, WebKit, bibliotecas de Python y componentes
+moviola-componentes --todo                      # sin sudo, solo para reintentar: va a ~/.local/share/moviola
 ```
+
+- Al instalar se bajan también los componentes (whisper, yt-dlp, Deno y los modelos de IA) para quien instala, sin preguntar:
+  antes avisa cuánto es (unos 1,9 GB). Los paquetes hasta la 1.3.0 no lo hacían.
 
 - Queda en el menú como **Moviola**, y los proyectos `.moviola` se abren con doble clic. Desde una terminal: `moviola`,
   `moviola video.mp4` o `moviola-cli` (la línea de comandos).

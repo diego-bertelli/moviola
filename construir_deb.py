@@ -38,12 +38,14 @@ SIN_COPIAR = {"__pycache__"}
 
 # python3 >= 3.12: las bibliotecas van con versión y suma fijas, para 3.12, 3.13 y 3.14 (linux/requirements-linux.txt).
 # ffmpeg >= 6 (7:6.0 con la «época» de Debian): con el 4.4 de Mint 21 y Ubuntu 22.04 o el 5.1 de Debian 12 no se puede exportar.
-# python3-setuptools: arma proxy-tools (pywebview), que no publica ruedas, sin bajar nada más.
-DEPENDE = ("python3 (>= 3.12), python3-venv, python3-setuptools, python3-gi, gir1.2-gtk-3.0, gir1.2-webkit2-4.1 | gir1.2-webkit2-4.0, "
+# python3-setuptools y python3-wheel: arman proxy-tools (pywebview), que no publica ruedas, sin bajar nada más. Con el setuptools 68
+# de Mint 22 y Ubuntu 24.04, sin python3-wheel el armado falla («invalid command 'bdist_wheel'») y la instalación queda a medias.
+# debconf: el cartel de la instalación (qué se va a bajar). git, cmake y build-essential: compilar whisper.cpp al instalar.
+DEPENDE = ("debconf (>= 0.5) | debconf-2.0, git, cmake, build-essential, python3 (>= 3.12), python3-venv, python3-setuptools, python3-wheel, python3-gi, gir1.2-gtk-3.0, gir1.2-webkit2-4.1 | gir1.2-webkit2-4.0, "
            "python3-tk, ffmpeg (>= 7:6.0), xdg-utils, gstreamer1.0-plugins-good, gstreamer1.0-libav, "     # GStreamer: la ventana reproduce H.264 y AAC
            "fontconfig, fonts-liberation2 | fonts-liberation, fonts-dejavu-core, "     # letras libres en lugar de Arial, Times, Segoe UI (motor/letras.py)
            "util-linux")     # setpriv: cada programa que lanza Moviola muere con ella (motor.popen)
-RECOMIENDA = "git, cmake, build-essential, pciutils, va-driver-all, mesa-vulkan-drivers"      # VA-API y Vulkan: cualquier placa
+RECOMIENDA = "pciutils, va-driver-all, mesa-vulkan-drivers"      # VA-API y Vulkan: cualquier placa
 
 DESCRIPCION = """Editor de video local, simple y libre
  Moviola corta, ordena, subtitula y exporta videos en tu computadora, sin
@@ -160,6 +162,33 @@ def control(v, lista):
             "Homepage: https://github.com/diego-bertelli/moviola\nDescription: %s\n" % (v, kb, DEPENDE, RECOMIENDA, DESCRIPCION)).encode()
 
 
+def plantilla_debconf():
+    """El cartel de la instalación (debconf): todo lo que se va a bajar, con su peso. Es un aviso, no una
+    pregunta: se instala todo. Los renglones salen de linux/moviola_componentes.py, las mismas constantes que usa la instalación."""
+    import importlib.util
+    espec = importlib.util.spec_from_file_location("moviola_componentes", os.path.join(LINUX, "moviola_componentes.py"))
+    mc = importlib.util.module_from_spec(espec)
+    espec.loader.exec_module(mc)
+    renglones, total = mc.cartel()
+    lineas = ["Template: moviola/aviso", "Type: note",
+              "Description: Moviola va a bajar unos %s de internet" % mc.megas(total + 150e6),
+              " Para terminar de instalarse, Moviola baja sola todo lo que necesita. No hay que hacer nada más: al terminar,",
+              " está completa.",
+              " .",
+              " Sus bibliotecas de Python: unos 150 MB.",
+              " .",
+              " Los programas y modelos para transcribir, bajar de YouTube, limpiar la voz y las funciones con IA, cada archivo",
+              " verificado con su suma SHA-256:",
+              " ."]
+    lineas += ["  - " + r for r in renglones]
+    lineas += [" .",
+               " Total de los componentes: unos %s. Puede tardar un buen rato, según tu conexión; no cierres el instalador." % mc.megas(total),
+               " .",
+               " Los componentes van a la carpeta personal de quien instala. Si algo no se pudo bajar, o si otra persona usa",
+               " esta PC con su usuario, se bajan solos la primera vez que se abra Moviola."]
+    return ("\n".join(lineas) + "\n").encode("utf-8")
+
+
 def _miembro_ar(nombre, datos, mtime):
     cab = "%-16s%-12d%-6d%-6d%-8s%-10d`\n" % (nombre, mtime, 0, 0, "100644", len(datos))
     assert len(cab) == 60
@@ -187,8 +216,9 @@ def armar(destino=None, v=None):
         c.hechas.add("")
         c.archivo("control", control(v, lista))
         c.archivo("md5sums", md5)
-        for n in ("postinst", "prerm", "postrm"):
+        for n in ("config", "postinst", "prerm", "postrm"):
             c.archivo(n, _texto_lf(os.path.join(LINUX, n)), 0o755)
+        c.archivo("templates", plantilla_debconf())
         c.cerrar()
 
     destino = destino or os.path.join(DIST, "moviola_%s_amd64.deb" % v)

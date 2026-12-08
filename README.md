@@ -13,9 +13,12 @@ necesita internet y no sube tus archivos a ningún lado. Es software libre y gra
 | Sistema | Archivo | Cómo se instala |
 |---|---|---|
 | **Windows 10 y 11** (64 bits) | `Moviola-<versión>-instalador.zip` | Descomprimilo y hacé doble clic en `Instalar-Moviola.bat`. No pide permisos de administrador |
-| **Linux** — Debian 13, Ubuntu 24.04, Linux Mint 22 o más nuevos (en prueba) | `moviola_<versión>_amd64.deb` | `sudo apt install ./moviola_<versión>_amd64.deb` y después `moviola-componentes` |
+| **Linux** — Debian 13, Ubuntu 24.04, Linux Mint 22 o más nuevos (en prueba) | `moviola_<versión>_amd64.deb` | Doble clic, o `sudo apt install ./moviola_<versión>_amd64.deb` |
 
 Los dos están en la [última versión](../../releases/latest). Cada archivo trae su suma SHA-256 en las notas de la versión.
+
+**Linux:** el paquete más nuevo es la [prueba6](https://github.com/diego-bertelli/moviola/releases/tag/v1.3.0-prueba6) (preliminar). Al instalarse baja **todo sin preguntar**, unos
+1,9 GB. Con el paquete de la 1.3.0, en cambio, después hay que correr `moviola-componentes`.
 
 ## Qué podés hacer
 

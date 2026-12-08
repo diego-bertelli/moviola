@@ -1,3 +1,8 @@
 #!/bin/sh
 # Moviola — la línea de comandos: presets, exportar, procesar carpetas, medir, silencios, transcribir. GPL-3.0-or-later.
-exec /opt/moviola/venv/bin/python /opt/moviola/moviola.py "$@"
+V=/opt/moviola/venv/bin/python
+if [ ! -x "$V" ] || [ ! -e /opt/moviola/venv/.moviola-listo ]; then
+    echo "Moviola no terminó de instalarse (faltan sus bibliotecas de Python). Con internet, probá: sudo dpkg --configure -a" >&2
+    exit 1
+fi
+exec "$V" /opt/moviola/moviola.py "$@"

@@ -55,6 +55,11 @@ WHISPER_COMMIT = "d1be6fde11ac6e0407606b4e42fe72d34add8037"
 # yt-dlp 2026.11.23, la misma versión que en Windows: el «zipapp» (corre con el python3 del sistema). Suma publicada por GitHub.
 YTDLP = ("https://github.com/yt-dlp/yt-dlp/releases/download/2026.11.23/yt-dlp", 3073120,
          "e8665ed64d6b9172773e812f891fb707a0cb1ee8d9ef4fc1acb00cabee4c5256")
+# Deno: el motor de JavaScript que yt-dlp necesita para YouTube desde su versión 2025.11.12 (sin él, YouTube no entrega formatos:
+# «Requested format is not available»). Licencia MIT. La suma es la que publica Deno junto al .zip (…zip.sha256sum), comprobada
+# además al bajarlo.
+DENO = ("https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-unknown-linux-gnu.zip", 41963064,
+        "e890975bc2549807bbcc0b584ffafda72cc7c93349dd99c80483dd784f6c4609")
 # Programas de IA de Linux de las mismas versiones que en Windows. Sus autores no publican sumas: se calcularon al bajarlos de la
 # página de cada versión en GitHub (2026-12-05), con el tamaño que publica GitHub.
 DEEPFILTER = ("https://github.com/Rikorose/DeepFilterNet/releases/download/v0.5.6/deep-filter-0.5.6-x86_64-unknown-linux-musl",
@@ -261,6 +266,27 @@ def instalar_ytdlp():
     ok("yt-dlp: " + destino)
 
 
+def instalar_deno():
+    url, bytes_, sha = DENO
+    destino = os.path.join(DESTINO, "deno", "deno")
+    if os.path.isfile(destino):
+        ok("Deno ya está.")
+        return
+    with tempfile.TemporaryDirectory(prefix="moviola-deno-") as tmp:
+        zip_ruta = os.path.join(tmp, "deno.zip")
+        info("Bajando Deno 2.9.8, que yt-dlp usa para YouTube (%s)..." % megas(bytes_))
+        bajar(url, zip_ruta, bytes_, sha)
+        with zipfile.ZipFile(zip_ruta) as z:
+            if "deno" not in z.namelist():
+                raise Falla("el .zip de Deno no trae el programa.")
+            os.makedirs(os.path.dirname(destino), exist_ok=True)
+            with z.open("deno") as origen, open(destino + ".parcial", "wb") as salida:      # solo ese archivo, con nombre fijo
+                shutil.copyfileobj(origen, salida)
+        os.replace(destino + ".parcial", destino)
+    ejecutable(destino)
+    ok("Deno: " + destino)
+
+
 def instalar_deepfilter():
     url, bytes_, sha = DEEPFILTER
     destino = os.path.join(DESTINO, "DeepFilterNet", "deep-filter")
@@ -339,6 +365,7 @@ def componentes(modelo):
         ("modelo", "Transcribir: el modelo de whisper %s (%s)" % (CATALOGO[modelo][0], megas(CATALOGO[modelo][1])),
          lambda: instalar_modelo(modelo)),
         ("ytdlp", "Bajar de YouTube: yt-dlp", instalar_ytdlp),
+        ("deno", "Bajar de YouTube: Deno (yt-dlp lo necesita)", instalar_deno),
         ("voz", "Limpiar la voz: DeepFilterNet", instalar_deepfilter),
         ("esrgan", "Mejorar la resolución: Real-ESRGAN",
          lambda: instalar_ia_imagen("Real-ESRGAN", ESRGAN, "Real-ESRGAN", "realesrgan-ncnn-vulkan",
@@ -356,12 +383,42 @@ def componentes(modelo):
     ]
 
 
+def descargas_previstas(modelo=MODELO_POR_DEFECTO):
+    """Lo que baja cada componente: [(clave, qué es, bytes)]. Sale de las mismas constantes que usa la instalación, así el
+    cartel del instalador y el de «--todo» no pueden quedar viejos. whisper.cpp se compila: baja su código, que pesa poco."""
+    return [
+        ("whisper", "Transcribir: whisper.cpp (se baja el código y se compila, unos minutos)", 0),
+        ("modelo", "Transcribir: el modelo de whisper «%s»" % modelo, CATALOGO[modelo][1]),
+        ("ytdlp", "Bajar de YouTube: yt-dlp", YTDLP[1]),
+        ("deno", "Bajar de YouTube: Deno, que yt-dlp necesita", DENO[1]),
+        ("voz", "Limpiar la voz: DeepFilterNet", DEEPFILTER[1]),
+        ("esrgan", "Mejorar la resolución: Real-ESRGAN", ESRGAN[1]),
+        ("rife", "Cámara lenta con IA: RIFE", RIFE[1]),
+        ("caras", "Difuminar caras y seguir a la persona: YuNet", YUNET[1]),
+        ("fondo", "Quitar el fondo: RobustVideoMatting", RVM[1]),
+        ("demucs", "Separar voz y música: Demucs", DEMUCS[1]),
+        ("traducir", "Traducir subtítulos: Argos Translate", sum(t[1] for t in TRADUCTORES)),
+        ("objetos", "Seguir objetos: SAM 2", sum(s[2] for s in SAM2)),
+    ]
+
+
+def cartel(modelo=MODELO_POR_DEFECTO, claves=None):
+    """Los renglones del aviso: cada componente con su peso, y el total."""
+    filas = [d for d in descargas_previstas(modelo) if claves is None or d[0] in claves]
+    renglones = ["%s%s" % (texto, (": " + megas(n)) if n else "") for _, texto, n in filas]
+    return renglones, sum(n for _, _, n in filas)
+
+
 def main(argv=None):
     a = argparse.ArgumentParser(prog="moviola-componentes", description="Instala los programas y modelos de IA de Moviola.")
     a.add_argument("--todo", action="store_true", help="instalar todo sin preguntar")
     a.add_argument("--modelo", choices=sorted(CATALOGO), default=MODELO_POR_DEFECTO, help="el modelo de whisper")
     a.add_argument("--solo", help="solo estos, separados por coma: " + ",".join(c[0] for c in componentes(MODELO_POR_DEFECTO)))
     a.add_argument("--lista", action="store_true", help="mostrar qué hay, sin instalar nada")
+    a.add_argument("--resumen", action="store_true", help="mostrar qué se bajaría y cuánto pesa, sin instalar nada")
+    a.add_argument("--faltan", action="store_true", help="decir qué falta, sin instalar nada (termina con 1 si falta algo)")
+    a.add_argument("--primera-vez", action="store_true", dest="primera_vez",
+                   help="instalar todo lo que falte sin preguntar y esperar un Enter al final (lo usa Moviola la primera vez que se abre)")
     o = a.parse_args(argv)
     if os.name == "nt":
         print("moviola-componentes es para Linux. En Windows usá el instalador (Instalar-Moviola.bat).")
@@ -380,6 +437,21 @@ def main(argv=None):
         lista = [c for c in lista if c[0] in pedidos]
     if o.lista:
         return mostrar_estado()
+    if o.faltan:
+        faltan = [nombre for nombre, ruta in estado() if not ruta]
+        print("Falta: " + ", ".join(faltan) if faltan else "Están todos los componentes.")
+        return 1 if faltan else 0
+    renglones, total = cartel(o.modelo, {c[0] for c in lista})
+    print("\nSe va a bajar de internet, verificando cada archivo con su suma SHA-256:")
+    for r in renglones:
+        print("  - " + r)
+    print("Total: unos %s. Lo que ya esté instalado no se baja de nuevo.\n" % megas(total))
+    if o.resumen:
+        return 0
+    if o.primera_vez:
+        print("A Moviola le faltan componentes para transcribir, bajar de YouTube, limpiar la voz o las funciones con IA.")
+        print("Se bajan ahora, solos. Mientras tanto podés usar Moviola; no cierres esta ventana hasta que termine.\n")
+        o.todo = True
     fallas = []
     for clave, texto, funcion in lista:
         titulo(texto)
@@ -397,19 +469,28 @@ def main(argv=None):
     print()
     if fallas:
         print("No se pudo instalar: " + "; ".join(fallas) + ". Lo demás quedó listo; Moviola avisa qué falta en cada función.")
-        return 1
-    print("Listo. Cerrá y volvé a abrir Moviola para que encuentre lo nuevo.")
-    return 0
+    else:
+        print("Listo. Cerrá y volvé a abrir Moviola para que encuentre lo nuevo.")
+    if o.primera_vez and sys.stdin.isatty():
+        try:
+            input("\n(Enter para cerrar esta ventana) ")
+        except EOFError:
+            pass
+    return 1 if fallas else 0
 
 
-def mostrar_estado():
+def estado():
+    """Cada componente con la ruta donde quedó, o None si falta."""
     from motor import subtitulos, descargas, limpiar_voz, ia_video, caras, fondo, separar, traducir, objetos
-    filas = [("whisper.cpp", subtitulos.buscar_whisper()), ("modelo de whisper", subtitulos.buscar_modelo()),
-             ("yt-dlp", descargas.buscar_ytdlp()), ("DeepFilterNet", limpiar_voz.buscar()),
+    return [("whisper.cpp", subtitulos.buscar_whisper()), ("modelo de whisper", subtitulos.buscar_modelo()),
+             ("yt-dlp", descargas.buscar_ytdlp()), ("Deno (para yt-dlp)", descargas.buscar_deno()), ("DeepFilterNet", limpiar_voz.buscar()),
              ("Real-ESRGAN", ia_video.buscar("realesrgan")), ("RIFE", ia_video.buscar("rife")),
              ("caras", caras.buscar()), ("quitar el fondo", fondo.buscar()), ("separar voz y música", separar.buscar()),
              ("traducir", traducir.carpeta() if os.path.isdir(traducir.carpeta()) else None), ("seguir objetos", objetos.buscar())]
-    for nombre, ruta in filas:
+
+
+def mostrar_estado():
+    for nombre, ruta in estado():
         print("  %-22s %s" % (nombre, ruta or "falta"))
     return 0
 

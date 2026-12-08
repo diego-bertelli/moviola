@@ -12,7 +12,7 @@ Moviola es un proyecto personal sin garantía: se responde cuando se puede.
   token aleatorio en la ruta. Se validan `Host` (DNS rebinding), `Origin` y `Content-Type`; la página lleva una CSP que le impide conectarse
   a otro lado o cargar código ajeno. La interfaz nunca usa `innerHTML` ni `eval`.
 - **Nunca se modifica un archivo del usuario.** Exportar crea siempre un archivo nuevo.
-- **Programas externos** (FFmpeg, ffprobe, whisper-cli, yt-dlp, PowerShell, el Explorador): se ejecutan con lista de argumentos
+- **Programas externos** (FFmpeg, ffprobe, whisper-cli, yt-dlp, Deno, PowerShell, el Explorador): se ejecutan con lista de argumentos
   (sin `shell`) y con ruta completa, nunca por nombre suelto ni desde la carpeta actual. Se cierran solos si Moviola se cierra.
 - **FFmpeg solo lee archivos.** Sus entradas llevan `-protocol_whitelist file`. Esa lista NO alcanza a los filtros (un filtro como
   `amovie` podría abrir una dirección de red), así que la otra mitad de la regla es que **ningún texto del usuario ni del proyecto
@@ -25,10 +25,12 @@ Moviola es un proyecto personal sin garantía: se responde cuando se puede.
   abrir, y un archivo dañado no cambia nada de lo abierto. Los contadores de ids se recalculan desde lo que hay. Un proyecto con rutas de red (`\\servidor\...`) no se abre: con
   solo preguntar si el archivo existe, Windows mandaría las credenciales de la sesión a ese servidor.
 - **Red**: el programa no usa internet salvo «Bajar de YouTube» (yt-dlp, pedido explícito de la persona). El **instalador** sí baja cosas
-  (whisper.cpp, un modelo, yt-dlp, WebView2) y verifica cada una con SHA-256 o con la firma de Microsoft.
+  (whisper.cpp, un modelo, yt-dlp, Deno, WebView2) y verifica cada una con SHA-256 o con la firma de Microsoft.
 
 ## Límites conocidos
 
+- **yt-dlp ejecuta con Deno el JavaScript de YouTube** para poder bajar. Deno tiene versión fija (2.9.8) y SHA-256; Moviola solo le
+  pasa su ruta a yt-dlp (`--js-runtimes`). Si ya había un Deno en la computadora, se usa ese, con la versión que tenga.
 - **yt-dlp tiene versión fija** (2026.11.23), con su SHA-256 escrito en el instalador como todo lo demás. YouTube cambia seguido y
   una versión fija puede dejar de bajar videos en semanas: entonces se actualiza la versión del instalador, o se instala con
   `-YtdlpUltima`, que baja la última y la verifica con las sumas que publica el mismo sitio (eso detecta una descarga rota, no una

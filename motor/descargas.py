@@ -126,6 +126,24 @@ def _carpeta_de_videos():
     return base if os.path.isdir(base) else casa
 
 
+def buscar_deno():
+    """Ruta de Deno, o None. Desde su versión 2025.11.12, yt-dlp necesita un motor de JavaScript aparte para YouTube; sin él
+    YouTube no entrega formatos y la descarga termina en «Requested format is not available». Deno es el que yt-dlp usa por
+    defecto. Primero el que instaló Moviola (versión fija, verificada); después el del sistema."""
+    env = _gancho("MOVIOLA_DENO")
+    if env:
+        return env if os.path.isfile(env) else None
+    aqui = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    candidatos = [os.path.join(aqui, "bin", "deno" + _EXE)]
+    if _carpeta_programas():
+        candidatos.insert(0, os.path.join(_carpeta_programas(), "deno", "deno" + _EXE))
+    for c in candidatos:
+        if os.path.isfile(c):
+            return c
+    ruta = shutil.which("deno")
+    return ruta if ruta and os.path.isabs(ruta) else None
+
+
 def carpeta_por_defecto():
     return os.path.join(_carpeta_de_videos(), "Moviola descargas")
 
@@ -150,6 +168,13 @@ _EXPLICACIONES = (
 
 def explicar(texto):
     bajo = (texto or "").lower()
+    if "requested format is not available" in bajo:
+        if not buscar_deno():
+            como = "instalá Deno (winget install DenoLand.Deno)" if os.name == "nt" else "corré moviola-componentes"
+            return ("YouTube no entregó ningún formato para bajar. A yt-dlp le falta Deno, el motor de JavaScript que necesita "
+                    "para YouTube: " + como + " y volvé a probar.")
+        return ("YouTube no entregó ese video en un formato que se pueda bajar. Si pasa con todos los videos, hay que "
+                "actualizar yt-dlp.")
     for clave, frase in _EXPLICACIONES:
         if clave in bajo:
             return frase
@@ -192,6 +217,9 @@ def descargar(url, carpeta, calidad="1080", cancelar=None, avisar=None):
         "--ffmpeg-location", os.path.dirname(ffmpeg) if os.path.dirname(ffmpeg) else ffmpeg,
         "-f", CALIDADES[calidad][1], "-o", plantilla, "--print", "after_move:filepath", "--no-simulate"]
     cmd += (["-x", "--audio-format", "mp3", "--audio-quality", "0"] if calidad == "audio" else ["--merge-output-format", "mp4"])
+    deno = buscar_deno()
+    if deno:
+        cmd += ["--js-runtimes", "deno:" + deno]              # el motor de JavaScript que yt-dlp necesita para YouTube
     cmd += ["--", limpia]                                       # el "--" evita que una direccion se tome por una opcion
     proc = _popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", creationflags=_SIN_VENTANA)
     cola, archivo = [], None

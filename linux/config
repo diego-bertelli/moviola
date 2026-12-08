@@ -1,0 +1,8 @@
+#!/bin/sh
+# Moviola: antes de instalar, el cartel que avisa todo lo que se va a bajar. Es un aviso, no una pregunta: se instala todo.
+# El texto (cada componente con su peso) lo arma construir_deb.py en «templates», de las constantes de moviola-componentes.
+set -e
+. /usr/share/debconf/confmodule
+db_input high moviola/aviso || true
+db_go || true
+exit 0

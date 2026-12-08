@@ -4,6 +4,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+### Agregado
+- **Deno en el instalador de Windows** (2.9.8, con su SHA-256, 41 MB): yt-dlp lo necesita para bajar de YouTube. Si ya está en la
+  computadora, no se baja. Con `-SinYtdlp` tampoco.
+- **Linux: se instala todo solo.** El `.deb` avisa qué va a bajar (unos 1,9 GB) y baja los componentes sin preguntar; si a quien
+  abre Moviola le falta alguno, lo baja en una terminal aparte (como mucho un intento por día). `moviola-componentes --todo`
+  queda para reintentar.
+- **Linux: Deno** para YouTube y acceso directo en el escritorio.
+
 ### Cambiado
 - **Manual rearmado por tareas** (`docs/MANUAL.md`): instalar en Windows y en Linux, un primer video en cinco minutos, y un
   capítulo por cosa que se quiere hacer (tapar caras, mejorar el sonido, animar un ajuste, que la placa de video trabaje…).
@@ -34,6 +42,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   - En modo navegador, al cerrar la pestaña Moviola termina a los pocos segundos (antes esperaba hasta 90).
 
 ### Arreglado
+- Linux: faltaba `python3-wheel` para instalar las bibliotecas, y las listas desplegables (como la de calidad) no se leían.
 - En el modo navegador con Brave en Windows, la ruta del programa estaba mal escrita y no lo encontraba.
 - En una pantalla de 1360 de ancho (o una ventana angosta) con un proyecto abierto, la barra de arriba se partía en dos filas y
   «Exportar…» quedaba solo abajo: el nombre del archivo medía su ancho entero antes de achicarse. Ahora toma el lugar que sobra
