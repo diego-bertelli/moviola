@@ -19,9 +19,10 @@ from api.exportar import ExportarAPI
 from api.ia import IAAPI
 from api.descargas import DescargasAPI
 from api.sistema import SistemaAPI
+from api.selector import SelectorAPI
 
 
-class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, SistemaAPI):
+class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, SistemaAPI, SelectorAPI):
     def __init__(self):
         self.video = None
         self._detector_caras = None
@@ -169,7 +170,9 @@ class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, 
              'exportar_estado': self.exportar_estado, 'exportar_cancelar': self.exportar_cancelar,
              'presets_catalogo': self.presets_catalogo, 'lote_iniciar': self.lote_iniciar, 'lote_estado': self.lote_estado,
              'lote_cancelar': self.lote_cancelar,
-             'elegir_carpeta': self.elegir_carpeta, 'mostrar_en_carpeta': self.mostrar_en_carpeta}
+             'elegir_carpeta': self.elegir_carpeta, 'mostrar_en_carpeta': self.mostrar_en_carpeta,
+             # el selector de archivos dentro de la página (Android: api/selector.py)
+             'selector_esperar': self.selector_esperar, 'selector_listar': self.selector_listar, 'selector_responder': self.selector_responder}
         # Operaciones de edicion: editar_dividir, editar_borrar_rango, editar_fade...
         for nombre in OPERACIONES_EDICION:
             m['editar_' + nombre] = (lambda *a, _n=nombre: self._editar(_n, *a))

@@ -1,0 +1,242 @@
+# Moviola
+# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic)
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
+"""El selector de archivos dentro de la página, para donde no hay uno del sistema que entregue rutas (Android).
+
+En Windows y Linux los «Elegir…» abren el selector del sistema (pywebview o tkinter: api.base._elegir). En Android no hay
+ninguno de los dos, y el selector de Android entrega direcciones content:// que FFmpeg no puede abrir. Entonces la página
+dibuja el suyo (web/selector.js) y esto le contesta qué hay en cada carpeta.
+
+Solo se pueden recorrer las carpetas que se le dieron al crearlo (las de videos, cámara, descargas… del teléfono): ni lo
+que se lista ni lo que se devuelve puede quedar afuera, tampoco a través de un enlace simbólico o de «..».
+
+Cómo funciona: _elegir llama a pedir(), que deja el pedido y espera. La página, que tiene siempre un selector_esperar()
+pendiente, lo recibe, muestra el selector, recorre con selector_listar() y contesta con selector_responder(); ahí pedir()
+devuelve lo mismo que devolvería el selector del sistema.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import threading
+
+ESPERA_PAGINA = 20.0             # segundos que selector_esperar() se queda esperando un pedido antes de contestar «nada»
+ESPERA_PERSONA = 3600.0          # una hora sin elegir nada: se da por cancelado
+MAX_ENTRADAS = 3000
+MAX_VARIOS = 500
+_NADA = object()
+_PROHIBIDOS = re.compile(r'[\x00-\x1f/\\:*?"<>|]')
+
+
+class SelectorEnPagina:
+    def __init__(self, carpetas):
+        """carpetas: [(nombre, ruta)] — lo único que se puede recorrer. Las que no existen se saltean."""
+        self.raices = []
+        for nombre, ruta in carpetas:
+            real = os.path.realpath(str(ruta))
+            if os.path.isdir(real) and all(real != r for _, r in self.raices):
+                self.raices.append((str(nombre), real))
+        self._cond = threading.Condition()
+        self._pedido = None
+        self._n = 0
+        self._ultima = None          # la última carpeta donde se eligió algo: el próximo selector abre ahí
+
+    # ------------------------------------------------------------ del lado del programa
+
+    def pedir(self, modo, titulo, tipos=(), carpeta=None, nombre=None, extension=None):
+        """Lo mismo que el selector del sistema: la ruta ('' si se canceló) o, con modo 'varios', la lista."""
+        if modo not in ("uno", "varios", "carpeta", "guardar"):
+            raise ValueError("modo de selector desconocido")
+        with self._cond:
+            if self._pedido is not None:
+                self._pedido["respuesta"] = None           # uno a la vez: el anterior queda cancelado
+                self._cond.notify_all()
+            self._n += 1
+            inicial = self._dentro(carpeta) if carpeta else None
+            pedido = {"id": self._n, "modo": modo, "titulo": str(titulo or ""), "extensiones": _extensiones(tipos),
+                      "carpeta": inicial or self._ultima, "nombre": str(nombre or ""), "extension": str(extension or ""),
+                      "respuesta": _NADA}
+            self._pedido = pedido
+            self._cond.notify_all()
+            self._cond.wait_for(lambda: pedido["respuesta"] is not _NADA, ESPERA_PERSONA)
+            if self._pedido is pedido:
+                self._pedido = None
+            r = pedido["respuesta"]
+        if r is _NADA or r is None:
+            return [] if modo == "varios" else ""
+        return r
+
+    def cancelar(self):
+        """Al cerrar Moviola: quien estuviera esperando un selector recibe «cancelado»."""
+        with self._cond:
+            if self._pedido is not None:
+                self._pedido["respuesta"] = None
+            self._cond.notify_all()
+
+    # ------------------------------------------------------------ del lado de la página
+
+    def esperar(self, espera=ESPERA_PAGINA):
+        """El pedido que hay que mostrar, o None si en `espera` segundos no hubo ninguno."""
+        with self._cond:
+            self._cond.wait_for(lambda: self._pedido is not None and self._pedido["respuesta"] is _NADA, espera)
+            p = self._pedido
+            if p is None or p["respuesta"] is not _NADA:
+                return None
+            return {k: p[k] for k in ("id", "modo", "titulo", "extensiones", "carpeta", "nombre", "extension")}
+
+    def listar(self, carpeta=None):
+        """Lo que hay en una carpeta: {"carpeta", "arriba", "entradas": [{"nombre", "ruta", "carpeta"?, "tamano"?}], "raices"}.
+        Sin carpeta, solo las raíces (el punto de partida). Los archivos, solo los de las extensiones del pedido en curso."""
+        raices = [{"nombre": n, "ruta": r} for n, r in self.raices]
+        if not carpeta:
+            return {"carpeta": None, "arriba": None, "entradas": [], "raices": raices}
+        real = self._dentro(carpeta)
+        if real is None or not os.path.isdir(real):
+            return {"error": "No pude leer esa carpeta."}
+        with self._cond:
+            p = self._pedido
+            modo = p["modo"] if p else "uno"
+            extensiones = p["extensiones"] if p else None
+        carpetas, archivos = [], []
+        try:
+            with os.scandir(real) as it:
+                for e in it:
+                    if e.name.startswith("."):
+                        continue
+                    try:
+                        if e.is_dir():
+                            if self._dentro(e.path):
+                                carpetas.append({"nombre": e.name, "ruta": os.path.join(real, e.name), "carpeta": True})
+                        elif e.is_file() and modo != "carpeta" and self._dentro(e.path):
+                            if extensiones is None or os.path.splitext(e.name)[1].lower() in extensiones:
+                                archivos.append({"nombre": e.name, "ruta": os.path.join(real, e.name), "tamano": e.stat().st_size})
+                    except OSError:
+                        continue
+                    if len(carpetas) + len(archivos) >= MAX_ENTRADAS:
+                        break
+        except OSError:
+            return {"error": "No pude leer esa carpeta."}
+        orden = lambda x: [int(t) if t.isdigit() else t.casefold() for t in re.split(r"(\d+)", x["nombre"])]   # noqa: E731
+        arriba = self._dentro(os.path.dirname(real)) if all(real != r for _, r in self.raices) else None
+        return {"carpeta": real, "arriba": arriba, "entradas": sorted(carpetas, key=orden) + sorted(archivos, key=orden), "raices": raices}
+
+    def responder(self, numero, valor):
+        """Lo que eligió la persona (None = canceló). {"ok": True}, {"existe": True} (guardar sobre un archivo que ya está:
+        hay que confirmar con "reemplazar") o {"error"}; con error o «existe» el selector sigue abierto."""
+        with self._cond:
+            p = self._pedido
+            if p is None or p["id"] != numero or p["respuesta"] is not _NADA:
+                return {"error": "Ese selector ya se cerró."}
+            if valor is None:
+                p["respuesta"] = None
+                self._cond.notify_all()
+                return {"ok": True}
+            try:
+                r = self._validar(p, valor)
+            except ValueError as e:
+                return {"error": str(e)}
+            if isinstance(r, dict):
+                return r
+            p["respuesta"] = r
+            primero = r[0] if isinstance(r, list) else r
+            self._ultima = primero if p["modo"] == "carpeta" else os.path.dirname(primero)
+            self._cond.notify_all()
+            return {"ok": True}
+
+    # ------------------------------------------------------------ por dentro
+
+    def _dentro(self, ruta):
+        """La ruta real si queda dentro de alguna de las carpetas permitidas; si no, None."""
+        if not isinstance(ruta, str) or not ruta or "\x00" in ruta or not os.path.isabs(ruta):
+            return None
+        real = os.path.realpath(ruta)
+        for _, raiz in self.raices:
+            if real == raiz or real.startswith(raiz.rstrip(os.sep) + os.sep):
+                return real
+        return None
+
+    def _archivo(self, p, ruta):
+        real = self._dentro(ruta)
+        if real is None or not os.path.isfile(real):
+            raise ValueError("Ese archivo no se puede elegir.")
+        if p["extensiones"] is not None and os.path.splitext(real)[1].lower() not in p["extensiones"]:
+            raise ValueError("Ese tipo de archivo no sirve acá.")
+        return real
+
+    def _validar(self, p, valor):
+        modo = p["modo"]
+        if modo == "uno":
+            return self._archivo(p, valor)
+        if modo == "varios":
+            if not isinstance(valor, list) or not 1 <= len(valor) <= MAX_VARIOS:
+                raise ValueError("Elegí al menos un archivo.")
+            return [self._archivo(p, x) for x in valor]
+        if modo == "carpeta":
+            real = self._dentro(valor)
+            if real is None or not os.path.isdir(real):
+                raise ValueError("Esa carpeta no se puede elegir.")
+            return real
+        # guardar: {"carpeta", "nombre", "reemplazar"?}
+        if not isinstance(valor, dict):
+            raise ValueError("Falta el nombre del archivo.")
+        carpeta = self._dentro(valor.get("carpeta"))
+        nombre = valor.get("nombre")
+        if carpeta is None or not os.path.isdir(carpeta):
+            raise ValueError("Esa carpeta no se puede elegir.")
+        if not isinstance(nombre, str):
+            raise ValueError("Falta el nombre del archivo.")
+        nombre = nombre.strip().rstrip(".")
+        if not nombre or len(nombre) > 180 or nombre.startswith(".") or _PROHIBIDOS.search(nombre):
+            raise ValueError("Ese nombre no sirve: probá sin signos como / \\ : * ? \" < > |")
+        if p["extension"] and not nombre.lower().endswith(p["extension"].lower()):
+            nombre += p["extension"]
+        destino = os.path.join(carpeta, nombre)
+        if os.path.isdir(destino) or self._dentro(destino) is None:
+            raise ValueError("Ese nombre no sirve.")
+        if os.path.lexists(destino) and valor.get("reemplazar") is not True:
+            return {"existe": True, "nombre": nombre}
+        return destino
+
+
+def _extensiones(tipos):
+    """('Videos (*.mp4;*.mov)', 'Todos los archivos (*.*)') -> ['.mov', '.mp4']: los tipos con nombre. «Todos los archivos»
+    es, en el selector del sistema, una opción aparte que acá no hay: se muestra lo que sirve. Solo si no hay ningún tipo
+    con nombre devuelve None (cualquier archivo)."""
+    juntas = set()
+    for t in tipos or ():
+        m = re.search(r"\(([^()]*)\)\s*$", str(t))
+        if not m:
+            continue
+        for patron in re.split(r"[;\s]+", m.group(1)):
+            if patron.startswith("*.") and len(patron) > 2 and patron != "*.*":
+                juntas.add(patron[1:].lower())
+    return sorted(juntas) if juntas else None
+
+
+class SelectorAPI:
+    """Lo que la página puede pedir (ver app.API.metodos). Sin selector en la página (Windows, Linux), contestan que no hay."""
+
+    def selector_esperar(self):
+        from api import base
+        s = base.SELECTOR
+        if s is None:
+            return {"activo": False}
+        return {"activo": True, "pedido": s.esperar()}
+
+    def selector_listar(self, carpeta=None):
+        from api import base
+        s = base.SELECTOR
+        if s is None:
+            return {"error": "Acá se usa el selector de archivos del sistema."}
+        return s.listar(carpeta if isinstance(carpeta, str) else None)
+
+    def selector_responder(self, numero, valor=None):
+        from api import base
+        s = base.SELECTOR
+        if s is None:
+            return {"error": "Acá se usa el selector de archivos del sistema."}
+        if not isinstance(numero, int) or isinstance(numero, bool):
+            return {"error": "Ese pedido no es válido."}
+        return s.responder(numero, valor)

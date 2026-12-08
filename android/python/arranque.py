@@ -13,7 +13,8 @@ La app (Kotlin, con Chaquopy) lo usa así, una sola vez, desde su servicio en pr
     arranque = Python.getInstance().getModule("arranque")
     url = arranque.callAttr("iniciar", filesDir.path, cacheDir.path,
                             mapOf("ffmpeg" to "$nativeLibraryDir/libffmpeg.so",
-                                  "ffprobe" to "$nativeLibraryDir/libffprobe.so")).toString()
+                                  "ffprobe" to "$nativeLibraryDir/libffprobe.so"),
+                            listOf(listOf("Videos", "/storage/emulated/0/Movies"), …)).toString()
     webView.loadUrl(url)
 
 y al cerrarse: arranque.callAttr("cerrar"). Mientras arranque.callAttr("ocupada") sea verdadero hay una exportación o un
@@ -40,13 +41,15 @@ def _raiz():
     raise RuntimeError("no encuentro el programa (app.py y web/) al lado de arranque.py")
 
 
-def iniciar(datos, cache, programas):
+def iniciar(datos, cache, programas, carpetas=()):
     """Levanta Moviola y devuelve la dirección que tiene que cargar el WebView (lleva la llave de la API: no se registra
     ni se muestra). Si ya estaba levantada, devuelve la misma.
 
     datos: carpeta privada de la app que dura (ajustes, registro, proyectos recientes, copias de recuperación).
     cache: carpeta privada que el sistema puede vaciar (copias livianas, temporales).
-    programas: {"ffmpeg": ruta, "ffprobe": ruta}, con las rutas completas dentro de la app."""
+    programas: {"ffmpeg": ruta, "ffprobe": ruta}, con las rutas completas dentro de la app.
+    carpetas: [[nombre, ruta], …] — las carpetas del teléfono donde se puede abrir y guardar (Videos, Cámara, Descargas…).
+        Con ellas los «Elegir…» muestran el selector de archivos de la página (api/selector.py), que no sale de ahí."""
     with _candado:
         if _estado:
             return _estado["servidor"].url_inicio()
@@ -73,6 +76,10 @@ def iniciar(datos, cache, programas):
         threading.Thread(target=app.limpiar_temporales_huerfanos, name="limpiar-temporales", daemon=True).start()
         api = app.API()
         servidor = app.crear_servidor(api)
+        if carpetas:
+            from api import base
+            from api.selector import SelectorEnPagina
+            base.SELECTOR = SelectorEnPagina([(str(c[0]), str(c[1])) for c in carpetas])
         _estado.update(api=api, servidor=servidor)
         return servidor.url_inicio()
 
@@ -89,4 +96,8 @@ def cerrar():
         api = _estado.get("api")
         _estado.clear()
         if api is not None:
+            from api import base
+            if base.SELECTOR is not None:
+                base.SELECTOR.cancelar()              # quien esperaba un selector recibe «cancelado»
+                base.SELECTOR = None
             api.cerrar()

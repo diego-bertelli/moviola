@@ -317,6 +317,7 @@ def _hay_webview2():
     return False
 
 
+SELECTOR = None                   # Android: el selector de archivos dentro de la pagina (api/selector.py); lo pone el arranque
 _COLA_PRINCIPAL = None            # en modo navegador: los dialogos se piden por aca y los atiende el hilo principal
 _LOCK_TK = threading.Lock()
 
@@ -365,12 +366,15 @@ def _tipo_traducido(tipo):
 
 def _elegir(ventana, modo, titulo, tipos=(), carpeta=None, nombre=None, extension=None):
     """El selector de archivos del sistema, el mismo para todos los «Elegir…». Con la ventana de Moviola, el de pywebview; en
-    modo navegador (ventana None), el de tkinter, con los mismos tipos de archivo.
+    modo navegador (ventana None), el de tkinter, con los mismos tipos de archivo. En Android no hay ninguno de los dos: lo
+    dibuja la pagina (SELECTOR, api/selector.py).
     modo: 'uno', 'varios', 'carpeta' o 'guardar' (con carpeta, nombre y extension de partida).
     Devuelve la ruta ('' si se canceló), o con 'varios' la lista (vacía si se canceló). Si el selector falla, la excepción sube:
     cada «Elegir…» avisa a su manera."""
     titulo = idiomas_mod.tr(titulo)
     tipos = tuple(_tipo_traducido(t) for t in tipos)
+    if ventana is None and SELECTOR is not None:
+        return SELECTOR.pedir(modo, titulo, tipos, carpeta, nombre, extension)      # Android: lo dibuja la pagina
     if ventana is not None:
         import webview
         if modo == 'carpeta':

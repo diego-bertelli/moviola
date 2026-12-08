@@ -12,7 +12,7 @@ Android no existe. Un proceso aparte arranca con android/python/arranque.py y co
   - el PATH vacío: ffmpeg y ffprobe solo están donde lo dice el arranque, con nombre de biblioteca (libffmpeg.so);
   - MOVIOLA_ANDROID=1: los datos van a la carpeta de la app, no al lado del programa.
 Y hace por HTTP lo mismo que haría el WebView: pide la página, abre un video, pide cuadros, borra un tramo, exporta,
-abre un audio, mira «Acerca de» y cierra. Después se revisa el archivo exportado y dónde quedó escrito cada cosa.
+elige un archivo con el selector de la página, abre un audio, mira «Acerca de» y cierra. Después se revisa el archivo exportado y dónde quedó escrito cada cosa.
 """
 
 import json
@@ -54,7 +54,8 @@ def paso(nombre, valor):
 try:
     sys.path.insert(0, os.path.join(raiz, "android", "python"))
     import arranque
-    url = arranque.iniciar(datos, cache, {"ffmpeg": os.path.join(libs, "libffmpeg.so"), "ffprobe": os.path.join(libs, "libffprobe.so")})
+    url = arranque.iniciar(datos, cache, {"ffmpeg": os.path.join(libs, "libffmpeg.so"), "ffprobe": os.path.join(libs, "libffprobe.so")},
+                           [["Videos", destino], ["No existe", os.path.join(destino, "no")]])
     paso("url", url.startswith("http://127.0.0.1:") and url.endswith("/index.html"))
     paso("iniciar_dos_veces", arranque.iniciar(datos, cache, {}) == url)
     puerto = int(url.split(":")[2].split("/")[0]); token = url.split("/")[3]
@@ -79,7 +80,18 @@ try:
     c = http.client.HTTPConnection("127.0.0.1", puerto, timeout=10); c.request("GET", "/llave-falsa/index.html"); paso("llave_falsa", c.getresponse().status); c.close()
     paso("latido", llamar("latido"))
 
-    r = llamar("abrir", src)
+    # «Abrir» sin selector del sistema: el pedido queda para la página, que elige el video
+    import threading
+    caja = {}
+    h = threading.Thread(target=lambda: caja.update(r=llamar("elegir_archivo")), daemon=True); h.start()
+    e = llamar("selector_esperar")
+    pedido = e.get("pedido") or {}
+    lista = llamar("selector_listar", destino)
+    paso("selector", [e.get("activo"), pedido.get("modo"), sorted(x["nombre"] for x in lista.get("entradas", [])), [x["nombre"] for x in lista.get("raices", [])]])
+    paso("selector_afuera", ["error" in llamar("selector_listar", datos), "error" in llamar("selector_responder", pedido.get("id"), os.path.join(libs, "libffmpeg.so"))])
+    llamar("selector_responder", pedido.get("id"), src); h.join(20)
+    paso("selector_elegido", caja.get("r"))
+    r = llamar("abrir", (caja.get("r") or {}).get("ruta") or src)
     paso("abrir", r.get("error") or "ok")
     info = r.get("info") or r
     paso("info", {k: info.get(k) for k in ("ancho", "alto", "total_cuadros", "decodifica_con")})
@@ -164,6 +176,11 @@ def main():
     ok(ps.get("iniciar_dos_veces") is True, "llamarlo de nuevo devuelve la misma (no levanta otro servidor)")
     ok(ps.get("pagina") is True and ps.get("estaticos") == [200, 200, 200, 200], "sirve la página con su política de seguridad, y sus archivos", str(ps.get("estaticos")))
     ok(ps.get("llave_falsa") == 404 and ps.get("latido") == {"ok": True}, "sin la llave no entrega nada; con la llave, responde", str(ps.get("llave_falsa")))
+
+    print("=== elegir un archivo sin selector del sistema ===")
+    ok(ps.get("selector") == [True, "uno", ["video.mp4", "voz.mp3"], ["Videos"]], "«Abrir» deja el pedido para la página, que ve la carpeta del teléfono", str(ps.get("selector")))
+    ok(ps.get("selector_afuera") == [True, True], "ni la carpeta de datos de la app ni sus programas se pueden recorrer o elegir", str(ps.get("selector_afuera")))
+    ok(ps.get("selector_elegido") == {"ruta": os.path.realpath(p("Movies", "video.mp4"))}, "y «Abrir» recibe el archivo elegido (sin tkinter)", str(ps.get("selector_elegido")))
 
     print("=== abrir, ver, editar y exportar ===")
     ok(ps.get("abrir") == "ok", "abre un video", str(ps.get("abrir")))
