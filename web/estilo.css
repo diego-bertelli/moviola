@@ -1621,8 +1621,11 @@ dialog[open] { max-height: 94vh; max-height: 94dvh; }
 
 /* con el dedo: blancos mas grandes */
 @media (pointer: coarse) {
-  .boton, .mando, .herr { min-height: 40px; }
-  .boton--chico { min-height: 34px; }
+  /* con el dedo (teléfono, tablet): nada que se toque mide menos de 44 px de lado */
+  .boton, .mando, .herr, .pestana { min-height: 44px; }
+  .mando, .herr { min-width: 44px; }
+  .boton--chico { min-height: 44px; min-width: 44px; }
+  .enlace { min-height: 44px; padding-top: 12px; padding-bottom: 12px; }
   .tx__pal { padding: 3px 3px; }
   input[type="range"] { min-height: 28px; }
 }
