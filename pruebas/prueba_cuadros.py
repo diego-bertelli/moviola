@@ -51,7 +51,11 @@ for ruta in sys.argv[2:]:
         except cuadros.SinAudio:
             d[nombre] = "SinAudio"
         except Exception as e:
-            d[nombre] = "error"
+            d[nombre] = "error " + type(e).__name__
+    try:
+        cuadros.Video(ruta).cerrar(); d["video"] = "abre"
+    except Exception as e:
+        d["video"] = "error " + type(e).__name__
     sal["archivos"][ruta] = d
 print(json.dumps(sal))
 '''
@@ -172,6 +176,10 @@ def main():
                 ok(cerca(lc, ls, tol), "%s: la misma (%d valores)" % (cosa, len(lc)), "%d / %d" % (len(lc), len(ls)))
             else:
                 ok(isinstance(lc, str) and isinstance(ls, str), "%s: los dos fallan" % cosa, "%s / %s" % (str(lc)[:40], str(ls)[:40]))
+        ok(c.get("video") == s.get("video"), "abrirlo como video: lo mismo con los dos (%s)" % c.get("video"), "%s / %s" % (c.get("video"), s.get("video")))
+    roto = sin["archivos"].get(p("roto.mp4"), {})
+    ok(roto.get("video") == "error InvalidDataError" and roto.get("audio") == "error InvalidDataError",
+       "un archivo que no es un video: el mismo error que da PyAV (el aviso en pantalla es el mismo)", str(roto))
     ok(len(con["archivos"].get(p("video.mp4"), {}).get("claves") or []) == 4, "video.mp4: 4 cuadros clave (uno por segundo)")
     ok(len(con["archivos"].get(p("variable.mp4"), {}).get("tabla") or []) > 10, "variable.mp4: la tabla tiene los cuadros que quedaron")
 

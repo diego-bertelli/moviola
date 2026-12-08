@@ -46,6 +46,19 @@ _ENTRELAZADO = {"tt", "bb", "tb", "bt"}
 _cupo = threading.BoundedSemaphore(A_LA_VEZ)
 
 
+class InvalidDataError(OSError):
+    """El archivo no es nada que FFmpeg reconozca. Se llama igual que el error de PyAV a propósito: quien arma el mensaje para
+    la persona (api.base._explicar) lo reconoce por el nombre, y así dice lo mismo con cualquiera de los dos motores."""
+
+
+def error_de_lectura(texto):
+    """El error que corresponde a lo que ffprobe o ffmpeg escribieron al fallar."""
+    ultimo = (texto.strip().splitlines() or ["?"])[-1]
+    if "Invalid data found" in texto:
+        return InvalidDataError("no es un video ni un audio que se pueda leer")
+    return OSError("no se pudo abrir el archivo: " + ultimo)
+
+
 class SinVideo(ValueError):
     """El archivo no tiene pista de video (solo audio, o solo una portada)."""
 
@@ -232,7 +245,7 @@ class Video:
             [herramienta("ffprobe"), "-v", "error", *SOLO_ARCHIVOS, "-show_streams", "-show_format",
              "-of", "json", self.ruta], ESPERA_CUADRO)
         if codigo != 0:
-            raise OSError("no se pudo abrir el archivo: " + (error.strip().splitlines() or ["?"])[-1])
+            raise error_de_lectura(error)
         try:
             return json.loads(salida.decode("utf-8", "replace"))
         except ValueError:

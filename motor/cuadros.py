@@ -49,7 +49,8 @@ def _ffprobe(*args):
     p = subprocess.run([herramienta("ffprobe"), "-v", "error", *SOLO_ARCHIVOS, *args], stdin=subprocess.DEVNULL,
                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=_ESPERA, **extra)
     if p.returncode != 0:
-        raise OSError("no se pudo leer el archivo: " + (p.stderr.decode("utf-8", "replace").strip().splitlines() or ["?"])[-1])
+        from motor.video_cli import error_de_lectura
+        raise error_de_lectura(p.stderr.decode("utf-8", "replace"))
     return p.stdout.decode("utf-8", "replace")
 
 
