@@ -666,3 +666,11 @@ de cada decisión para que Diego pueda revisarla y revertirla.
   pasar a dos filas midiendo el nombre y sus datos enteros, y a 1360 de ancho mandaba «Exportar…» solo a la segunda fila aunque
   el nombre podía achicarse con «…». El mínimo va con `#barra .barra__archivo` porque `#barra > * { min-width: 0 }` lo pisa.
   Lo encontró una captura del manual; `prueba_adaptable_app.py` lo cubre a 1360x768 y 1280x720.
+
+## Linux y Deno (después de la 1.3.0, decisiones de Diego)
+
+- **Los componentes se instalan solos, sin preguntar.** El `.deb` avisa cuánto va a bajar y baja todo: quien instala quiere que
+  las funciones anden, no elegir de una lista ni volver a una terminal.
+- **Deno viene incluido**, en Linux y en el instalador de Windows: sin un motor de JavaScript, yt-dlp ya no puede bajar de
+  YouTube. Versión fija con SHA-256, como todo lo que se baja.
+- **Acceso directo en el escritorio** también en Linux.

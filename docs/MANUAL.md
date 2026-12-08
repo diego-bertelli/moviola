@@ -80,7 +80,7 @@ gratis, y cualquiera se puede saltear y sumar después volviendo a correr el ins
 | Herramienta | Para qué | Pesa |
 |---|---|---|
 | **whisper** y un modelo | Escuchar la voz y escribir los subtítulos | desde 148 MB (el recomendado, 574 MB) |
-| **yt-dlp** | Bajar videos de YouTube | 23 MB |
+| **yt-dlp** y **Deno** | Bajar videos de YouTube | 23 MB y 41 MB |
 | **DeepFilterNet** | Limpiar la voz | 27 MB |
 | **IA para la imagen** | Mejorar la resolución y la cámara lenta con IA | 477 MB de descarga, unos 70 MB instalados |
 | Caras, fondo, objetos | Tapar caras, quitar el fondo, seguir objetos | 230 KB, 15 MB y 74 MB |
@@ -112,6 +112,9 @@ Hay un paquete `.deb` para Linux Mint 22, Ubuntu 24.04 y Debian 13 o más nuevos
    ```
    moviola-componentes
    ```
+
+> **El paquete preliminar más nuevo** ([prueba6](https://github.com/diego-bertelli/moviola/releases/tag/v1.3.0-prueba6)) no necesita el paso 3: se puede instalar con doble clic y baja
+> **todo sin preguntar**, unos 1,9 GB (con Deno, para YouTube). Si algo no se bajó, `moviola-componentes --todo` lo reintenta.
 
 Moviola queda en el menú, y los proyectos `.moviola` se abren con doble clic. Las funciones con IA andan con el procesador.
 
@@ -735,5 +738,5 @@ Moviola es **software libre** bajo la licencia **GNU GPL v3 o posterior**: la po
 cambiarla y compartirla, siempre que lo que compartas siga siendo libre. Se distribuye **sin ninguna garantía**.
 
 La hicieron Diego Bertelli y Claude (Anthropic). Por debajo trabajan otros programas libres: FFmpeg, PyAV, pywebview, Pillow, NumPy,
-ONNX Runtime, Python, whisper.cpp y yt-dlp, y los modelos de IA DeepFilterNet, Real-ESRGAN, RIFE, YuNet, RobustVideoMatting,
+ONNX Runtime, Python, whisper.cpp, yt-dlp y Deno, y los modelos de IA DeepFilterNet, Real-ESRGAN, RIFE, YuNet, RobustVideoMatting,
 HT-Demucs, SAM 2 y Argos Translate. **Acerca de** muestra la licencia de cada uno.
