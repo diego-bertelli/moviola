@@ -24,7 +24,7 @@ from motor import proxy as _proxy
 from motor import silencios as _sil
 from motor import subtitulos as _sub
 from motor.proyecto import ErrorEdicion, Proyecto, buscar_archivo, revisar_datos
-from motor.video import SinVideo, Video
+from motor.cuadros import SinVideo, Video
 
 EXT_VIDEO = "mp4 mov m4v mkv avi webm mpg mpeg ts mts m2ts wmv flv 3gp mxf ogv vob asf divx".split()
 EXT_AUDIO = "mp3 wav flac m4a aac ogg oga opus wma aiff aif ac3 amr mka".split()
@@ -184,16 +184,14 @@ def _validar_receta(r):
 # --------------------------------------------------------------------------------------------- abrir sin ventana
 
 def _datos_audio(ruta):
-    import av
-    with av.open(ruta, options={"protocol_whitelist": "file"}) as c:
-        pistas = list(c.streams.audio)
-        if not pistas:
-            raise ErrorLote("%s no tiene ni video ni audio que se pueda leer." % os.path.basename(ruta))
-        p = pistas[0]
-        dur = float(c.duration) / av.time_base if c.duration else (float(p.duration * p.time_base) if p.duration is not None and p.time_base else 0.0)
-        if dur <= 0:
-            raise ErrorLote("%s no tiene duración." % os.path.basename(ruta))
-        return {"duracion": dur, "pistas": len(pistas), "codec": (p.codec_context.name or "").lower()}
+    from motor import cuadros
+    try:
+        d = cuadros.datos_audio(ruta)
+    except cuadros.SinAudio:
+        raise ErrorLote("%s no tiene ni video ni audio que se pueda leer." % os.path.basename(ruta))
+    if d["duracion"] <= 0:
+        raise ErrorLote("%s no tiene duración." % os.path.basename(ruta))
+    return {"duracion": d["duracion"], "pistas": d["pistas"], "codec": d["codec"]}
 
 
 def proyecto_desde(origen):

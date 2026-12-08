@@ -198,15 +198,8 @@ def hay_proxy(ruta_original, carpeta_cache, alto_max=720, pista_audio=0):
 
 def _tabla_de(ruta, indice=None):
     """Segundo de cada cuadro de un archivo (solo demux, sin decodificar)."""
-    import av
-    with av.open(ruta, options={"fflags": "+genpts", "protocol_whitelist": "file"}) as contenedor:
-        flujo = next(f for f in contenedor.streams
-                     if (f.index == indice if indice is not None else f.type == "video"))
-        pts = sorted(p.pts for p in contenedor.demux(flujo) if p.size and p.pts is not None)
-        base = float(flujo.time_base)
-    if not pts:
-        return []
-    return [(x - pts[0]) * base for x in pts]
+    from motor import cuadros
+    return cuadros.tabla_de_tiempos(ruta, indice)
 
 
 def _comprobar_tabla(ruta_original, info, ruta_proxy):

@@ -137,8 +137,8 @@ def _explicar(e):
     return 'Motivo: ' + str(e)
 
 
-import av
-from motor.video import Video, SinVideo
+from motor import cuadros                       # con qué se leen los archivos: PyAV si está, o ffprobe y ffmpeg (Android)
+from motor.cuadros import Video, SinVideo
 from motor.audio import picos
 from motor.tiras import tira
 from motor.servidor import ServidorLocal
