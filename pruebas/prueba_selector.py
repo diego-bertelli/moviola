@@ -161,6 +161,14 @@ def main():
     ok(respuesta(primera) == "" and "valor" not in segunda, "un pedido nuevo cancela al anterior")
     s.cancelar()
     ok(respuesta(segunda) == "", "cancelar() (al cerrar Moviola) suelta al que esperaba")
+    caja = {}
+    h = threading.Thread(target=lambda: caja.update(r=s.esperar(30), t=time.time()), daemon=True)
+    t0 = time.time()
+    h.start()
+    time.sleep(0.3)
+    s.cancelar()
+    h.join(5)
+    ok(caja.get("r", "sigue") is None and caja.get("t", t0 + 99) - t0 < 3, "y también a la página que esperaba un pedido (no deja un pedido colgado 20 s)")
 
     print("=== 7. por la API ===")
     import app

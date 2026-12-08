@@ -41,6 +41,7 @@ class SelectorEnPagina:
         self._cond = threading.Condition()
         self._pedido = None
         self._n = 0
+        self._cierres = 0            # cuántas veces se llamó a cancelar(): despierta a la página que esperaba un pedido
         self._ultima = None          # la última carpeta donde se eligió algo: el próximo selector abre ahí
 
     # ------------------------------------------------------------ del lado del programa
@@ -69,10 +70,12 @@ class SelectorEnPagina:
         return r
 
     def cancelar(self):
-        """Al cerrar Moviola: quien estuviera esperando un selector recibe «cancelado»."""
+        """Al cerrar Moviola: quien estuviera esperando un selector recibe «cancelado», y el esperar() de la página vuelve
+        enseguida (si no, el servidor tendría un pedido colgado hasta 20 s más)."""
         with self._cond:
             if self._pedido is not None:
                 self._pedido["respuesta"] = None
+            self._cierres += 1
             self._cond.notify_all()
 
     # ------------------------------------------------------------ del lado de la página
@@ -80,7 +83,8 @@ class SelectorEnPagina:
     def esperar(self, espera=ESPERA_PAGINA):
         """El pedido que hay que mostrar, o None si en `espera` segundos no hubo ninguno."""
         with self._cond:
-            self._cond.wait_for(lambda: self._pedido is not None and self._pedido["respuesta"] is _NADA, espera)
+            cierres = self._cierres
+            self._cond.wait_for(lambda: (self._pedido is not None and self._pedido["respuesta"] is _NADA) or self._cierres != cierres, espera)
             p = self._pedido
             if p is None or p["respuesta"] is not _NADA:
                 return None
