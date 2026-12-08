@@ -163,26 +163,29 @@ def control(v, lista):
 
 
 def plantilla_debconf():
-    """El cartel de la instalación (debconf): todo lo que se va a bajar, con su peso, y la pregunta de si bajar ya los
-    componentes. Los renglones salen de linux/moviola_componentes.py, las mismas constantes que usa la instalación."""
+    """El cartel de la instalación (debconf): todo lo que se va a bajar, con su peso. Es un aviso, no una
+    pregunta: se instala todo. Los renglones salen de linux/moviola_componentes.py, las mismas constantes que usa la instalación."""
     import importlib.util
     espec = importlib.util.spec_from_file_location("moviola_componentes", os.path.join(LINUX, "moviola_componentes.py"))
     mc = importlib.util.module_from_spec(espec)
     espec.loader.exec_module(mc)
     renglones, total = mc.cartel()
-    lineas = ["Template: moviola/componentes", "Type: boolean", "Default: true",
-              "Description: ¿Bajar ahora los componentes de Moviola?",
-              " Moviola necesita internet para terminar de instalarse. Primero baja sus bibliotecas de Python (unos 150 MB).",
+    lineas = ["Template: moviola/aviso", "Type: note",
+              "Description: Moviola va a bajar unos %s de internet" % mc.megas(total + 150e6),
+              " Para terminar de instalarse, Moviola baja sola todo lo que necesita. No hay que hacer nada más: al terminar,",
+              " está completa.",
               " .",
-              " Además, para transcribir, bajar de YouTube, limpiar la voz y las funciones con IA hacen falta programas y modelos",
-              " aparte. Si aceptás, se bajan ahora a tu carpeta personal, cada archivo verificado con su suma SHA-256:",
+              " Sus bibliotecas de Python: unos 150 MB.",
+              " .",
+              " Los programas y modelos para transcribir, bajar de YouTube, limpiar la voz y las funciones con IA, cada archivo",
+              " verificado con su suma SHA-256:",
               " ."]
     lineas += ["  - " + r for r in renglones]
     lineas += [" .",
-               " Total: unos %s. Puede tardar un buen rato, según tu conexión." % mc.megas(total),
+               " Total de los componentes: unos %s. Puede tardar un buen rato, según tu conexión; no cierres el instalador." % mc.megas(total),
                " .",
-               " Si decís que no, Moviola queda instalada sin esas funciones. Las podés sumar cuando quieras, desde una terminal y",
-               " sin sudo, con:  moviola-componentes --todo"]
+               " Los componentes van a la carpeta personal de quien instala. Si algo no se pudo bajar, o si otra persona usa",
+               " esta PC con su usuario, se bajan solos la primera vez que se abra Moviola."]
     return ("\n".join(lineas) + "\n").encode("utf-8")
 
 

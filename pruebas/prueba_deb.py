@@ -26,6 +26,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import threading
 import zipfile
 
@@ -89,11 +90,11 @@ def parte_deb():
            "%s: 755, root, #!/bin/sh y sin \\r" % s[2:])
     ok(all(x in campos["Depends"] for x in ("debconf", "git", "cmake", "build-essential")),
        "depende de debconf (el cartel) y de git, cmake y build-essential (compilar whisper.cpp al instalar)")
-    ok("./config" in ctl and ctl["./config"][0].mode == 0o755 and b"db_input high moviola/componentes" in ctl["./config"][1],
-       "config: pregunta moviola/componentes antes de instalar")
+    ok("./config" in ctl and ctl["./config"][0].mode == 0o755 and b"db_input high moviola/aviso" in ctl["./config"][1],
+       "config: muestra el aviso antes de instalar")
     pl = ctl["./templates"][1].decode("utf-8") if "./templates" in ctl else ""
-    ok(pl.startswith("Template: moviola/componentes\nType: boolean\nDefault: true\nDescription: ") and "\r" not in pl,
-       "templates: una pregunta de sí o no, que por defecto baja los componentes")
+    ok(pl.startswith("Template: moviola/aviso\nType: note\nDescription: ") and "\r" not in pl and "boolean" not in pl,
+       "templates: un aviso, no una pregunta (se instala todo sin preguntar)")
     cuerpo = pl.split("Description: ", 1)[-1].splitlines()[1:]
     ok(cuerpo and all(r.startswith(" ") for r in cuerpo), "templates: el texto largo con el formato de debconf")
     sys.path.insert(0, os.path.join(RAIZ, "linux"))
@@ -101,9 +102,9 @@ def parte_deb():
     renglones, total = mc.cartel()
     ok(len(renglones) == len(mc.componentes(mc.MODELO_POR_DEFECTO)) and all(("  - " + r) in pl for r in renglones),
        "el cartel nombra TODOS los componentes, cada uno con su peso", "%d renglones" % len(renglones))
-    ok(("Total: unos " + mc.megas(total)) in pl and total == sum(d[2] for d in mc.descargas_previstas()) and total > 1e9
-       and "150 MB" in pl and "moviola-componentes --todo" in pl,
-       "y dice el total, las bibliotecas de Python y cómo sumarlos después", mc.megas(total))
+    ok(("Total de los componentes: unos " + mc.megas(total)) in pl and total == sum(d[2] for d in mc.descargas_previstas()) and total > 1e9
+       and "150 MB" in pl and ("unos " + mc.megas(total + 150e6)) in pl.splitlines()[2],
+       "y dice el total, también sumando las bibliotecas de Python en el título", mc.megas(total))
 
     with tarfile.open(fileobj=io.BytesIO(lzma.decompress(partes[2][1]))) as t:
         miembros = t.getmembers()
@@ -159,8 +160,26 @@ def parte_scripts(contenido):
        "postinst arma el venv con los paquetes del sistema (GTK) y falla claro si pip no puede")
     ok(". /usr/share/debconf/confmodule" in pi and all(">&2" in r or ">/dev/null" in r for r in pi.splitlines() if r.strip().startswith("echo ")),
        "postinst usa debconf y todo lo que le dice a la persona va por la salida de errores")
-    ok(pi.index(': > "$LISTO"') < pi.index("db_get moviola/componentes") < pi.index("moviola-componentes --todo' </dev/null >&2 || "),
-       "los componentes se bajan al final, como quien instala y sin frenar la instalación si algo falla")
+    ok(pi.index(': > "$LISTO"') < pi.index("moviola-componentes --todo' </dev/null >&2 || ") and "db_get" not in pi,
+       "los componentes se bajan al final, sin preguntar, como quien instala y sin frenar la instalación si algo falla")
+    ok(all(x in pi for x in ("SUDO_USER", "PKEXEC_UID", "loginctl list-sessions", "$3 >= 1000")),
+       "postinst busca quién instala: sudo, pkexec, la sesión gráfica en uso o la única persona de la PC")
+    if os.name != "nt":
+        with tempfile.TemporaryDirectory() as t:
+            fn = pi[pi.index("# --- quien_instala: inicio"):pi.index("# --- quien_instala: fin")] + "\nquien_instala\n"
+            guion = os.path.join(t, "q.sh")
+            open(guion, "w", encoding="utf-8").write(fn)
+            os.makedirs(os.path.join(t, "bin"))
+            falso = os.path.join(t, "bin", "loginctl")
+            open(falso, "w").write("#!/bin/sh\ncase \"$1\" in list-sessions) echo 'c1 120 lightdm seat0 tty7'; echo ' 3 1000 ana seat0 tty7';;\n"
+                                   " show-session) case \"$2\" in c1) printf 'Name=lightdm\\nActive=no\\nClass=greeter\\nRemote=no\\nType=x11\\n';;\n"
+                                   " 3) printf 'Name=ana\\nActive=yes\\nClass=user\\nRemote=no\\nType=x11\\n';; esac;; esac\n")
+            os.chmod(falso, 0o755)
+            limpio = {k: v for k, v in os.environ.items() if k not in ("SUDO_USER", "PKEXEC_UID")}
+            q = lambda **e: subprocess.run([sh, guion], capture_output=True, text=True, env=dict(limpio, **e)).stdout.strip()   # noqa: E731
+            ok(q(SUDO_USER="pepe") == "pepe", "quien instala con sudo: ese usuario")
+            ok(q(PATH=os.path.join(t, "bin") + os.pathsep + limpio.get("PATH", "")) == "ana",
+               "instalador gráfico (ni sudo ni pkexec): el dueño de la sesión gráfica en uso, no el de la pantalla de ingreso")
     marca = ".moviola-listo"
     ok(pi.index('rm -f "$LISTO"') < pi.index("pip install") < pi.index("import av, numpy") < pi.index(': > "$LISTO"'),
        "postinst borra la marca al empezar y la deja recién cuando las bibliotecas cargan")
@@ -183,8 +202,16 @@ def parte_scripts(contenido):
             with open(guion, "w", encoding="utf-8") as fh:
                 fh.write(lanzador.replace("/opt/moviola/venv", t)
                          .replace("/usr/share/applications/moviola.desktop", os.path.join(RAIZ, "linux", "moviola.desktop"))
-                         .replace('[ "$(id -u)" != 0 ]', "true"))          # para poder probarlo también como root
-            entorno = dict(os.environ, HOME=casa, XDG_DATA_HOME=os.path.join(casa, "datos"), PATH="/usr/bin:/bin")
+                         .replace('[ "$(id -u)" != 0 ]', "true")           # para poder probarlo también como root
+                         .replace("/usr/bin/moviola-componentes", os.path.join(t, "bin", "componentes"))
+                         .replace("x-terminal-emulator", "terminal-de-mentira"))
+            for nombre, cuerpo in (("componentes", 'if [ "$1" = --faltan ]; then [ -e "%s/completo" ]; exit $?; fi\n' % t),
+                                   ("terminal-de-mentira", 'echo "$@" >> "%s/terminal.txt"\n' % t)):
+                with open(os.path.join(t, "bin", nombre), "w") as fh:
+                    fh.write("#!/bin/sh\n" + cuerpo)
+                os.chmod(os.path.join(t, "bin", nombre), 0o755)
+            entorno = dict(os.environ, HOME=casa, XDG_DATA_HOME=os.path.join(casa, "datos"),
+                           PATH=os.path.join(t, "bin") + ":/usr/bin:/bin")
             entorno.pop("XDG_CONFIG_HOME", None)
             correr = lambda *a: subprocess.run([sh, guion, *a], capture_output=True, text=True, env=entorno)   # noqa: E731
             icono = os.path.join(escritorio, "moviola.desktop")
@@ -197,8 +224,22 @@ def parte_scripts(contenido):
             ok(r.returncode == 0 and "ARRANCO" in r.stdout, "con la marca, arranca", (r.stdout + r.stderr).strip()[:120])
             ok(os.path.isfile(icono) and os.access(icono, os.X_OK) and "Exec=moviola" in open(icono, encoding="utf-8").read(),
                "la primera vez deja «Moviola» en el Escritorio, ejecutable")
+            pedido = os.path.join(t, "terminal.txt")
+            time.sleep(0.5)
+            dicho = open(pedido).read().split() if os.path.exists(pedido) else []
+            ok(dicho[:1] == ["-e"] and dicho[-1:] == ["--primera-vez"] and dicho[1].endswith("componentes"),
+               "si faltan componentes, la primera vez los baja sola, en una terminal y sin preguntar", str(dicho))
             os.remove(icono)
             correr()
+            time.sleep(0.5)
+            ok(len(open(pedido).read().splitlines()) == 1, "y no insiste cada vez que se abre (una vez por día)")
+            open(os.path.join(t, "completo"), "w").close()
+            os.remove(os.path.join(casa, "datos", "moviola", ".componentes-intento"))
+            os.remove(pedido)
+            correr()
+            time.sleep(0.5)
+            ok(not os.path.exists(pedido) and os.path.exists(os.path.join(casa, "datos", "moviola", ".componentes-completos")),
+               "con todos los componentes, no abre nada y lo anota para no mirar más")
             ok(not os.path.exists(icono), "si el usuario lo borra, no vuelve a aparecer")
             r = correr("--acceso-directo")
             ok(r.returncode == 0 and os.path.isfile(icono) and "ARRANCO" not in r.stdout, "«moviola --acceso-directo» lo rehace, sin abrir Moviola")

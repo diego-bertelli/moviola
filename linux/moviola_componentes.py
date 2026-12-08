@@ -416,6 +416,9 @@ def main(argv=None):
     a.add_argument("--solo", help="solo estos, separados por coma: " + ",".join(c[0] for c in componentes(MODELO_POR_DEFECTO)))
     a.add_argument("--lista", action="store_true", help="mostrar qué hay, sin instalar nada")
     a.add_argument("--resumen", action="store_true", help="mostrar qué se bajaría y cuánto pesa, sin instalar nada")
+    a.add_argument("--faltan", action="store_true", help="decir qué falta, sin instalar nada (termina con 1 si falta algo)")
+    a.add_argument("--primera-vez", action="store_true", dest="primera_vez",
+                   help="instalar todo lo que falte sin preguntar y esperar un Enter al final (lo usa Moviola la primera vez que se abre)")
     o = a.parse_args(argv)
     if os.name == "nt":
         print("moviola-componentes es para Linux. En Windows usá el instalador (Instalar-Moviola.bat).")
@@ -434,6 +437,10 @@ def main(argv=None):
         lista = [c for c in lista if c[0] in pedidos]
     if o.lista:
         return mostrar_estado()
+    if o.faltan:
+        faltan = [nombre for nombre, ruta in estado() if not ruta]
+        print("Falta: " + ", ".join(faltan) if faltan else "Están todos los componentes.")
+        return 1 if faltan else 0
     renglones, total = cartel(o.modelo, {c[0] for c in lista})
     print("\nSe va a bajar de internet, verificando cada archivo con su suma SHA-256:")
     for r in renglones:
@@ -441,6 +448,10 @@ def main(argv=None):
     print("Total: unos %s. Lo que ya esté instalado no se baja de nuevo.\n" % megas(total))
     if o.resumen:
         return 0
+    if o.primera_vez:
+        print("A Moviola le faltan componentes para transcribir, bajar de YouTube, limpiar la voz o las funciones con IA.")
+        print("Se bajan ahora, solos. Mientras tanto podés usar Moviola; no cierres esta ventana hasta que termine.\n")
+        o.todo = True
     fallas = []
     for clave, texto, funcion in lista:
         titulo(texto)
@@ -458,19 +469,28 @@ def main(argv=None):
     print()
     if fallas:
         print("No se pudo instalar: " + "; ".join(fallas) + ". Lo demás quedó listo; Moviola avisa qué falta en cada función.")
-        return 1
-    print("Listo. Cerrá y volvé a abrir Moviola para que encuentre lo nuevo.")
-    return 0
+    else:
+        print("Listo. Cerrá y volvé a abrir Moviola para que encuentre lo nuevo.")
+    if o.primera_vez and sys.stdin.isatty():
+        try:
+            input("\n(Enter para cerrar esta ventana) ")
+        except EOFError:
+            pass
+    return 1 if fallas else 0
 
 
-def mostrar_estado():
+def estado():
+    """Cada componente con la ruta donde quedó, o None si falta."""
     from motor import subtitulos, descargas, limpiar_voz, ia_video, caras, fondo, separar, traducir, objetos
-    filas = [("whisper.cpp", subtitulos.buscar_whisper()), ("modelo de whisper", subtitulos.buscar_modelo()),
+    return [("whisper.cpp", subtitulos.buscar_whisper()), ("modelo de whisper", subtitulos.buscar_modelo()),
              ("yt-dlp", descargas.buscar_ytdlp()), ("Deno (para yt-dlp)", descargas.buscar_deno()), ("DeepFilterNet", limpiar_voz.buscar()),
              ("Real-ESRGAN", ia_video.buscar("realesrgan")), ("RIFE", ia_video.buscar("rife")),
              ("caras", caras.buscar()), ("quitar el fondo", fondo.buscar()), ("separar voz y música", separar.buscar()),
              ("traducir", traducir.carpeta() if os.path.isdir(traducir.carpeta()) else None), ("seguir objetos", objetos.buscar())]
-    for nombre, ruta in filas:
+
+
+def mostrar_estado():
+    for nombre, ruta in estado():
         print("  %-22s %s" % (nombre, ruta or "falta"))
     return 0
 

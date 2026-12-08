@@ -23,6 +23,20 @@ acceso_directo() {
     gio set "$E/moviola.desktop" metadata::trusted true >/dev/null 2>&1 || true      # en GNOME, que no pregunte si es de confianza
     return 0
 }
+# Si a quien abre Moviola le falta algún componente (otro usuario de la PC, una bajada que se cortó, un instalador que no supo
+# quién instalaba), se bajan solos, en una terminal aparte para que se vea el avance. Se intenta una vez por día como mucho.
+componentes_primera_vez() {
+    [ -n "$HOME" ] && [ -d "$HOME" ] && [ "$(id -u)" != 0 ] || return 0
+    M="${XDG_DATA_HOME:-$HOME/.local/share}/moviola"
+    if [ -e "$M/.componentes-completos" ]; then return 0; fi
+    if [ -n "$(find "$M/.componentes-intento" -mmin -1440 2>/dev/null)" ]; then return 0; fi
+    mkdir -p "$M" 2>/dev/null || return 0
+    if /usr/bin/moviola-componentes --faltan >/dev/null 2>&1; then : > "$M/.componentes-completos"; return 0; fi
+    T=$(command -v x-terminal-emulator 2>/dev/null) || return 0
+    : > "$M/.componentes-intento"
+    "$T" -e /usr/bin/moviola-componentes --primera-vez >/dev/null 2>&1 &
+    return 0
+}
 case "$1" in
     --acceso-directo) acceso_directo siempre; exit 0 ;;
     --acceso-directo-primera-vez) acceso_directo; exit 0 ;;
@@ -33,4 +47,5 @@ if [ ! -x "$V" ] || [ ! -e /opt/moviola/venv/.moviola-listo ]; then
     exit 1
 fi
 acceso_directo
+componentes_primera_vez
 exec "$V" /opt/moviola/app.py "$@"
