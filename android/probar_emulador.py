@@ -42,8 +42,7 @@ def terminar(codigo):
         todo = adb("logcat", "-d", "-t", "3000").stdout.splitlines()
         claves = ("moviola", "python", "chaquo", "androidruntime", "fatal", "libffmpeg", "avc:", "dlopen", "linker")
         vistas = [l for l in todo if (pid and (" %s " % pid) in l) or any(c in l.lower() for c in claves)]
-        print("
-".join(vistas[-250:])[-12000:])
+        print(chr(10).join(vistas[-250:])[-12000:])
         print("--- servicios ---")
         print(adb("shell", "dumpsys", "activity", "services", PAQUETE).stdout[-1500:])
     sys.exit(codigo)
