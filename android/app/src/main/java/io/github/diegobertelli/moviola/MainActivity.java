@@ -28,6 +28,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private final Handler manejador = new Handler(Looper.getMainLooper());
     private boolean cargada;
+    private boolean iniciado;
 
     @Override
     protected void onCreate(Bundle guardado) {
@@ -69,16 +70,13 @@ public class MainActivity extends Activity {
             if (Build.VERSION.SDK_INT <= 28) faltan.add(Manifest.permission.WRITE_EXTERNAL_STORAGE);
         }
         faltan.removeIf(p -> checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED);
-        if (faltan.isEmpty()) arrancar();
-        else requestPermissions(faltan.toArray(new String[0]), PERMISOS);
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int codigo, String[] permisos, int[] resultados) {
-        arrancar();
+        arrancar();                                   // el programa no espera los permisos: solo hacen falta para mirar las carpetas
+        if (!faltan.isEmpty()) requestPermissions(faltan.toArray(new String[0]), PERMISOS);
     }
 
     private void arrancar() {
+        if (iniciado) return;
+        iniciado = true;
         Intent servicio = new Intent(this, MoviolaService.class);
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(servicio);
         else startService(servicio);

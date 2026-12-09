@@ -43,6 +43,8 @@ def terminar(codigo):
         claves = ("moviola", "python", "chaquo", "androidruntime", "fatal", "libffmpeg", "avc:", "dlopen", "linker")
         vistas = [l for l in todo if (pid and (" %s " % pid) in l) or any(c in l.lower() for c in claves)]
         print(chr(10).join(vistas[-250:])[-12000:])
+        print("--- ventana en primer plano ---")
+        print(adb("shell", "dumpsys", "window").stdout.count("mCurrentFocus"), [l.strip() for l in adb("shell", "dumpsys", "window").stdout.splitlines() if "mCurrentFocus" in l][:2])
         print("--- servicios ---")
         print(adb("shell", "dumpsys", "activity", "services", PAQUETE).stdout[-1500:])
     sys.exit(codigo)
@@ -65,6 +67,8 @@ def main():
         terminar(1)
     adb("shell", "mkdir", "-p", "/sdcard/DCIM/Camera", "/sdcard/Movies")
     adb("push", video, "/sdcard/DCIM/Camera/prueba.mp4")
+    for permiso in ("READ_MEDIA_VIDEO", "READ_MEDIA_AUDIO", "READ_MEDIA_IMAGES", "POST_NOTIFICATIONS", "READ_EXTERNAL_STORAGE"):
+        adb("shell", "pm", "grant", PAQUETE, "android.permission." + permiso)      # los que el sistema no tiene (según la versión) dan error: no importa
     adb("logcat", "-c")
     r = adb("shell", "am", "start", "-W", "-n", PAQUETE + "/.MainActivity")
     ok(r.returncode == 0 and "Error" not in r.stdout, "abrir la app", r.stdout.strip()[-120:])
