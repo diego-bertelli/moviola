@@ -32,16 +32,17 @@ _estado = {}
 _candado = threading.Lock()
 
 
-def _raiz():
-    """La carpeta donde están app.py, api/, motor/ y web/. En la app, la misma de este archivo; en el repositorio, dos más arriba."""
+def _raiz(programa=None):
+    """La carpeta donde están app.py, api/, motor/ y web/. En la app, la que copia al arrancar (Programa.java: web/ tiene que ser una
+    carpeta de verdad); en el repositorio, dos más arriba."""
     aqui = os.path.dirname(os.path.abspath(__file__))
-    for carpeta in (aqui, os.path.dirname(os.path.dirname(aqui))):
+    for carpeta in ((str(programa),) if programa else ()) + (aqui, os.path.dirname(os.path.dirname(aqui))):
         if os.path.isfile(os.path.join(carpeta, "app.py")) and os.path.isdir(os.path.join(carpeta, "web")):
             return carpeta
     raise RuntimeError("no encuentro el programa (app.py y web/) al lado de arranque.py")
 
 
-def iniciar(datos, cache, programas, carpetas=()):
+def iniciar(datos, cache, programas, carpetas=(), programa=None):
     """Levanta Moviola y devuelve la dirección que tiene que cargar el WebView (lleva la llave de la API: no se registra
     ni se muestra). Si ya estaba levantada, devuelve la misma.
 
@@ -49,7 +50,8 @@ def iniciar(datos, cache, programas, carpetas=()):
     cache: carpeta privada que el sistema puede vaciar (copias livianas, temporales).
     programas: {"ffmpeg": ruta, "ffprobe": ruta}, con las rutas completas dentro de la app.
     carpetas: [[nombre, ruta], …] — las carpetas del teléfono donde se puede abrir y guardar (Videos, Cámara, Descargas…).
-        Con ellas los «Elegir…» muestran el selector de archivos de la página (api/selector.py), que no sale de ahí."""
+        Con ellas los «Elegir…» muestran el selector de archivos de la página (api/selector.py), que no sale de ahí.
+    programa: la carpeta con app.py, api/, motor/ y web/ (la app los copia a su carpeta; sin esto, se busca al lado de este archivo)."""
     with _candado:
         if _estado:
             return _estado["servidor"].url_inicio()
@@ -65,7 +67,7 @@ def iniciar(datos, cache, programas, carpetas=()):
         os.environ["TMPDIR"] = temporales
         tempfile.tempdir = None                       # que tempfile vuelva a mirar TMPDIR
 
-        raiz = _raiz()
+        raiz = _raiz(programa)
         if raiz not in sys.path:
             sys.path.insert(0, raiz)
         import motor

@@ -1,0 +1,124 @@
+// Moviola
+// Copyright (C) 2026 Diego Bertelli y Claude (Anthropic)
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
+package io.github.diegobertelli.moviola;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** La ventana de Moviola en el teléfono: un WebView que carga la página que sirve el programa (en 127.0.0.1). */
+public class MainActivity extends Activity {
+    private static final int PERMISOS = 1;
+    private WebView web;
+    private final Handler manejador = new Handler(Looper.getMainLooper());
+    private boolean cargada;
+
+    @Override
+    protected void onCreate(Bundle guardado) {
+        super.onCreate(guardado);
+        web = new WebView(this);
+        setContentView(web);
+        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest p) {
+                Uri u = p.getUrl();
+                if ("127.0.0.1".equals(u.getHost())) return false;          // la propia Moviola
+                try {                                                        // un enlace de afuera se abre en el navegador, nunca acá
+                    if ("https".equals(u.getScheme()) || "http".equals(u.getScheme())) startActivity(new Intent(Intent.ACTION_VIEW, u));
+                } catch (Exception ignorada) { }
+                return true;
+            }
+        });
+        pedirPermisos();
+    }
+
+    /** Los permisos para abrir los videos, la música y las fotos, y el del aviso del servicio. Si se niegan, igual arranca: solo
+     *  que el selector no va a ver nada. */
+    private void pedirPermisos() {
+        List<String> faltan = new ArrayList<>();
+        if (Build.VERSION.SDK_INT >= 33) {
+            faltan.add(Manifest.permission.READ_MEDIA_VIDEO);
+            faltan.add(Manifest.permission.READ_MEDIA_AUDIO);
+            faltan.add(Manifest.permission.READ_MEDIA_IMAGES);
+            faltan.add(Manifest.permission.POST_NOTIFICATIONS);
+        } else if (Build.VERSION.SDK_INT >= 23) {
+            faltan.add(Manifest.permission.READ_EXTERNAL_STORAGE);
+            if (Build.VERSION.SDK_INT <= 28) faltan.add(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+        }
+        faltan.removeIf(p -> checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED);
+        if (faltan.isEmpty()) arrancar();
+        else requestPermissions(faltan.toArray(new String[0]), PERMISOS);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int codigo, String[] permisos, int[] resultados) {
+        arrancar();
+    }
+
+    private void arrancar() {
+        Intent servicio = new Intent(this, MoviolaService.class);
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(servicio);
+        else startService(servicio);
+        esperarPagina();
+    }
+
+    private void esperarPagina() {
+        if (cargada || isDestroyed()) return;
+        String u = MoviolaService.url, e = MoviolaService.error;
+        if (u != null) {
+            cargada = true;
+            web.loadUrl(u);
+        } else if (e != null) {
+            cargada = true;
+            web.loadData("<body style='background:#0f0e17;color:#fff;font-family:sans-serif;padding:24px'><h2>Moviola no pudo arrancar</h2><pre>"
+                    + android.text.TextUtils.htmlEncode(e) + "</pre>", "text/html", "UTF-8");
+        } else {
+            manejador.postDelayed(this::esperarPagina, 200);
+        }
+    }
+
+    /** «Atrás» cierra el diálogo abierto de la página; si no hay ninguno, manda la app al fondo (no la cierra). */
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        if (!cargada) { moveTaskToBack(true); return; }
+        web.evaluateJavascript("(function(){var d=[].slice.call(document.querySelectorAll('dialog[open]')).pop();"
+                + "if(d){d.close();return true;}return false;})()", r -> {
+            if (!"true".equals(r)) moveTaskToBack(true);
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        manejador.removeCallbacksAndMessages(null);
+        if (isFinishing()) {
+            Context c = getApplicationContext();
+            new Thread(() -> { if (!MoviolaService.ocupada()) c.stopService(new Intent(c, MoviolaService.class)); }).start();
+        }
+        web.destroy();
+        super.onDestroy();
+    }
+}

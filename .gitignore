@@ -34,3 +34,11 @@ bin/
 .moviola-instalado
 ultimo-error.log
 DIFUSION.md
+
+# Android (se arma en GitHub Actions)
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/jniLibs/
+android/local.properties
+*.apk
