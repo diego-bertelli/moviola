@@ -20,7 +20,7 @@ API=24
 
 # Versiones fijas (las que se probaron). Etiqueta de FFmpeg: n9.1.
 FFMPEG_URL="https://github.com/FFmpeg/FFmpeg.git"
-FFMPEG_COMMIT="9d106a4c5a139fac2a62c349817017191217a9d8"
+FFMPEG_COMMIT="74e4393595cf2b5857f0da925c4e0dd74ea306e5"
 X264_URL="https://code.videolan.org/videolan/x264.git"
 X264_COMMIT="b35605ace3ddf7c1a5d67a2eb553f034aef41d55"
 
