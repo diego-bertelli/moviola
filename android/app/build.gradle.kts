@@ -6,7 +6,7 @@ plugins {
 }
 
 val raiz = rootProject.projectDir.parentFile            // la raíz del repositorio: ahí están app.py, api/, motor/ y web/
-val versionMoviola: String = Regex("^VERSION\s*=\s*'([^']+)'", RegexOption.MULTILINE)
+val versionMoviola: String = Regex("^VERSION *= *'([^']+)'", RegexOption.MULTILINE)
     .find(File(raiz, "api/base.py").readText())!!.groupValues[1]
 val numeros = versionMoviola.split(".").map { it.toInt() }
 
