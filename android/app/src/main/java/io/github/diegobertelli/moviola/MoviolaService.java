@@ -35,6 +35,7 @@ public class MoviolaService extends Service {
 
     @Override
     public int onStartCommand(Intent intencion, int banderas, int id) {
+        Log.i(TAG, "servicio iniciado");
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (Build.VERSION.SDK_INT >= 26) {
             nm.createNotificationChannel(new NotificationChannel(CANAL, "Moviola", NotificationManager.IMPORTANCE_LOW));
@@ -57,8 +58,11 @@ public class MoviolaService extends Service {
 
     private void arrancar() {
         try {
+            Log.i(TAG, "preparando el programa");
             File programa = Programa.preparar(this);
+            Log.i(TAG, "programa en " + programa);
             if (!Python.isStarted()) Python.start(new AndroidPlatform(this));
+            Log.i(TAG, "Python arrancó");
             Python py = Python.getInstance();
             PyObject b = py.getBuiltins();
 
@@ -78,6 +82,7 @@ public class MoviolaService extends Service {
 
             String direccion = py.getModule("arranque").callAttr("iniciar", getFilesDir().getPath(), getCacheDir().getPath(),
                     programas, carpetas, programa.getPath()).toString();
+            Log.i(TAG, "arranque.iniciar terminó");
             if (BuildConfig.DEBUG) {
                 // Solo en el APK de prueba: la prueba del emulador lee la dirección con «run-as» (en el de verdad no existe)
                 try (FileWriter w = new FileWriter(new File(getFilesDir(), "url-debug.txt"))) { w.write(direccion); }
