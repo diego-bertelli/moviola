@@ -105,7 +105,10 @@ compilado se dice.
   audio, con el video que empieza después del audio, mp3, wav, flac, m4a, ogg, opus, un video mudo y uno que no es un
   video): mismos datos de audio, misma tabla de tiempos y mismos cuadros clave (diferencia menor a un microsegundo), y
   el mismo error con el archivo que no sirve. Una diferencia que no es del camino sino de la versión de FFmpeg: la
-  duración de un mp3 (4,049 s con FFmpeg 6; 4,000 s con el FFmpeg 8 que trae PyAV).
+  duración de un mp3 de 4 s da 4,049 s con el ffprobe 6.1 de Linux Mint (cuenta el relleno del codificador) y 4,000 s
+  con el FFmpeg más nuevo que trae PyAV. Con `MOVIOLA_SIN_PYAV=1` eso hace fallar un control de
+  `prueba_linea_tiempo_app.py` (tirar del final de una música: el borde está 46 ms más allá). Para el APK: compilar
+  un FFmpeg actual y correr `prueba_cuadros.py` con ese `ffprobe` para confirmar que la duración coincide.
 - Los cuadros sin comprimir, sobre 6 videos (mp4, velocidad variable, mkv, girado como los de un celular, corrido y
   MPEG sin índice): cada camino entrega el mismo cuadro (diferencia media 1,1 de 255, contra 11,1 del cuadro de al lado).
 - En un Chrome con forma de teléfono (412 × 915, táctil) contra Moviola levantada con `arranque.py`: abrir un video

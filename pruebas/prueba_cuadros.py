@@ -160,8 +160,9 @@ def main():
         c, s = con["archivos"].get(ruta, {}), sin["archivos"].get(ruta, {})
         ac, as_ = c.get("audio"), s.get("audio")
         if isinstance(ac, dict) and isinstance(as_, dict):
-            # Un mp3 no guarda su duración: cada versión de FFmpeg la calcula a su modo (la 6 cuenta el relleno del
-            # codificador, unos 49 ms; la 8, que es la que trae PyAV, no). No es una diferencia entre los dos caminos.
+            # Un mp3 no guarda su duración: cada versión de FFmpeg la calcula a su modo (el ffprobe 6.1 cuenta el relleno
+            # del codificador, unos 49 ms; el FFmpeg más nuevo que trae PyAV, no). Es una diferencia entre versiones de
+            # FFmpeg, no entre los dos caminos: con el mismo FFmpeg de los dos lados tiene que dar igual.
             tol = 0.06 if nombre.endswith(".mp3") else 2e-3
             ok(abs(ac["duracion"] - as_["duracion"]) <= tol, "audio: la misma duración", "%.4f / %.4f" % (ac["duracion"], as_["duracion"]))
             ok(ac["pistas"] == as_["pistas"] and ac["canales"] == as_["canales"] and ac["frecuencia"] == as_["frecuencia"],
