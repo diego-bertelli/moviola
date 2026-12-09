@@ -78,20 +78,25 @@ async function selIr(carpeta) {
     b.type = 'button';
     b.className = 'boton boton--chico';
     b.textContent = raiz.nombre;
-    const adentro = !!r.carpeta && (r.carpeta === raiz.ruta || r.carpeta.startsWith(raiz.ruta + '/'));
+    const adentro = !!r.carpeta && (selDentro(r.carpeta, raiz.ruta));
     b.setAttribute('aria-pressed', adentro ? 'true' : 'false');
     b.addEventListener('click', () => selIr(raiz.ruta));
     sel.raices.appendChild(b);
   });
   // la carpeta se muestra desde su raíz («Videos / Viaje»), no con la ruta entera del teléfono
-  const raiz = (r.raices || []).find((x) => r.carpeta && (r.carpeta === x.ruta || r.carpeta.startsWith(x.ruta + '/')));
-  sel.donde.textContent = raiz ? r.carpeta.slice(raiz.ruta.length).split('/').filter(Boolean).join(' / ') : '';
+  const raiz = (r.raices || []).find((x) => r.carpeta && (selDentro(r.carpeta, x.ruta)));
+  sel.donde.textContent = raiz ? r.carpeta.slice(raiz.ruta.length).split(/[\\/]/).filter(Boolean).join(' / ') : '';
   sel.lista.textContent = '';
   const entradas = r.carpeta ? r.entradas : (r.raices || []).map((x) => ({ nombre: x.nombre, ruta: x.ruta, carpeta: true, raiz: true }));
   entradas.forEach((e) => sel.lista.appendChild(selFila(e)));
   sel.vacia.hidden = entradas.length > 0;
   sel.lista.scrollTop = 0;
   selBotones();
+}
+
+// ¿esta carpeta es la base o está adentro de ella? (las rutas del teléfono llevan «/»; las de Windows, «\»)
+function selDentro(carpeta, base) {
+  return carpeta === base || carpeta.startsWith(base + '/') || carpeta.startsWith(base + '\\');
 }
 
 function selTocarArchivo(e, boton) {
