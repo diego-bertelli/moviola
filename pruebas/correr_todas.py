@@ -40,10 +40,13 @@ def main():
             # cada prueba con sus propios ajustes, recientes y copia de recuperacion: no tocan los del programa de verdad
             entorno = dict(os.environ)
             entorno.setdefault("EDITOR_AJUSTES", os.path.join(tempfile.mkdtemp(prefix="correr-todas-"), "ajustes.json"))
-            r = subprocess.run([sys.executable, "-I", os.path.join(AQUI, nombre + ".py")], capture_output=True, text=True,
+            if nombre != "prueba_idiomas":           # esa prueba maneja el idioma ella misma
+                entorno.setdefault("MOVIOLA_IDIOMA", "es-AR")     # las demás comparan los textos originales
+            r = subprocess.run([sys.executable, "-X", "utf8", "-I",   # utf8: en Windows la consola sería cp1252 y no entran las «» ni las flechas
+                                os.path.join(AQUI, nombre + ".py")], capture_output=True, text=True,
                                encoding="utf-8", errors="replace", timeout=1800, cwd=RAIZ, env=entorno)
             salida = (r.stdout or "") + (r.stderr or "")
-            bien = "TODO BIEN" in salida and r.returncode == 0
+            bien = ("TODO BIEN" in salida or "TODO OK" in salida) and r.returncode == 0
             malas = [l.strip() for l in salida.splitlines() if "FALLA" in l or l.startswith("Traceback")][:6]
         except subprocess.TimeoutExpired:
             bien, malas = False, ["se colgo (mas de 30 minutos)"]
