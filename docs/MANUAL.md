@@ -7,7 +7,7 @@ la voz y guardar el resultado en el formato que necesites: para redes, para What
 Este manual está ordenado **por lo que querés hacer**. No hace falta saber nada de edición: cada palabra técnica se explica la
 primera vez que aparece, y al final hay un [glosario](#palabras-raras-explicadas).
 
-> **Versión:** 1.3.0 · **Licencia:** GNU GPL v3 o posterior (software libre) · **Código:** https://github.com/diego-bertelli/moviola
+> **Versión:** 1.4.0 · **Licencia:** GNU GPL v3 o posterior (software libre) · **Código:** https://github.com/diego-bertelli/moviola
 
 ---
 
@@ -66,7 +66,7 @@ primera vez que aparece, y al final hay un [glosario](#palabras-raras-explicadas
 Moviola funciona en **Windows 10 y 11** de 64 bits.
 
 1. Entrá a la página de versiones: https://github.com/diego-bertelli/moviola/releases
-2. Bajá `Moviola-1.3.0-instalador.zip` (pesa unos 285 MB).
+2. Bajá `Moviola-1.4.0-instalador.zip` (pesa unos 285 MB).
 3. Descomprimilo (botón derecho → *Extraer todo…*).
 4. Hacé doble clic en **`Instalar-Moviola.bat`**.
 
@@ -100,21 +100,15 @@ archivos nuevos: es normal.
 
 Hay un paquete `.deb` para Linux Mint 22, Ubuntu 24.04 y Debian 13 o más nuevos, de 64 bits.
 
-1. Bajá `moviola_1.3.0_amd64.deb` de la misma página de versiones.
-2. Instalalo desde una terminal (con internet, porque baja lo que necesita):
+1. Bajá `moviola_1.4.0_amd64.deb` de la misma página de versiones.
+2. Instalalo con doble clic, o desde una terminal (con internet, porque baja lo que necesita):
 
    ```
-   sudo apt install ./moviola_1.3.0_amd64.deb
+   sudo apt install ./moviola_1.4.0_amd64.deb
    ```
 
-3. Para sumar whisper, yt-dlp y los modelos de IA, corré (sin `sudo`):
-
-   ```
-   moviola-componentes
-   ```
-
-> **El paquete preliminar más nuevo** ([prueba6](https://github.com/diego-bertelli/moviola/releases/tag/v1.3.0-prueba6)) no necesita el paso 3: se puede instalar con doble clic y baja
-> **todo sin preguntar**, unos 1,9 GB (con Deno, para YouTube). Si algo no se bajó, `moviola-componentes --todo` lo reintenta.
+Al instalarse baja **todo sin preguntar**: whisper, yt-dlp con Deno (para YouTube) y los modelos de IA, unos 1,9 GB en total, así que
+conviene no instalarlo con datos limitados ni con poco espacio. Si algo no se bajó, `moviola-componentes --todo` (sin `sudo`) lo reintenta.
 
 Moviola queda en el menú, y los proyectos `.moviola` se abren con doble clic. Las funciones con IA andan con el procesador.
 

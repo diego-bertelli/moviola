@@ -17,8 +17,7 @@ necesita internet y no sube tus archivos a ningún lado. Es software libre y gra
 
 Los dos están en la [última versión](../../releases/latest). Cada archivo trae su suma SHA-256 en las notas de la versión.
 
-**Linux:** el paquete más nuevo es la [prueba6](https://github.com/diego-bertelli/moviola/releases/tag/v1.3.0-prueba6) (preliminar). Al instalarse baja **todo sin preguntar**, unos
-1,9 GB. Con el paquete de la 1.3.0, en cambio, después hay que correr `moviola-componentes`.
+**Linux:** al instalarse, el paquete baja **todo sin preguntar** (unos 1,9 GB, con Deno para YouTube).
 
 ## Qué podés hacer
 

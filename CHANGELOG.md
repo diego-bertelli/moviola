@@ -2,7 +2,7 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado: [SemVer](https://semver.org/lang/es/).
 
-## [Sin publicar]
+## [1.4.0] - 2026-12-09
 
 ### Agregado
 - **Deno en el instalador de Windows** (2.9.8, con su SHA-256, 41 MB): yt-dlp lo necesita para bajar de YouTube. Si ya está en la
@@ -42,6 +42,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   - En modo navegador, al cerrar la pestaña Moviola termina a los pocos segundos (antes esperaba hasta 90).
 
 ### Arreglado
+- Las pruebas con ventana ya no dependen del idioma de la computadora (fijan el castellano rioplatense), y el corredor de pruebas
+  acepta «TODO OK» y lee la salida en UTF-8.
 - Linux: faltaba `python3-wheel` para instalar las bibliotecas, y las listas desplegables (como la de calidad) no se leían.
 - En el modo navegador con Brave en Windows, la ruta del programa estaba mal escrita y no lo encontraba.
 - En una pantalla de 1360 de ancho (o una ventana angosta) con un proyecto abierto, la barra de arriba se partía en dos filas y
