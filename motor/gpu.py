@@ -18,7 +18,7 @@ Dos cuidados que salieron de medir en la PC de desarrollo:
     la velocidad y "Automatico" solo usa la GPU donde gana.
 """
 
-from motor import herramienta as _herramienta, programa_de_windows, OPCIONES_SOLO_ARCHIVOS, prefijo_temporal
+from motor import herramienta as _herramienta, programa_de_windows, OPCIONES_SOLO_ARCHIVOS, prefijo_temporal, es_android
 import hashlib
 import json
 import os
@@ -471,6 +471,11 @@ def resumen(det):
     """Lo que se le muestra a la persona: un titulo, lineas y si hay GPU util."""
     if not det:
         return {"titulo": "Comprobando la aceleración por GPU…", "lineas": [], "util": False,
+                "puede_codificar": False, "puede_decodificar": False, "nivel": "info"}
+    if es_android():
+        # En el teléfono la placa no se usa (el FFmpeg de la app no trae MediaCodec) y «esta PC» no tiene sentido: un aviso corto y propio.
+        return {"titulo": "Aceleración por GPU no disponible en este teléfono",
+                "lineas": ["En el teléfono, Moviola codifica con el procesador."], "util": False,
                 "puede_codificar": False, "puede_decodificar": False, "nivel": "info"}
     cod = codificador_disponible(det)
     dec = acelerador_decodificacion(det)

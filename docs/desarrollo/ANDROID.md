@@ -65,7 +65,7 @@ un APK con Python adentro (Chaquopy), la interfaz `web/` en el WebView del siste
          Chrome (`adb forward` a `webview_devtools_remote_<pid>`): por ahí se puede.
    - [ ] Un proyecto `.moviola` traído de la PC no es un archivo «de medios»: hace falta «Importar» con el selector
          de Android, que lo copie a `Documents`.
-   - [ ] En Android todavía dice cosas de PC: el aviso «Aceleración por GPU no disponible en esta PC», «con un
+   - [ ] En Android todavía dice cosas de PC: el aviso de la GPU (ya dice «teléfono»; las traducciones nuevas, a revisar por quien hable cada idioma), «con un
          clic», la ruta entera del teléfono en «Guardar en». «Mostrar en la carpeta» y los enlaces de «Acerca de»
          necesitan su versión de Android (un `Intent`). MediaCodec (la placa del teléfono) no está: todo se codifica
          con x264.

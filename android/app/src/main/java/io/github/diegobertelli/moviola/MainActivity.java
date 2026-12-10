@@ -6,6 +6,7 @@ package io.github.diegobertelli.moviola;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -14,6 +15,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -21,6 +23,7 @@ import android.webkit.WebViewClient;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /** La ventana de Moviola en el teléfono: un WebView que carga la página que sirve el programa (en 127.0.0.1). */
 public class MainActivity extends Activity {
@@ -72,6 +75,35 @@ public class MainActivity extends Activity {
         faltan.removeIf(p -> checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED);
         arrancar();                                   // el programa no espera los permisos: solo hacen falta para mirar las carpetas
         if (!faltan.isEmpty()) requestPermissions(faltan.toArray(new String[0]), PERMISOS);
+    }
+
+    /** Si negaron el permiso de medios, Android deja ver las carpetas pero esconde los videos, el audio y las fotos: el selector
+     *  mostraría «carpetas sin archivos» y no se entendería por qué. Se explica, y se ofrece ir a Ajustes (si ya lo negaron dos
+     *  veces, Android no vuelve a mostrar el cuadro: solo se puede cambiar desde ahí). */
+    @Override
+    public void onRequestPermissionsResult(int codigo, String[] permisos, int[] resultados) {
+        if (codigo != PERMISOS) return;
+        for (int i = 0; i < permisos.length; i++) {
+            boolean deMedios = permisos[i].startsWith("android.permission.READ_MEDIA_") || permisos[i].equals(Manifest.permission.READ_EXTERNAL_STORAGE);
+            if (deMedios && i < resultados.length && resultados[i] != PackageManager.PERMISSION_GRANTED) {
+                avisarPermiso();
+                return;
+            }
+        }
+    }
+
+    private void avisarPermiso() {
+        if (isFinishing() || isDestroyed()) return;
+        boolean es = Locale.getDefault().getLanguage().equals("es");
+        new AlertDialog.Builder(this)
+                .setTitle(es ? "Moviola no puede ver tus archivos" : "Moviola can't see your files")
+                .setMessage(es
+                        ? "Sin el permiso de fotos y videos, y de música y audio, el selector muestra las carpetas pero no los archivos. En Ajustes, tocá Permisos y elegí «Permitir todo» (no «Solo algunas fotos»)."
+                        : "Without the photos and videos and music and audio permissions, the picker shows folders but no files. In Settings, tap Permissions and choose \"Allow all\" (not \"Only selected photos\").")
+                .setPositiveButton(es ? "Abrir ajustes" : "Open settings", (d, w) -> startActivity(
+                        new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))))
+                .setNegativeButton(es ? "Ahora no" : "Not now", null)
+                .show();
     }
 
     private void arrancar() {
