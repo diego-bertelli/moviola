@@ -39,7 +39,7 @@ def terminar(codigo):
         print("\n--- registro de la app (logcat) ---", flush=True)
         print("pid de la app:", adb("shell", "pidof", PAQUETE).stdout.strip() or "(no está corriendo)")
         print("--- registro de la app (por etiqueta, todo el registro) ---")
-        print(adb("logcat", "-d", "-s", "Moviola", "python.stderr", "python.stdout", "AndroidRuntime", "Chaquopy", "chromium", "libc", "DEBUG").stdout[-9000:])
+        print(adb("logcat", "-d", "-s", "Moviola", "python.stderr", "python.stdout", "AndroidRuntime", "Chaquopy", "DEBUG").stdout[-9000:])
         print("--- archivos de la app ---")
         print(adb("shell", "run-as", PAQUETE, "ls", "-la", "files", "files/programa").stdout[-1500:])
         print("--- servicio ---")
