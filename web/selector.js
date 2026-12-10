@@ -153,7 +153,10 @@ function selMostrar(pedido) {
 sel.arriba.addEventListener('click', () => selIr(sel.subir));         // desde una carpeta permitida vuelve al punto de partida
 sel.aceptar.addEventListener('click', selAceptar);
 sel.cancelar.addEventListener('click', () => selContestar(null));
-sel.dlg.addEventListener('cancel', (ev) => { ev.preventDefault(); selContestar(null); });      // Esc o el botón «atrás»
+sel.dlg.addEventListener('cancel', (ev) => { ev.preventDefault(); selContestar(null); });      // Esc
+// Si el diálogo se cierra por otro camino (en Android, el botón «atrás» lo cierra directamente), el pedido tiene que quedar
+// contestado igual: si no, el «Elegir…» que lo pidió queda esperando y no se vuelve a mostrar ningún selector.
+sel.dlg.addEventListener('close', () => { if (sel.pedido) selContestar(null); });
 sel.nombre.addEventListener('input', () => { sel.reemplazar = false; selAviso(''); selBotones(); });
 sel.nombre.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); if (!sel.aceptar.disabled) selAceptar(); } });
 

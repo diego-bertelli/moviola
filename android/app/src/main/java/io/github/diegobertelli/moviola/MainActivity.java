@@ -98,13 +98,15 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** «Atrás» cierra el diálogo abierto de la página; si no hay ninguno, manda la app al fondo (no la cierra). */
+    /** «Atrás» hace en el diálogo abierto de la página lo mismo que Esc en la PC: le avisa con el evento «cancel» y lo cierra
+     *  solo si el diálogo no se opone. Cerrarlo de prepo (d.close()) deja esperando para siempre al «¿Guardar los cambios?» y al
+     *  selector de archivos, y cierra «Exportar» en medio de una exportación. Si no hay ninguno, manda la app al fondo. */
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
         if (!cargada) { moveTaskToBack(true); return; }
         web.evaluateJavascript("(function(){var d=[].slice.call(document.querySelectorAll('dialog[open]')).pop();"
-                + "if(d){d.close();return true;}return false;})()", r -> {
+                + "if(!d)return false;if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true;})()", r -> {
             if (!"true".equals(r)) moveTaskToBack(true);
         });
     }
