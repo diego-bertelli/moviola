@@ -1,9 +1,10 @@
 # Moviola en Android: plan de trabajo y de verificación
 
 Estado (10 de diciembre de 2026): **el APK compila en GitHub Actions y la prueba del emulador pasó en Android 10 y 14**
-(x86_64; corrida del commit `c83595d`: abre, mira, edita y exporta a «Videos»). Los cambios que vinieron de la auditoría
-(el FFmpeg con MP3, PNG, texto y subtítulos, y lo de las carpetas) **todavía no corrieron en un emulador**. Nada corrió en un
-teléfono real. Más abajo, «Qué anda y qué no», con lo que se sabe de cada cosa y cómo se supo.
+(x86_64; corrida del commit `53327ee`: abre, mira, edita, exporta video y audio, y guarda el proyecto por el selector). El
+FFmpeg se armó con MP3, PNG, FreeType, HarfBuzz, FriBidi y libass en los dos ABI (sin el aviso del respaldo). La prueba del
+emulador **no escribe texto ni quema subtítulos**: que `drawtext` y `ass` anden en Android no se vio. Nada corrió en un
+teléfono real ni con el FFmpeg de `arm64-v8a` ejecutándose. Más abajo, «Qué anda y qué no», con lo que se sabe de cada cosa y cómo se supo.
 Rama `android`. Nada de esto cambia cómo anda Moviola en Windows y Linux.
 
 Objetivo: la misma herramienta y la misma experiencia que en la PC, hasta donde la plataforma deje. Camino elegido:
