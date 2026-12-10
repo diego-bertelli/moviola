@@ -3,6 +3,7 @@ pluginManagement {
     repositories {
         google()
         mavenCentral()
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")   // el espejo de Google de Maven Central: respaldo si Central limita al servidor
         gradlePluginPortal()
     }
 }
@@ -11,6 +12,7 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")   // el espejo de Google de Maven Central: respaldo si Central limita al servidor
     }
 }
 rootProject.name = "Moviola"

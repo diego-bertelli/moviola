@@ -68,7 +68,7 @@ jobs:
         with:
           gradle-version: '8.14.3'
       - name: Compilar el APK
-        run: gradle -p android assembleDebug --stacktrace
+        run: gradle -p android assembleDebug --stacktrace --info
       - name: Suma del APK
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk Moviola-android-debug.apk
