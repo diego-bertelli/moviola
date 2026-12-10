@@ -64,7 +64,7 @@ def main():
         terminar(1)
     adb("shell", "mkdir", "-p", "/sdcard/DCIM/Camera", "/sdcard/Movies")
     adb("push", video, "/sdcard/DCIM/Camera/prueba.mp4")
-    for permiso in ("READ_MEDIA_VIDEO", "READ_MEDIA_AUDIO", "READ_MEDIA_IMAGES", "POST_NOTIFICATIONS", "READ_EXTERNAL_STORAGE"):
+    for permiso in ("READ_MEDIA_VIDEO", "READ_MEDIA_AUDIO", "READ_MEDIA_IMAGES", "POST_NOTIFICATIONS", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE"):
         adb("shell", "pm", "grant", PAQUETE, "android.permission." + permiso)      # los que el sistema no tiene (según la versión) dan error: no importa
     adb("logcat", "-c")
     r = adb("shell", "am", "start", "-W", "-n", PAQUETE + "/.MainActivity")

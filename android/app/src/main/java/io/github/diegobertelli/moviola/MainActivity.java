@@ -67,7 +67,7 @@ public class MainActivity extends Activity {
             faltan.add(Manifest.permission.POST_NOTIFICATIONS);
         } else if (Build.VERSION.SDK_INT >= 23) {
             faltan.add(Manifest.permission.READ_EXTERNAL_STORAGE);
-            if (Build.VERSION.SDK_INT <= 28) faltan.add(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+            if (Build.VERSION.SDK_INT <= 29) faltan.add(Manifest.permission.WRITE_EXTERNAL_STORAGE);
         }
         faltan.removeIf(p -> checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED);
         arrancar();                                   // el programa no espera los permisos: solo hacen falta para mirar las carpetas
