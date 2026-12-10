@@ -37,16 +37,13 @@ def adb(*args, **kw):
 def terminar(codigo):
     if codigo:
         print("\n--- registro de la app (logcat) ---", flush=True)
-        pid = adb("shell", "pidof", PAQUETE).stdout.strip()
-        print("pid de la app:", pid or "(no está corriendo)")
-        todo = adb("logcat", "-d", "-t", "3000").stdout.splitlines()
-        claves = ("moviola", "python", "chaquo", "androidruntime", "fatal", "libffmpeg", "avc:", "dlopen", "linker")
-        vistas = [l for l in todo if (pid and (" %s " % pid) in l) or any(c in l.lower() for c in claves)]
-        print(chr(10).join(vistas[-250:])[-12000:])
-        print("--- ventana en primer plano ---")
-        print(adb("shell", "dumpsys", "window").stdout.count("mCurrentFocus"), [l.strip() for l in adb("shell", "dumpsys", "window").stdout.splitlines() if "mCurrentFocus" in l][:2])
-        print("--- servicios ---")
-        print(adb("shell", "dumpsys", "activity", "services", PAQUETE).stdout[-1500:])
+        print("pid de la app:", adb("shell", "pidof", PAQUETE).stdout.strip() or "(no está corriendo)")
+        print("--- registro de la app (por etiqueta, todo el registro) ---")
+        print(adb("logcat", "-d", "-s", "Moviola", "python.stderr", "python.stdout", "AndroidRuntime", "Chaquopy", "chromium", "libc", "DEBUG").stdout[-9000:])
+        print("--- archivos de la app ---")
+        print(adb("shell", "run-as", PAQUETE, "ls", "-la", "files", "files/programa").stdout[-1500:])
+        print("--- servicio ---")
+        print(chr(10).join(l for l in adb("shell", "dumpsys", "activity", "services", PAQUETE).stdout.splitlines() if "MoviolaService" in l or "isForeground" in l)[:1500])
     sys.exit(codigo)
 
 
@@ -75,7 +72,7 @@ def main():
 
     url = ""
     t0 = time.time()
-    while time.time() - t0 < 180 and not url.startswith("http"):
+    while time.time() - t0 < 120 and not url.startswith("http"):
         url = adb("shell", "run-as", PAQUETE, "cat", "files/url-debug.txt").stdout.strip()
         if not url.startswith("http"):
             time.sleep(2)
