@@ -29,10 +29,18 @@ jobs:
           key: ffmpeg-${{ matrix.abi }}-${{ hashFiles('android/ffmpeg/construir.sh') }}
       - name: Instalar lo que hace falta para armarlo
         if: steps.cache.outputs.cache-hit != 'true'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends nasm pkg-config make
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends nasm pkg-config make cmake curl xz-utils
       - name: Armar FFmpeg con el NDK
         if: steps.cache.outputs.cache-hit != 'true'
-        run: ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" bash android/ffmpeg/construir.sh ${{ matrix.abi }} salida-ffmpeg
+        # Con texto y subtítulos (FreeType, HarfBuzz, FriBidi, libass). Esa parte no se probó compilando para Android: si falla,
+        # se arma sin ella —así siempre hay APK— y queda el aviso en la corrida. motor/capacidades.py explica en pantalla qué falta.
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          if ! bash android/ffmpeg/construir.sh ${{ matrix.abi }} salida-ffmpeg; then
+            echo "::warning title=FFmpeg sin texto ni subtítulos (${{ matrix.abi }})::Falló el armado con FreeType, HarfBuzz, FriBidi y libass (mirar el registro de este paso). Se armó sin ellos: en este APK no se puede escribir texto ni quemar subtítulos."
+            rm -rf salida-ffmpeg
+            CON_TEXTO=0 bash android/ffmpeg/construir.sh ${{ matrix.abi }} salida-ffmpeg
+          fi
       - run: cat salida-ffmpeg/SHA256SUMS salida-ffmpeg/VERSIONES.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:

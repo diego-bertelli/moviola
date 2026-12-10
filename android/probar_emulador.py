@@ -18,6 +18,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 PAQUETE = "io.github.diegobertelli.moviola"
@@ -139,6 +140,43 @@ def main():
         dur = float(datos.get("format", {}).get("duration", 0))
         codecs = sorted(s.get("codec_name") for s in datos.get("streams", []))
         ok(abs(dur - 5.0) < 0.3 and "h264" in codecs, "lo exportado dura 5 s y es H.264", "%s %.2f s" % (codecs, dur))
+
+    print("=== guardar el proyecto y exportar solo el audio (dónde deja escribir cada cosa el teléfono) ===")
+    # «Guardar como» pasa por el selector de la página: se pide en un hilo, se mira qué carpeta propone y se contesta
+    caja = {}
+    hilo = threading.Thread(target=lambda: caja.update(r=llamar("guardar_proyecto_como")), daemon=True)
+    hilo.start()
+    pedido = (llamar("selector_esperar") or {}).get("pedido") or {}
+    raices = [x.get("nombre") for x in (llamar("selector_listar") or {}).get("raices", [])]
+    ok(pedido.get("modo") == "guardar" and bool(pedido.get("carpeta")), "«Guardar como» llega al selector de la página con una carpeta propuesta", str(pedido)[:200])
+    api_nivel = int(adb("shell", "getprop", "ro.build.version.sdk").stdout.strip() or 0)
+    if api_nivel >= 30:
+        ok("Videos" not in raices and "Documentos" in raices and "Camera" not in str(pedido.get("carpeta")),
+           "desde Android 11 no ofrece guardar el proyecto en «Cámara» ni en «Videos» (el teléfono lo rechaza)", "%s, propone %s" % (raices, pedido.get("carpeta")))
+    r = llamar("selector_responder", pedido.get("id"), {"carpeta": pedido.get("carpeta"), "nombre": "prueba-emulador", "reemplazar": True})
+    hilo.join(60)
+    guardado = (caja.get("r") or {})
+    ok(r == {"ok": True} and not guardado.get("error"), "guarda el proyecto en la carpeta propuesta", "%s %s" % (r, str(guardado)[:160]))
+    proyecto = str(pedido.get("carpeta")) + "/prueba-emulador.moviola"
+    ok("prueba-emulador.moviola" in adb("shell", "ls", str(pedido.get("carpeta"))).stdout, "el .moviola quedó escrito", proyecto)
+    adb("shell", "mkdir", "-p", "/sdcard/Music")
+    r = llamar("exportar_iniciar", {"formato": "wav", "normalizar": False, "carpeta": "/sdcard/Music", "nombre": "prueba-emulador"})
+    ok(not (r or {}).get("error"), "empieza a exportar el audio a «Música»", str(r)[:200])
+    t0 = time.time()
+    while time.time() - t0 < 300:
+        e = llamar("exportar_estado")
+        if e.get("estado") in ("listo", "error", "cancelado"):
+            break
+        time.sleep(1)
+    ok(e.get("estado") == "listo" and str(e.get("archivo")).endswith(".wav"), "termina de exportar el audio", "%s %s" % (e.get("estado"), e.get("error") or ""))
+    r = llamar("exportar_iniciar", {"formato": "wav", "normalizar": False, "carpeta": "/sdcard/Movies", "nombre": "prueba-emulador"})
+    print("  DATO  un .wav en «Videos»: " + ("el teléfono lo rechaza (" + str(r.get("error")) + ")" if (r or {}).get("error") else "el teléfono lo acepta"), flush=True)
+    if not (r or {}).get("error"):
+        llamar("exportar_cancelar")
+    print("  DATO  qué tipos de archivo ofrece exportar: " + str([p.get("clave") for p in (llamar("exportar_opciones") or {}).get("perfiles", [])])
+          + ", sin audio en: " + str((llamar("exportar_opciones") or {}).get("sin_formato")), flush=True)
+    listado = adb("shell", "run-as", PAQUETE, "ls", "files").stdout.split()
+    ok("datos" in listado, "los ajustes van a la carpeta de datos de la app (no a la del programa, que se pisa al actualizar)", str(listado))
 
     print("=== sigue viva ===")
     ok(llamar("latido") is not None, "la API sigue respondiendo")
