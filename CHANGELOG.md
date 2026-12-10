@@ -5,7 +5,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 ## [Sin publicar]
 
 ### Agregado
-- **Android, etapa 1** (rama `android`; todavía no hay APK). El motor anda sin PyAV, sin pywebview y sin tkinter, que en
+- **Android, etapa 2** (rama `android`): el APK de depuración se arma en GitHub Actions (Chaquopy, FFmpeg n9.1 con x264 compilado con el NDK) y pasa la prueba en el emulador con Android 10 y 14: abre un video, muestra cuadros, edita y exporta a «Videos». Sin probar en un teléfono real; el FFmpeg solo trae x264 y AAC. Exportar ahora prueba la escritura de la carpeta también con extensión de video, audio o imagen (Android 11 o más rechaza archivos sin extensión en `Movies`, `Music` y `Pictures`).
+- **Android, etapa 1** (rama `android`). El motor anda sin PyAV, sin pywebview y sin tkinter, que en
   Android no existen: `motor/cuadros.py` elige PyAV o, si no está, `ffprobe` y `ffmpeg`; `android/python/arranque.py` levanta la
   API y el servidor para el WebView de la app; y los «Elegir…» tienen un selector de archivos dentro de la página, que solo
   recorre las carpetas del teléfono que la app permite. En Windows y Linux nada de esto actúa. Plan y mediciones:

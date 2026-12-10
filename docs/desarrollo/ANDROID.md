@@ -1,6 +1,6 @@
 # Moviola en Android: plan de trabajo y de verificación
 
-Estado: **etapa 1 terminada** (el motor y la interfaz, comprobados en Linux). Sigue la etapa 2: armar el APK.
+Estado: **etapa 1 terminada** (el motor y la interfaz, comprobados en Linux). **Etapa 2 casi terminada**: el APK de depuración se arma en Actions y pasa la prueba en emulador (Android 10 y 14, x86_64). Falta probarlo en un teléfono real.
 Rama `android`. Nada de esto cambia cómo anda Moviola en Windows y Linux.
 
 Objetivo: la misma herramienta y la misma experiencia que en la PC, hasta donde la plataforma deje. Camino elegido:
@@ -39,22 +39,24 @@ un APK con Python adentro (Chaquopy), la interfaz `web/` en el WebView del siste
          botones − y +.
    - [x] «Android simulado» (`pruebas/prueba_android_simulado.py`).
 2. **El APK** (se comprueba en GitHub Actions). Lo que sigue.
-   - [ ] Proyecto Gradle con Chaquopy, `Activity` con WebView, servicio en primer plano. La app llama a
+   - [x] Proyecto Gradle con Chaquopy 17.2.0 (AGP 8.13.2, Gradle 8.14.3, Python 3.13), `Activity` con WebView, servicio en primer plano. La app llama a
          `arranque.iniciar(...)` y carga la dirección que devuelve; ver el comentario de `android/python/arranque.py`.
-   - [ ] `web/` tiene que quedar como archivos de verdad en el teléfono (el servidor los lee del disco con
+   - [x] `web/` tiene que quedar como archivos de verdad en el teléfono (el servidor los lee del disco con
          `os.path.join(AQUI, "web")`): con Chaquopy eso se pide con `extractPackages`, o se copian al arrancar.
-         Sin comprobar todavía.
-   - [ ] FFmpeg para Android compilado en Actions (x264, MediaCodec; después FreeType y libass para el texto), como
+         Se copian al arrancar (`Programa.java`); comprobado en el emulador.
+   - [x] FFmpeg para Android compilado en Actions (FFmpeg n9.1 y x264, por commit exacto; **sin MediaCodec** —la línea de comandos no puede darle la JavaVM— y **solo con los codificadores x264 y AAC**: faltan mp3, opus, vorbis, x265 y av1; después FreeType y libass para el texto), como
          `libffmpeg.so` y `libffprobe.so` en `jniLibs/<abi>/`, con `useLegacyPackaging = true`. ABI: `arm64-v8a` para
          teléfonos y `x86_64` para el emulador. Cada descarga, con su SHA-256.
-   - [ ] Permisos y carpetas: `READ_MEDIA_VIDEO`, `READ_MEDIA_AUDIO` y `READ_MEDIA_IMAGES` (Android 13 o más;
+   - [x] Permisos y carpetas (`INTERNET` también hace falta, para el socket local; en Android 10, `requestLegacyExternalStorage`). Comprobado: lee por la ruta y exporta a `Movies`; **sin comprobar** escribir el proyecto en `Documents/Moviola`: `READ_MEDIA_VIDEO`, `READ_MEDIA_AUDIO` y `READ_MEDIA_IMAGES` (Android 13 o más;
          `READ_EXTERNAL_STORAGE` en los anteriores), y pasarle a `iniciar` las carpetas del teléfono: Cámara
          (`DCIM/Camera`), Videos (`Movies`), Descargas, Música, Imágenes y Documentos. Los nombres van en castellano:
          la página los traduce. A comprobar en el emulador: que con esos permisos FFmpeg lea por la ruta, y que se
          pueda escribir el video exportado en `Movies` y el proyecto en `Documents/Moviola`.
    - [ ] Un proyecto `.moviola` traído de la PC no es un archivo «de medios»: hace falta «Importar» con el selector
          de Android, que lo copie a `Documents/Moviola`.
-   - [ ] APK como descarga de cada corrida; pruebas en emulador (Android 10 y el actual).
+   - [x] APK como descarga de cada corrida (artefacto `Moviola-android-debug`); pruebas en emulador (Android 10 y 14, x86_64) con `android/probar_emulador.py`.
+   - [ ] Fijar con SHA-256 lo que baja Chaquopy (numpy 1.26.2 y pillow 11.0.0 ya tienen versión fija; faltan los hashes, también de sus dependencias `chaquopy-*`).
+   - [ ] Probar en un teléfono real y con el FFmpeg de `arm64-v8a` ejecutándose (se compila, pero nunca corrió).
    - [ ] En Android todavía dice cosas de PC: el aviso «Aceleración por GPU no disponible en esta PC», «con un
          clic», la ruta entera del teléfono en «Guardar en». «Mostrar en la carpeta» y los enlaces de «Acerca de»
          necesitan su versión de Android (un `Intent`).

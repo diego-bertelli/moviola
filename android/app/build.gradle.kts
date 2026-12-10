@@ -39,8 +39,8 @@ chaquopy {
     defaultConfig {
         version = "3.13"
         pip {
-            install("numpy")
-            install("pillow")
+            install("numpy==1.26.2")
+            install("pillow==11.0.0")
         }
     }
     sourceSets { getByName("main") { srcDir("../python") } }      // android/python/arranque.py
