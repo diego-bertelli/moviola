@@ -55,12 +55,13 @@ def _carpeta_de_datos():
 DATOS = _carpeta_de_datos()
 
 
-def probar_escritura(carpeta):
+def probar_escritura(carpeta, extension=None):
     """Crea y borra un archivo temporal en la carpeta; levanta OSError si no se puede escribir ahí.
-    Primero sin extensión (lo de siempre). Si no, con la de un video, un audio o una imagen: desde Android 11 las carpetas
-    Movies, Music y Pictures solo dejan crear archivos de su tipo, y un archivo sin extensión se rechaza aunque se pueda escribir."""
+    Primero sin extensión (lo de siempre). Si no, con la extensión de lo que se va a escribir: desde Android 11 las carpetas
+    Movies, Music y Pictures solo dejan crear archivos de su tipo, y un archivo sin extensión se rechaza aunque se pueda escribir.
+    Sin `extension` (todavía no se sabe qué se va a escribir) alcanza con que acepte un video, un audio o una imagen."""
     ultimo = None
-    for sufijo in ('', '.mp4', '.mp3', '.jpg'):
+    for sufijo in ('', extension) if extension else ('', '.mp4', '.mp3', '.jpg'):
         try:
             tempfile.NamedTemporaryFile(dir=carpeta, prefix='.moviola-', suffix=sufijo, delete=True).close()
             return

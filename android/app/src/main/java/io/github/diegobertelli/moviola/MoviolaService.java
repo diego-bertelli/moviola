@@ -72,13 +72,17 @@ public class MoviolaService extends Service {
             programas.callAttr("__setitem__", "ffprobe", libs + "/libffprobe.so");
 
             // las carpetas del teléfono donde se puede abrir y guardar, con los nombres en castellano (la página los traduce)
+            // El tercer dato dice qué se puede CREAR en cada una. Desde Android 11 (API 30) el sistema solo deja crear videos en
+            // Movies, audio en Music y fotos o videos en DCIM y Pictures; cualquier otra cosa (un proyecto .moviola), solo en
+            // Download y Documents. Con eso el selector de la página no ofrece guardar donde el teléfono lo va a rechazar.
+            boolean porClase = Build.VERSION.SDK_INT >= 30;
             PyObject carpetas = b.callAttr("list");
-            agregar(carpetas, "Cámara", new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM), "Camera"));
-            agregar(carpetas, "Videos", Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES));
-            agregar(carpetas, "Descargas", Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS));
-            agregar(carpetas, "Música", Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC));
-            agregar(carpetas, "Imágenes", Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES));
-            agregar(carpetas, "Documentos", Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS));
+            agregar(carpetas, "Cámara", new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM), "Camera"), porClase ? "video imagen" : "todo");
+            agregar(carpetas, "Videos", Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), porClase ? "video" : "todo");
+            agregar(carpetas, "Descargas", Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "todo");
+            agregar(carpetas, "Música", Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), porClase ? "audio" : "todo");
+            agregar(carpetas, "Imágenes", Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), porClase ? "video imagen" : "todo");
+            agregar(carpetas, "Documentos", Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "todo");
 
             String direccion = py.getModule("arranque").callAttr("iniciar", getFilesDir().getPath(), getCacheDir().getPath(),
                     programas, carpetas, programa.getPath()).toString();
@@ -94,10 +98,12 @@ public class MoviolaService extends Service {
         }
     }
 
-    private static void agregar(PyObject lista, String nombre, File carpeta) {
+    private static void agregar(PyObject lista, String nombre, File carpeta, String clases) {
+        carpeta.mkdirs();                        // en un teléfono recién estrenado puede faltar alguna (Documents, DCIM/Camera)
         PyObject par = Python.getInstance().getBuiltins().callAttr("list");
         par.callAttr("append", nombre);
         par.callAttr("append", carpeta.getPath());
+        par.callAttr("append", clases);
         lista.callAttr("append", par);
     }
 

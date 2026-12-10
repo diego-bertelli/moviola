@@ -170,7 +170,40 @@ def main():
     h.join(5)
     ok(caja.get("r", "sigue") is None and caja.get("t", t0 + 99) - t0 < 3, "y también a la página que esperaba un pedido (no deja un pedido colgado 20 s)")
 
-    print("=== 7. por la API ===")
+    print("=== 7. carpetas que solo aceptan una clase de archivo (Android 11 o más nuevo) ===")
+    # como las arma la app: en «Videos» (Movies) solo se pueden crear videos; en «Música», audio; en «Descargas», cualquier cosa
+    musica = os.path.join(TMP, "tel", "Music")
+    os.makedirs(musica)
+    t = selector.SelectorEnPagina([("Videos", movies, "video"), ("Música", musica, "audio"), ("Descargas", descargas, "todo")])
+    ok([selector.clase_de(x) for x in (".MP4", "mp3", ".png", ".moviola", "", ".srt")] == ["video", "audio", "imagen", "otro", "otro", "otro"], "cada extensión, su clase")
+    caja = pedir_en_hilo(t, "guardar", "Guardar el proyecto", ("Proyectos de Moviola (*.moviola)",), carpeta=movies, nombre="corto", extension=".moviola")
+    p = caja["pedido"]
+    ok(p["carpeta"] == real(descargas), "guardar un proyecto al lado de un video de «Videos»: empieza en la primera carpeta donde sí se puede", str(p["carpeta"]))
+    ok([x["nombre"] for x in t.listar()["raices"]] == ["Descargas"] and [x["nombre"] for x in t.listar(descargas)["raices"]] == ["Descargas"],
+       "y solo ofrece esa", str(t.listar()["raices"]))
+    r = t.responder(p["id"], {"carpeta": movies, "nombre": "corto"})
+    ok(r == {"error": selector.NO_SE_PUEDE_ACA} and "valor" not in caja, "si igual se pide guardarlo en «Videos», lo dice claro y sigue abierto", str(r))
+    ok(t.responder(p["id"], {"carpeta": descargas, "nombre": "nuevo corto"}) == {"ok": True} and respuesta(caja) == os.path.join(real(descargas), "nuevo corto.moviola"),
+       "en «Descargas» sí", str(caja.get("valor")))
+    caja = pedir_en_hilo(t, "guardar", "Guardar el audio", ("Audio (*.mp3)",), carpeta=movies, nombre="tema", extension=".mp3")
+    ok(caja["pedido"]["carpeta"] == real(descargas) and [x["nombre"] for x in t.listar()["raices"]] == ["Música", "Descargas"],
+       "un mp3: «Música» o «Descargas», no «Videos» (abre en la última usada, que sirve)", str(caja["pedido"]["carpeta"]))
+    t.responder(caja["pedido"]["id"], None)
+    respuesta(caja)
+    caja = pedir_en_hilo(t, "guardar", "Guardar el video", ("Video (*.mp4)",), carpeta=movies, nombre="peli", extension=".mp4")
+    ok(caja["pedido"]["carpeta"] == real(movies) and [x["nombre"] for x in t.listar()["raices"]] == ["Videos", "Descargas"], "un video: «Videos» o «Descargas»")
+    t.responder(caja["pedido"]["id"], None)
+    respuesta(caja)
+    caja = pedir_en_hilo(t, "uno", "Abrir", TIPOS)
+    ok([x["nombre"] for x in t.listar()["raices"]] == ["Videos", "Música", "Descargas"], "para ABRIR no hay restricción: se ofrecen todas")
+    t.responder(caja["pedido"]["id"], None)
+    respuesta(caja)
+    caja = pedir_en_hilo(s, "guardar", "Guardar el proyecto", (), carpeta=movies, nombre="x", extension=".moviola")
+    ok(caja["pedido"]["carpeta"] == real(movies) and len(s.listar()["raices"]) == 2, "sin clases declaradas (una PC) no cambia nada: cualquier carpeta sirve")
+    s.responder(caja["pedido"]["id"], None)
+    respuesta(caja)
+
+    print("=== 8. por la API ===")
     import app
     from api import base
     api = app.API()

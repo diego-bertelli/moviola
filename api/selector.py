@@ -28,16 +28,41 @@ MAX_ENTRADAS = 3000
 MAX_VARIOS = 500
 _NADA = object()
 _PROHIBIDOS = re.compile(r'[\x00-\x1f/\\:*?"<>|]')
+# Qué clase de archivo es cada extensión, para las carpetas que solo aceptan una clase (ver SelectorEnPagina)
+CLASES = {
+    "video": frozenset(".mp4 .mov .m4v .mkv .avi .webm .mpg .mpeg .ts .mts .m2ts .wmv .flv .3gp .mxf .ogv .vob .asf .divx".split()),
+    "audio": frozenset(".mp3 .wav .flac .m4a .aac .ogg .oga .opus .wma .aiff .aif .ac3 .amr .mka".split()),
+    "imagen": frozenset(".jpg .jpeg .png .bmp .gif .tif .tiff .webp .heic .heif".split()),
+}
+NO_SE_PUEDE_ACA = "En esa carpeta el teléfono no deja guardar este tipo de archivo. Elegí otra."
+
+
+def clase_de(extension):
+    """'video', 'audio', 'imagen' u 'otro' según la extensión (con o sin punto)."""
+    e = "." + str(extension or "").lower().lstrip(".")
+    for clase, extensiones in CLASES.items():
+        if e in extensiones:
+            return clase
+    return "otro"
 
 
 class SelectorEnPagina:
     def __init__(self, carpetas):
-        """carpetas: [(nombre, ruta)] — lo único que se puede recorrer. Las que no existen se saltean."""
+        """carpetas: [(nombre, ruta)] o [(nombre, ruta, clases)] — lo único que se puede recorrer. Las que no existen se saltean.
+
+        clases dice qué se puede CREAR en esa carpeta: nada o "todo" = cualquier archivo; si no, palabras entre "video", "audio"
+        e "imagen" (juntas, separadas por espacios). Hace falta en Android 11 o más nuevo: ahí Movies solo acepta videos, Music
+        solo audio, DCIM y Pictures fotos y videos, y solo Download y Documents aceptan cualquier cosa (un proyecto .moviola,
+        por ejemplo). Abrir no tiene esa restricción: esto solo se mira al GUARDAR."""
         self.raices = []
-        for nombre, ruta in carpetas:
+        self._crea = {}              # carpeta real -> None (cualquier archivo) o el conjunto de clases que acepta
+        for carpeta in carpetas:
+            nombre, ruta = carpeta[0], carpeta[1]
+            clases = str(carpeta[2]).split() if len(carpeta) > 2 and carpeta[2] else []
             real = os.path.realpath(str(ruta))
             if os.path.isdir(real) and all(real != r for _, r in self.raices):
                 self.raices.append((str(nombre), real))
+                self._crea[real] = None if not clases or "todo" in clases else frozenset(clases)
         self._cond = threading.Condition()
         self._pedido = None
         self._n = 0
@@ -56,8 +81,17 @@ class SelectorEnPagina:
                 self._cond.notify_all()
             self._n += 1
             inicial = self._dentro(carpeta) if carpeta else None
+            ultima = self._ultima
+            if modo == "guardar":
+                # dónde se puede crear un archivo de esa clase: si la carpeta propuesta no sirve (un proyecto al lado de un
+                # video de la cámara, en Android), se empieza en la primera que sí
+                sirven = [r for _, r in self.raices if self._acepta(r, extension)]
+                inicial = inicial if inicial and self._acepta(inicial, extension) else None
+                ultima = ultima if ultima and self._acepta(ultima, extension) else None
+                if not inicial and not ultima and sirven and len(sirven) < len(self.raices):
+                    inicial = sirven[0]
             pedido = {"id": self._n, "modo": modo, "titulo": str(titulo or ""), "extensiones": _extensiones(tipos),
-                      "carpeta": inicial or self._ultima, "nombre": str(nombre or ""), "extension": str(extension or ""),
+                      "carpeta": inicial or ultima, "nombre": str(nombre or ""), "extension": str(extension or ""),
                       "respuesta": _NADA}
             self._pedido = pedido
             self._cond.notify_all()
@@ -93,16 +127,18 @@ class SelectorEnPagina:
     def listar(self, carpeta=None):
         """Lo que hay en una carpeta: {"carpeta", "arriba", "entradas": [{"nombre", "ruta", "carpeta"?, "tamano"?}], "raices"}.
         Sin carpeta, solo las raíces (el punto de partida). Los archivos, solo los de las extensiones del pedido en curso."""
-        raices = [{"nombre": n, "ruta": r} for n, r in self.raices]
+        with self._cond:
+            p = self._pedido
+            modo = p["modo"] if p else "uno"
+            extensiones = p["extensiones"] if p else None
+            extension = p["extension"] if p else ""
+        # al guardar, solo las carpetas donde se puede crear un archivo de esa clase
+        raices = [{"nombre": n, "ruta": r} for n, r in self.raices if modo != "guardar" or self._acepta(r, extension)]
         if not carpeta:
             return {"carpeta": None, "arriba": None, "entradas": [], "raices": raices}
         real = self._dentro(carpeta)
         if real is None or not os.path.isdir(real):
             return {"error": "No pude leer esa carpeta."}
-        with self._cond:
-            p = self._pedido
-            modo = p["modo"] if p else "uno"
-            extensiones = p["extensiones"] if p else None
         carpetas, archivos = [], []
         try:
             with os.scandir(real) as it:
@@ -161,6 +197,14 @@ class SelectorEnPagina:
                 return real
         return None
 
+    def _acepta(self, carpeta, extension):
+        """¿Se puede crear un archivo con esa extensión en esa carpeta (o en la carpeta permitida que la contiene)?"""
+        for _, raiz in self.raices:
+            if carpeta == raiz or carpeta.startswith(raiz.rstrip(os.sep) + os.sep):
+                clases = self._crea.get(raiz)
+                return clases is None or clase_de(extension) in clases
+        return False
+
     def _archivo(self, p, ruta):
         real = self._dentro(ruta)
         if real is None or not os.path.isfile(real):
@@ -196,6 +240,8 @@ class SelectorEnPagina:
             raise ValueError("Ese nombre no sirve: probá sin signos como / \\ : * ? \" < > |")
         if p["extension"] and not nombre.lower().endswith(p["extension"].lower()):
             nombre += p["extension"]
+        if not self._acepta(carpeta, os.path.splitext(nombre)[1]):
+            raise ValueError(NO_SE_PUEDE_ACA)
         destino = os.path.join(carpeta, nombre)
         if os.path.isdir(destino) or self._dentro(destino) is None:
             raise ValueError("Ese nombre no sirve.")

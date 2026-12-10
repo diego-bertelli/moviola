@@ -49,7 +49,8 @@ def iniciar(datos, cache, programas, carpetas=(), programa=None):
     datos: carpeta privada de la app que dura (ajustes, registro, proyectos recientes, copias de recuperación).
     cache: carpeta privada que el sistema puede vaciar (copias livianas, temporales).
     programas: {"ffmpeg": ruta, "ffprobe": ruta}, con las rutas completas dentro de la app.
-    carpetas: [[nombre, ruta], …] — las carpetas del teléfono donde se puede abrir y guardar (Videos, Cámara, Descargas…).
+    carpetas: [[nombre, ruta], …] o [[nombre, ruta, clases], …] — las carpetas del teléfono donde se puede abrir y guardar
+        (Videos, Cámara, Descargas…). clases: qué se puede crear ahí ("todo", o "video", "audio", "imagen"; api/selector.py).
         Con ellas los «Elegir…» muestran el selector de archivos de la página (api/selector.py), que no sale de ahí.
     programa: la carpeta con app.py, api/, motor/ y web/ (la app los copia a su carpeta; sin esto, se busca al lado de este archivo)."""
     with _candado:
@@ -81,7 +82,7 @@ def iniciar(datos, cache, programas, carpetas=(), programa=None):
         if carpetas:
             from api import base
             from api.selector import SelectorEnPagina
-            base.SELECTOR = SelectorEnPagina([(str(c[0]), str(c[1])) for c in carpetas])
+            base.SELECTOR = SelectorEnPagina([tuple(str(x) for x in c) for c in carpetas])
         _estado.update(api=api, servidor=servidor)
         return servidor.url_inicio()
 

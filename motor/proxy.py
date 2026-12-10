@@ -345,7 +345,8 @@ def generar(ruta_original, carpeta_cache, al_progresar=None, alto_max=720, pista
                 raise
             if proceso.returncode != 0:
                 _borrar(parcial)
-                detalle = (errores[-1] if errores else "ffmpeg terminó con error %s" % proceso.returncode)[:160]
+                from motor import capacidades as _cap
+                detalle = _cap.que_falta(errores) or (errores[-1] if errores else "ffmpeg terminó con error %s" % proceso.returncode)[:160]
                 raise ProxyError("No pude preparar la reproducción de este archivo. %s" % detalle)
 
         usado, respaldo, motivo = "cpu", False, ""

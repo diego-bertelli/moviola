@@ -7,13 +7,14 @@ package io.github.diegobertelli.moviola;
 import android.content.Context;
 import android.content.res.AssetManager;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 
 /** El programa (app.py, api/, motor/ y web/) viaja como archivos del APK; el servidor lee web/ del disco, así que se copia a la
  *  carpeta de la app la primera vez y cada vez que cambia la versión instalada. */
@@ -25,14 +26,25 @@ final class Programa {
         File marca = new File(c.getFilesDir(), "programa.version");
         long instalado = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).lastUpdateTime;
         String actual = BuildConfig.VERSION_NAME + "/" + instalado;
-        if (marca.isFile() && new File(destino, "app.py").isFile()
-                && actual.equals(new String(Files.readAllBytes(marca.toPath()), StandardCharsets.UTF_8))) {
+        if (marca.isFile() && new File(destino, "app.py").isFile() && actual.equals(leer(marca))) {
             return destino;
         }
+        marca.delete();                 // si la copia se corta por la mitad, la próxima vez se hace entera de nuevo
         borrar(destino);
         copiar(c.getAssets(), "programa", destino);
-        Files.write(marca.toPath(), actual.getBytes(StandardCharsets.UTF_8));
+        try (OutputStream out = new FileOutputStream(marca)) { out.write(actual.getBytes(StandardCharsets.UTF_8)); }
         return destino;
+    }
+
+    // Sin java.nio.file.Files: esa clase recién existe desde Android 8 (API 26) y la app declara que anda desde Android 7 (API 24).
+    private static String leer(File f) throws IOException {
+        try (InputStream in = new FileInputStream(f)) {
+            ByteArrayOutputStream b = new ByteArrayOutputStream();
+            byte[] t = new byte[4096];
+            int n;
+            while ((n = in.read(t)) > 0) b.write(t, 0, n);
+            return new String(b.toByteArray(), StandardCharsets.UTF_8);
+        }
     }
 
     private static void copiar(AssetManager am, String origen, File destino) throws IOException {

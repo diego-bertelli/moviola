@@ -203,7 +203,8 @@ def preparar(prep, trabajo, cancelar=None, al_avanzar=None):
                             "-an", "-sn", "-dn", "-vf", vf, "-fps_mode", "cfr", os.path.join(cuadros, "%08d.png")], cancelar)
         n = _contar(cuadros)
         if cod != 0 or n == 0:
-            raise ErrorIA("No pude sacar los cuadros del video. " + " ".join(err[-1:]))
+            from motor import capacidades as _cap
+            raise ErrorIA("No pude sacar los cuadros del video. " + (_cap.que_falta(err) or " ".join(err[-1:])))
         tramo("sacar")(1.0)
         fps = prep["fps"]                                      # "30000/1001", "25"...
         if k:                                                  # RIFE escribe k veces mas cuadros: que entren en el disco
