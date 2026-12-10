@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Android exige este permiso para abrir cualquier socket, también el del servidor local (127.0.0.1). La app no se conecta a
+         nada de afuera: res/xml/red.xml solo deja pasar 127.0.0.1. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Abrir los videos, la música y las fotos del teléfono (Android 13 o más / anteriores) -->
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
