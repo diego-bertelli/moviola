@@ -118,6 +118,11 @@ _HERRAMIENTAS_FIJAS = {}
 _ANDROID = hasattr(sys, "getandroidapilevel")        # el Python que va dentro de la app de Android
 
 
+def herramienta_fijada(nombre):
+    """La ruta que `fijar_herramienta` dejó para ese programa, o None (en la PC nadie fija nada)."""
+    return _HERRAMIENTAS_FIJAS.get(nombre)
+
+
 def fijar_herramienta(nombre, ruta):
     """Dice dónde está un programa externo cuando no se lo puede buscar en el PATH. Lo usa el arranque de Android
     (android/python/arranque.py): ahí ffmpeg y ffprobe van dentro de la app con nombre de biblioteca (libffmpeg.so), que es

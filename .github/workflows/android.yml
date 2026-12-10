@@ -1,4 +1,5 @@
-# Moviola para Android: arma FFmpeg con el NDK, arma el APK y lo prueba en el emulador (Android 10 y 14).
+# Moviola para Android: arma FFmpeg y whisper-cli con el NDK, arma el APK (con las letras y el modelo de whisper) y lo prueba en el
+# emulador (Android 10 y 14).
 # Las acciones van fijadas por el commit exacto de su versión (comentado al lado).
 name: Android
 
@@ -48,9 +49,37 @@ jobs:
           path: salida-ffmpeg/
           if-no-files-found: error
 
+  whisper:
+    name: whisper-cli (${{ matrix.abi }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, x86_64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Reusar lo ya armado
+        id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: salida-whisper
+          key: whisper-${{ matrix.abi }}-${{ hashFiles('android/whisper/construir.sh') }}
+      - name: Instalar lo que hace falta para armarlo
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake make
+      - name: Armar whisper-cli con el NDK
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" bash android/whisper/construir.sh ${{ matrix.abi }} salida-whisper
+      - run: cat salida-whisper/SHA256SUMS salida-whisper/VERSIONES.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: whisper-${{ matrix.abi }}
+          path: salida-whisper/
+          if-no-files-found: error
+
   apk:
     name: APK
-    needs: ffmpeg
+    needs: [ffmpeg, whisper]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -58,13 +87,27 @@ jobs:
         with:
           pattern: ffmpeg-*
           path: ffmpeg-armado
-      - name: Poner FFmpeg donde lo empaqueta Gradle
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: whisper-*
+          path: whisper-armado
+      - name: Poner FFmpeg y whisper-cli donde los empaqueta Gradle
         run: |
           for abi in arm64-v8a x86_64; do
             mkdir -p android/app/src/main/jniLibs/$abi
             cp ffmpeg-armado/ffmpeg-$abi/libffmpeg.so ffmpeg-armado/ffmpeg-$abi/libffprobe.so android/app/src/main/jniLibs/$abi/
+            cp whisper-armado/whisper-$abi/libwhisper-cli.so android/app/src/main/jniLibs/$abi/
           done
           find android/app/src/main/jniLibs -type f | sort
+      - name: Reusar las letras y el modelo de whisper
+        id: recursos
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: android/app/src/main/assets
+          key: recursos-${{ hashFiles('android/obtener-recursos.sh') }}
+      - name: Bajar las letras y el modelo de whisper (cada archivo, comprobado por su SHA-256)
+        if: steps.recursos.outputs.cache-hit != 'true'
+        run: bash android/obtener-recursos.sh
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
         with:
           distribution: temurin
@@ -81,7 +124,7 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk Moviola-android-debug.apk
           sha256sum Moviola-android-debug.apk | tee Moviola-android-debug.apk.sha256
-          unzip -l Moviola-android-debug.apk | grep -E "lib(ffmpeg|ffprobe)\.so|libpython|assets/programa/app.py|assets/programa/web/index.html"
+          unzip -l Moviola-android-debug.apk | grep -E "lib(ffmpeg|ffprobe|whisper-cli)\.so|libpython|assets/programa/app.py|assets/programa/web/index.html|assets/letras/|assets/modelos/"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: Moviola-android-debug
@@ -109,8 +152,8 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: Instalar FFmpeg del lado de la prueba (arma el video de prueba y revisa lo exportado)
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Instalar FFmpeg y una voz sintética del lado de la prueba (arman el video de prueba, el que habla, y revisan lo exportado)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg espeak-ng
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d  # v2.38.0
         with:
           api-level: ${{ matrix.api }}

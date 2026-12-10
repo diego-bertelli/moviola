@@ -15,6 +15,7 @@ Sale con 0 si todo anduvo; si no, 1 (e imprime el registro de la app).
 import http.client
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -177,6 +178,67 @@ def main():
           + ", sin audio en: " + str((llamar("exportar_opciones") or {}).get("sin_formato")), flush=True)
     listado = adb("shell", "run-as", PAQUETE, "ls", "files").stdout.split()
     ok("datos" in listado, "los ajustes van a la carpeta de datos de la app (no a la del programa, que se pisa al actualizar)", str(listado))
+
+    print("=== subtítulos quemados y letras ===")
+    adb("logcat", "-c")
+    r = llamar("editar_subtitulos_poner", [[{"inicio": 0.3, "fin": 4.7, "texto": "Hola Moviola desde el teléfono"}], []])
+    ok(not (r or {}).get("error"), "pone una frase de subtítulo a mano", str(r)[:160])
+    letras = adb("shell", "run-as", PAQUETE, "ls", "files/datos/fonts").stdout.split()
+    ok("LiberationSans-Bold.ttf" in letras and "DejaVuSans.ttf" in letras, "las letras libres viajan en el APK y se copiaron donde Moviola las busca", str(letras))
+    r = llamar("exportar_iniciar", {"formato": "original", "normalizar": False, "carpeta": "/sdcard/Movies", "nombre": "prueba-subtitulos", "subtitulos": {"quemar": True}})
+    ok(not (r or {}).get("error"), "empieza a exportar con los subtítulos quemados", str(r)[:200])
+    t0 = time.time()
+    while time.time() - t0 < 600:
+        e = llamar("exportar_estado")
+        if e.get("estado") in ("listo", "error", "cancelado"):
+            break
+        time.sleep(1)
+    ok(e.get("estado") == "listo", "termina de exportar con subtítulos", "%s %s (%.0f s)" % (e.get("estado"), e.get("error") or "", time.time() - t0))
+    con = os.path.join(tmp, "subtitulado.mp4")
+    r = adb("pull", e.get("archivo") or "/sdcard/Movies/prueba-subtitulos.mp4", con)
+    if r.returncode == 0 and os.path.isfile(con) and os.path.isfile(salida):
+        def cuadro(ruta):
+            p = subprocess.run([ffmpeg, "-v", "error", "-ss", "2.5", "-i", ruta, "-frames:v", "1", "-vf", "scale=160:90,format=gray", "-f", "rawvideo", "-"],
+                               capture_output=True)
+            return p.stdout if len(p.stdout) == 160 * 90 else b""
+        a, c = cuadro(salida), cuadro(con)
+        if a and c:
+            arriba = sum(abs(x - y) for x, y in zip(a[:160 * 30], c[:160 * 30])) / (160 * 30)
+            abajo = sum(abs(x - y) for x, y in zip(a[160 * 60:], c[160 * 60:])) / (160 * 30)
+            ok(abajo > 2 * arriba + 1.0, "el subtítulo quedó dibujado en el video (abajo cambia, arriba no)", "diferencia arriba %.2f, abajo %.2f" % (arriba, abajo))
+        else:
+            ok(False, "el subtítulo quedó dibujado en el video", "no pude sacar los cuadros")
+    else:
+        ok(False, "el subtítulo quedó dibujado en el video", "no pude traer el archivo exportado")
+    falta = [l for l in adb("logcat", "-d", "-s", "python.stderr", "python.stdout").stdout.splitlines() if "no tiene la letra" in l.lower()]
+    ok(not falta, "no avisa que falte una letra", str(falta)[:160])
+
+    print("=== transcribir lo que se dice (whisper dentro del APK) ===")
+    if shutil.which("espeak-ng"):
+        voz = os.path.join(tmp, "voz.wav")
+        habla = "Hello world. This is a test of the subtitles on the phone."
+        subprocess.run(["espeak-ng", "-v", "en", "-s", "130", "-w", voz, habla], check=False)
+        con_voz = os.path.join(tmp, "voz.mp4")
+        r = subprocess.run([ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=640x360:r=25", "-i", voz, "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                            "-c:a", "aac", "-shortest", con_voz])
+        ok(r.returncode == 0 and os.path.isfile(con_voz), "armar el video con voz sintética en esta PC")
+        adb("push", con_voz, "/sdcard/DCIM/Camera/voz.mp4")
+        r = llamar("abrir", "/sdcard/DCIM/Camera/voz.mp4")
+        ok(not (r or {}).get("error"), "abre el video con voz", str(r)[:160])
+        r = llamar("transcribir_iniciar", "en", 32)
+        ok(not (r or {}).get("error"), "empieza a transcribir (whisper-cli y el modelo están en la app)", str(r)[:300])
+        t0 = time.time()
+        e = {}
+        while time.time() - t0 < 900:
+            e = llamar("transcribir_estado")
+            if e.get("estado") in ("listo", "error", "cancelado"):
+                break
+            time.sleep(2)
+        texto = " ".join(str(f.get("texto", "")) for f in (e.get("frases") or [])).lower()
+        ok(e.get("estado") == "listo" and any(x in texto for x in ("hello", "world", "test", "subtitle", "phone")), "transcribe lo que se dice",
+           "%s %s %r (%.0f s)" % (e.get("estado"), e.get("error") or "", texto[:120], time.time() - t0))
+    else:
+        print("  DATO  sin espeak-ng en esta PC: no se probó la transcripción", flush=True)
 
     print("=== sigue viva ===")
     ok(llamar("latido") is not None, "la API sigue respondiendo")

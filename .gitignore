@@ -40,5 +40,6 @@ android/.gradle/
 android/build/
 android/app/build/
 android/app/src/main/jniLibs/
+android/app/src/main/assets/          # las letras y el modelo de whisper: los baja android/obtener-recursos.sh
 android/local.properties
 *.apk

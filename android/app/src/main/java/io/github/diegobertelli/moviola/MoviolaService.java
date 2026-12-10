@@ -60,6 +60,7 @@ public class MoviolaService extends Service {
         try {
             Log.i(TAG, "preparando el programa");
             File programa = Programa.preparar(this);
+            Programa.recursos(this);
             Log.i(TAG, "programa en " + programa);
             if (!Python.isStarted()) Python.start(new AndroidPlatform(this));
             Log.i(TAG, "Python arrancó");
@@ -70,6 +71,8 @@ public class MoviolaService extends Service {
             String libs = getApplicationInfo().nativeLibraryDir;
             programas.callAttr("__setitem__", "ffmpeg", libs + "/libffmpeg.so");
             programas.callAttr("__setitem__", "ffprobe", libs + "/libffprobe.so");
+            File whisper = new File(libs, "libwhisper-cli.so");           // el que transcribe (si este APK lo trae)
+            if (whisper.isFile()) programas.callAttr("__setitem__", "whisper-cli", whisper.getPath());
 
             // las carpetas del teléfono donde se puede abrir y guardar, con los nombres en castellano (la página los traduce)
             // El tercer dato dice qué se puede CREAR en cada una. Desde Android 11 (API 30) el sistema solo deja crear videos en

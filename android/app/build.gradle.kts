@@ -26,6 +26,8 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    // El modelo de whisper (142 MB) no se comprime: casi no se achica y así el APK se arma y se instala más rápido.
+    androidResources { noCompress += listOf("bin") }
     packaging {
         // FFmpeg viaja como libffmpeg.so y se EJECUTA: tiene que quedar extraído en la carpeta de bibliotecas nativas
         jniLibs { useLegacyPackaging = true }

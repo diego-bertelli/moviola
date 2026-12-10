@@ -20,6 +20,7 @@ import os
 import re
 import shutil
 import subprocess
+from motor import herramienta_fijada as _herramienta_fijada
 from motor import carpeta_programas as _carpeta_programas, EXE as _EXE      # dónde y cómo se llaman los programas en este sistema
 from motor import popen as _popen          # atado a Moviola: si se cierra, se cierra
 import threading
@@ -262,6 +263,9 @@ _PROGRESO = re.compile(r"progress\s*=\s*(\d+)\s*%")
 
 def buscar_whisper():
     """Ruta del whisper-cli instalado, o None."""
+    fijo = _herramienta_fijada("whisper-cli")      # Android: viaja dentro de la app (libwhisper-cli.so)
+    if fijo:
+        return fijo
     if os.name != "nt" and _carpeta_programas():
         # en Linux, primero el que compilo moviola-componentes (la version que se probo con Moviola): auditoria, L8
         propio = os.path.join(_carpeta_programas(), "whisper.cpp", "whisper-cli")
