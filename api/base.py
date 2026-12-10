@@ -55,6 +55,20 @@ def _carpeta_de_datos():
 DATOS = _carpeta_de_datos()
 
 
+def probar_escritura(carpeta):
+    """Crea y borra un archivo temporal en la carpeta; levanta OSError si no se puede escribir ahí.
+    Primero sin extensión (lo de siempre). Si no, con la de un video, un audio o una imagen: desde Android 11 las carpetas
+    Movies, Music y Pictures solo dejan crear archivos de su tipo, y un archivo sin extensión se rechaza aunque se pueda escribir."""
+    ultimo = None
+    for sufijo in ('', '.mp4', '.mp3', '.jpg'):
+        try:
+            tempfile.NamedTemporaryFile(dir=carpeta, prefix='.moviola-', suffix=sufijo, delete=True).close()
+            return
+        except OSError as e:
+            ultimo = e
+    raise ultimo
+
+
 def _carpeta_xdg(variable, por_defecto, si_no):
     """En Linux, con los datos en el perfil (~/.local/share/moviola), cada cosa va donde la buscan los programas de limpieza y
     de copias de seguridad (auditoria, L8): el registro en $XDG_STATE_HOME/moviola (~/.local/state) y el cache en

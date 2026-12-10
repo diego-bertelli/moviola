@@ -103,8 +103,7 @@ class ExportarAPI:
         if not os.path.isdir(carpeta):
             return {'error': 'La carpeta de destino no existe: ' + carpeta}
         try:
-            prueba = tempfile.NamedTemporaryFile(dir=carpeta, prefix='.moviola-', delete=True)
-            prueba.close()
+            probar_escritura(carpeta)
         except OSError:
             return {'error': 'No puedo escribir en esa carpeta. Elegí otra.'}
         ocupado = self._export_ocupado()
@@ -211,7 +210,7 @@ class ExportarAPI:
         if carpeta:
             try:
                 os.makedirs(carpeta, exist_ok=True)
-                tempfile.NamedTemporaryFile(dir=carpeta, prefix='.moviola-', delete=True).close()
+                probar_escritura(carpeta)
             except OSError:
                 return {'error': 'No puedo escribir en esa carpeta. Elegí otra.'}
         n = 1 if copia is not None else len(origenes)
