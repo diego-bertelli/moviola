@@ -136,6 +136,8 @@ try {
         if ($m.PSObject.Properties['rife'] -and $m.rife -and (Test-Path -LiteralPath (Join-Path $m.rife 'rife-ncnn-vulkan.exe'))) { $extras += , @('RIFE (cámara lenta con IA)', $m.rife, 'carpeta') }
         if ($m.PSObject.Properties['caras'] -and $m.caras -and (Test-Path -LiteralPath (Join-Path $m.caras 'face_detection_yunet_2023mar.onnx'))) { $extras += , @('YuNet (caras)', $m.caras, 'carpeta') }
         if ($m.PSObject.Properties['fondo'] -and $m.fondo -and (Test-Path -LiteralPath (Join-Path $m.fondo 'rvm_mobilenetv3_fp32.onnx'))) { $extras += , @('RobustVideoMatting (quitar el fondo)', $m.fondo, 'carpeta') }
+        if ($m.PSObject.Properties['u2net'] -and $m.u2net -and (Test-Path -LiteralPath (Join-Path $m.u2net 'u2net.onnx'))) { $extras += , @('U2-Net (quitar el fondo de cualquier cosa)', $m.u2net, 'carpeta') }
+        if ($m.PSObject.Properties['lama'] -and $m.lama -and (Test-Path -LiteralPath (Join-Path $m.lama 'lama_fp32.onnx'))) { $extras += , @('LaMa (borrar objetos de una foto)', $m.lama, 'carpeta') }
         if ($m.PSObject.Properties['demucs'] -and $m.demucs -and (Test-Path -LiteralPath (Join-Path $m.demucs 'htdemucs_fp16weights.onnx'))) { $extras += , @('Demucs (separar voz y música)', $m.demucs, 'carpeta') }
         if ($m.PSObject.Properties['objetos'] -and $m.objetos -and (Test-Path -LiteralPath (Join-Path $m.objetos 'vision_encoder.onnx'))) { $extras += , @('SAM 2 (seguir objetos)', $m.objetos, 'carpeta') }
         if ($m.PSObject.Properties['traducir'] -and $m.traducir -and (Test-Path -LiteralPath (Join-Path $m.traducir 'translate-es_en-1_9'))) { $extras += , @('los modelos para traducir subtítulos (Argos)', $m.traducir, 'carpeta') }

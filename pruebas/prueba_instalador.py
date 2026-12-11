@@ -75,7 +75,7 @@ def main():
     ok(os.path.isfile(os.path.join(INST, "paquete", "moviola.ico")) and os.path.isfile(os.path.join(INST, "LEEME-INSTALADOR.txt")), "trae el icono y el LEEME")
     texto = open(os.path.join(INST, "instalador", "instalar.ps1"), encoding="utf-8-sig").read()
     shas = re.findall(r"sha\s*=\s*'([0-9a-f]+)'", texto)
-    ok(len(shas) == 21 and all(re.fullmatch(r"[0-9a-f]{64}", s) for s in shas), "las 21 sumas SHA-256 fijadas (4 modelos, whisper, yt-dlp, Deno, DeepFilterNet, Real-ESRGAN, RIFE, YuNet, RVM, Demucs, 2 de traducir y 6 de SAM 2) tienen forma de SHA-256", str(len(shas)))
+    ok(len(shas) == 23 and all(re.fullmatch(r"[0-9a-f]{64}", s) for s in shas), "las 23 sumas SHA-256 fijadas (4 modelos, whisper, yt-dlp, Deno, DeepFilterNet, Real-ESRGAN, RIFE, YuNet, RVM, U2-Net, LaMa, Demucs, 2 de traducir y 6 de SAM 2) tienen forma de SHA-256", str(len(shas)))
     leeme = open(os.path.join(INST, "LEEME-INSTALADOR.txt"), encoding="utf-8-sig").read()
     documentadas = set(re.findall(r"(?<![\w-])-(Silencioso|SinWhisper|SinYtdlp|SinVoz|SinIAImagen|SinCaras|SinFondo|SinDemucs|SinTraducir|SinObjetos|SinWebView2|SinAccesos|SinEscritorio|SinAsociar|Forzar|Idioma|Destino|Whisper|Modelos|Modelo|DeepFilter|RealESRGAN|RIFE|Caras|Fondo|Demucs|Traducir|Objetos)", leeme))
     declaradas = set(re.findall(r"\[(?:switch|string|ValidateSet[^\]]*\]\[string)\]\$(\w+)", texto))
@@ -101,6 +101,14 @@ def main():
     ok(man["version"] == version, "la marca anota la version instalada", man["version"])
     r = subprocess.run([os.path.join(destino, "python", "python.exe"), "-I", "-c", "import av, webview, PIL, numpy; print('importa')"], capture_output=True, text=True)
     ok("importa" in r.stdout, "el Python instalado importa av, pywebview y Pillow", (r.stderr or r.stdout)[-100:])
+    # Aerografo viaja en la subcarpeta aerografo/ y arranca con el Python y el `motor` de Moviola; las fotos RAW y HEIC andan
+    ok(all(os.path.exists(os.path.join(destino, "aerografo", x)) for x in ("app.py", "servidor.py", "fotos", "web", "recursos/aerografo.ico")), "Aerografo está en su subcarpeta")
+    codigo = ("import sys; sys.path.insert(0, r'%s'); import servidor, rawpy, pillow_heif, motor; "
+              "from fotos import fondo; import os; "
+              "print('motor de Moviola' if os.path.samefile(motor.__file__, r'%s') else 'MOTOR AJENO', motor.es_copia_repartida())"
+              % (os.path.join(destino, "aerografo"), os.path.join(destino, "motor", "__init__.py")))
+    r = subprocess.run([os.path.join(destino, "python", "python.exe"), "-I", "-c", codigo], capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=destino)
+    ok(r.returncode == 0 and "motor de Moviola True" in r.stdout, "Aerografo importa (con rawpy, pillow_heif y el motor de Moviola) y sabe que es copia repartida", (r.stdout + r.stderr).strip()[-160:])
     r = subprocess.run([os.path.join(destino, "python", "python.exe"), os.path.join(destino, "moviola.py"), "herramientas"], capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=destino)
     ok(destino.lower() in r.stdout.lower() and "ffmpeg" in r.stdout.lower(), "moviola.py herramientas encuentra el FFmpeg incluido", r.stdout.strip().splitlines()[0][:100] if r.stdout.strip() else r.stderr[-100:])
 

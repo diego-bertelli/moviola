@@ -136,10 +136,10 @@ os.environ["AEROGRAFO_PRUEBA_X"] = "valor"
 chequear(motor.gancho_de_prueba("AEROGRAFO_PRUEBA_X") == "valor", "copia de desarrollo: el gancho vale")
 _raiz = motor._AQUI
 with tempfile.TemporaryDirectory() as _inst:
-    open(os.path.join(_inst, ".aerografo-instalado"), "w").close()      # la marca que deja el instalador de Aerografo
+    open(os.path.join(_inst, ".moviola-instalado"), "w").close()      # la marca que deja el instalador de Moviola (que instala también Aerografo)
     motor._AQUI = _inst
     try:
-        chequear(motor.es_copia_repartida(), "con la marca del instalador de Aerografo, es una copia repartida")
+        chequear(motor.es_copia_repartida(), "con la marca del instalador, es una copia repartida")
         chequear(motor.gancho_de_prueba("AEROGRAFO_PRUEBA_X") is None, "copia instalada: el gancho se ignora")
     finally:
         motor._AQUI = _raiz

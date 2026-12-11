@@ -16,7 +16,7 @@ subir nada. El original nunca se modifica: el resultado se guarda siempre como u
   cambia lo pintado; el resto de la foto queda píxel por píxel igual. Se deshace como cualquier otro paso.
 - **Mejorar resolución:** al exportar se puede agrandar ×2 o ×4 con Real-ESRGAN (el que instala Moviola), en la placa de video.
 - **Formatos:** abre JPG, PNG, TIFF, HEIC (iPhone) y RAW de cámara (opcional: pillow-heif y rawpy).
-- **Instalador:** `python construir_instalador.py` arma un .zip que se instala con doble clic, sin permisos de administrador.
+- **Instalador:** viaja dentro del de Moviola (`python construir_instalador.py` en la carpeta de arriba): un acceso «Aerografo» en el Menú Inicio y los modelos U²-Net y LaMa como componentes opcionales.
 - **Presets y lotes:** guardá tus ajustes con un nombre y aplicalos a toda una carpeta de fotos.
 - **Capas:** texto, figuras (rectángulo, elipse) e imágenes (logos, otras fotos) encima de la foto; se mueven, giran y editan cuando quieras.
 - Deshacer/rehacer (200 pasos), «Ver original» (mantener apretado o tecla B), restablecer.

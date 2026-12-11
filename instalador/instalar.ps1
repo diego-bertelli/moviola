@@ -47,6 +47,10 @@ param(
     [switch]$SinCaras,
     [string]$Fondo = (Join-Path $env:LOCALAPPDATA 'Programs\RVM'),
     [switch]$SinFondo,
+    [string]$QuitarFondo2 = (Join-Path $env:LOCALAPPDATA 'Programs\U2Net'),
+    [switch]$SinU2Net,
+    [string]$BorrarObjetos = (Join-Path $env:LOCALAPPDATA 'Programs\LaMa'),
+    [switch]$SinLaMa,
     [string]$Demucs = (Join-Path $env:LOCALAPPDATA 'Programs\Demucs'),
     [switch]$SinDemucs,
     [string]$Traducir = (Join-Path $env:LOCALAPPDATA 'Programs\Argos'),
@@ -130,6 +134,13 @@ $YUNET = @{ url = 'https://github.com/opencv/opencv_zoo/raw/main/models/face_det
 # Quitar el fondo: RobustVideoMatting MobileNetV3 (Peter Lin y otros, GPL-3.0), 15 MB, de la version 1.0.0 publicada por sus autores.
 $RVM = @{ url = 'https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_mobilenetv3_fp32.onnx'
           sha = '88d4531297118f595bf2fd60f6f566aec2e559393802d1f436c380f0cbbd2828'; archivo = 'rvm_mobilenetv3_fp32.onnx'; bytes = 14975696 }
+# Aerografo, quitar el fondo de cualquier cosa: U2-Net (Xuebin Qin y otros, Apache-2.0) en ONNX, 176 MB, de la version 0.0.0 de rembg (MIT).
+$U2NET = @{ url = 'https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2net.onnx'
+            sha = '8d10d2f3bb75ae3b6d527c77944fc5e7dcd94b29809d47a739a7a728a912b491'; archivo = 'u2net.onnx'; bytes = 175997641 }
+# Aerografo, borrar objetos de una foto: LaMa (Samsung AI Center, Apache-2.0) en ONNX por Carve, 208 MB. El codigo y los pesos son Apache-2.0,
+# pero se entreno con Places365, cuyas condiciones de descarga son de investigacion y educacion: por eso se baja aparte y pregunta.
+$LAMA = @{ url = 'https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx'
+           sha = '1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6'; archivo = 'lama_fp32.onnx'; bytes = 208044816 }
 # Separar voz y musica: HT-Demucs (Meta, MIT) pasado a ONNX por StemSplit (MIT), 166 MB, una revision fija. (La constante no se
 # puede llamar como el parametro $Demucs.)
 $SEPARADOR = @{ url = 'https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/d54ed9eb60e258ea82131c6ee14578628816456a/htdemucs_fp16weights.onnx'
@@ -559,7 +570,7 @@ try {
     # Marca provisoria: si la instalación se corta de acá al final, la próxima vez se reconoce la carpeta y se actualiza.
     # (Se conservan los datos de la anterior para que el desinstalador sepa qué bajó.)
     $provisoria = [ordered]@{ version = $version; fecha = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'); destino = $Destino; incompleta = $true }
-    foreach ($campo in @('whisper', 'modelo', 'ytdlp', 'deepfilter', 'realesrgan', 'rife', 'caras', 'accesos')) {
+    foreach ($campo in @('whisper', 'modelo', 'ytdlp', 'deepfilter', 'realesrgan', 'rife', 'caras', 'u2net', 'lama', 'accesos')) {
         if ($anterior -and $anterior.PSObject.Properties[$campo]) { $provisoria[$campo] = $anterior.$campo }
     }
     [System.IO.File]::WriteAllText((Join-Path $Destino $MARCA), ($provisoria | ConvertTo-Json), (New-Object System.Text.UTF8Encoding($false)))
@@ -858,6 +869,10 @@ try {
            nombre = 'Caras (YuNet)'; de = 'el modelo para detectar caras'; para = '«Difuminar caras» y «Seguir a la persona»' },
         @{ clave = 'fondo'; omitir = $SinFondo; opcion = '-SinFondo'; carpeta = $Fondo; m = $RVM; preguntar = $false
            nombre = 'Quitar el fondo (RobustVideoMatting)'; de = 'el modelo para quitar el fondo'; para = '«Quitar el fondo (IA)»' },
+        @{ clave = 'u2net'; omitir = $SinU2Net; opcion = '-SinU2Net'; carpeta = $QuitarFondo2; m = $U2NET; preguntar = $true
+           nombre = 'Quitar el fondo de cualquier cosa (U2-Net)'; de = 'el modelo para quitar el fondo de cualquier cosa'; para = '«Quitar el fondo» de las fotos en Aerografo' },
+        @{ clave = 'lama'; omitir = $SinLaMa; opcion = '-SinLaMa'; carpeta = $BorrarObjetos; m = $LAMA; preguntar = $true
+           nombre = 'Borrar objetos de una foto (LaMa)'; de = 'el modelo para borrar objetos de una foto'; para = '«Borrar objetos» en Aerografo' },
         @{ clave = 'demucs'; omitir = $SinDemucs; opcion = '-SinDemucs'; carpeta = $Demucs; m = $SEPARADOR; preguntar = $true
            nombre = 'Separar voz y música (Demucs)'; de = 'el modelo para separar la voz de la música'; para = '«Separar voz y música (IA)»' }
     )
@@ -988,6 +1003,8 @@ try {
         caras = $(if ($sueltosNuevos.ContainsKey('caras')) { $sueltosNuevos.caras } elseif ($anterior -and $anterior.PSObject.Properties['caras']) { $anterior.caras } else { '' })
         fondo = $(if ($sueltosNuevos.ContainsKey('fondo')) { $sueltosNuevos.fondo } elseif ($anterior -and $anterior.PSObject.Properties['fondo']) { $anterior.fondo } else { '' })
         traducir = $(if ($traducirNuevo) { $Traducir } elseif ($anterior -and $anterior.PSObject.Properties['traducir']) { $anterior.traducir } else { '' })
+        u2net = $(if ($sueltosNuevos.ContainsKey('u2net')) { $sueltosNuevos.u2net } elseif ($anterior -and $anterior.PSObject.Properties['u2net']) { $anterior.u2net } else { '' })
+        lama = $(if ($sueltosNuevos.ContainsKey('lama')) { $sueltosNuevos.lama } elseif ($anterior -and $anterior.PSObject.Properties['lama']) { $anterior.lama } else { '' })
         demucs = $(if ($sueltosNuevos.ContainsKey('demucs')) { $sueltosNuevos.demucs } elseif ($anterior -and $anterior.PSObject.Properties['demucs']) { $anterior.demucs } else { '' })
         objetos = $(if ($objetosNuevo) { $Objetos } elseif ($anterior -and $anterior.PSObject.Properties['objetos']) { $anterior.objetos } else { '' })
         accesos = (-not $SinAccesos)
@@ -1001,6 +1018,7 @@ try {
         New-Item -ItemType Directory -Path $inicio -Force | Out-Null
         Nuevo-Acceso (Join-Path $inicio 'Moviola.lnk') $pythonw ('"' + (Join-Path $Destino 'app.py') + '"') $Destino $icono 'Editor de video y audio, local'
         Nuevo-Acceso (Join-Path $inicio 'Moviola (en el navegador).lnk') $pythonw ('"' + (Join-Path $Destino 'app.py') + '" --navegador') $Destino $icono 'Moviola en el navegador, si la ventana no abre'
+        Nuevo-Acceso (Join-Path $inicio 'Aerografo.lnk') $pythonw ('"' + (Join-Path $Destino 'aerografo\app.py') + '"') (Join-Path $Destino 'aerografo') (Join-Path $Destino 'aerografo\recursos\aerografo.ico') 'Editor de fotos, local'
         Nuevo-Acceso (Join-Path $inicio 'Desinstalar Moviola.lnk') (Join-Path $Destino 'Desinstalar-Moviola.bat') '' $Destino $icono 'Quita Moviola de esta PC'
         Bien ('Menú Inicio: ' + $inicio)
         if (-not $SinEscritorio -and (Preguntar-SiNo 'Pongo un acceso directo en el Escritorio?' $true)) {

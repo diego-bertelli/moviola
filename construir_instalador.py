@@ -45,6 +45,8 @@ PARA INSTALAR
 QUE INSTALA
   Moviola                     en  %LOCALAPPDATA%\\Programs\\Moviola  (con su propio Python, sus bibliotecas y FFmpeg: viene
                               dentro de este paquete, no baja nada para esto)
+  Aerografo (editor de fotos) en la misma carpeta, subcarpeta aerografo\\ (acceso propio en el Menú Inicio; comparte Python,
+                              bibliotecas y modelos con Moviola)
   whisper.cpp (whisper-cli)   para transcribir subtitulos      -> %LOCALAPPDATA%\\Programs\\whisper.cpp
   un modelo de whisper        a eleccion (de 141 MB a 1,5 GB)   -> %USERPROFILE%\\whisper-modelos
   yt-dlp                      para bajar de YouTube            -> carpeta de Moviola, bin\\
@@ -58,6 +60,11 @@ QUE INSTALA
                                                                -> %LOCALAPPDATA%\\Programs\\RVM
   Separar voz y música (Demucs) para «Separar voz y música (IA)» (pregunta antes: 166 MB)
                                                                -> %LOCALAPPDATA%\\Programs\\Demucs
+  Quitar el fondo de cualquier cosa (U2-Net, 176 MB) para Aerografo (pregunta antes)
+                                                               -> %LOCALAPPDATA%\\Programs\\U2Net
+  Borrar objetos de una foto (LaMa, 208 MB)  para Aerografo (pregunta antes; el modelo se entrenó con Places365, cuyas condiciones
+                              de descarga son de investigación y educación: se baja aparte y no viaja en este paquete)
+                                                               -> %LOCALAPPDATA%\\Programs\\LaMa
   Traducir subtítulos (Argos)   español <-> inglés, sin internet (pregunta antes: 373 MB)
                                                                -> %LOCALAPPDATA%\\Programs\\Argos
   Seguir objetos (SAM 2)        para «Difuminar un objeto» y pegar un logo a un objeto (pregunta antes: 74 MB)
@@ -113,12 +120,13 @@ def hacer_icono(destino):
 
 
 def portatil_al_dia():
-    """True si el paquete portatil que ya esta armado tiene EXACTAMENTE el programa de ahora (app.py, moviola.py, api/, motor/ y web/) y las
+    """True si el paquete portatil que ya esta armado tiene EXACTAMENTE el programa de ahora (app.py, moviola.py, api/, motor/, web/ y aerografo/) y las
     mismas versiones de Python, bibliotecas y FFmpeg (versiones.json). Si cambio algo, el instalador llevaria una version vieja."""
     if not os.path.isfile(os.path.join(PORTATIL, ".moviola-portatil")):
         return False
-    pares = [("app.py", "app.py"), ("moviola.py", "moviola.py")]
-    for carpeta in ("api", "motor", "web"):
+    pares = [("app.py", "app.py"), ("moviola.py", "moviola.py"), ("aerografo/app.py", "aerografo/app.py"),
+             ("aerografo/servidor.py", "aerografo/servidor.py")]
+    for carpeta in ("api", "motor", "web", "aerografo/fotos", "aerografo/web", "aerografo/recursos"):
         for raiz, carpetas, nombres in os.walk(os.path.join(AQUI, carpeta)):
             carpetas[:] = [c for c in carpetas if c != "__pycache__"]
             for n in nombres:

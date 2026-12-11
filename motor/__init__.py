@@ -144,8 +144,7 @@ def es_android():
 
 
 
-MARCAS_REPARTIDA = (".moviola-portatil", ".moviola-instalado", ".moviola-deb",     # las dejan el paquete, el instalador y el .deb
-                    ".aerografo-instalado")                                       # y el instalador de Aerografo, que usa este mismo código
+MARCAS_REPARTIDA = (".moviola-portatil", ".moviola-instalado", ".moviola-deb")     # las dejan el paquete, el instalador y el .deb
 
 
 def es_copia_repartida():

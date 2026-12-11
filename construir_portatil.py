@@ -31,7 +31,7 @@ import time
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 MARCA = ".moviola-portatil"           # dentro de lo que arma este script: solo se borra una carpeta que tenga esta marca
-PAQUETES_RAIZ = ("av", "numpy", "pillow", "pywebview", "onnxruntime-directml", "ctranslate2", "sentencepiece")
+PAQUETES_RAIZ = ("av", "numpy", "pillow", "pywebview", "onnxruntime-directml", "ctranslate2", "sentencepiece", "rawpy", "pillow-heif")
 # Lo que un paquete pide pero Moviola no usa: ctranslate2 pide PyYAML solo para CONVERTIR modelos, y Moviola los usa ya convertidos.
 NO_HACEN_FALTA = {"pyyaml"}
 
@@ -291,6 +291,12 @@ def main():
     copiar_arbol(os.path.join(AQUI, "api"), os.path.join(destino, "api"))
     copiar_arbol(os.path.join(AQUI, "motor"), os.path.join(destino, "motor"))
     copiar_arbol(os.path.join(AQUI, "web"), os.path.join(destino, "web"))
+    # Aerografo (editor de fotos): en su carpeta, con su propio `fotos`; usa el `motor` de Moviola que está en la carpeta de arriba
+    for f in ("app.py", "servidor.py"):
+        os.makedirs(os.path.join(destino, "aerografo"), exist_ok=True)
+        shutil.copy2(os.path.join(AQUI, "aerografo", f), os.path.join(destino, "aerografo", f))
+    for c in ("fotos", "web", "recursos"):
+        copiar_arbol(os.path.join(AQUI, "aerografo", c), os.path.join(destino, "aerografo", c))
 
     print("Python y bibliotecas...")
     copiar_python(os.path.join(destino, "python"), lic)
