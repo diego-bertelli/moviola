@@ -1612,6 +1612,11 @@ dialog[open] { max-height: 94vh; max-height: 94dvh; }
   #avisos { left: 8px; right: 8px; width: auto; transform: none; }
   #bienvenida { max-width: calc(100% - 16px); }
   .bienvenida__cuerpo { padding: 18px 18px 22px; }
+  /* en el teléfono la escena mide 16:10 y como mucho el 46 % de la pantalla: va bien para el video, pero la tarjeta de bienvenida es más alta
+     y quedaba cortada (con una barra de desplazamiento escondida adentro). Con la bienvenida a la vista, la escena toma el alto de su contenido
+     y es la página la que se desplaza. */
+  #escena:has(#bienvenida:not([hidden])) { aspect-ratio: auto; max-height: none; height: auto; }
+  #bienvenida { max-height: none; overflow: visible; }
   .titular { font-size: clamp(26px, 9vw, 40px); }
   .bienvenida__botones { grid-template-columns: minmax(0, 1fr); }
   #panel-texto { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; height: 62vh; height: 62dvh; }

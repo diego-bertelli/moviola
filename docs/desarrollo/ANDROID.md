@@ -4,8 +4,8 @@ Estado (10 de diciembre de 2026): **el APK compila en GitHub Actions y la prueba
 (x86_64; corrida del commit `53327ee`: abre, mira, edita, exporta video y audio, y guarda el proyecto por el selector). El
 FFmpeg se armó con MP3, PNG, FreeType, HarfBuzz, FriBidi y libass en los dos ABI (sin el aviso del respaldo). Con las letras y
 whisper-cli adentro (corrida de `0e40b27`), el emulador también **quema un subtítulo (se ve en el video) y transcribe voz sintética**.
-Sin probar: `drawtext` (texto suelto), voz real, y nada corrió en un teléfono real ni con el FFmpeg y el whisper de `arm64-v8a`
-ejecutándose (se arman, nunca corrieron). Más abajo, «Qué anda y qué no», con lo que se sabe de cada cosa y cómo se supo.
+**En un teléfono real** (Diego, 11 de diciembre de 2026; no sé qué modelo ni qué Android): abre y muestra sus carpetas con el permiso de medios, y el preset «Reel en un clic» (cortar silencios y subtitular, con voz real) anduvo. Eso
+prueba que el FFmpeg y el whisper de `arm64-v8a` corren. Sin probar: `drawtext` (texto suelto), otros presets y la velocidad. Más abajo, «Qué anda y qué no», con lo que se sabe de cada cosa y cómo se supo.
 Rama `android`. Nada de esto cambia cómo anda Moviola en Windows y Linux.
 
 Objetivo: la misma herramienta y la misma experiencia que en la PC, hasta donde la plataforma deje. Camino elegido:
