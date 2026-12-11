@@ -23,6 +23,7 @@ import subprocess
 from motor import herramienta_fijada as _herramienta_fijada
 from motor import carpeta_programas as _carpeta_programas, EXE as _EXE      # dónde y cómo se llaman los programas en este sistema
 from motor import popen as _popen          # atado a Moviola: si se cierra, se cierra
+from motor import es_android
 import threading
 import tempfile
 from motor import prefijo_temporal as _prefijo_temporal
@@ -317,9 +318,11 @@ def estado_transcripcion():
     if not m:
         faltan.append("un modelo de whisper (un archivo ggml-*.bin)")
     return {"disponible": not faltan, "whisper": w or "", "modelo": os.path.basename(m) if m else "",
-            "motivo": ("" if not faltan else "Para transcribir hace falta tener instalado " + " y ".join(faltan) + ". Moviola no descarga nada mientras se usa: lo instala su "
-                       + ("instalador (Instalar-Moviola.bat)" if os.name == "nt" else "«moviola-componentes» (en una terminal)")
-                       + ". Mientras tanto podés escribir las frases a mano.")}
+            "motivo": ("" if not faltan else (
+                "Falta el motor de transcripción en esta copia de Moviola: reinstalá la app." if es_android() else
+                "Para transcribir hace falta tener instalado " + " y ".join(faltan) + ". Moviola no descarga nada mientras se usa: lo instala su "
+                + ("instalador (Instalar-Moviola.bat)" if os.name == "nt" else "«moviola-componentes» (en una terminal)") + ".")
+                + " Mientras tanto podés escribir las frases a mano.")}
 
 
 def _pistas_de_voz(p):

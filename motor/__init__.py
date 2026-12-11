@@ -42,6 +42,8 @@ ONNX_PIP = "onnxruntime-directml" if os.name == "nt" else "onnxruntime"      # p
 def como_conseguir(opcion, archivo, carpeta):
     """La segunda mitad de un aviso «Falta X»: cómo se instala en este sistema. opcion: el nombre del componente en el
     instalador de Windows («Caras»); archivo y carpeta: qué poner a mano y dónde (dentro de carpeta_programas())."""
+    if es_android():
+        return "Todavía no viene en la versión para el teléfono."
     if os.name == "nt":
         return "Volvé a ejecutar el instalador de Moviola y aceptá «%s», o poné %s en %%LOCALAPPDATA%%\\Programs\\%s." % (
             opcion, archivo, carpeta)
@@ -50,6 +52,8 @@ def como_conseguir(opcion, archivo, carpeta):
 
 def falta_componente():
     """Lo que se muestra en «Acerca de» al lado de un componente que no está."""
+    if es_android():
+        return "No viene en la versión para el teléfono."
     if os.name == "nt":
         return "No está instalado: lo instala el instalador de Moviola."
     return "No está instalado: lo instala «moviola-componentes» (en una terminal)."

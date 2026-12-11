@@ -19,6 +19,7 @@ import shutil
 import subprocess
 from motor import carpeta_programas as _carpeta_programas, EXE as _EXE      # dónde y cómo se llaman los programas en este sistema
 from motor import popen as _popen          # atado a Moviola: si se cierra, se cierra
+from motor import es_android
 import sys
 import threading
 from urllib.parse import parse_qs, urlsplit
@@ -73,10 +74,11 @@ def buscar_ytdlp():
 def estado():
     r = buscar_ytdlp()
     return {"disponible": bool(r), "motivo": "" if r else
-            "Para bajar videos de YouTube hace falta tener instalado yt-dlp. Moviola no lo descarga por su cuenta: " + (
+            ("Bajar videos de YouTube todavía no viene en la versión para el teléfono." if es_android() else
+             "Para bajar videos de YouTube hace falta tener instalado yt-dlp. Moviola no lo descarga por su cuenta: " + (
                 "lo instala su instalador (Instalar-Moviola.bat) o, en PowerShell, «winget install yt-dlp.yt-dlp», cerrá y volvé a abrir Moviola."
                 if os.name == "nt" else
-                "lo instala «moviola-componentes» (en una terminal); después cerrá y volvé a abrir Moviola.")}
+                "lo instala «moviola-componentes» (en una terminal); después cerrá y volvé a abrir Moviola."))}
 
 
 def validar_url(url):
