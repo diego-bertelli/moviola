@@ -103,10 +103,11 @@ def main():
     ok("importa" in r.stdout, "el Python instalado importa av, pywebview y Pillow", (r.stderr or r.stdout)[-100:])
     # Aerografo viaja en la subcarpeta aerografo/ y arranca con el Python y el `motor` de Moviola; las fotos RAW y HEIC andan
     ok(all(os.path.exists(os.path.join(destino, "aerografo", x)) for x in ("app.py", "servidor.py", "fotos", "web", "recursos/aerografo.ico")), "Aerografo está en su subcarpeta")
-    codigo = ("import sys; sys.path.insert(0, r'%s'); import servidor, rawpy, pillow_heif, motor; "
-              "from fotos import fondo; import os; "
+    # se carga app.py como lo hace el acceso directo (sin sumar a mano ninguna carpeta al sys.path: el Python instalado no suma la del script)
+    codigo = ("import runpy, sys, os; runpy.run_path(r'%s', run_name='probar'); import servidor, rawpy, pillow_heif, motor; "
+              "from fotos import fondo; "
               "print('motor de Moviola' if os.path.samefile(motor.__file__, r'%s') else 'MOTOR AJENO', motor.es_copia_repartida())"
-              % (os.path.join(destino, "aerografo"), os.path.join(destino, "motor", "__init__.py")))
+              % (os.path.join(destino, "aerografo", "app.py"), os.path.join(destino, "motor", "__init__.py")))
     r = subprocess.run([os.path.join(destino, "python", "python.exe"), "-I", "-c", codigo], capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=destino)
     ok(r.returncode == 0 and "motor de Moviola True" in r.stdout, "Aerografo importa (con rawpy, pillow_heif y el motor de Moviola) y sabe que es copia repartida", (r.stdout + r.stderr).strip()[-160:])
     r = subprocess.run([os.path.join(destino, "python", "python.exe"), os.path.join(destino, "moviola.py"), "herramientas"], capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=destino)

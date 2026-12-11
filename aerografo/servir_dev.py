@@ -5,6 +5,7 @@ import sys
 
 os.environ.setdefault("AEROGRAFO_DATOS", os.path.join(os.environ.get("TEMP", "."), "dev-aerografo-datos"))   # no ensucia los presets reales
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import servidor
 from fotos.proyecto import Proyecto
 

@@ -10,6 +10,10 @@ import threading
 import time
 import webbrowser
 
+# El Python de la copia instalada (python313._pth) no suma la carpeta del script al sys.path: sin esto, `servidor` y `fotos` no se encuentran
+# cuando Aerografo vive en una subcarpeta de Moviola.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 import servidor
 
 VERSION = "0.10.5"

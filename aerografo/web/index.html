@@ -56,6 +56,7 @@
       <button role="tab" data-p="borrar">Borrar</button>
       <button role="tab" data-p="capas">Capas</button>
       <button role="tab" data-p="recortar">Recortar</button>
+      <button role="tab" data-p="resolucion">Resolución</button>
       <button role="tab" data-p="lote">Lote</button>
     </nav>
 
@@ -126,6 +127,22 @@
         <div class="ctl" data-f="borde"></div>
         <div class="ctl" data-f="suavizado"></div>
       </div>
+    </div>
+    <div class="grupo" data-p="resolucion" hidden>
+      <p class="chico">Agranda la foto con inteligencia artificial: más píxeles, con buen detalle, para imprimir grande o ver en pantallas grandes.
+        Se aplica al exportar; tu foto original no se toca.</p>
+      <label class="campo">Mejorar resolución (IA)
+        <select id="p-ampliar">
+          <option value="1">No</option>
+          <option value="2">Agrandar ×2 · fotos</option>
+          <option value="4">Agrandar ×4 · fotos</option>
+          <option value="2d">Agrandar ×2 · dibujos</option>
+          <option value="4d">Agrandar ×4 · dibujos</option>
+        </select>
+      </label>
+      <p class="chico error" id="p-amp-falta" hidden></p>
+      <p class="chico" id="p-amp-info" hidden>Usa la placa de video y puede tardar un minuto o más en fotos grandes. En «Exportar…» podés ver una muestra antes.</p>
+      <div class="fila-botones"><button id="p-amp-exportar" class="primario" title="Abre Exportar con esta mejora elegida">Exportar con esta mejora…</button></div>
     </div>
     <div class="grupo" data-p="lote" hidden>
       <h3 class="sub">Presets</h3>
@@ -236,7 +253,7 @@
       <p class="chico" id="x-muestra-info" hidden></p>
     </div>
     <label class="campo">Carpeta
-      <input type="text" id="x-carpeta" spellcheck="false">
+      <span class="con-boton"><input type="text" id="x-carpeta" spellcheck="false"><button type="button" id="x-elegir" title="Elegir la carpeta">Elegir…</button></span>
     </label>
     <label class="casilla"><input type="checkbox" id="x-meta"> Conservar los datos de la cámara (modelo, fecha, ubicación)</label>
     <p class="chico">Se guarda como un archivo nuevo. Tu foto original no se toca.</p>

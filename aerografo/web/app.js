@@ -637,6 +637,7 @@ function elegirPestana(p) {
   $$('.pestanas button').forEach(b => b.classList.toggle('activa', b.dataset.p === p));
   $$('.grupo').forEach(g => { g.hidden = g.dataset.p !== p; });
   if (p === 'lote') pintarRecortePreset();
+  if (p === 'resolucion') pintarResolucion();
   if (p === 'recortar' && est) rc = est.geo.recorte ? est.geo.recorte.slice() : [0, 0, 1, 1];
   $('#recorte').hidden = p !== 'recortar' || !est;
   $('#pintura').hidden = (p !== 'borrar' && p !== 'objeto') || !est;
@@ -766,6 +767,14 @@ function infoMarco() {
 }
 
 // ------------------------------------------------------------------------------------------------ exportar
+// La mejora de resolución se elige acá (a la vista) o en Exportar: es UNA sola opción, el desplegable de Exportar, y el de esta pestaña la refleja.
+function pintarResolucion() {
+  const falta = P && P.falta_ampliar;
+  $('#p-amp-falta').hidden = !falta; $('#p-amp-falta').textContent = falta || '';
+  $('#p-ampliar').disabled = !!falta; if (falta) $('#x-ampliar').value = '1';
+  $('#p-ampliar').value = $('#x-ampliar').value;
+  $('#p-amp-info').hidden = $('#p-ampliar').value === '1';
+}
 function ponerMuestra() {
   const hay = $('#x-ampliar').value !== '1';
   $('#x-muestra-caja').hidden = !hay; $('#x-muestra-res').hidden = true; $('#x-muestra-otra').hidden = true; $('#x-muestra-info').hidden = true;
@@ -840,7 +849,15 @@ function iniciar() {
   $('#x-formato').onchange = () => { $('#x-cal-caja').hidden = $('#x-formato').value === 'png'; };
   $('#x-cal').oninput = () => { $('#x-cal-v').textContent = $('#x-cal').value; };
   $('#x-ir').onclick = exportar;
-  $('#x-ampliar').onchange = () => { $('#x-amp-info').hidden = $('#x-ampliar').value === '1'; ponerMuestra(); };
+  $('#x-elegir').onclick = async () => {                      // la carpeta de destino se elige con la ventana de Windows, sin escribir la ruta
+    const b = $('#x-elegir'); b.disabled = true;
+    try { const d = await api('elegir_carpeta', { inicial: $('#x-carpeta').value.trim(), para: 'salida' }); if (d.ruta) $('#x-carpeta').value = d.ruta; }
+    catch (e) { avisar(e.message, true); }
+    b.disabled = false;
+  };
+  $('#x-ampliar').onchange = () => { $('#x-amp-info').hidden = $('#x-ampliar').value === '1'; ponerMuestra(); pintarResolucion(); };
+  $('#p-ampliar').onchange = () => { $('#x-ampliar').value = $('#p-ampliar').value; $('#p-amp-info').hidden = $('#p-ampliar').value === '1'; };
+  $('#p-amp-exportar').onclick = () => { if ($('#p-ampliar').value === '1') { $('#p-ampliar').value = '2'; $('#x-ampliar').value = '2'; $('#p-amp-info').hidden = false; } abrirExportar(); };
   const ZONAS = [[0.5, 0.5], [0.25, 0.3], [0.75, 0.3], [0.25, 0.7], [0.75, 0.7]];
   let zona = 0;
   const muestra = async () => {
