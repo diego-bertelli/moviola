@@ -22,6 +22,21 @@ android {
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
     buildFeatures { buildConfig = true }
+    // Firma fija: con la misma clave en cada compilación, Android deja instalar una versión nueva encima de la anterior. Sin la clave
+    // (una compilación local, o un fork sin los secretos) queda la firma de depuración de siempre, que cambia en cada máquina.
+    val firmaArchivo = System.getenv("MOVIOLA_FIRMA_ARCHIVO")
+    val firmaClave = System.getenv("MOVIOLA_FIRMA_CLAVE")
+    if (!firmaArchivo.isNullOrEmpty() && !firmaClave.isNullOrEmpty() && file(firmaArchivo).isFile) {
+        signingConfigs {
+            create("moviola") {
+                storeFile = file(firmaArchivo)
+                storePassword = firmaClave
+                keyAlias = "moviola"
+                keyPassword = firmaClave
+            }
+        }
+        buildTypes { getByName("debug") { signingConfig = signingConfigs.getByName("moviola") } }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

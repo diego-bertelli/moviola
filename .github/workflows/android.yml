@@ -119,7 +119,19 @@ jobs:
         with:
           gradle-version: '8.14.3'
       - name: Compilar el APK
-        run: gradle -p android assembleDebug --stacktrace --info
+        env:
+          FIRMA_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          MOVIOLA_FIRMA_CLAVE: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          # con los secretos, el APK sale con la firma fija (se puede instalar encima del anterior); sin ellos, con la de depuración
+          if [ -n "$FIRMA_B64" ] && [ -n "$MOVIOLA_FIRMA_CLAVE" ]; then
+            printf '%s' "$FIRMA_B64" | base64 -d > "$RUNNER_TEMP/moviola.p12"
+            export MOVIOLA_FIRMA_ARCHIVO="$RUNNER_TEMP/moviola.p12"
+            echo "Firma fija: sí"
+          else
+            echo "Firma fija: no (faltan los secretos); sale con la de depuración"
+          fi
+          gradle -p android assembleDebug --stacktrace --info
       - name: Suma del APK
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk Moviola-android-debug.apk
