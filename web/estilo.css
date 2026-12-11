@@ -1656,6 +1656,12 @@ dialog[open] { max-height: 94vh; max-height: 94dvh; }
 .ac__item { display: grid; grid-template-columns: 18px auto minmax(0, 1fr); align-items: baseline; gap: 4px 8px; padding: 7px 10px; font-size: 12.5px; background: var(--panel-alto); border-radius: 8px; border-left: 3px solid var(--menta); }
 .ac__item--no { border-left-color: var(--borde-fuerte); }
 .ac__item small { color: var(--texto-3); overflow-wrap: anywhere; }
+/* en una pantalla angosta, la explicación va debajo del nombre y no apretada en una columna de una letra */
+@media (max-width: 560px) {
+  .ac__item { grid-template-columns: 18px minmax(0, 1fr); }
+  .ac__item small { grid-column: 2; }
+  #ac-form { padding: 18px 16px; }
+}
 .ac__marca { color: var(--menta); font-weight: 700; }
 .ac__item--no .ac__marca { color: var(--texto-3); }
 .boton--icono { padding: 6px; display: inline-grid; place-items: center; }
