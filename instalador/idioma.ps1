@@ -12,6 +12,8 @@
 # traducen lo que muestran: lo que no está en el diccionario (una ruta, un número) sale tal cual.
 # La lista de frases es instalador/idiomas/textos.json; `python traducciones.py revisar` dice qué le falta a cada idioma.
 
+# La consola de Windows no dibuja el chino, el japonés ni el cirílico con su fuente de siempre (salen como «?»): cada nombre lleva primero
+# el de siempre en letras latinas, así se reconoce aunque lo de adentro del paréntesis no se vea.
 $IDIOMAS = [ordered]@{
     'es-AR' = 'Español (Argentina)'
     'es'    = 'Español (neutro)'
@@ -20,9 +22,9 @@ $IDIOMAS = [ordered]@{
     'fr'    = 'Français'
     'de'    = 'Deutsch'
     'it'    = 'Italiano'
-    'zh-CN' = '中文（简体）'
-    'ja'    = '日本語'
-    'ru'    = 'Русский'
+    'zh-CN' = 'Chinese (中文)'
+    'ja'    = 'Japanese (日本語)'
+    'ru'    = 'Russian (Русский)'
 }
 $script:IdiomaActual = 'es-AR'
 $script:TrExactos = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([System.StringComparer]::Ordinal)
