@@ -181,7 +181,7 @@ def main():
 
     print("=== subtítulos quemados y letras ===")
     adb("logcat", "-c")
-    r = llamar("editar_subtitulos_poner", [[{"inicio": 0.3, "fin": 4.7, "texto": "Hola Moviola desde el teléfono"}], []])
+    r = llamar("editar_subtitulos_poner", [{"inicio": 0.3, "fin": 4.7, "texto": "Hola Moviola desde el teléfono"}], [])
     ok(not (r or {}).get("error"), "pone una frase de subtítulo a mano", str(r)[:160])
     letras = adb("shell", "run-as", PAQUETE, "ls", "files/datos/fonts").stdout.split()
     ok("LiberationSans-Bold.ttf" in letras and "DejaVuSans.ttf" in letras, "las letras libres viajan en el APK y se copiaron donde Moviola las busca", str(letras))
