@@ -2,8 +2,8 @@ import io, os, sys, tempfile, time
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import numpy as np
 from PIL import Image
-from motor import presets, lote
-from motor.lote import Lote, ErrorLote
+from fotos import presets, lote
+from fotos.lote import Lote, ErrorLote
 
 fallas = []
 def chequear(c, t):
@@ -60,7 +60,7 @@ with tempfile.TemporaryDirectory() as tmp:
     L2.cancelar(); L2.esperar(60)
     chequear(not L2.estado()["activo"], "cancelar termina limpio")
     # mejorar resolución dentro del lote (con el Real-ESRGAN de mentira: agranda x4 por vecino más cercano)
-    from motor import ampliar as _amp
+    from fotos import ampliar as _amp
     ent2 = os.path.join(tmp, "chicas"); os.makedirs(ent2)
     for i in range(2):
         Image.new("RGB", (40, 30), (90, 120, 150)).save(os.path.join(ent2, "c%d.jpg" % i), "JPEG")
@@ -88,8 +88,8 @@ with tempfile.TemporaryDirectory() as tmp:
     else:
         os.environ.pop(_amp.ENV, None)
     # presets con recorte
-    from motor import imagen
-    from motor.proyecto import Proyecto
+    from fotos import imagen
+    from fotos.proyecto import Proyecto
     base = Proyecto(Image.new("RGB", (400, 300), (10, 20, 30)), "b")
     chequear(base.recorte_para_preset() is None, "sin recorte: el preset no lleva recorte")
     base.cambiar({"geo": {"recorte": [0.25, 0.1, 0.5, 0.6]}})

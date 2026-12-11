@@ -6,7 +6,7 @@ import sys
 os.environ.setdefault("AEROGRAFO_DATOS", os.path.join(os.environ.get("TEMP", "."), "dev-aerografo-datos"))   # no ensucia los presets reales
 
 import servidor
-from motor.proyecto import Proyecto
+from fotos.proyecto import Proyecto
 
 srv, token, estado = servidor.crear(8793, "dev")
 if len(sys.argv) > 1:

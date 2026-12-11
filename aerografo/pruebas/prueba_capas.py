@@ -5,8 +5,8 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(AQUI))
 import numpy as np
 from PIL import Image
-from motor import capas, imagen
-from motor.proyecto import ErrorProyecto, Proyecto
+from fotos import capas, imagen
+from fotos.proyecto import ErrorProyecto, Proyecto
 
 fallas = []
 def chequear(c, t):

@@ -13,8 +13,8 @@ sys.path.insert(0, os.path.dirname(AQUI))
 import numpy as np
 from PIL import Image, ImageDraw
 
-from motor import borrar, fondo, imagen
-from motor.proyecto import Proyecto
+from fotos import borrar, fondo, imagen
+from fotos.proyecto import Proyecto
 
 fallas = []
 
@@ -131,12 +131,34 @@ hilos = [threading.Thread(target=_exp) for _ in range(8)]
 chequear(len(set(rutas)) == 8 and len(os.listdir(car2)) == 8, "8 exportaciones a la vez: 8 archivos distintos")
 
 # ganchos de prueba: en una copia instalada no valen
-from motor import ganchos
+import motor
 os.environ["AEROGRAFO_PRUEBA_X"] = "valor"
-chequear(ganchos.env("AEROGRAFO_PRUEBA_X") == "valor", "copia de desarrollo: el gancho vale")
-ganchos.INSTALADA = True
-chequear(ganchos.env("AEROGRAFO_PRUEBA_X") is None, "copia instalada: el gancho se ignora")
-ganchos.INSTALADA = False
+chequear(motor.gancho_de_prueba("AEROGRAFO_PRUEBA_X") == "valor", "copia de desarrollo: el gancho vale")
+_raiz = motor._AQUI
+with tempfile.TemporaryDirectory() as _inst:
+    open(os.path.join(_inst, ".aerografo-instalado"), "w").close()      # la marca que deja el instalador de Aerografo
+    motor._AQUI = _inst
+    try:
+        chequear(motor.es_copia_repartida(), "con la marca del instalador de Aerografo, es una copia repartida")
+        chequear(motor.gancho_de_prueba("AEROGRAFO_PRUEBA_X") is None, "copia instalada: el gancho se ignora")
+    finally:
+        motor._AQUI = _raiz
+
+# los modelos se buscan en la carpeta de programas de Moviola (en Linux antes se buscaban en otra y no aparecían)
+_viejo = {k: os.environ.get(k) for k in ("LOCALAPPDATA", "XDG_DATA_HOME", "AEROGRAFO_FONDO")}
+with tempfile.TemporaryDirectory() as _datos:
+    os.environ.pop("AEROGRAFO_FONDO", None)
+    os.environ["LOCALAPPDATA" if os.name == "nt" else "XDG_DATA_HOME"] = _datos
+    try:
+        chequear(fondo.buscar("persona") is None, "sin el modelo instalado, no lo encuentra")
+        _carpeta = os.path.join(motor.carpeta_programas(), "RVM")
+        os.makedirs(_carpeta)
+        _modelo = os.path.join(_carpeta, "rvm_mobilenetv3_fp32.onnx")
+        open(_modelo, "wb").close()
+        chequear(fondo.buscar("persona") == _modelo, "con el modelo en la carpeta de programas de Moviola, lo encuentra")
+    finally:
+        for k, v in _viejo.items():
+            os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
 
 print()
 print("TODO OK" if not fallas else "FALLARON %d: %s" % (len(fallas), fallas))

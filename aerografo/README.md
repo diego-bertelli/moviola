@@ -24,9 +24,9 @@ subir nada. El original nunca se modifica: el resultado se guarda siempre como u
   solo salen si se pide.
 
 ## Cómo está armado (igual que Moviola)
-- `motor/imagen.py`: geometría y ajustes, no destructivos. La vista previa y la exportación usan la MISMA función; la
+- `fotos/imagen.py`: geometría y ajustes, no destructivos. La vista previa y la exportación usan la MISMA función; la
   exportación trabaja por franjas de filas para no gastar memoria con fotos grandes.
-- `motor/proyecto.py`: foto + estado + historial + exportar sin pisar nada.
+- `fotos/proyecto.py`: foto + estado + historial + exportar sin pisar nada.
 - `servidor.py`: servidor local en 127.0.0.1 con token en la ruta, validación de Host/Origin y CSP. `app.py` abre la ventana
   (pywebview) o el navegador (`--navegador`).
 - `web/`: la interfaz. Se mira con `python servir_dev.py` (puerto 8793, token `dev`).

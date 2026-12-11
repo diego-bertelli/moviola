@@ -17,7 +17,7 @@ import warnings
 import numpy as np
 from PIL import Image, ImageChops, ImageFilter, ImageOps
 
-from motor import capas
+from fotos import capas
 
 Image.MAX_IMAGE_PIXELS = 200_000_000   # más que esto es casi seguro una bomba de descompresión (un PNG chico puede pedir GB de memoria)
 warnings.simplefilter("error", Image.DecompressionBombWarning)   # entre 1× y 2× el tope Pillow solo avisaría: acá también se rechaza
@@ -43,7 +43,7 @@ ANGULO_MAX = 45.0
 FRANJA = 512   # filas por franja al calcular los ajustes
 
 
-# Qué poner donde estaba el fondo (solo cuenta si ya se quitó el fondo; ver motor/fondo.py)
+# Qué poner donde estaba el fondo (solo cuenta si ya se quitó el fondo; ver fotos/fondo.py)
 MODOS_FONDO = ("ninguno", "transparente", "color", "difuminar", "imagen")
 FONDO_DEFECTO = {"modo": "ninguno", "color": "#ffffff", "cuanto": 0.5, "borde": 0.0, "suavizado": 0.0, "img": None}   # img: id de una imagen propia
 
@@ -335,7 +335,7 @@ def _poner_fondo(img, f, imagenes=None):
 
 def renderizar(base, estado, con_recorte=True, mascara=None, imagenes=None):
     """La función de todo: (fondo) → geometría → ajustes → (relleno del fondo). `estado` ya tiene que estar normalizado.
-    `mascara` es la de motor/fondo.py; sin ella, el estado del fondo no hace nada."""
+    `mascara` es la de fotos/fondo.py; sin ella, el estado del fondo no hace nada."""
     f = estado["fondo"]
     con_fondo = mascara is not None and f["modo"] != "ninguno"
     if con_fondo:

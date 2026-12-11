@@ -12,8 +12,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import numpy as np
 from PIL import Image
 
-from motor import imagen
-from motor.proyecto import ErrorProyecto, Proyecto
+from fotos import imagen
+from fotos.proyecto import ErrorProyecto, Proyecto
 
 fallas = []
 

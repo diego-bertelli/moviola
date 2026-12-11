@@ -22,8 +22,8 @@ import os
 import numpy as np
 from PIL import Image, ImageFilter
 
-from motor import fondo as _fondo
-from motor import ganchos
+from fotos import fondo as _fondo
+from motor import carpeta_programas, gancho_de_prueba
 
 MODELO = {"archivo": "lama_fp32.onnx", "carpeta": "LaMa", "env": "AEROGRAFO_BORRAR", "nombre": "LaMa",
           "sha256": "1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6", "tam": 208044816}
@@ -39,11 +39,11 @@ class ErrorBorrar(RuntimeError):
 
 
 def buscar():
-    env = ganchos.env(ENV)
+    env = gancho_de_prueba(ENV)
     if env:
         return env if os.path.isfile(env) else None
     aqui = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    for c in (os.path.join(_fondo._carpeta_programas(), MODELO["carpeta"], MODELO["archivo"]),
+    for c in (os.path.join(carpeta_programas(), MODELO["carpeta"], MODELO["archivo"]),
               os.path.join(aqui, "bin", MODELO["carpeta"], MODELO["archivo"])):
         if os.path.isfile(c):
             return c
@@ -58,12 +58,12 @@ def falta():
     if not _fondo.hay_motor():
         return "Falta ONNX Runtime, el motor de la inteligencia artificial (pip install onnxruntime)."
     if not ruta:
-        return "Falta el modelo %s (%s) en %s." % (MODELO["nombre"], MODELO["archivo"], os.path.join(_fondo._carpeta_programas(), MODELO["carpeta"]))
+        return "Falta el modelo %s (%s) en %s." % (MODELO["nombre"], MODELO["archivo"], os.path.join(carpeta_programas(), MODELO["carpeta"]))
     return None
 
 
 def _verificar(ruta):
-    if ruta in _verificados or ganchos.env(ENV):
+    if ruta in _verificados or gancho_de_prueba(ENV):
         return
     if os.path.getsize(ruta) != MODELO["tam"]:
         raise ErrorBorrar("El modelo %s no tiene el tamaño esperado: bajalo de nuevo." % MODELO["nombre"])

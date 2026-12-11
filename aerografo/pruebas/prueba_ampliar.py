@@ -5,8 +5,8 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(AQUI))
 import numpy as np
 from PIL import Image
-from motor import ampliar
-from motor.proyecto import ErrorProyecto, Proyecto
+from fotos import ampliar
+from fotos.proyecto import ErrorProyecto, Proyecto
 
 fallas = []
 def chequear(c, t):
@@ -69,7 +69,7 @@ for malo in ((3, "foto", 0.5, 0.5), (2, "otro", 0.5, 0.5), (2, "foto", 2, 0.5), 
     chequear(isinstance(lanzar(pm.muestra_ampliar, *malo), ErrorProyecto), "muestra inválida rechazada: %r" % (malo,))
 
 # progreso y cancelación al exportar
-from motor.trabajo import Exportacion
+from fotos.exportacion import Exportacion
 pg = Proyecto.desde_bytes(png(foto), "p.png")
 visto = []
 carp = tempfile.mkdtemp(prefix="dev-prog-")

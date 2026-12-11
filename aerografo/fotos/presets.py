@@ -12,7 +12,7 @@ import sys
 import tempfile
 import threading
 
-from motor import imagen
+from fotos import imagen
 
 MAX_PRESETS = 100
 _candado = threading.Lock()

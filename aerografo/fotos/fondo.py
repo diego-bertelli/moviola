@@ -19,7 +19,7 @@ import os
 
 import numpy as np
 from PIL import Image
-from motor import ganchos
+from motor import carpeta_programas, gancho_de_prueba
 
 MODELOS = {
     "persona": {"archivo": "rvm_mobilenetv3_fp32.onnx", "carpeta": "RVM", "env": "AEROGRAFO_FONDO", "nombre": "RobustVideoMatting"},
@@ -38,11 +38,6 @@ class ErrorFondo(RuntimeError):
     pass
 
 
-def _carpeta_programas():
-    base = os.environ.get("LOCALAPPDATA")
-    return os.path.join(base, "Programs") if base else os.path.join(os.path.expanduser("~"), ".local", "share")
-
-
 def _datos(modelo):
     if modelo not in MODELOS:
         raise ErrorFondo("No conozco ese modelo para quitar el fondo.")
@@ -52,11 +47,11 @@ def _datos(modelo):
 def buscar(modelo="persona"):
     """Ruta del modelo instalado, o None."""
     d = _datos(modelo)
-    env = ganchos.env(d["env"])
+    env = gancho_de_prueba(d["env"])
     if env:
         return env if os.path.isfile(env) else None
     aqui = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    for c in (os.path.join(_carpeta_programas(), d["carpeta"], d["archivo"]), os.path.join(aqui, "bin", d["carpeta"], d["archivo"])):
+    for c in (os.path.join(carpeta_programas(), d["carpeta"], d["archivo"]), os.path.join(aqui, "bin", d["carpeta"], d["archivo"])):
         if os.path.isfile(c):
             return c
     return None
@@ -79,7 +74,7 @@ def falta(modelo="persona"):
     if not hay_motor():
         return "Falta ONNX Runtime, el motor de la inteligencia artificial (pip install onnxruntime)."
     if not ruta:
-        return "Falta el modelo %s (%s) en %s." % (d["nombre"], d["archivo"], os.path.join(_carpeta_programas(), d["carpeta"]))
+        return "Falta el modelo %s (%s) en %s." % (d["nombre"], d["archivo"], os.path.join(carpeta_programas(), d["carpeta"]))
     return None
 
 
@@ -91,7 +86,7 @@ def disponibles():
 def _verificar(modelo, ruta):
     """Comprueba el tamaño y el SHA-256 de un modelo bajado de internet, una vez por programa."""
     d = MODELOS[modelo]
-    if "sha256" not in d or ruta in _verificados or ganchos.env(d["env"]):
+    if "sha256" not in d or ruta in _verificados or gancho_de_prueba(d["env"]):
         return
     if os.path.getsize(ruta) != d["tam"]:
         raise ErrorFondo("El modelo %s no tiene el tamaño esperado: bajalo de nuevo." % d["nombre"])

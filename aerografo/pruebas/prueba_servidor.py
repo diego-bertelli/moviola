@@ -114,7 +114,7 @@ with tempfile.TemporaryDirectory() as tmp:
     chequear(d["salida"] == os.path.join(tmp, "fotos"), "recuerda la última carpeta de salida")
 
     # ---- quitar el fondo (con el modelo de mentira)
-    from motor import fondo as _fondo
+    from fotos import fondo as _fondo
     os.environ[_fondo.ENV] = os.path.join(os.path.dirname(os.path.abspath(__file__)), "falso_fondo.py")
     rojo = Image.new("RGB", (200, 100), (30, 60, 200))
     rojo.paste((220, 30, 30), (60, 20, 140, 80))
@@ -142,7 +142,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # ---- borrar objetos (con el modelo de mentira)
     import base64
-    from motor import borrar as _borrar
+    from fotos import borrar as _borrar
     os.environ[_borrar.ENV] = os.path.join(os.path.dirname(os.path.abspath(__file__)), "falso_borrar.py")
     gris = Image.new("RGB", (300, 200), (90, 90, 90))
     b = io.BytesIO()

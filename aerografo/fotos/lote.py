@@ -7,8 +7,8 @@ originales; los archivos de salida no pisan nada (-v1, -v2…). Una foto que fal
 import os
 import threading
 
-from motor import ampliar as _ampliar, formatos, presets
-from motor.proyecto import ErrorProyecto, Proyecto
+from fotos import ampliar as _ampliar, formatos, presets
+from fotos.proyecto import ErrorProyecto, Proyecto
 
 EXTENSIONES = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".heic", ".heif"} | formatos.EXT_RAW
 MAX_FOTOS = 2000

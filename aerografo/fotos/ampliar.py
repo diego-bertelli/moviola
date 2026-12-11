@@ -22,7 +22,7 @@ import sys
 import tempfile
 
 from PIL import Image
-from motor import ganchos
+from motor import carpeta_programas, gancho_de_prueba
 
 MODELOS = {"foto": "realesrgan-x4plus", "dibujo": "realesrgan-x4plus-anime"}
 FACTORES = (1, 2, 4)
@@ -35,17 +35,12 @@ class ErrorAmpliar(RuntimeError):
     pass
 
 
-def _programas():
-    base = os.environ.get("LOCALAPPDATA")
-    return os.path.join(base, "Programs") if base else os.path.join(os.path.expanduser("~"), ".local", "share")
-
-
 def buscar():
-    env = ganchos.env(ENV)
+    env = gancho_de_prueba(ENV)
     if env:
         return env if os.path.isfile(env) else None
     aqui = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    for c in (os.path.join(_programas(), "Real-ESRGAN", _EXE), os.path.join(aqui, "bin", "Real-ESRGAN", _EXE)):
+    for c in (os.path.join(carpeta_programas(), "Real-ESRGAN", _EXE), os.path.join(aqui, "bin", "Real-ESRGAN", _EXE)):
         if os.path.isfile(c):
             return c
     return shutil.which(_EXE)
@@ -55,7 +50,7 @@ def falta():
     """Texto si falta algo para mejorar la resolución, o None."""
     exe = buscar()
     if not exe:
-        return "Falta Real-ESRGAN (%s) en %s. Se instala con Moviola." % (_EXE, os.path.join(_programas(), "Real-ESRGAN"))
+        return "Falta Real-ESRGAN (%s) en %s. Se instala con Moviola." % (_EXE, os.path.join(carpeta_programas(), "Real-ESRGAN"))
     if exe.lower().endswith(".py"):
         return None
     carpeta = os.path.join(os.path.dirname(exe), "models")

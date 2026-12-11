@@ -17,7 +17,7 @@ import os
 
 import numpy as np
 from PIL import Image, ImageFilter
-from motor import ganchos
+from motor import carpeta_programas, gancho_de_prueba
 
 CARPETA = "SAM2"
 VERSION = "sam2.1-tiny-w8"
@@ -35,11 +35,6 @@ class ErrorSeleccion(RuntimeError):
     pass
 
 
-def _programas():
-    base = os.environ.get("LOCALAPPDATA")
-    return os.path.join(base, "Programs") if base else os.path.join(os.path.expanduser("~"), ".local", "share")
-
-
 def hay_motor():
     try:
         import onnxruntime  # noqa: F401
@@ -49,13 +44,13 @@ def hay_motor():
 
 
 def buscar():
-    env = ganchos.env(ENV)
+    env = gancho_de_prueba(ENV)
     if env:
         if env.lower().endswith(".py"):
             return env if os.path.isfile(env) else None
         return env if all(os.path.isfile(os.path.join(env, a)) for a in ARCHIVOS) else None
     aqui = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    for c in (os.path.join(_programas(), CARPETA, VERSION), os.path.join(aqui, "bin", CARPETA, VERSION)):
+    for c in (os.path.join(carpeta_programas(), CARPETA, VERSION), os.path.join(aqui, "bin", CARPETA, VERSION)):
         if all(os.path.isfile(os.path.join(c, a)) for a in ARCHIVOS):
             return c
     return None
@@ -69,7 +64,7 @@ def falta():
     if not hay_motor():
         return "Falta ONNX Runtime, el motor de la inteligencia artificial (pip install onnxruntime)."
     if not ruta:
-        return "Falta el modelo SAM 2 (se instala con Moviola) en %s." % os.path.join(_programas(), CARPETA, VERSION)
+        return "Falta el modelo SAM 2 (se instala con Moviola) en %s." % os.path.join(carpeta_programas(), CARPETA, VERSION)
     return None
 
 

@@ -17,7 +17,7 @@ import threading
 import numpy as np
 from PIL import Image, ImageFile, ImageFilter
 
-from motor import formatos, ampliar as _ampliar, capas as _capas, borrar as _borrar, fondo as _fondo, imagen, seleccion as _seleccion
+from fotos import formatos, ampliar as _ampliar, capas as _capas, borrar as _borrar, fondo as _fondo, imagen, seleccion as _seleccion
 
 LADO_VISTA = 1600       # lado largo de la copia chica que se usa para la vista previa
 TOPE_HISTORIAL = 200

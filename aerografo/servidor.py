@@ -15,10 +15,10 @@ import threading
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from motor import dialogo, imagen, presets
-from motor.lote import ErrorLote, Lote
-from motor.proyecto import ErrorProyecto, Proyecto
-from motor.trabajo import Exportacion
+from fotos import dialogo, imagen, presets
+from fotos.lote import ErrorLote, Lote
+from fotos.proyecto import ErrorProyecto, Proyecto
+from fotos.exportacion import Exportacion
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(AQUI, "web")

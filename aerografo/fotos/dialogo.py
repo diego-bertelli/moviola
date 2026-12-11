@@ -12,7 +12,7 @@ import subprocess
 import sys
 import threading
 
-from motor import ganchos
+from motor import gancho_de_prueba
 
 _candado = threading.Lock()
 
@@ -37,7 +37,7 @@ class ErrorDialogo(RuntimeError):
 
 
 def elegir_carpeta(inicial="", titulo="Elegí una carpeta", espera=900):
-    falso = ganchos.env("AEROGRAFO_DIALOGO")
+    falso = gancho_de_prueba("AEROGRAFO_DIALOGO")
     if falso is not None:
         return falso
     if not _candado.acquire(blocking=False):

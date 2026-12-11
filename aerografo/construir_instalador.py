@@ -27,7 +27,7 @@ MARCA = ".aerografo-instalador"                     # solo se borra una carpeta 
 PAQUETES_RAIZ = ("numpy", "pillow", "pywebview", "onnxruntime-directml", "rawpy", "pillow-heif")
 SIN_COPIAR_LIB = {"test", "idlelib", "turtledemo", "lib2to3", "ensurepip", "site-packages", "__pycache__", "venv", "pydoc_data"}
 PROGRAMA = ("app.py", "servidor.py", "LICENSE")
-CARPETAS = ("motor", "web", "recursos")
+CARPETAS = ("fotos", "web", "recursos")
 
 try:
     from packaging.markers import Marker
@@ -170,6 +170,10 @@ def main():
         shutil.copy2(os.path.join(AQUI, f), os.path.join(paquete, f))
     for c in CARPETAS:
         copiar_arbol(os.path.join(AQUI, c), os.path.join(paquete, c))
+    # la base común de Moviola que usa `fotos` (dónde están los modelos, los ganchos de prueba, la clase Trabajo): solo estos dos archivos
+    os.makedirs(os.path.join(paquete, "motor"))
+    for f in ("__init__.py", "trabajos.py"):
+        shutil.copy2(os.path.join(os.path.dirname(AQUI), "motor", f), os.path.join(paquete, "motor", f))
     escribir(os.path.join(paquete, "Aerografo.bat"), BAT_LANZAR)
     escribir(os.path.join(paquete, "Aerografo-consola.bat"), BAT_CONSOLA)
     shutil.copytree(os.path.join(AQUI, "instalador"), os.path.join(DESTINO, "instalador"))

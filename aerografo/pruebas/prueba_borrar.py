@@ -14,8 +14,8 @@ sys.path.insert(0, os.path.dirname(AQUI))
 import numpy as np
 from PIL import Image, ImageDraw
 
-from motor import borrar, imagen
-from motor.proyecto import ErrorProyecto, Proyecto
+from fotos import borrar, imagen
+from fotos.proyecto import ErrorProyecto, Proyecto
 
 fallas = []
 
