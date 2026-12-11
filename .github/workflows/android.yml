@@ -5,7 +5,7 @@ name: Android
 
 on:
   push:
-    branches: [android]
+    branches: [android, integracion]
     paths: ['android/**', 'api/**', 'motor/**', 'web/**', 'app.py', '.github/workflows/android.yml']
   workflow_dispatch:
 
