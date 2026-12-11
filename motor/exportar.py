@@ -872,6 +872,10 @@ def _correr(cmd, total_us, avisar, cancelar, parcial, cwd=None):
             raise ExportError("No pude exportar: el FFmpeg de esta computadora es demasiado viejo para Moviola. "
                               + ("Instalá Moviola con su instalador (trae el suyo) o actualizá FFmpeg." if os.name == "nt" else
                                  "Necesita FFmpeg 6 o más nuevo (Linux Mint 22 o Ubuntu 24.04 lo traen)."))
+        from motor import capacidades as _cap
+        falta = _cap.que_falta(errores)            # el FFmpeg de Android puede venir sin alguna parte: se dice cuál, con palabras
+        if falta:
+            raise ExportError("No pude exportar. " + falta)
         detalle = (errores[-1] if errores else "ffmpeg terminó con error %s" % proc.returncode)
         detalle = re.sub(r"\[[^\]]*\]\s*", "", detalle)[:200]      # sin los prefijos tecnicos de ffmpeg
         raise ExportError("No pude exportar. %s" % detalle)

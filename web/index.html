@@ -899,6 +899,27 @@
 <!-- ============ capa de arrastre ============ -->
 <div id="zona-suelta" hidden><p>Soltá el video acá</p></div>
 
+<!-- ============ el selector de archivos de la pagina (Android: web/selector.js) ============ -->
+<dialog id="dlg-selector" aria-labelledby="sel-titulo">
+  <form method="dialog" id="sel-form" novalidate>
+    <h2 id="sel-titulo" class="exp__titulo" data-sin-traducir></h2>
+    <div id="sel-raices" class="sel__raices"></div>
+    <div class="sel__donde">
+      <button id="sel-arriba" class="boton boton--chico" type="button">Carpeta de arriba</button>
+      <span id="sel-carpeta" class="sel__carpeta" data-sin-traducir></span>
+    </div>
+    <ul id="sel-lista" class="sel__lista"></ul>
+    <p id="sel-vacia" class="exp__nota" hidden>Esta carpeta está vacía.</p>
+    <label id="sel-nombre-campo" class="sel__campo" hidden><span>Nombre del archivo</span>
+      <input id="sel-nombre" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="180"></label>
+    <p id="sel-error" class="exp__error" hidden></p>
+    <div class="exp__pie">
+      <button id="sel-cancelar" class="boton" type="button">Cancelar</button>
+      <button id="sel-aceptar" class="boton boton--primario" type="button">Abrir</button>
+    </div>
+  </form>
+</dialog>
+
 <script src="idioma.js"></script>   <!-- el idioma y sus textos (lo arma el programa: motor/idiomas.py) -->
 <script src="i18n.js"></script>
 <script src="parcial.js"></script>
@@ -923,5 +944,6 @@
 <script src="exportar.js"></script>
 <script src="sincro.js"></script>
 <script src="medidores.js"></script>
+<script src="selector.js"></script>      <!-- el selector de archivos de la pagina (solo actua en Android) -->
 </body>
 </html>

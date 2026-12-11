@@ -37,32 +37,21 @@ class MediosAPI:
 
     def _datos_solo_audio(self, ruta):
         """Info de un archivo que no tiene video (mp3, wav, flac, m4a...)."""
-        with av.open(ruta, options={'protocol_whitelist': 'file'}) as contenedor:
-            pistas = list(contenedor.streams.audio)
-            if not pistas:
-                raise ValueError('El archivo no tiene ni video ni audio que se pueda leer.')
-            pista = pistas[0]
-            contexto = pista.codec_context
-            duracion = 0.0
-            if contenedor.duration:
-                duracion = float(contenedor.duration) / av.time_base
-            elif pista.duration is not None and pista.time_base:
-                duracion = float(pista.duration * pista.time_base)
-            try:
-                canales = len(contexto.layout.channels)
-            except Exception:
-                canales = getattr(contexto, 'channels', 0) or 0
-            codec = (contexto.name or '').lower()
-            ext = os.path.splitext(ruta)[1].lower()
-            return {
-                'solo_audio': True,
-                'codec': codec,
-                'canales': canales,
-                'frecuencia': int(contexto.sample_rate or 0),
-                'duracion': duracion,
-                'pistas_audio': len(pistas),
-                'web_compatible': ext in _AUDIO_WEB_EXT and codec in _AUDIO_WEB_CODEC,
-            }
+        try:
+            d = cuadros.datos_audio(ruta)
+        except cuadros.SinAudio:
+            raise ValueError('El archivo no tiene ni video ni audio que se pueda leer.')
+        codec = d['codec']
+        ext = os.path.splitext(ruta)[1].lower()
+        return {
+            'solo_audio': True,
+            'codec': codec,
+            'canales': d['canales'],
+            'frecuencia': d['frecuencia'],
+            'duracion': d['duracion'],
+            'pistas_audio': d['pistas'],
+            'web_compatible': ext in _AUDIO_WEB_EXT and codec in _AUDIO_WEB_CODEC,
+        }
 
     def picos_fuente(self, fid):
         """Picos del espectro de una fuente (para dibujar la onda de cada clip). Si todavia no se calcularon (un video recien sumado

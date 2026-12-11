@@ -20,8 +20,7 @@ from motor import vigilar_cancelacion as _vigilar
 import tempfile
 from motor import prefijo_temporal as _prefijo_temporal
 
-import av
-
+from motor import cuadros as _cuadros          # los cuadros clave: con PyAV si está, o con ffprobe
 from motor import exportar as _ex
 from motor import proxy as _proxy
 from motor.proyecto import TOL
@@ -41,15 +40,10 @@ def cuadros_clave(ruta):
     estado = os.stat(ruta)
     clave = (os.path.abspath(ruta), estado.st_mtime_ns, estado.st_size)
     if clave not in _memo_claves:
-        tiempos = []
-        with av.open(ruta, options={"protocol_whitelist": "file"}) as c:
-            s = c.streams.video[0]
-            for paquete in c.demux(s):
-                if paquete.is_keyframe and paquete.pts is not None:
-                    tiempos.append(float(paquete.pts * s.time_base))
+        tiempos = _cuadros.cuadros_clave(ruta)
         if len(_memo_claves) > 32:
             _memo_claves.clear()
-        _memo_claves[clave] = sorted(tiempos)
+        _memo_claves[clave] = tiempos
     return _memo_claves[clave]
 
 
@@ -149,7 +143,7 @@ def analizar(p):
         tramos, _, ext = _plan(p)
     except ErrorCopia as e:
         return {"posible": False, "motivo": str(e), "ext": ".mkv", "adelanto_max": 0.0, "cortes": 0}
-    except (OSError, _proxy.ProxyError, av.error.FFmpegError) as e:
+    except (_proxy.ProxyError,) + _cuadros.ERRORES_DE_LECTURA as e:
         return {"posible": False, "motivo": "No pude leer los videos: %s" % e, "ext": ".mkv", "adelanto_max": 0.0, "cortes": 0}
     return {"posible": True, "motivo": "", "ext": ext, "adelanto_max": round(max(t["adelanto"] for t in tramos), 3),
             "cortes": sum(1 for t in tramos if t["adelanto"] > 1e-3)}

@@ -1,0 +1,196 @@
+# Moviola en Android: plan de trabajo y de verificación
+
+Estado (10 de diciembre de 2026): **el APK compila en GitHub Actions y la prueba del emulador pasó en Android 10 y 14**
+(x86_64; corrida del commit `53327ee`: abre, mira, edita, exporta video y audio, y guarda el proyecto por el selector). El
+FFmpeg se armó con MP3, PNG, FreeType, HarfBuzz, FriBidi y libass en los dos ABI (sin el aviso del respaldo). Con las letras y
+whisper-cli adentro (corrida de `0e40b27`), el emulador también **quema un subtítulo (se ve en el video) y transcribe voz sintética**.
+**En un teléfono real** (Diego, 11 de diciembre de 2026; no sé qué modelo ni qué Android): abre y muestra sus carpetas con el permiso de medios, y el preset «Reel en un clic» (cortar silencios y subtitular, con voz real) anduvo. Eso
+prueba que el FFmpeg y el whisper de `arm64-v8a` corren. Sin probar: `drawtext` (texto suelto), otros presets y la velocidad. Más abajo, «Qué anda y qué no», con lo que se sabe de cada cosa y cómo se supo.
+Rama `android`. Nada de esto cambia cómo anda Moviola en Windows y Linux.
+
+Objetivo: la misma herramienta y la misma experiencia que en la PC, hasta donde la plataforma deje. Camino elegido:
+un APK con Python adentro (Chaquopy), la interfaz `web/` en el WebView del sistema y el servidor local de siempre
+(`motor/servidor.py`) en `127.0.0.1`.
+
+## Lo que Android obliga a cambiar
+
+| Tema | En la PC | En Android |
+|---|---|---|
+| Leer cuadros | PyAV (`motor/video.py`) | PyAV no tiene versión para Android: `motor/video_cli.py`, con `ffprobe` y `ffmpeg` |
+| FFmpeg | Programa aparte, en una carpeta | Solo se puede ejecutar lo que viaja dentro del APK: va como `libffmpeg.so` y `libffprobe.so` en la carpeta de bibliotecas nativas, compilado con el NDK |
+| Codificar | x264, NVENC, QSV, AMF, VA-API | `h264_mediacodec` (el codificador del teléfono) y x264 como respaldo |
+| Ventana | pywebview (WebView2 o GTK) | Una `Activity` con un `WebView` |
+| Elegir archivos | Diálogo del sistema o tkinter | El selector de Android entrega `content://`, que FFmpeg no abre: la página dibuja el suyo (`web/selector.js`, `api/selector.py`) sobre las carpetas del teléfono que la app permite, con rutas de verdad |
+| Trabajos largos | Hilos | Un servicio en primer plano con notificación, o Android los corta al apagar la pantalla |
+| IA con ONNX | `onnxruntime` de Python | No hay rueda para Android: ONNX Runtime para Android (Java) llamado desde Python |
+| whisper | `whisper-cli` | whisper.cpp compilado con el NDK, modelos `base` o `small` |
+| Bibliotecas de Python | PyPI | El índice de Chaquopy trae NumPy, Pillow y sentencepiece; no trae `av`, `onnxruntime` ni `ctranslate2` |
+
+## Etapas
+
+1. **El motor sin PyAV y sin ventana** (comprobado entero en Linux). Hecho.
+   - [x] Motor de cuadros con ffprobe y ffmpeg (`motor/video_cli.py`, `pruebas/prueba_video_cli.py`).
+   - [x] `motor/cuadros.py` elige el motor: PyAV si está, si no el nuevo. Es, con `motor/video.py`, el único módulo
+         que nombra a PyAV; trae con las dos versiones lo que el resto le pedía a PyAV: datos de un audio, tabla de
+         tiempos, cuadros clave y cuadros sin comprimir (`pruebas/prueba_cuadros.py` compara las dos).
+   - [x] `av` afuera de `api/base.py`, `api/medios.py`, `motor/proxy.py`, `motor/sin_recodificar.py`,
+         `motor/lotes.py`, `motor/objetos.py` y `motor/gpu.py`.
+   - [x] Arranque sin pywebview ni tkinter (`android/python/arranque.py`): `iniciar(datos, cache, programas,
+         carpetas)` devuelve la dirección para el WebView; `ocupada()` y `cerrar()`.
+   - [x] Elegir archivos desde la página (`api/selector.py`, `web/selector.js`): abrir uno, abrir varios, elegir
+         carpeta y guardar, sin salir de las carpetas permitidas.
+   - [x] Interfaz para el dedo: lo que se toca mide 44 px o más (`@media (pointer: coarse)`); la línea de tiempo ya
+         usaba eventos de puntero y anda con el dedo (tocar, arrastrar). Falta el pellizco para acercar: están los
+         botones − y +.
+   - [x] «Android simulado» (`pruebas/prueba_android_simulado.py`).
+2. **El APK** (se comprueba en GitHub Actions). En curso.
+   - [x] Proyecto Gradle con Chaquopy (`android/`): `MainActivity` (WebView), `MoviolaService` (servicio en primer
+         plano que llama a `arranque.iniciar`) y `Programa` (copia `app.py`, `api/`, `motor/` y `web/` a la carpeta de
+         la app: el servidor lee `web/` del disco). Compila: APK de prueba de 89,6 MB.
+   - [x] FFmpeg 9.1 armado con el NDK (`android/ffmpeg/construir.sh`) para `arm64-v8a` y `x86_64`, con páginas de
+         16 KB, como `libffmpeg.so` y `libffprobe.so`.
+   - [x] La prueba del emulador en verde (`android/probar_emulador.py`, Android 10 y 14, x86_64): corrida del commit `c83595d`.
+         Con los cambios de la auditoría hay que repetirla.
+   - [ ] Probar en un teléfono real y con el FFmpeg de `arm64-v8a` ejecutándose (se compila, pero nunca corrió).
+   - [ ] Fijar con SHA-256 lo que baja Chaquopy (numpy 1.26.2 y pillow 11.0.0 ya tienen versión fija; faltan los hashes, también de sus dependencias `chaquopy-*`).
+   - [ ] Que el FFmpeg de Android tenga lo que usa Moviola: ver la tabla de «Qué anda y qué no».
+   - [x] Las letras: el APK trae Liberation 2.1.5 y DejaVu 2.37 (con sus licencias; `android/obtener-recursos.sh`, cada descarga por
+         su SHA-256) y `Programa.java` las copia a `files/datos/fonts`, donde ya buscaba `motor/letras.py`. Comprobado en el
+         emulador (Android 10 y 14): un subtítulo quemado se ve en el video. Quedan sin traer Noto Sans, Arimo, Tinos, Gelasio,
+         Anton y Oswald (las que usan los diseños de texto con esas letras): en su lugar sale la equivalente libre.
+   - [x] Transcribir (whisper.cpp b5454, el mismo commit que Windows y Linux, armado con el NDK: `android/whisper/construir.sh`) y el
+         modelo `ggml-base.bin` (142 MB, el más liviano; el APK pasa de 90 a unos 240 MB) dentro del APK. Comprobado en el emulador
+         con voz sintética en inglés (espeak-ng): salió «hello world. this is a test on the some titles on the phone» en 34 a 38 s. **No se probó
+         con voz real ni en español, ni la calidad del modelo «base» (se equivoca más que los grandes), ni la velocidad en un teléfono.**
+   - [ ] Una firma fija para el APK. El de prueba se firma con una clave que se genera en cada corrida: no se puede
+         instalar uno encima del anterior, hay que desinstalar, y al desinstalar se pierden los ajustes y la app deja
+         de ver los proyectos que había guardado (no son archivos «de medios»).
+   - [ ] Probar la PÁGINA dentro del WebView. La prueba del emulador habla con el servidor por HTTP: no mira si el
+         WebView carga, si se ve bien ni si reproduce. El APK de prueba deja el WebView abierto a las herramientas de
+         Chrome (`adb forward` a `webview_devtools_remote_<pid>`): por ahí se puede.
+   - [ ] Un proyecto `.moviola` traído de la PC no es un archivo «de medios»: hace falta «Importar» con el selector
+         de Android, que lo copie a `Documents`.
+   - [ ] En Android todavía dice cosas de PC: el aviso de la GPU (ya dice «teléfono»; las traducciones nuevas, a revisar por quien hable cada idioma), «con un
+         clic», la ruta entera del teléfono en «Guardar en». «Mostrar en la carpeta» y los enlaces de «Acerca de»
+         necesitan su versión de Android (un `Intent`). MediaCodec (la placa del teléfono) no está: todo se codifica
+         con x264.
+   - [ ] Teléfonos de 32 bits (`armeabi-v7a`): no hay FFmpeg ni Python para ellos.
+3. **Lo que falta para igualar a la PC**: subtítulos (whisper.cpp), títulos y subtítulos quemados (letras libres que
+   ya trae `motor/letras.py`), IA con ONNX, bajar videos, compartir hacia y desde otras apps.
+
+## Qué anda y qué no (auditoría del 10 de diciembre de 2026)
+
+Cada renglón dice cómo se sabe: **emulador** (lo mostró una corrida de Actions), **Linux** (reproducido en una PC con
+Linux), **código** (leído, no corrido) o **Android** (sale de cómo se comporta el sistema; falta verlo en un teléfono).
+
+Lo que anda:
+
+- El APK compila, se instala y abre; Python y el programa cargan; el servidor local arranca (emulador).
+- FFmpeg corre desde la carpeta de bibliotecas nativas y lee un video por su ruta (emulador, según el mensaje del
+  commit `4c521c7`: la corrida llegó hasta exportar).
+- En un Chrome con forma de teléfono, contra el programa levantado como en Android: abrir, tocar y arrastrar en la
+  línea de tiempo, reproducir, dividir, borrar y exportar (Linux).
+
+Lo que no andaba y se arregló en esta auditoría:
+
+| Qué pasaba | Cómo se supo | Arreglo |
+|---|---|---|
+| «Atrás» con el selector de archivos abierto: se cerraba sin contestar y no se podía abrir ningún archivo más hasta reiniciar la app. Lo mismo dejaba sin contestar el «¿Guardar los cambios?» y cerraba «Exportar» en medio de una exportación | Linux (Chrome, con el mismo guion que corre la app) | «Atrás» manda el evento `cancel`, como Esc en la PC; el selector contesta «cancelado» si lo cierran por cualquier camino |
+| En Android 10 no se puede abrir ningún archivo de la memoria compartida por su ruta | Android | `requestLegacyExternalStorage` y `WRITE_EXTERNAL_STORAGE` hasta Android 10 |
+| En Android 7 la app se caería al arrancar (`java.nio.file.Files` existe desde Android 8) | código | `Programa.java` sin esa clase |
+| «Guardar como» proponía la carpeta del video (`DCIM/Camera`, `Movies`), donde Android 11 o más nuevo no deja crear un `.moviola` | Android | la app dice qué acepta cada carpeta y el selector, al guardar, solo ofrece las que sirven |
+| Exportar audio a «Videos» pasaba la prueba de escritura y fallaba después | Android | la prueba se hace con la extensión de lo que se va a exportar |
+| Con el FFmpeg recortado, los errores eran «Filter not found» y «Encoder not found», y se ofrecían tipos de archivo que no se pueden escribir | Linux | `motor/capacidades.py` |
+
+Lo que usa Moviola y el FFmpeg de Android no tenía. Se armó en Linux el mismo FFmpeg (9.1, mismas opciones) y se
+corrieron contra él 41 pruebas del motor: fallaron 22. Con lo que se agregó a `construir.sh`:
+
+| Parte | Sin ella no anda | Estado en `construir.sh` |
+|---|---|---|
+| zlib (PNG) | fotos PNG, máscaras, recortes, quitar el fondo, seguir caras, composición | agregada (la del sistema) |
+| LAME | exportar MP3 | agregada |
+| FreeType + HarfBuzz | escribir texto (`drawtext`) | agregadas con `CON_TEXTO=1`; si fallan al compilar para Android, el flujo arma sin ellas y avisa |
+| FriBidi + libass | quemar subtítulos (`ass`) | ídem |
+| zimg | videos HDR (los que graban muchos teléfonos): `zscale` | falta |
+| vid.stab | estabilizar | falta |
+| rubberband | cambiar la velocidad sin cambiar el tono | falta |
+| x265, SVT-AV1, libvpx, libopus, libvorbis | exportar H.265, AV1, WebM, Opus, OGG | faltan (Moviola no los ofrece si no están) |
+| dav1d | leer videos AV1 | falta |
+
+Medido en Linux, con FFmpeg 9.1 armado tres veces con las opciones de `construir.sh` y las 41 pruebas del motor
+que no abren ventana (Moviola atada a ese FFmpeg con `motor.fijar_herramienta`, como en la app):
+
+- como estaba (solo x264): fallan 22 (dos de ellas, `prueba_cuadros` y `prueba_video_cli`, porque arman sus propios
+  archivos de prueba con ese FFmpeg y necesitan MP3 y Opus: no cuentan);
+- con zlib y LAME: de las otras 20 quedan 12;
+- con FreeType, HarfBuzz, FriBidi y libass además: quedan 8. Texto, composición, guardado y rutas raras pasan;
+  subtítulos llega al mismo punto que con el FFmpeg de la PC (su única falla en Linux es que busca PowerShell).
+  Las que quedan: velocidad con tono (rubberband), estabilizar (vid.stab), HDR (zimg), H.265 (x265), leer AV1
+  (dav1d), una que prueba la placa de video y una de letras que depende de fontconfig.
+
+No apareció ninguna orden de Moviola que FFmpeg 9.1 rechace por ser más nuevo: todo lo que falló fue por una parte
+que faltaba. Esto mide el FFmpeg, no el teléfono: la compilación para Android de zlib y LAME tampoco se probó acá.
+
+Lo que todavía no se sabe:
+
+- Por qué fallaron las dos corridas del emulador más nuevas: el registro de Actions solo se ve con la cuenta de
+  GitHub.
+- Si el WebView del teléfono muestra y reproduce como el Chrome de escritorio.
+- Si la receta de FreeType, HarfBuzz, FriBidi y libass compila con el NDK: en Linux, con las mismas versiones y
+  opciones, compila y los filtros andan.
+
+## Cómo se comprueba cada cambio
+
+**Nivel 1, en Linux, antes de subir nada**
+- La suite completa tiene que quedar igual o mejor que antes del cambio.
+- Cada pieza que reemplaza a PyAV se compara contra PyAV sobre los mismos archivos (como `prueba_video_cli.py`):
+  mismos números, mismos cuadros.
+- «Android simulado»: pruebas que corren el motor con `av`, `webview` y `tkinter` bloqueados, con los archivos
+  llegando como los entrega Android y con FFmpeg ejecutable solo desde una carpeta. Si el motor intenta algo que
+  Android prohíbe, la prueba falla.
+- La interfaz en tamaño teléfono: Chrome simulando un teléfono táctil contra el servidor real; recorridos con el
+  dedo, sin errores en la consola, sin desborde horizontal, botones de 44 px o más, y una captura de cada pantalla.
+- La suite completa corrida también con `MOVIOLA_SIN_PYAV=1`: toda la aplicación, ventana incluida, leyendo con el
+  motor sin PyAV. Así apareció un aviso de error que salía distinto.
+
+**Nivel 2, en GitHub Actions**
+- El APK compila. En el emulador: la app abre, la página carga, importa un video de prueba, exporta 5 segundos y
+  el resultado se revisa con `ffprobe`.
+
+**Nivel 3, en un teléfono de verdad**
+- Lo que ningún emulador muestra: un 4K de la cámara, exportar con la pantalla apagada, girar el teléfono, poco
+  espacio libre, compartir un video hacia Moviola, la temperatura y la velocidad.
+
+Regla: nivel 1 en verde antes de subir; nivel 2 en verde antes de pedir que alguien instale. Lo escrito y no
+compilado se dice.
+
+## Cómo probar en una PC lo que va a correr en el teléfono
+
+- `python -I pruebas/prueba_android_simulado.py`: arranca con `android/python/arranque.py`, con PyAV, pywebview,
+  tkinter, GTK, onnxruntime y ctranslate2 bloqueados y el PATH vacío (FFmpeg solo como `libffmpeg.so`), y hace por
+  HTTP lo que haría el WebView: abrir, pedir cuadros, editar, exportar.
+- `MOVIOLA_SIN_PYAV=1` delante de cualquier prueba o de `python app.py`: usa el motor sin PyAV.
+- `MOVIOLA_ANDROID=1`: los datos van al perfil y no hay `setpriv`, como en el teléfono.
+- Las dos variables solo valen en la copia de desarrollo (`motor.gancho_de_prueba`); en el teléfono Android se
+  detecta solo (`sys.getandroidapilevel`).
+
+## Medido hasta ahora
+
+- `motor/video_cli.py` contra `motor/video.py`, video 1080p H.264: abrir 0,10 s contra 0,04 s; un cuadro al azar
+  144 ms contra 63 ms (Linux, 2 núcleos). En un teléfono va a ser más lento; el visor reproduce con `<video>`, así
+  que los cuadros sueltos se usan para las miniaturas y para pararse en un cuadro exacto.
+- `motor/cuadros.py`, las dos versiones sobre 13 archivos (mp4, mp4 de velocidad variable, mkv, con dos pistas de
+  audio, con el video que empieza después del audio, mp3, wav, flac, m4a, ogg, opus, un video mudo y uno que no es un
+  video): mismos datos de audio, misma tabla de tiempos y mismos cuadros clave (diferencia menor a un microsegundo), y
+  el mismo error con el archivo que no sirve. Una diferencia que no es del camino sino de la versión de FFmpeg: la
+  duración de un mp3 de 4 s da 4,049 s con el ffprobe 6.1 de Linux Mint (cuenta el relleno del codificador) y 4,000 s
+  con el FFmpeg más nuevo que trae PyAV. Con `MOVIOLA_SIN_PYAV=1` eso hace fallar un control de
+  `prueba_linea_tiempo_app.py` (tirar del final de una música: el borde está 46 ms más allá). Para el APK: compilar
+  un FFmpeg actual y correr `prueba_cuadros.py` con ese `ffprobe` para confirmar que la duración coincide.
+- Los cuadros sin comprimir, sobre 6 videos (mp4, velocidad variable, mkv, girado como los de un celular, corrido y
+  MPEG sin índice): cada camino entrega el mismo cuadro (diferencia media 1,1 de 255, contra 11,1 del cuadro de al lado).
+- En un Chrome con forma de teléfono (412 × 915, táctil) contra Moviola levantada con `arranque.py`: abrir un video
+  de «Cámara» con el selector, tocar y arrastrar en la línea de tiempo, reproducir, dividir, borrar un clip, elegir la
+  carpeta y exportar (6 s, 1280 × 720, MP4). Sin errores en la consola y sin desborde hacia los costados. Antes del
+  cambio de tamaños, 24 de los 35 controles del editor medían menos de 40 px de lado; ahora ninguno menos de 44.
+  Chrome de escritorio no es el WebView de un teléfono: es lo más parecido que se puede correr sin el APK.

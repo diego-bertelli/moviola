@@ -94,7 +94,9 @@ function mostrarError(texto) {
 
 /* ---------- el formulario ---------- */
 function pintarFormato() {
+  const sinFormato = (X.op && X.op.sin_formato) || [];        // los que el FFmpeg de esta instalación no sabe escribir
   ex.dlg.querySelectorAll('[data-formato]').forEach((b) => {
+    b.hidden = sinFormato.includes(b.dataset.formato);
     const activo = b.dataset.formato === X.formato;
     b.setAttribute('aria-checked', activo ? 'true' : 'false');
     b.classList.toggle('exp__op--activo', activo);
@@ -191,7 +193,7 @@ function prepararFormulario(op) {
   if (!hayFrases) { ex.subsQuemar.checked = false; ex.subsSrt.checked = false; ex.subsVtt.checked = false; }
 
   // Un formato que recordamos de antes solo vale si el proyecto actual lo puede dar.
-  const sirve = (f) => !!f && (esAudio(f) ? conAudio : conVideo);
+  const sirve = (f) => !!f && !(op.sin_formato || []).includes(f) && (esAudio(f) ? conAudio : conVideo);
   if (!sirve(X.formato)) X.formato = conVideo ? 'original' : 'wav';
 
   if (!X.carpeta) X.carpeta = op.carpeta;

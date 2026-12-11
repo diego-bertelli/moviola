@@ -37,7 +37,6 @@ from PIL import Image
 from motor import como_conseguir as _como_conseguir, ONNX_PIP as _ONNX_PIP
 from motor import carpeta_programas as _carpeta_programas, EXE as _EXE      # dónde y cómo se llaman los programas en este sistema
 from motor import proxy as _proxy
-from motor import OPCIONES_SOLO_ARCHIVOS
 from motor import gancho_de_prueba as _gancho      # las variables de las pruebas no valen en una copia repartida
 
 CARPETA = "SAM2"
@@ -254,7 +253,7 @@ def _cuadros_del_tramo(fuente, desde, hasta, tasa, cancelar):
     cuadros corrido). fuente = {"ruta", "indice", "ancho", "alto", "cero"}: ancho y alto los que se ven (píxeles
     cuadrados), cero el segundo del contenedor que es el cero de la fuente (su primer cuadro). Opcional "giro": la rotación
     que el archivo pide al mostrarlo (la de los celulares, como la da ffprobe: -90 = girar a la derecha)."""
-    import av
+    from motor import cuadros
     w, h = _tam_lectura(fuente["ancho"], fuente["alto"])
     vueltas = (int(round(float(fuente.get("giro") or 0) / 90.0))) % 4      # para np.rot90 (al revés de las agujas)
     lw, lh = (h, w) if vueltas % 2 else (w, h)                              # se lee derecho y después se gira
@@ -266,49 +265,19 @@ def _cuadros_del_tramo(fuente, desde, hasta, tasa, cancelar):
     if not metas:
         return
     cero = float(fuente.get("cero") or 0.0)
-    out = [0]                                             # cuantos se entregaron
+    entregados = 0
     try:
-        cont = av.open(fuente["ruta"], options=OPCIONES_SOLO_ARCHIVOS)     # una lista de reproduccion no puede pedir direcciones de internet
-    except Exception as e:
+        # con PyAV si está, y si no (Android) con ffmpeg: motor/cuadros.py
+        for i, a in cuadros.cuadros_rgb(fuente["ruta"], fuente["indice"], lw, lh, metas, cero, cancelar):
+            entregados += 1
+            yield metas[i], (np.ascontiguousarray(np.rot90(a, vueltas)) if vueltas else a)
+    except cuadros.NoAbre as e:
         raise ErrorObjetos("No pude abrir el video para seguir el objeto: %s" % e)
-    try:
-        st = next((x for x in cont.streams.video if x.index == fuente["indice"]), None) or cont.streams.video[0]
-        st.thread_type = "AUTO"
-        try:
-            cont.seek(int(max(0.0, metas[0] + cero - 1.0) / st.time_base), stream=st, backward=True)
-        except Exception:
-            cont.seek(0)
-        previo = None                                     # (segundo, cuadro)
-        i = 0
-
-        def tomar(par):
-            a = par[1].to_ndarray(width=lw, height=lh, format="rgb24")
-            out[0] += 1
-            return metas[out[0] - 1], (np.ascontiguousarray(np.rot90(a, vueltas)) if vueltas else a)
-
-        for cuadro in cont.decode(st):
-            if cancelar is not None and cancelar.is_set():
-                raise _proxy.Cancelado()
-            if cuadro.time is None:
-                continue
-            s = float(cuadro.time) - cero
-            actual = (s, cuadro)
-            while i < len(metas) and s >= metas[i] - 1e-6:
-                elegido = previo if previo is not None and metas[i] - previo[0] < s - metas[i] else actual
-                yield tomar(elegido)
-                i += 1
-            if i >= len(metas):
-                break
-            previo = actual
-        if i < len(metas) and previo is not None and metas[i] - previo[0] < 0.5:
-            yield tomar(previo)                            # el último cuadro del archivo
-    except _proxy.Cancelado:
-        raise
     except Exception as e:
-        if not out[0]:
+        if not entregados:
             raise ErrorObjetos("No pude leer el video para seguir el objeto: %s" % e)
-    finally:
-        cont.close()
+    if cancelar is not None and cancelar.is_set():
+        raise _proxy.Cancelado()
 
 
 def leer_cuadro(fuente, s):

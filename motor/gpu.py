@@ -18,7 +18,7 @@ Dos cuidados que salieron de medir en la PC de desarrollo:
     la velocidad y "Automatico" solo usa la GPU donde gana.
 """
 
-from motor import herramienta as _herramienta, programa_de_windows, OPCIONES_SOLO_ARCHIVOS, prefijo_temporal
+from motor import herramienta as _herramienta, programa_de_windows, OPCIONES_SOLO_ARCHIVOS, prefijo_temporal, es_android
 import hashlib
 import json
 import os
@@ -227,11 +227,8 @@ def _huella(equipo):
                            timeout=15, creationflags=_SIN_VENTANA).stdout.splitlines()[0]
     except (OSError, IndexError, subprocess.SubprocessError):
         v = "?"
-    try:
-        import av
-        pyav = av.__version__
-    except Exception:
-        pyav = "?"
+    from motor import cuadros
+    pyav = cuadros.VERSION_PYAV
     base = "|".join([str(VERSION), v, pyav, equipo["procesador"]] +
                     ["%s:%s" % (g["nombre"], g["controlador"]) for g in equipo["gpus"]])
     return hashlib.sha1(base.encode("utf-8")).hexdigest()[:16]
@@ -297,6 +294,9 @@ def _nombres_de_codificadores():
 
 def _sondear_decodificacion(tmp):
     """Prueba cada acelerador a traves de PyAV (quien decodifica) y mide si conviene."""
+    from motor import cuadros
+    if not cuadros.HAY_PYAV:
+        return {}, ""                  # sin PyAV (Android) los cuadros los decodifica ffmpeg: no hay nada que probar acá
     try:
         import av
         from av.codec.hwaccel import HWAccel, hwdevices_available
@@ -471,6 +471,11 @@ def resumen(det):
     """Lo que se le muestra a la persona: un titulo, lineas y si hay GPU util."""
     if not det:
         return {"titulo": "Comprobando la aceleración por GPU…", "lineas": [], "util": False,
+                "puede_codificar": False, "puede_decodificar": False, "nivel": "info"}
+    if es_android():
+        # En el teléfono la placa no se usa (el FFmpeg de la app no trae MediaCodec) y «esta PC» no tiene sentido: un aviso corto y propio.
+        return {"titulo": "Aceleración por GPU no disponible en este teléfono",
+                "lineas": ["En el teléfono, Moviola codifica con el procesador."], "util": False,
                 "puede_codificar": False, "puede_decodificar": False, "nivel": "info"}
     cod = codificador_disponible(det)
     dec = acelerador_decodificacion(det)

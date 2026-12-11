@@ -1,0 +1,156 @@
+// Moviola
+// Copyright (C) 2026 Diego Bertelli y Claude (Anthropic)
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
+package io.github.diegobertelli.moviola;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** La ventana de Moviola en el teléfono: un WebView que carga la página que sirve el programa (en 127.0.0.1). */
+public class MainActivity extends Activity {
+    private static final int PERMISOS = 1;
+    private WebView web;
+    private final Handler manejador = new Handler(Looper.getMainLooper());
+    private boolean cargada;
+    private boolean iniciado;
+
+    @Override
+    protected void onCreate(Bundle guardado) {
+        super.onCreate(guardado);
+        web = new WebView(this);
+        setContentView(web);
+        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest p) {
+                Uri u = p.getUrl();
+                if ("127.0.0.1".equals(u.getHost())) return false;          // la propia Moviola
+                try {                                                        // un enlace de afuera se abre en el navegador, nunca acá
+                    if ("https".equals(u.getScheme()) || "http".equals(u.getScheme())) startActivity(new Intent(Intent.ACTION_VIEW, u));
+                } catch (Exception ignorada) { }
+                return true;
+            }
+        });
+        pedirPermisos();
+    }
+
+    /** Los permisos para abrir los videos, la música y las fotos, y el del aviso del servicio. Si se niegan, igual arranca: solo
+     *  que el selector no va a ver nada. */
+    private void pedirPermisos() {
+        List<String> faltan = new ArrayList<>();
+        if (Build.VERSION.SDK_INT >= 33) {
+            faltan.add(Manifest.permission.READ_MEDIA_VIDEO);
+            faltan.add(Manifest.permission.READ_MEDIA_AUDIO);
+            faltan.add(Manifest.permission.READ_MEDIA_IMAGES);
+            faltan.add(Manifest.permission.POST_NOTIFICATIONS);
+        } else if (Build.VERSION.SDK_INT >= 23) {
+            faltan.add(Manifest.permission.READ_EXTERNAL_STORAGE);
+            if (Build.VERSION.SDK_INT <= 29) faltan.add(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+        }
+        faltan.removeIf(p -> checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED);
+        arrancar();                                   // el programa no espera los permisos: solo hacen falta para mirar las carpetas
+        if (!faltan.isEmpty()) requestPermissions(faltan.toArray(new String[0]), PERMISOS);
+    }
+
+    /** Si negaron el permiso de medios, Android deja ver las carpetas pero esconde los videos, el audio y las fotos: el selector
+     *  mostraría «carpetas sin archivos» y no se entendería por qué. Se explica, y se ofrece ir a Ajustes (si ya lo negaron dos
+     *  veces, Android no vuelve a mostrar el cuadro: solo se puede cambiar desde ahí). */
+    @Override
+    public void onRequestPermissionsResult(int codigo, String[] permisos, int[] resultados) {
+        if (codigo != PERMISOS) return;
+        for (int i = 0; i < permisos.length; i++) {
+            boolean deMedios = permisos[i].startsWith("android.permission.READ_MEDIA_") || permisos[i].equals(Manifest.permission.READ_EXTERNAL_STORAGE);
+            if (deMedios && i < resultados.length && resultados[i] != PackageManager.PERMISSION_GRANTED) {
+                avisarPermiso();
+                return;
+            }
+        }
+    }
+
+    private void avisarPermiso() {
+        if (isFinishing() || isDestroyed()) return;
+        boolean es = Locale.getDefault().getLanguage().equals("es");
+        new AlertDialog.Builder(this)
+                .setTitle(es ? "Moviola no puede ver tus archivos" : "Moviola can't see your files")
+                .setMessage(es
+                        ? "Sin el permiso de fotos y videos, y de música y audio, el selector muestra las carpetas pero no los archivos. En Ajustes, tocá Permisos y elegí «Permitir todo» (no «Solo algunas fotos»)."
+                        : "Without the photos and videos and music and audio permissions, the picker shows folders but no files. In Settings, tap Permissions and choose \"Allow all\" (not \"Only selected photos\").")
+                .setPositiveButton(es ? "Abrir ajustes" : "Open settings", (d, w) -> startActivity(
+                        new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))))
+                .setNegativeButton(es ? "Ahora no" : "Not now", null)
+                .show();
+    }
+
+    private void arrancar() {
+        if (iniciado) return;
+        iniciado = true;
+        Intent servicio = new Intent(this, MoviolaService.class);
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(servicio);
+        else startService(servicio);
+        esperarPagina();
+    }
+
+    private void esperarPagina() {
+        if (cargada || isDestroyed()) return;
+        String u = MoviolaService.url, e = MoviolaService.error;
+        if (u != null) {
+            cargada = true;
+            web.loadUrl(u);
+        } else if (e != null) {
+            cargada = true;
+            web.loadData("<body style='background:#0f0e17;color:#fff;font-family:sans-serif;padding:24px'><h2>Moviola no pudo arrancar</h2><pre>"
+                    + android.text.TextUtils.htmlEncode(e) + "</pre>", "text/html", "UTF-8");
+        } else {
+            manejador.postDelayed(this::esperarPagina, 200);
+        }
+    }
+
+    /** «Atrás» hace en el diálogo abierto de la página lo mismo que Esc en la PC: le avisa con el evento «cancel» y lo cierra
+     *  solo si el diálogo no se opone. Cerrarlo de prepo (d.close()) deja esperando para siempre al «¿Guardar los cambios?» y al
+     *  selector de archivos, y cierra «Exportar» en medio de una exportación. Si no hay ninguno, manda la app al fondo. */
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        if (!cargada) { moveTaskToBack(true); return; }
+        web.evaluateJavascript("(function(){var d=[].slice.call(document.querySelectorAll('dialog[open]')).pop();"
+                + "if(!d)return false;if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true;})()", r -> {
+            if (!"true".equals(r)) moveTaskToBack(true);
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        manejador.removeCallbacksAndMessages(null);
+        if (isFinishing()) {
+            Context c = getApplicationContext();
+            new Thread(() -> { if (!MoviolaService.ocupada()) c.stopService(new Intent(c, MoviolaService.class)); }).start();
+        }
+        web.destroy();
+        super.onDestroy();
+    }
+}

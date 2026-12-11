@@ -23,14 +23,14 @@ _BIN = os.path.join(AQUI, 'bin')
 if os.path.isdir(_BIN):
     os.environ['PATH'] = _BIN + os.pathsep + os.environ.get('PATH', '')
 
-from motor import abrir_con_el_sistema, carpeta_datos_usuario, falta_componente      # motor/__init__.py no importa nada pesado
+from motor import abrir_con_el_sistema, carpeta_datos_usuario, es_android, falta_componente      # motor/__init__.py no importa nada pesado
 
 
 def _carpeta_de_datos():
     """Donde se escriben el registro, los ajustes y el cache: al lado del programa si se puede escribir ahi
     (carpeta propia, pendrive); si no (Archivos de programa, carpeta de red de solo lectura), en el perfil."""
     en_perfil = carpeta_datos_usuario()
-    if os.path.isfile(os.path.join(AQUI, '.moviola-instalado')) or os.path.isfile(os.path.join(AQUI, '.moviola-deb')):
+    if os.path.isfile(os.path.join(AQUI, '.moviola-instalado')) or os.path.isfile(os.path.join(AQUI, '.moviola-deb')) or es_android():
         # Instalada con el instalador: los ajustes, el registro y la cache (hasta 5 GB) no van dentro de la carpeta del programa
         # (desinstalar o actualizar no tiene que llevarselos).
         try:
@@ -53,6 +53,21 @@ def _carpeta_de_datos():
 
 
 DATOS = _carpeta_de_datos()
+
+
+def probar_escritura(carpeta, extension=None):
+    """Crea y borra un archivo temporal en la carpeta; levanta OSError si no se puede escribir ahí.
+    Primero sin extensión (lo de siempre). Si no, con la extensión de lo que se va a escribir: desde Android 11 las carpetas
+    Movies, Music y Pictures solo dejan crear archivos de su tipo, y un archivo sin extensión se rechaza aunque se pueda escribir.
+    Sin `extension` (todavía no se sabe qué se va a escribir) alcanza con que acepte un video, un audio o una imagen."""
+    ultimo = None
+    for sufijo in ('', extension) if extension else ('', '.mp4', '.mp3', '.jpg'):
+        try:
+            tempfile.NamedTemporaryFile(dir=carpeta, prefix='.moviola-', suffix=sufijo, delete=True).close()
+            return
+        except OSError as e:
+            ultimo = e
+    raise ultimo
 
 
 def _carpeta_xdg(variable, por_defecto, si_no):
@@ -137,8 +152,8 @@ def _explicar(e):
     return 'Motivo: ' + str(e)
 
 
-import av
-from motor.video import Video, SinVideo
+from motor import cuadros                       # con qué se leen los archivos: PyAV si está, o ffprobe y ffmpeg (Android)
+from motor.cuadros import Video, SinVideo
 from motor.audio import picos
 from motor.tiras import tira
 from motor.servidor import ServidorLocal
@@ -317,6 +332,7 @@ def _hay_webview2():
     return False
 
 
+SELECTOR = None                   # Android: el selector de archivos dentro de la pagina (api/selector.py); lo pone el arranque
 _COLA_PRINCIPAL = None            # en modo navegador: los dialogos se piden por aca y los atiende el hilo principal
 _LOCK_TK = threading.Lock()
 
@@ -365,12 +381,15 @@ def _tipo_traducido(tipo):
 
 def _elegir(ventana, modo, titulo, tipos=(), carpeta=None, nombre=None, extension=None):
     """El selector de archivos del sistema, el mismo para todos los «Elegir…». Con la ventana de Moviola, el de pywebview; en
-    modo navegador (ventana None), el de tkinter, con los mismos tipos de archivo.
+    modo navegador (ventana None), el de tkinter, con los mismos tipos de archivo. En Android no hay ninguno de los dos: lo
+    dibuja la pagina (SELECTOR, api/selector.py).
     modo: 'uno', 'varios', 'carpeta' o 'guardar' (con carpeta, nombre y extension de partida).
     Devuelve la ruta ('' si se canceló), o con 'varios' la lista (vacía si se canceló). Si el selector falla, la excepción sube:
     cada «Elegir…» avisa a su manera."""
     titulo = idiomas_mod.tr(titulo)
     tipos = tuple(_tipo_traducido(t) for t in tipos)
+    if ventana is None and SELECTOR is not None:
+        return SELECTOR.pedir(modo, titulo, tipos, carpeta, nombre, extension)      # Android: lo dibuja la pagina
     if ventana is not None:
         import webview
         if modo == 'carpeta':

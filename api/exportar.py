@@ -6,6 +6,15 @@
 from api.base import *  # noqa: F401,F403
 
 
+def _puede(args):
+    """¿El FFmpeg de esta instalación tiene los codificadores que nombran estos argumentos (-c:v X, -c:a X)?"""
+    from motor import capacidades
+    if callable(args):
+        args = args('alta')
+    args = list(args or ())
+    return all(capacidades.tiene_codificador(args[i + 1]) for i, a in enumerate(args[:-1]) if a in ('-c:v', '-c:a'))
+
+
 class ExportarAPI:
     # --- exportar ---
 
@@ -27,8 +36,11 @@ class ExportarAPI:
                 'nombre': os.path.splitext(os.path.basename(principal['ruta']))[0],
                 'tiene_video': tiene_video, 'tiene_audio': tiene_audio, 'duracion': duracion,
                 'disponible': exportar_mod is not None,
+                # solo los tipos de archivo que el FFmpeg de esta instalación sabe escribir (el de Android puede venir sin alguno)
                 'perfiles': ([{'clave': k, 'nombre': v['nombre'], 'nota': v['nota'], 'ext': v['ext'], 'calidad': v.get('calidad', True), 'gif': k == 'gif', 'gpu': v['gpu']}
-                              for k, v in exportar_mod.PERFILES.items()] + [self._perfil_copia(p)]) if exportar_mod else [],
+                              for k, v in exportar_mod.PERFILES.items() if _puede(v.get('video')) and _puede(v.get('audio'))]
+                             + [self._perfil_copia(p)]) if exportar_mod else [],
+                'sin_formato': [k for k, v in exportar_mod.FORMATOS_AUDIO.items() if not _puede(v[1])] if exportar_mod else [],
                 'gif': {'ancho': list(exportar_mod.GIF_ANCHO), 'fps': list(exportar_mod.GIF_FPS), 'duracion_max': exportar_mod.GIF_DURACION_MAX} if exportar_mod else None,
                 'gpu': bool(self.modo_acel == 'gpu' and self._acel_efectiva()
                             and self._acel_efectiva()['codificar']['usa'] == 'gpu'),
@@ -100,11 +112,22 @@ class ExportarAPI:
             return {'error': 'El tipo de archivo o la calidad no son válidos.'}
         if perfil != 'copia' and _ffmpeg_viejo():
             return {'error': _ffmpeg_viejo()}
+        # un tipo de archivo que el FFmpeg de esta instalación no sabe escribir (la página no lo ofrece; por si llega igual)
+        if formato in exportar_mod.FORMATOS_AUDIO:
+            puede = _puede(exportar_mod.FORMATOS_AUDIO[formato][1])
+        else:
+            puede = perfil == 'copia' or (_puede(exportar_mod.PERFILES[perfil].get('video')) and _puede(exportar_mod.PERFILES[perfil].get('audio')))
+        if not puede:
+            return {'error': 'Esta instalación de Moviola todavía no puede exportar ese tipo de archivo. Elegí otro.'}
         if not os.path.isdir(carpeta):
             return {'error': 'La carpeta de destino no existe: ' + carpeta}
         try:
-            prueba = tempfile.NamedTemporaryFile(dir=carpeta, prefix='.moviola-', delete=True)
-            prueba.close()
+            # con la extensión de lo que se va a exportar: en Android, «Videos» acepta un .mp4 pero no un .mp3
+            if formato in exportar_mod.FORMATOS_AUDIO:
+                ext = exportar_mod.FORMATOS_AUDIO[formato][0]
+            else:
+                ext = '.gif' if gif is not None else (exportar_mod.PERFILES.get(perfil) or {}).get('ext')
+            probar_escritura(carpeta, ext)
         except OSError:
             return {'error': 'No puedo escribir en esa carpeta. Elegí otra.'}
         ocupado = self._export_ocupado()
@@ -211,7 +234,7 @@ class ExportarAPI:
         if carpeta:
             try:
                 os.makedirs(carpeta, exist_ok=True)
-                tempfile.NamedTemporaryFile(dir=carpeta, prefix='.moviola-', delete=True).close()
+                probar_escritura(carpeta)
             except OSError:
                 return {'error': 'No puedo escribir en esa carpeta. Elegí otra.'}
         n = 1 if copia is not None else len(origenes)

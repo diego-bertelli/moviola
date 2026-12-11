@@ -2,6 +2,29 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado: [SemVer](https://semver.org/lang/es/).
 
+## [Sin publicar]
+
+### Agregado
+- **Android, etapa 2** (rama `android`): el APK de depuración se arma en GitHub Actions (Chaquopy, FFmpeg n9.1 con x264 compilado con el NDK) y pasa la prueba en el emulador con Android 10 y 14: abre un video, muestra cuadros, edita y exporta a «Videos». Sin probar en un teléfono real. Después, desde la auditoría (corrida del commit `53327ee`: emulador en verde en Android 10 y 14; el texto y los subtítulos compilan): «atrás» ya no deja colgado al selector ni al «¿Guardar los cambios?», las carpetas aceptan solo la clase de archivo que Android 11 o más permite, Android 7 arranca, y el FFmpeg suma MP3, PNG, texto y subtítulos (el de texto se arma aparte y, si falla, el APK sale sin él con un aviso). Subtítulos en el teléfono: el APK trae las letras libres (Liberation, DejaVu) y whisper.cpp con el modelo «base» (el APK pasa de 90 a unos 240 MB); en el emulador quema un subtítulo y transcribe una voz sintética. Probado en un teléfono real: el preset «Reel en un clic» (cortar silencios y subtitular, con voz real). Estado y pendientes: `docs/desarrollo/ANDROID.md`. Visto en un teléfono real: si se niega el permiso de fotos, videos y música, el selector muestra las carpetas pero no los archivos; ahora la app lo explica y ofrece abrir Ajustes, y el aviso de la GPU habla del teléfono y no de «esta PC», y la tarjeta de bienvenida ya no se corta abajo (en pantallas angostas la escena toma el alto de su contenido). Exportar ahora prueba la escritura de la carpeta también con extensión de video, audio o imagen (Android 11 o más rechaza archivos sin extensión en `Movies`, `Music` y `Pictures`).
+- **Android, etapa 1** (rama `android`). El motor anda sin PyAV, sin pywebview y sin tkinter, que en
+  Android no existen: `motor/cuadros.py` elige PyAV o, si no está, `ffprobe` y `ffmpeg`; `android/python/arranque.py` levanta la
+  API y el servidor para el WebView de la app; y los «Elegir…» tienen un selector de archivos dentro de la página, que solo
+  recorre las carpetas del teléfono que la app permite. En Windows y Linux nada de esto actúa. Plan y mediciones:
+  `docs/desarrollo/ANDROID.md`.
+- **Moviola sabe qué puede su FFmpeg** (`motor/capacidades.py`): no ofrece exportar en un tipo de archivo que no sabe escribir y,
+  si algo falla porque a FFmpeg le falta una parte, lo dice con palabras («todavía no puede quemar los subtítulos») en vez de
+  «Filter not found». Con el FFmpeg completo de Windows y de Linux no cambia nada.
+
+### Cambiado
+- **Con el dedo, nada que se toque mide menos de 44 px** (pantallas táctiles: `@media (pointer: coarse)`).
+
+### Corregido
+- **Android: «atrás» con un diálogo abierto.** Cerraba el diálogo sin avisarle: el selector de archivos quedaba sin contestar (y no
+  se podía abrir nada más hasta reiniciar), el «¿Guardar los cambios?» no contestaba nunca y «Exportar» se cerraba en medio de una
+  exportación. Ahora hace lo mismo que Esc en la PC.
+- **Android: dónde se puede guardar.** Desde Android 11 cada carpeta acepta una sola clase de archivo; al guardar, el selector
+  ofrece solo las que sirven (un proyecto, en Descargas o Documentos). En Android 10 no se podía abrir ningún archivo por su ruta.
+
 ## [1.4.0] - 2026-12-09
 
 ### Agregado

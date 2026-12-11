@@ -5,6 +5,7 @@
 """El motor de Moviola."""
 import os
 import shutil
+import sys
 
 # Seguridad: en Windows, buscar un programa por su nombre mira PRIMERO la carpeta actual. Si Moviola arranca parada en una carpeta ajena
 # (doble clic en un proyecto que vino en un zip con un «ffmpeg.exe» al lado), ejecutaria ese programa. Con esta variable, Windows y
@@ -104,10 +105,38 @@ def _mostrar_por_dbus(ruta):
 def herramienta(nombre):
     """Ruta COMPLETA de un programa externo (ffmpeg, ffprobe...) buscado en el PATH, nunca en la carpeta actual. Si no esta, devuelve la
     ruta donde deberia estar dentro del programa (bin\\nombre.exe): al ejecutarla falla con «no encontrado» en vez de buscar en otro lado."""
+    fija = _HERRAMIENTAS_FIJAS.get(nombre)
+    if fija:
+        return fija
     ruta = shutil.which(nombre)
     if ruta and os.path.isabs(ruta):
         return ruta
     return os.path.join(_AQUI, "bin", nombre + (".exe" if os.name == "nt" else ""))
+
+
+_HERRAMIENTAS_FIJAS = {}
+_ANDROID = hasattr(sys, "getandroidapilevel")        # el Python que va dentro de la app de Android
+
+
+def herramienta_fijada(nombre):
+    """La ruta que `fijar_herramienta` dejó para ese programa, o None (en la PC nadie fija nada)."""
+    return _HERRAMIENTAS_FIJAS.get(nombre)
+
+
+def fijar_herramienta(nombre, ruta):
+    """Dice dónde está un programa externo cuando no se lo puede buscar en el PATH. Lo usa el arranque de Android
+    (android/python/arranque.py): ahí ffmpeg y ffprobe van dentro de la app con nombre de biblioteca (libffmpeg.so), que es
+    lo único que Android deja ejecutar. Solo se llama desde el código: ninguna variable de entorno llega hasta acá."""
+    ruta = os.path.abspath(ruta)
+    if not os.path.isfile(ruta):
+        raise OSError("no está el programa %s en %s" % (nombre, ruta))
+    _HERRAMIENTAS_FIJAS[nombre] = ruta
+
+
+def es_android():
+    """True dentro de la app de Android. En la copia de desarrollo, también con MOVIOLA_ANDROID=1: así las pruebas corren en
+    una PC lo que cambia en el teléfono (dónde van los datos, el selector de archivos, sin setpriv)."""
+    return _ANDROID or gancho_de_prueba("MOVIOLA_ANDROID") == "1"
 
 
 
@@ -116,7 +145,7 @@ MARCAS_REPARTIDA = (".moviola-portatil", ".moviola-instalado", ".moviola-deb")  
 
 def es_copia_repartida():
     """True en el paquete portatil y en la copia instalada (no cuando se corre desde el codigo)."""
-    return any(os.path.isfile(os.path.join(_AQUI, m)) for m in MARCAS_REPARTIDA)
+    return _ANDROID or any(os.path.isfile(os.path.join(_AQUI, m)) for m in MARCAS_REPARTIDA)
 
 
 def gancho_de_prueba(nombre):
@@ -245,7 +274,7 @@ def _atar_a_moviola():
     en pruebas/prueba_audio.py: «Cortar silencios» no volvia nunca. None si no hay setpriv (queda el cierre al salir)."""
     global _setpriv
     import sys
-    if not sys.platform.startswith("linux"):
+    if not sys.platform.startswith("linux") or es_android():      # Android no trae setpriv (queda el cierre al salir)
         return None
     if _setpriv is None:
         import shutil
