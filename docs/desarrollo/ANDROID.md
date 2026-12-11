@@ -2,9 +2,10 @@
 
 Estado (10 de diciembre de 2026): **el APK compila en GitHub Actions y la prueba del emulador pasó en Android 10 y 14**
 (x86_64; corrida del commit `53327ee`: abre, mira, edita, exporta video y audio, y guarda el proyecto por el selector). El
-FFmpeg se armó con MP3, PNG, FreeType, HarfBuzz, FriBidi y libass en los dos ABI (sin el aviso del respaldo). La prueba del
-emulador **no escribe texto ni quema subtítulos**: que `drawtext` y `ass` anden en Android no se vio. Nada corrió en un
-teléfono real ni con el FFmpeg de `arm64-v8a` ejecutándose. Más abajo, «Qué anda y qué no», con lo que se sabe de cada cosa y cómo se supo.
+FFmpeg se armó con MP3, PNG, FreeType, HarfBuzz, FriBidi y libass en los dos ABI (sin el aviso del respaldo). Con las letras y
+whisper-cli adentro (corrida de `0e40b27`), el emulador también **quema un subtítulo (se ve en el video) y transcribe voz sintética**.
+Sin probar: `drawtext` (texto suelto), voz real, y nada corrió en un teléfono real ni con el FFmpeg y el whisper de `arm64-v8a`
+ejecutándose (se arman, nunca corrieron). Más abajo, «Qué anda y qué no», con lo que se sabe de cada cosa y cómo se supo.
 Rama `android`. Nada de esto cambia cómo anda Moviola en Windows y Linux.
 
 Objetivo: la misma herramienta y la misma experiencia que en la PC, hasta donde la plataforma deje. Camino elegido:
@@ -53,10 +54,14 @@ un APK con Python adentro (Chaquopy), la interfaz `web/` en el WebView del siste
    - [ ] Probar en un teléfono real y con el FFmpeg de `arm64-v8a` ejecutándose (se compila, pero nunca corrió).
    - [ ] Fijar con SHA-256 lo que baja Chaquopy (numpy 1.26.2 y pillow 11.0.0 ya tienen versión fija; faltan los hashes, también de sus dependencias `chaquopy-*`).
    - [ ] Que el FFmpeg de Android tenga lo que usa Moviola: ver la tabla de «Qué anda y qué no».
-   - [ ] Las letras: en Android no hay `fc-match` ni `/usr/share/fonts`. `motor/letras.py` ya busca en
-         `$XDG_DATA_HOME/fonts`, que en la app es `files/datos/fonts`: alcanza con que el APK traiga las mismas letras
-         libres que pide el `.deb` (Liberation, DejaVu) y las copie ahí. Sin eso, con texto: «Esta computadora no tiene
-         la letra…».
+   - [x] Las letras: el APK trae Liberation 2.1.5 y DejaVu 2.37 (con sus licencias; `android/obtener-recursos.sh`, cada descarga por
+         su SHA-256) y `Programa.java` las copia a `files/datos/fonts`, donde ya buscaba `motor/letras.py`. Comprobado en el
+         emulador (Android 10 y 14): un subtítulo quemado se ve en el video. Quedan sin traer Noto Sans, Arimo, Tinos, Gelasio,
+         Anton y Oswald (las que usan los diseños de texto con esas letras): en su lugar sale la equivalente libre.
+   - [x] Transcribir (whisper.cpp b5454, el mismo commit que Windows y Linux, armado con el NDK: `android/whisper/construir.sh`) y el
+         modelo `ggml-base.bin` (142 MB, el más liviano; el APK pasa de 90 a unos 240 MB) dentro del APK. Comprobado en el emulador
+         con voz sintética en inglés (espeak-ng): salió «hello world. this is a test on the some titles on the phone» en 34 a 38 s. **No se probó
+         con voz real ni en español, ni la calidad del modelo «base» (se equivoca más que los grandes), ni la velocidad en un teléfono.**
    - [ ] Una firma fija para el APK. El de prueba se firma con una clave que se genera en cada corrida: no se puede
          instalar uno encima del anterior, hay que desinstalar, y al desinstalar se pierden los ajustes y la app deja
          de ver los proyectos que había guardado (no son archivos «de medios»).
