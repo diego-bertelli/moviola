@@ -1,0 +1,16 @@
+# Solo para desarrollo: servidor con puerto y token fijos, para mirar la interfaz en un navegador.
+# Uso: python servir_dev.py [foto]   (con una foto, la deja abierta de entrada)
+import os
+import sys
+
+os.environ.setdefault("AEROGRAFO_DATOS", os.path.join(os.environ.get("TEMP", "."), "dev-aerografo-datos"))   # no ensucia los presets reales
+
+import servidor
+from motor.proyecto import Proyecto
+
+srv, token, estado = servidor.crear(8793, "dev")
+if len(sys.argv) > 1:
+    with open(sys.argv[1], "rb") as f:
+        estado.proyecto = Proyecto.desde_bytes(f.read(), sys.argv[1])
+print("http://127.0.0.1:8793/dev/", flush=True)
+srv.serve_forever()

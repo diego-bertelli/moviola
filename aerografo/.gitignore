@@ -1,0 +1,9 @@
+dist/
+__pycache__/
+*.pyc
+*.log
+ESTADO.md
+recursos/ideogram/
+recursos/vista.png
+.claude/
+recursos/animacion-original.mp4

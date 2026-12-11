@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aerografo</title>
+<link rel="icon" type="image/png" href="icono.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header class="barra">
+  <div class="marca"><img class="logo" src="icono.png" alt="" width="26" height="26"><b>Aerografo</b><i>Editá tus fotos, sin salir de tu PC.</i></div>
+  <div class="barra__centro">
+    <button id="b-deshacer" title="Deshacer (Ctrl+Z)" disabled>↶ Deshacer</button>
+    <button id="b-rehacer" title="Rehacer (Ctrl+Y)" disabled>↷ Rehacer</button>
+    <button id="b-antes" title="Mantené apretado para ver la foto original (tecla B)" disabled>Ver original</button>
+    <button id="b-restablecer" title="Volver al original" disabled>Restablecer</button>
+  </div>
+  <div class="barra__der">
+    <button id="b-abrir">Abrir foto…</button>
+    <button id="b-exportar" class="primario" disabled>Exportar…</button>
+  </div>
+</header>
+
+<main class="cuerpo">
+  <section class="escenario" id="escenario">
+    <div class="vacio" id="vacio">
+      <div class="vacio__marco">
+        <video class="vacio__logo logo-animado" src="icono-animado.webm" poster="icono.png" width="96" height="96" autoplay loop muted playsinline disablepictureinpicture aria-hidden="true"></video>
+        <p class="vacio__titulo">Soltá una foto acá</p>
+        <p>o <button id="b-abrir2" class="enlace">elegila de tus carpetas</button></p>
+        <p class="chico">JPG, PNG, TIFF, BMP, GIF o WebP. Tu foto no sale de esta computadora y el original nunca se modifica.</p>
+      </div>
+    </div>
+    <div class="lienzo" id="lienzo" hidden>
+      <img id="foto" alt="La foto que estás editando" draggable="false">
+      <canvas id="pintura" hidden aria-label="Pintá encima de lo que querés borrar"></canvas>
+      <div class="capas-sel" id="capas-sel" hidden aria-label="Tocá una capa para elegirla y arrastrala para moverla"><div class="capas-caja" id="capas-caja" hidden></div></div>
+      <div class="recorte" id="recorte" hidden>
+        <i class="mango" data-m="nw"></i><i class="mango" data-m="n"></i><i class="mango" data-m="ne"></i>
+        <i class="mango" data-m="e"></i><i class="mango" data-m="se"></i><i class="mango" data-m="s"></i>
+        <i class="mango" data-m="sw"></i><i class="mango" data-m="w"></i>
+      </div>
+    </div>
+    <div class="cargando" id="cargando" hidden>Trabajando…</div>
+  </section>
+
+  <aside class="panel" id="panel">
+    <canvas id="histo" width="280" height="70" aria-label="Histograma"></canvas>
+    <nav class="pestanas" role="tablist">
+      <button role="tab" data-p="luz" class="activa">Luz</button>
+      <button role="tab" data-p="color">Color</button>
+      <button role="tab" data-p="detalle">Detalle</button>
+      <button role="tab" data-p="fondo">Fondo</button>
+      <button role="tab" data-p="objeto">Objeto</button>
+      <button role="tab" data-p="borrar">Borrar</button>
+      <button role="tab" data-p="capas">Capas</button>
+      <button role="tab" data-p="recortar">Recortar</button>
+      <button role="tab" data-p="lote">Lote</button>
+    </nav>
+
+    <div class="grupo" data-p="luz"></div>
+    <div class="grupo" data-p="color" hidden></div>
+    <div class="grupo" data-p="detalle" hidden></div>
+    <div class="grupo" data-p="capas" hidden>
+      <p class="chico">Poné texto o figuras encima de la foto. Tocá una para elegirla y arrastrala para moverla; la foto de abajo no se toca.</p>
+      <div class="fila-botones"><button id="c-texto">+ Texto</button><button id="c-rect">+ Rectángulo</button><button id="c-elipse">+ Elipse</button><button id="c-imagen">+ Imagen</button><input type="file" id="c-archivo" accept="image/png,image/jpeg,image/gif,image/bmp,image/tiff" hidden></div>
+      <ul class="capas-lista" id="c-lista" aria-label="Capas, de arriba hacia abajo"></ul>
+      <div id="c-edit"></div>
+      <p class="chico" id="c-aviso" hidden></p>
+    </div>
+    <div class="grupo" data-p="objeto" hidden>
+      <p class="chico">Tocá la foto sobre lo que querés elegir, o arrastrá una «Caja» alrededor (así acierta más), y la inteligencia artificial dibuja el contorno. Si se pasó o le faltó, tocá de nuevo («Sumar» agrega, «Restar» saca) o retocá a mano con el pincel.</p>
+      <div class="fila-botones" role="group" aria-label="Herramienta">
+        <button id="o-caja" aria-pressed="false" title="Arrastrá un rectángulo alrededor del objeto">▭ Caja</button>
+        <button id="o-suma" class="activa" aria-pressed="true">＋ Sumar</button>
+        <button id="o-resta" aria-pressed="false">－ Restar</button>
+        <button id="o-pmas" aria-pressed="false" title="Pintá encima de lo que le faltó">Pincel ＋</button>
+        <button id="o-pmenos" aria-pressed="false" title="Pintá encima de lo que le sobró">Pincel －</button>
+      </div>
+      <div id="o-pincel-caja" hidden><div class="ctl" data-o="pincel"></div></div>
+      <div class="fila-botones">
+        <button id="o-deshacer" disabled>Deshacer último</button>
+        <button id="o-limpiar" disabled>Empezar de nuevo</button>
+      </div>
+      <div class="fila-botones"><button id="o-fondo" class="primario" disabled>Dejar solo esto (sacar el fondo)</button></div>
+      <div class="fila-botones"><button id="o-borrar" disabled>Borrar esto de la foto</button></div>
+      <p class="chico error" id="o-falta" hidden></p>
+      <p class="chico" id="o-info">Se ve la foto entera, sin el recorte. La primera vez que tocás tarda unos segundos; después es instantáneo. Con Mayús apretada, un toque resta. El pincel funciona aunque no hayas tocado nada antes.</p>
+    </div>
+    <div class="grupo" data-p="borrar" hidden>
+      <p class="chico">Pintá encima de lo que sobra (una persona, un cartel, un cable…) y la inteligencia artificial rellena lo que había detrás.</p>
+      <div class="ctl" data-b="pincel"></div>
+      <div class="fila-botones">
+        <button id="b-trazo" disabled>Deshacer trazo</button>
+        <button id="b-limpiar" disabled>Limpiar pintura</button>
+      </div>
+      <div class="fila-botones"><button id="b-borrar" class="primario" disabled>Borrar lo pintado</button></div>
+      <p class="chico error" id="b-falta" hidden></p>
+      <p class="chico" id="b-info">Se ve la foto entera, sin el recorte. Pintá todo lo que quieras borrar y apretá el botón. La primera vez tarda unos segundos más.</p>
+    </div>
+    <div class="grupo" data-p="fondo" hidden>
+      <p class="chico">Separa lo que querés conservar del fondo, con inteligencia artificial que corre en tu computadora.</p>
+      <label class="campo">Qué conservar
+        <select id="f-tipo">
+          <option value="persona">Personas (más fino con el pelo)</option>
+          <option value="general">Un objeto, un animal o lo principal de la foto</option>
+          <option value="objeto" disabled>Lo que elegiste tocando (pestaña Objeto)</option>
+        </select>
+      </label>
+      <div class="fila-botones"><button id="f-quitar" class="primario">Quitar el fondo</button></div>
+      <p class="chico error" id="f-falta" hidden></p>
+      <div id="f-ctl" hidden>
+        <label class="campo">Poner atrás
+          <select id="f-modo">
+            <option value="transparente">Transparente (guardá en PNG)</option>
+            <option value="color">Un color liso</option>
+            <option value="difuminar">La misma foto, desenfocada</option>
+            <option value="imagen">Una imagen mía</option>
+            <option value="ninguno">Nada: ver la foto entera</option>
+          </select>
+        </label>
+        <div class="fila-botones" id="f-imagen-caja" hidden><button id="f-imagen">Elegir imagen…</button><input type="file" id="f-archivo" accept="image/png,image/jpeg,image/gif,image/bmp,image/tiff" hidden></div>
+        <label class="campo" id="f-color-caja">Color <input type="color" id="f-color" value="#ffffff"></label>
+        <div class="ctl" data-f="cuanto"></div>
+        <div class="ctl" data-f="borde"></div>
+        <div class="ctl" data-f="suavizado"></div>
+      </div>
+    </div>
+    <div class="grupo" data-p="lote" hidden>
+      <h3 class="sub">Presets</h3>
+      <p class="chico">Guardá los ajustes de esta foto (luz, color, detalle y capas de texto o figuras) con un nombre y usalos en otras fotos. El recorte es opcional; el fondo y los borrados no entran.</p>
+      <label class="campo">Preset
+        <select id="l-preset"></select>
+      </label>
+      <div class="fila-botones"><button id="l-aplicar">Aplicar a esta foto</button><button id="l-borrar">Borrar preset</button></div>
+      <label class="check"><input type="checkbox" id="l-con-recorte"> Incluir el recorte de esta foto</label>
+      <div class="fila-botones"><input type="text" id="l-nombre" maxlength="40" placeholder="Nombre nuevo" spellcheck="false"><button id="l-guardar">Guardar los ajustes actuales</button></div>
+      <h3 class="sub">Lote</h3>
+      <p class="chico">Aplica un preset a todas las fotos de una carpeta (JPG, PNG, TIFF, HEIC, RAW) y las guarda aparte. Las originales no se tocan.</p>
+      <label class="campo">Carpeta con las fotos
+        <span class="con-boton"><input type="text" id="l-entrada" spellcheck="false" placeholder="C:\Fotos\Viaje"><button id="l-elegir-e" title="Elegir la carpeta">Elegir…</button></span>
+      </label>
+      <label class="campo">Guardar en
+        <span class="con-boton"><input type="text" id="l-salida" spellcheck="false" placeholder="(vacío: subcarpeta «Aerografo»)"><button id="l-elegir-s" title="Elegir la carpeta">Elegir…</button></span>
+      </label>
+      <div class="dos">
+        <label class="campo">Formato
+          <select id="l-formato"><option value="jpg">JPG</option><option value="png">PNG</option></select>
+        </label>
+        <label class="campo">Tamaño
+          <select id="l-lado"><option value="">Original</option><option value="3840">3840 px</option><option value="2560">2560 px</option><option value="1920">1920 px</option><option value="1080">1080 px</option></select>
+        </label>
+      </div>
+      <label class="campo">Mejorar resolución (IA)
+        <select id="l-ampliar">
+          <option value="1">No</option>
+          <option value="2">Agrandar ×2 · fotos</option>
+          <option value="4">Agrandar ×4 · fotos</option>
+          <option value="2d">Agrandar ×2 · dibujos</option>
+          <option value="4d">Agrandar ×4 · dibujos</option>
+        </select>
+      </label>
+      <p class="chico" id="l-amp-info" hidden>Tarda bastante más por foto (corre en la placa de video). Si además elegís un tamaño máximo, se reduce después de agrandar.</p>
+      <div class="fila-botones"><button id="l-ir" class="primario">Procesar la carpeta</button><button id="l-parar" hidden>Parar</button></div>
+      <progress id="l-barra" max="1" value="0" hidden></progress>
+      <p class="chico" id="l-info"></p>
+    </div>
+    <div class="grupo" data-p="recortar" hidden>
+      <div class="fila-botones">
+        <button id="g-izq" title="Girar 90° a la izquierda">⟲ 90°</button>
+        <button id="g-der" title="Girar 90° a la derecha">⟳ 90°</button>
+        <button id="e-h" title="Espejo horizontal">⇋ Espejo</button>
+        <button id="e-v" title="Espejo vertical">⇅ Espejo</button>
+      </div>
+      <div class="ctl" data-rango="angulo" data-min="-45" data-max="45" data-paso="0.1" data-nombre="Enderezar" data-unidad="°"></div>
+      <label class="campo">Proporción
+        <select id="proporcion">
+          <option value="libre">Libre</option>
+          <option value="original">Original</option>
+          <option value="1:1">1:1 · cuadrada</option>
+          <option value="4:5">4:5 · retrato</option>
+          <option value="3:2">3:2 · fotografía</option>
+          <option value="16:9">16:9 · pantalla</option>
+          <option value="9:16">9:16 · historia</option>
+          <option value="2:3">2:3 · retrato</option>
+        </select>
+      </label>
+      <div class="fila-botones">
+        <button id="r-aplicar" class="primario">Aplicar recorte</button>
+        <button id="r-quitar">Quitar recorte</button>
+        <button id="r-cancelar" title="Salir sin cambiar el recorte (Esc)">Cancelar</button>
+      </div>
+      <p class="chico" id="r-info"></p>
+    </div>
+  </aside>
+</main>
+
+<dialog id="d-exportar">
+  <form method="dialog" id="f-exportar">
+    <h2>Exportar</h2>
+    <div class="dos">
+      <label class="campo">Formato
+        <select id="x-formato"><option value="jpg">JPG · liviano</option><option value="png">PNG · sin pérdida</option></select>
+      </label>
+      <label class="campo" id="x-cal-caja">Calidad <output id="x-cal-v">92</output>
+        <input type="range" id="x-cal" min="50" max="100" value="92">
+      </label>
+    </div>
+    <label class="campo">Tamaño
+      <select id="x-lado">
+        <option value="">Original</option>
+        <option value="3840">Lado largo 3840 px</option>
+        <option value="2560">Lado largo 2560 px</option>
+        <option value="1920">Lado largo 1920 px</option>
+        <option value="1080">Lado largo 1080 px</option>
+      </select>
+    </label>
+    <label class="campo">Mejorar resolución (IA)
+      <select id="x-ampliar">
+        <option value="1">No</option>
+        <option value="2">Agrandar ×2 · fotos</option>
+        <option value="4">Agrandar ×4 · fotos</option>
+        <option value="2d">Agrandar ×2 · dibujos</option>
+        <option value="4d">Agrandar ×4 · dibujos</option>
+      </select>
+    </label>
+    <p class="chico error" id="x-amp-falta" hidden></p>
+    <p class="chico" id="x-amp-info" hidden>Usa la placa de video y puede tardar un minuto o más en fotos grandes. Se hace al exportar; tu foto original no se toca.</p>
+    <div id="x-muestra-caja" hidden>
+      <div class="fila-botones"><button type="button" id="x-muestra">Ver una muestra</button><button type="button" id="x-muestra-otra" hidden>Otra zona</button></div>
+      <div class="antes-despues" id="x-muestra-res" hidden>
+        <figure><img id="x-m-antes" alt="Antes"><figcaption>Antes</figcaption></figure>
+        <figure><img id="x-m-despues" alt="Después"><figcaption>Después</figcaption></figure>
+      </div>
+      <p class="chico" id="x-muestra-info" hidden></p>
+    </div>
+    <label class="campo">Carpeta
+      <input type="text" id="x-carpeta" spellcheck="false">
+    </label>
+    <label class="casilla"><input type="checkbox" id="x-meta"> Conservar los datos de la cámara (modelo, fecha, ubicación)</label>
+    <p class="chico">Se guarda como un archivo nuevo. Tu foto original no se toca.</p>
+    <div id="x-prog" hidden><progress id="x-barra" max="1" value="0"></progress><p class="chico" id="x-prog-txt"></p></div>
+    <p class="resultado" id="x-res" hidden></p>
+    <menu>
+      <button value="cancel" id="x-cerrar">Cerrar</button>
+      <button id="x-parar" type="button" hidden>Cancelar</button>
+      <button id="x-mostrar" type="button" hidden>Mostrar en la carpeta</button>
+      <button id="x-ir" class="primario" type="button">Exportar</button>
+    </menu>
+  </form>
+</dialog>
+
+<input type="file" id="archivo" accept="image/*,.heic,.heif,.cr2,.cr3,.nef,.nrw,.arw,.dng,.raf,.orf,.rw2,.pef,.srw,.orf" hidden>
+<div class="aviso" id="aviso" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
