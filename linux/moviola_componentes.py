@@ -72,6 +72,13 @@ YUNET = ("https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yu
          "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4")
 RVM = ("https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_mobilenetv3_fp32.onnx", 14975696,
        "88d4531297118f595bf2fd60f6f566aec2e559393802d1f436c380f0cbbd2828")
+# Los dos modelos de Aerografo (el editor de fotos que viene en el mismo paquete): los mismos archivos que baja el instalador de
+# Windows, con la misma suma (comprobada además contra la que publica cada sitio). U²-Net: Apache-2.0, versión fija de rembg.
+# LaMa («big-lama» en ONNX, exportado por Carve): Apache-2.0, bajado de una revisión fija del repositorio (no de «main»).
+U2NET = ("https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2net.onnx", 175997641,
+         "8d10d2f3bb75ae3b6d527c77944fc5e7dcd94b29809d47a739a7a728a912b491")
+LAMA = ("https://huggingface.co/Carve/LaMa-ONNX/resolve/c3c0c9e468934d62e79c329e35d82dd09ff8c444/lama_fp32.onnx", 208044816,
+        "1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6")
 DEMUCS = ("https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/d54ed9eb60e258ea82131c6ee14578628816456a/htdemucs_fp16weights.onnx",
           165612636, "d05c269d0178d2a72ad484b10b11dd370193fc923201c3b27a99f848745db70a")
 TRADUCTORES = [
@@ -376,6 +383,10 @@ def componentes(modelo):
          lambda: instalar_archivo("El modelo de caras", YUNET, "YuNet", "face_detection_yunet_2023mar.onnx")),
         ("fondo", "Quitar el fondo: el modelo RobustVideoMatting (15 MB)",
          lambda: instalar_archivo("El modelo para quitar el fondo", RVM, "RVM", "rvm_mobilenetv3_fp32.onnx")),
+        ("u2net", "Aerografo, quitar el fondo de una foto: el modelo U²-Net (176 MB)",
+         lambda: instalar_archivo("El modelo para quitar el fondo de fotos", U2NET, "U2Net", "u2net.onnx")),
+        ("lama", "Aerografo, borrar objetos de una foto: el modelo LaMa (208 MB)",
+         lambda: instalar_archivo("El modelo para borrar objetos de fotos", LAMA, "LaMa", "lama_fp32.onnx")),
         ("demucs", "Separar voz y música: el modelo Demucs (166 MB)",
          lambda: instalar_archivo("El modelo para separar voz y música", DEMUCS, "Demucs", "htdemucs_fp16weights.onnx")),
         ("traducir", "Traducir subtítulos: los modelos de Argos Translate (373 MB)", instalar_traductores),
@@ -396,6 +407,8 @@ def descargas_previstas(modelo=MODELO_POR_DEFECTO):
         ("rife", "Cámara lenta con IA: RIFE", RIFE[1]),
         ("caras", "Difuminar caras y seguir a la persona: YuNet", YUNET[1]),
         ("fondo", "Quitar el fondo: RobustVideoMatting", RVM[1]),
+        ("u2net", "Aerografo, quitar el fondo de una foto: U²-Net", U2NET[1]),
+        ("lama", "Aerografo, borrar objetos de una foto: LaMa", LAMA[1]),
         ("demucs", "Separar voz y música: Demucs", DEMUCS[1]),
         ("traducir", "Traducir subtítulos: Argos Translate", sum(t[1] for t in TRADUCTORES)),
         ("objetos", "Seguir objetos: SAM 2", sum(s[2] for s in SAM2)),
@@ -479,13 +492,20 @@ def main(argv=None):
     return 1 if fallas else 0
 
 
+def _si_existe(carpeta, archivo):
+    ruta = os.path.join(DESTINO, carpeta, archivo)
+    return ruta if os.path.isfile(ruta) else None
+
+
 def estado():
     """Cada componente con la ruta donde quedó, o None si falta."""
     from motor import subtitulos, descargas, limpiar_voz, ia_video, caras, fondo, separar, traducir, objetos
     return [("whisper.cpp", subtitulos.buscar_whisper()), ("modelo de whisper", subtitulos.buscar_modelo()),
              ("yt-dlp", descargas.buscar_ytdlp()), ("Deno (para yt-dlp)", descargas.buscar_deno()), ("DeepFilterNet", limpiar_voz.buscar()),
              ("Real-ESRGAN", ia_video.buscar("realesrgan")), ("RIFE", ia_video.buscar("rife")),
-             ("caras", caras.buscar()), ("quitar el fondo", fondo.buscar()), ("separar voz y música", separar.buscar()),
+             ("caras", caras.buscar()), ("quitar el fondo", fondo.buscar()),
+             ("Aerografo: U²-Net", _si_existe("U2Net", "u2net.onnx")), ("Aerografo: LaMa", _si_existe("LaMa", "lama_fp32.onnx")),
+             ("separar voz y música", separar.buscar()),
              ("traducir", traducir.carpeta() if os.path.isdir(traducir.carpeta()) else None), ("seguir objetos", objetos.buscar())]
 
 

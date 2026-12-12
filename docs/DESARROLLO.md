@@ -100,7 +100,12 @@ moviola-componentes --todo                      # sin sudo, solo para reintentar
 ```
 
 - Al instalar se bajan también los componentes (whisper, yt-dlp, Deno y los modelos de IA) para quien instala, sin preguntar:
-  antes avisa cuánto es (unos 1,9 GB). Los paquetes hasta la 1.3.0 no lo hacían.
+  antes avisa cuánto es (unos 2,3 GB). Los paquetes hasta la 1.3.0 no lo hacían.
+- **Aerografo** (el editor de fotos, `aerografo/`) viene en el mismo paquete: va a `/opt/moviola/aerografo`, queda en el menú como
+  **Aerografo** y se abre con `aerografo`. Usa el entorno de Python y el `motor` de Moviola (que lo reconoce como copia repartida
+  por la marca `.moviola-deb`) y los mismos componentes: `moviola-componentes` suma los modelos U²-Net y LaMa (unos 384 MB; LaMa
+  se baja de una revisión fija del repositorio, no de «main»). rawpy y pillow-heif van fijados con sumas; pillow-heif
+  queda en la 1.8 porque la 1.9 pide Pillow 13 y en Linux sigue Pillow 12 hasta que se pruebe el 13 (subir los dos juntos).
 
 - Queda en el menú como **Moviola**, y los proyectos `.moviola` se abren con doble clic. Desde una terminal: `moviola`,
   `moviola video.mp4` o `moviola-cli` (la línea de comandos).

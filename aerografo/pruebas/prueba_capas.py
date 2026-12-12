@@ -92,6 +92,26 @@ tr = Image.new("RGBA", (800, 600), (0, 0, 0, 0))
 rt = capas.dibujar(tr, capas.normalizar([{"tipo": "rect", "color": "#ff0000", "ancho": 0.2, "alto": 0.2}]))
 chequear(rt.getpixel((400, 300)) == (255, 0, 0, 255) and rt.getpixel((10, 10))[3] == 0, "sobre transparente la capa queda opaca y el resto transparente")
 
+# ---- Linux: las letras de Microsoft no están, se usan las libres equivalentes (con una carpeta de mentira)
+with tempfile.TemporaryDirectory() as fuentes:
+    for nom in ("LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf", "LiberationSerif-Regular.ttf", "DejaVuSans.ttf", "DejaVuSans-Bold.ttf"):
+        open(os.path.join(fuentes, nom), "wb").close()
+    viejo = (sys.platform, capas._carpetas)
+    try:
+        capas._carpetas = lambda: [fuentes]
+        sys.platform = "linux"
+        chequear(os.path.basename(capas._ruta("Arial", False, False) or "") == "LiberationSans-Regular.ttf", "Linux: Arial -> Liberation Sans")
+        chequear(os.path.basename(capas._ruta("Arial", True, False) or "") == "LiberationSans-Bold.ttf", "Linux: Arial negrita -> Liberation Sans Bold")
+        chequear(os.path.basename(capas._ruta("Times New Roman", False, False) or "") == "LiberationSerif-Regular.ttf", "Linux: Times -> Liberation Serif")
+        chequear(os.path.basename(capas._ruta("Verdana", False, False) or "") == "DejaVuSans.ttf", "Linux: Verdana -> DejaVu Sans")
+        chequear(capas._ruta("Courier New", False, False) is None, "Linux: sin la libre equivalente, no inventa otra")
+        chequear(capas.tipografias() == ["Arial", "Segoe UI", "Times New Roman"],
+                 "Linux: cada letra libre se ofrece una sola vez, con el nombre de la primera (%s)" % capas.tipografias())
+        sys.platform = "win32"
+        chequear(capas._ruta("Arial", False, False) is None, "Windows: no se usan las libres (esas letras son de Linux)")
+    finally:
+        sys.platform, capas._carpetas = viejo
+
 # ---- cajas
 cj = capas.cajas(800, 600, capas.normalizar([{"tipo": "rect", "x": 0.5, "y": 0.5, "ancho": 0.25, "alto": 0.25}]))[0]
 chequear(all(abs(a - b) < 0.01 for a, b in zip(cj, [0.375, 0.375, 0.625, 0.625])), "la caja del rectángulo es 0.375–0.625 (%s)" % cj)

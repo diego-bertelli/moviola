@@ -21,7 +21,10 @@ from packaging.version import Version
 
 # los rangos que acepta Moviola; el resultado son las últimas versiones dentro de ellos
 PEDIDOS = ["av>=13,<20", "numpy>=1.24,<3", "pillow>=10,<13", "pywebview>=6,<7", "onnxruntime>=1.17,<2", "ctranslate2>=4.3,<5",
-           "sentencepiece>=0.2,<0.3"]
+           "sentencepiece>=0.2,<0.3",
+           # Aerografo (editor de fotos): RAW de cámara y HEIC del iPhone. pillow-heif 1.9 pide Pillow 13 y Moviola en Linux sigue con
+           # Pillow 12 (el que se probó): por eso 1.8, que anda con Pillow 12. Subir los dos juntos cuando se pruebe Pillow 13 en Linux.
+           "rawpy>=0.28,<1", "pillow-heif>=1.8,<1.9"]
 PYS = ["3.12", "3.13", "3.14"]
 SOLO_FUENTE = {"proxy-tools"}            # no publica ruedas: se instala del .tar.gz (con su suma)
 _cache = {}

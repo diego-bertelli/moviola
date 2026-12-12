@@ -44,7 +44,8 @@ def _abrir_como_app(url):
     programa = _navegador_como_app()
     if not programa:
         return None
-    base = os.environ.get("AEROGRAFO_DATOS") or os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "Aerografo")
+    base = os.environ.get("AEROGRAFO_DATOS") or (os.path.join(os.environ["LOCALAPPDATA"], "Aerografo") if os.environ.get("LOCALAPPDATA")
+                                                 else os.path.join(os.path.expanduser("~"), ".local", "share", "aerografo"))
     perfil = os.path.join(base, "ventana")
     try:
         os.makedirs(perfil, exist_ok=True)

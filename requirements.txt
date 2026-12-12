@@ -4,7 +4,7 @@ av==19.0.2
 ctranslate2==4.9.1           # traducir subtitulos (se instala con --no-deps: PyYAML no hace falta)
 numpy==2.5.5
 onnxruntime-directml==1.24.3
-pillow==12.3.0
+pillow==13.0.0           # pillow-heif 1.9 pide Pillow 13
 pillow-heif==1.9.0         # Aerografo: fotos HEIC/HEIF del iPhone
 pywebview==6.2.1
 rawpy==0.28.0               # Aerografo: fotos RAW de cámara (LibRaw)

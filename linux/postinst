@@ -66,7 +66,7 @@ case "$1" in
             echo "    sudo dpkg --configure -a" >&2
             exit 1
         fi
-        "$V/bin/python" -c 'import av, numpy, PIL, webview, tkinter' >&2 || {
+        "$V/bin/python" -c 'import av, numpy, PIL, webview, tkinter, rawpy, pillow_heif' >&2 || {
             echo "Moviola: las bibliotecas quedaron instaladas pero no cargan. Probá: sudo dpkg --configure -a" >&2
             exit 1
         }

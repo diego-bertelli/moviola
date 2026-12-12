@@ -41,6 +41,17 @@ FUENTES = {
 }
 FUENTE_DEFECTO = "Arial"
 
+# En Linux esas letras de Microsoft no están: se usa una libre de medidas parecidas (el paquete .deb trae Liberation y DejaVu).
+_SANS = ("DejaVuSans.ttf", "DejaVuSans-Bold.ttf", "DejaVuSans-Oblique.ttf", "DejaVuSans-BoldOblique.ttf")
+_LIBRES = {
+    "Arial": ("LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf", "LiberationSans-Italic.ttf", "LiberationSans-BoldItalic.ttf"),
+    "Times New Roman": ("LiberationSerif-Regular.ttf", "LiberationSerif-Bold.ttf", "LiberationSerif-Italic.ttf", "LiberationSerif-BoldItalic.ttf"),
+    "Courier New": ("LiberationMono-Regular.ttf", "LiberationMono-Bold.ttf", "LiberationMono-Italic.ttf", "LiberationMono-BoldItalic.ttf"),
+    "Georgia": ("DejaVuSerif.ttf", "DejaVuSerif-Bold.ttf", "DejaVuSerif-Italic.ttf", "DejaVuSerif-BoldItalic.ttf"),
+    "Impact": ("DejaVuSansCondensed-Bold.ttf",) * 4,
+    "Segoe UI": _SANS, "Verdana": _SANS, "Calibri": _SANS, "Trebuchet MS": _SANS, "Comic Sans MS": _SANS,
+}
+
 DEFECTO = {
     "texto": {"tipo": "texto", "texto": "Texto", "x": 0.5, "y": 0.5, "tam": 0.08, "fuente": FUENTE_DEFECTO, "negrita": False,
               "cursiva": False, "alin": "centro", "color": "#ffffff", "contorno": 0.0, "color_contorno": "#000000",
@@ -63,15 +74,24 @@ class ErrorCapas(ValueError):
 
 
 def tipografias():
-    """Las fuentes que hay de verdad en esta PC (la primera es la de siempre)."""
-    return [n for n in FUENTES if _ruta(n, False, False)] or [FUENTE_DEFECTO]
+    """Las fuentes que hay de verdad en esta PC (la primera es la de siempre). En Linux varias letras de Microsoft caen en la misma
+    libre: se ofrece una sola vez."""
+    vistas, lista = set(), []
+    for n in FUENTES:
+        r = _ruta(n, False, False)
+        if r and r not in vistas:
+            vistas.add(r)
+            lista.append(n)
+    return lista or [FUENTE_DEFECTO]
 
 
 def _carpetas():
     if sys.platform == "win32":
         return [os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts"),
                 os.path.join(os.environ.get("LOCALAPPDATA", ""), "Microsoft", "Windows", "Fonts")]
-    return ["/usr/share/fonts/truetype/msttcorefonts", "/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/TTF", "/Library/Fonts"]
+    return ["/usr/share/fonts/truetype/msttcorefonts", "/usr/share/fonts/truetype/liberation2", "/usr/share/fonts/truetype/liberation",
+            "/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/liberation", "/usr/share/fonts/dejavu", "/usr/share/fonts/TTF",
+            "/Library/Fonts"]
 
 
 def _ruta(nombre, negrita, cursiva):
@@ -81,6 +101,12 @@ def _ruta(nombre, negrita, cursiva):
         r = os.path.join(c, archivo)
         if os.path.isfile(r):
             return r
+    if sys.platform != "win32":                       # la de Microsoft no está: la libre equivalente
+        libre = _LIBRES.get(nombre, _LIBRES[FUENTE_DEFECTO])[(1 if negrita else 0) + (2 if cursiva else 0)]
+        for c in _carpetas():
+            r = os.path.join(c, libre)
+            if os.path.isfile(r):
+                return r
     return None
 
 

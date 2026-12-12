@@ -113,13 +113,34 @@ def parte_deb():
     con_cr = [n for n, d in contenido.items() if n.endswith((".py", ".js", ".css", ".html", ".json")) and b"\r\n" in d]
     ok(not con_cr, "los textos van con fin de línea de Unix", ", ".join(con_cr[:5]))
     ok(all(m.name.startswith("./") and ".." not in m.name.split("/") and "\\" not in m.name for m in miembros), "rutas limpias")
-    programas = {"usr/bin/moviola", "usr/bin/moviola-cli", "usr/bin/moviola-componentes"}
+    programas = {"usr/bin/moviola", "usr/bin/moviola-cli", "usr/bin/moviola-componentes", "usr/bin/aerografo"}
     ok(all((m.mode == 0o755) == (m.isdir() or m.name[2:] in programas) for m in miembros), "programas y carpetas 755, lo demás 644")
     for n in ("opt/moviola/app.py", "opt/moviola/api/base.py", "opt/moviola/motor/proyecto.py", "opt/moviola/web/index.html",
               "opt/moviola/moviola_componentes.py", "opt/moviola/requirements-linux.txt", "opt/moviola/LICENSE", "opt/moviola/.moviola-deb",
               "usr/share/applications/moviola.desktop", "usr/share/mime/packages/moviola.xml",
-              "usr/share/icons/hicolor/256x256/apps/moviola.png", "usr/share/doc/moviola/copyright"):
+              "usr/share/icons/hicolor/256x256/apps/moviola.png", "usr/share/doc/moviola/copyright",
+              "opt/moviola/aerografo/app.py", "opt/moviola/aerografo/servidor.py", "opt/moviola/aerografo/fotos/__init__.py",
+              "opt/moviola/aerografo/fotos/proyecto.py", "opt/moviola/aerografo/web/index.html",
+              "usr/bin/aerografo", "usr/share/applications/aerografo.desktop", "usr/share/icons/hicolor/256x256/apps/aerografo.png"):
         ok(n in contenido, "trae " + n)
+    ok(not any(n.startswith("opt/moviola/aerografo/") and n.endswith(".ico") for n in contenido),
+       "Aerografo sin el .ico de Windows")
+    # Aerografo carga el `motor` de Moviola que está en la carpeta de arriba (opt/moviola), y su propio paquete se llama `fotos`:
+    # si hubiera un `motor` dentro de aerografo/ taparía al de Moviola.
+    ok(not any(n.startswith("opt/moviola/aerografo/motor") for n in contenido), "Aerografo no trae un `motor` propio que tape al de Moviola")
+    ok("opt/moviola/motor/__init__.py" in contenido and b".moviola-deb" in contenido["opt/moviola/motor/__init__.py"],
+       "el motor de Moviola reconoce la copia del .deb (para que Aerografo sepa que está repartido)")
+    # las bibliotecas fijadas de Linux: cada una con versión exacta y sumas; Aerografo necesita estas dos
+    req = contenido["opt/moviola/requirements-linux.txt"].decode()
+    import re as _re
+    fijadas = dict(_re.findall(r"^([a-z0-9-]+)==(\S+) \\$", req, _re.M))
+    ok("rawpy" in fijadas and "pillow-heif" in fijadas and all(len(_re.findall("--hash=sha256:[0-9a-f]{64}", b)) >= 3
+       for b in _re.findall(r"^(?:rawpy|pillow-heif)==.*?(?=^\S|\Z)", req, _re.M | _re.S)),
+       "requirements-linux.txt fija rawpy y pillow-heif, con una suma por cada Python (3.12, 3.13 y 3.14)")
+    # pillow-heif 1.9 pide Pillow >= 13; con Pillow 12 hay que usar la 1.8 (si alguien sube una sin la otra, pip no puede instalar)
+    p_mayor = int(fijadas["pillow"].split(".")[0]); h_menor = int(fijadas["pillow-heif"].split(".")[1])
+    ok(p_mayor >= 13 or h_menor <= 8, "pillow-heif y Pillow fijados son compatibles entre sí",
+       "pillow %s + pillow-heif %s" % (fijadas["pillow"], fijadas["pillow-heif"]))
     ok(not any(n.endswith((".pyc", ".pyo")) or "__pycache__" in n for n in contenido), "sin .pyc ni __pycache__")
     md5 = dict(reversed(linea.split("  ", 1)) for linea in ctl["./md5sums"][1].decode().splitlines())
     ok(set(md5) == set(contenido) and all(hashlib.md5(contenido[n]).hexdigest() == md5[n] for n in contenido),
@@ -146,13 +167,13 @@ def parte_deb():
 def parte_scripts(contenido):
     print("=== 2. los scripts ===")
     sh = shutil.which("sh")
-    for n in ("usr/bin/moviola", "usr/bin/moviola-cli", "usr/bin/moviola-componentes"):
+    for n in ("usr/bin/moviola", "usr/bin/moviola-cli", "usr/bin/moviola-componentes", "usr/bin/aerografo"):
         c = contenido[n]
         ok(c.startswith(b"#!/bin/sh\n") and b"\r" not in c and b"/opt/moviola/venv/bin/python" in c, n + ": sh, sin \\r, usa el venv")
     if not sh:
         print("  (sin sh en esta PC: no reviso la sintaxis)")
         return
-    for n in ("postinst", "prerm", "postrm", "moviola", "moviola-cli", "moviola-componentes"):
+    for n in ("postinst", "prerm", "postrm", "moviola", "moviola-cli", "moviola-componentes", "aerografo"):
         r = subprocess.run([sh, "-n", os.path.join(RAIZ, "linux", n)], capture_output=True, text=True)
         ok(r.returncode == 0, "sh -n " + n, r.stderr.strip()[:120])
     pi = open(os.path.join(RAIZ, "linux", "postinst"), encoding="utf-8").read()
@@ -183,7 +204,9 @@ def parte_scripts(contenido):
     marca = ".moviola-listo"
     ok(pi.index('rm -f "$LISTO"') < pi.index("pip install") < pi.index("import av, numpy") < pi.index(': > "$LISTO"'),
        "postinst borra la marca al empezar y la deja recién cuando las bibliotecas cargan")
-    for n in ("usr/bin/moviola", "usr/bin/moviola-cli"):
+    ok("rawpy" in pi and "pillow_heif" in pi and pi.index("rawpy") < pi.index(': > "$LISTO"'),
+       "postinst comprueba que cargan rawpy y pillow_heif (Aerografo) antes de dar la instalación por lista")
+    for n in ("usr/bin/moviola", "usr/bin/moviola-cli", "usr/bin/aerografo"):
         c = contenido[n].decode()
         ok(marca in c and "no terminó de instalarse" in c and c.index(marca) < c.index("exec "),
            n + ": si la instalación quedó a medias lo dice, en vez de mostrar un error de Python")
@@ -268,6 +291,58 @@ def parte_escritorio(contenido):
     from PIL import Image
     im = Image.open(io.BytesIO(contenido["usr/share/icons/hicolor/256x256/apps/moviola.png"]))
     ok(im.size == (256, 256) and im.format == "PNG", "ícono PNG de 256x256")
+
+
+def parte_escritorio_aerografo(contenido):
+    print("=== 3b. Aerografo en el menú ===")
+    d = contenido["usr/share/applications/aerografo.desktop"].decode()
+    claves = dict(linea.split("=", 1) for linea in d.splitlines()[1:] if "=" in linea)
+    ok(d.startswith("[Desktop Entry]\n") and claves.get("Type") == "Application" and claves.get("Exec") == "aerografo"
+       and claves.get("Icon") == "aerografo" and claves.get("Name") == "Aerografo", ".desktop de Aerografo: Type, Name, Exec e Icon")
+    ok(claves.get("Categories", "").endswith(";") and "Graphics" in claves.get("Categories", ""), "Categories termina en ; y está en Gráficos")
+    # app.py de Aerografo no recibe una foto por la línea de comandos: un MimeType o %f haría «abrir con Aerografo» abrirlo vacío
+    ok("MimeType" not in claves and "%" not in claves.get("Exec", ""), "no promete abrir fotos (todavía no lo hace)")
+    from PIL import Image
+    for lado in (48, 128, 256, 512):
+        im = Image.open(io.BytesIO(contenido["usr/share/icons/hicolor/%dx%d/apps/aerografo.png" % (lado, lado)]))
+        ok(im.size == (lado, lado) and im.format == "PNG", "ícono de Aerografo %dx%d" % (lado, lado))
+
+
+def parte_aerografo_desplegado(contenido):
+    """Desempaqueta lo que trae el .deb en una carpeta y arranca Aerografo desde ahí, como lo hace /usr/bin/aerografo (con el Python
+    del entorno, que no suma la carpeta del script al camino de búsqueda). Detecta lo que falte en el paquete: un archivo que no
+    se copió, o un `import` que solo andaba desde el proyecto. Necesita numpy, Pillow, rawpy y pillow-heif en este Python."""
+    print("=== 3c. Aerografo desempaquetado del .deb ===")
+    try:
+        import numpy, PIL, rawpy, pillow_heif  # noqa: F401
+    except ImportError as e:
+        print("  (este Python no tiene %s: no pruebo Aerografo desempaquetado)" % e.name)
+        return
+    raiz = os.path.join(TMP, "deb-desempaquetado")
+    for n, datos in contenido.items():
+        if n.startswith("opt/moviola/") and "/venv/" not in n:
+            destino = os.path.join(raiz, *n.split("/"))
+            os.makedirs(os.path.dirname(destino), exist_ok=True)
+            with open(destino, "wb") as f:
+                f.write(datos)
+    opt = os.path.join(raiz, "opt", "moviola")
+    codigo = (
+        "import runpy, sys, os, threading, urllib.request\n"
+        "runpy.run_path(r'%s', run_name='probar')\n"
+        "import servidor, motor\n"
+        "assert os.path.samefile(motor.__file__, r'%s'), 'MOTOR AJENO: ' + motor.__file__\n"
+        "assert motor.es_copia_repartida(), 'no se reconoce como copia repartida'\n"
+        "srv, token, _ = servidor.crear(0)\n"
+        "threading.Thread(target=srv.serve_forever, daemon=True).start()\n"
+        "html = urllib.request.urlopen('http://127.0.0.1:%%d/%%s/' %% (srv.server_address[1], token), timeout=30).read().decode()\n"
+        "srv.shutdown()\n"
+        "print('PAGINA' if 'Aerografo' in html and 'data-p=\"resolucion\"' in html else 'PAGINA MALA')\n"
+        % (os.path.join(opt, "aerografo", "app.py"), os.path.join(opt, "motor", "__init__.py")))
+    env = dict(os.environ, AEROGRAFO_DATOS=os.path.join(TMP, "aero-datos"))
+    env.pop("PYTHONPATH", None)
+    r = subprocess.run([sys.executable, "-I", "-c", codigo], capture_output=True, text=True, timeout=180, env=env, cwd=TMP)
+    ok(r.returncode == 0 and "PAGINA" in r.stdout.split() and "MALA" not in r.stdout,
+       "Aerografo arranca desde lo desempaquetado, con el motor de Moviola, y sirve su página", (r.stderr or r.stdout).strip()[-300:])
 
 
 def parte_sistema():
@@ -361,8 +436,12 @@ def parte_componentes():
     except mc.Falla:
         ok(not os.path.exists(os.path.join(TMP, "afuera.txt")), "un .zip con «..» no escribe fuera de la carpeta")
     ok(all(len(c[2]) == 64 for c in mc.CATALOGO.values()) and len(mc.YTDLP[2]) == 64 and len(mc.WHISPER_COMMIT) == 40
-       and all(c[2] and len(c[2]) == 64 for c in (mc.DEEPFILTER, mc.ESRGAN, mc.RIFE)),
-       "los modelos, yt-dlp, DeepFilterNet, Real-ESRGAN, RIFE y whisper.cpp tienen su suma o su commit")
+       and all(c[2] and len(c[2]) == 64 for c in (mc.DEEPFILTER, mc.ESRGAN, mc.RIFE, mc.U2NET, mc.LAMA)),
+       "los modelos, yt-dlp, DeepFilterNet, Real-ESRGAN, RIFE, U²-Net, LaMa y whisper.cpp tienen su suma o su commit")
+    ok(all(x in [c[0] for c in mc.componentes(mc.MODELO_POR_DEFECTO)] for x in ("u2net", "lama")),
+       "u2net y lama (Aerografo) son componentes: se bajan con «--todo» y con «--solo»")
+    ok("/resolve/main/" not in mc.LAMA[0] and len(mc.LAMA[0].split("/resolve/")[1].split("/")[0]) == 40,
+       "LaMa se baja de una revisión fija del repositorio, no de «main»")
     ok(mc.main(["--lista"]) == 2 if os.name == "nt" else True, "en Windows dice que es para Linux")
 
 
@@ -371,6 +450,8 @@ def main():
         contenido = parte_deb()
         parte_scripts(contenido)
         parte_escritorio(contenido)
+        parte_escritorio_aerografo(contenido)
+        parte_aerografo_desplegado(contenido)
         parte_sistema()
         parte_componentes()
     except Exception:

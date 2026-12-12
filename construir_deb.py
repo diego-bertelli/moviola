@@ -13,10 +13,12 @@ instalar y desinstalar) y data.tar.xz (los archivos, con la ruta donde van). Se 
 Lo que instala:
     /opt/moviola/                        el programa (app.py, api/, motor/, web/, moviola.py) y la licencia
     /opt/moviola/venv/                   lo arma postinst al instalar: un entorno de Python con av, numpy, pillow, pywebview... (pip)
+    /opt/moviola/aerografo/              Aerografo, el editor de fotos (usa el motor y el entorno de Python de Moviola)
     /usr/bin/moviola                     abre el editor
+    /usr/bin/aerografo                   abre el editor de fotos
     /usr/bin/moviola-cli                 la línea de comandos (moviola.py)
     /usr/bin/moviola-componentes         instala los programas y modelos de IA en ~/.local/share/moviola/programas
-    /usr/share/applications/moviola.desktop, el ícono y el tipo de archivo .moviola (doble clic en un proyecto)
+    /usr/share/applications/moviola.desktop y aerografo.desktop, los íconos y el tipo de archivo .moviola (doble clic en un proyecto)
 FFmpeg, GTK y WebKit (la ventana) y tkinter vienen del sistema (Depends).
 """
 import gzip
@@ -34,6 +36,9 @@ DIST = os.path.join(AQUI, "dist")
 PREFIJO = "opt/moviola"
 CARPETAS = ("api", "motor", "web")
 SUELTOS = ("app.py", "moviola.py")
+AERO_SUELTOS = ("app.py", "servidor.py")              # Aerografo: lo mismo que arma construir_portatil.py para Windows
+AERO_CARPETAS = ("fotos", "web", "recursos")
+AERO_SIN_COPIAR = (".pyc", ".pyo", ".ico")             # el .ico es del acceso directo de Windows
 SIN_COPIAR = {"__pycache__"}
 
 # python3 >= 3.12: las bibliotecas van con versión y suma fijas, para 3.12, 3.13 y 3.14 (linux/requirements-linux.txt).
@@ -54,7 +59,12 @@ DESCRIPCION = """Editor de video local, simple y libre
  .
  Las funciones con IA (transcribir, limpiar la voz, quitar el fondo, separar
  voz y música, traducir, seguir objetos) usan programas y modelos que se
- instalan aparte, sin sudo, con «moviola-componentes»."""
+ instalan aparte, sin sudo, con «moviola-componentes».
+ .
+ Trae también Aerografo, un editor de fotos con la misma idea: luz, color,
+ detalle, recortes, quitar el fondo, borrar objetos, capas, fotos RAW y
+ HEIC, mejorar la resolución con IA y procesar carpetas enteras, todo en tu
+ computadora."""
 
 
 def version():
@@ -107,15 +117,15 @@ def _texto_lf(ruta):
     return _leer(ruta).replace(b"\r\n", b"\n")
 
 
-def iconos():
-    """El ícono de Moviola en los tamaños del tema hicolor (PNG)."""
+def iconos(origen=("logo", "moviola-icono-2026.png"), nombre="moviola"):
+    """El ícono (por defecto el de Moviola) en los tamaños del tema hicolor (PNG)."""
     from PIL import Image
-    im = Image.open(os.path.join(AQUI, "logo", "moviola-icono-2026.png")).convert("RGBA")
+    im = Image.open(os.path.join(AQUI, *origen)).convert("RGBA")
     salida = {}
     for lado in (48, 128, 256, 512):
         b = io.BytesIO()
         im.resize((lado, lado), Image.LANCZOS).save(b, "PNG", optimize=True)
-        salida["usr/share/icons/hicolor/%dx%d/apps/moviola.png" % (lado, lado)] = b.getvalue()
+        salida["usr/share/icons/hicolor/%dx%d/apps/%s.png" % (lado, lado, nombre)] = b.getvalue()
     return salida
 
 
@@ -136,16 +146,30 @@ def archivos_del_programa():
                 rel = os.path.relpath(origen, AQUI).replace(os.sep, "/")
                 datos = _texto_lf(origen) if n.lower().endswith(TEXTOS) else _leer(origen)     # sin finales de Windows
                 lista.append(("%s/%s" % (PREFIJO, rel), datos, 0o644))
+    # Aerografo (editor de fotos): en su carpeta, con su propio `fotos`; usa el `motor` de Moviola que está en /opt/moviola
+    for n in AERO_SUELTOS:
+        lista.append(("%s/aerografo/%s" % (PREFIJO, n), _texto_lf(os.path.join(AQUI, "aerografo", n)), 0o644))
+    for c in AERO_CARPETAS:
+        for raiz, carpetas, nombres in os.walk(os.path.join(AQUI, "aerografo", c)):
+            carpetas[:] = sorted(d for d in carpetas if d not in SIN_COPIAR)
+            for n in sorted(nombres):
+                if n.endswith(AERO_SIN_COPIAR):
+                    continue
+                origen = os.path.join(raiz, n)
+                rel = os.path.relpath(origen, os.path.join(AQUI, "aerografo")).replace(os.sep, "/")
+                datos = _texto_lf(origen) if n.lower().endswith(TEXTOS) else _leer(origen)
+                lista.append(("%s/aerografo/%s" % (PREFIJO, rel), datos, 0o644))
     lista.append(("%s/moviola_componentes.py" % PREFIJO, _texto_lf(os.path.join(LINUX, "moviola_componentes.py")), 0o644))
     lista.append(("%s/requirements-linux.txt" % PREFIJO, _texto_lf(os.path.join(LINUX, "requirements-linux.txt")), 0o644))
     licencia = _leer(os.path.join(AQUI, "LICENSE"))
     lista.append(("%s/LICENSE" % PREFIJO, licencia, 0o644))
     lista.append(("%s/.moviola-deb" % PREFIJO, ("moviola %s\n" % v).encode(), 0o644))   # la copia instalada: datos en el perfil
-    for n in ("moviola", "moviola-cli", "moviola-componentes"):
+    for n in ("moviola", "moviola-cli", "moviola-componentes", "aerografo"):
         lista.append(("usr/bin/" + n, _texto_lf(os.path.join(LINUX, n)), 0o755))
     lista.append(("usr/share/applications/moviola.desktop", _texto_lf(os.path.join(LINUX, "moviola.desktop")), 0o644))
+    lista.append(("usr/share/applications/aerografo.desktop", _texto_lf(os.path.join(LINUX, "aerografo.desktop")), 0o644))
     lista.append(("usr/share/mime/packages/moviola.xml", _texto_lf(os.path.join(LINUX, "moviola-mime.xml")), 0o644))
-    for ruta, datos in iconos().items():
+    for ruta, datos in list(iconos().items()) + list(iconos(("aerografo", "recursos", "icono-1024.png"), "aerografo").items()):
         lista.append((ruta, datos, 0o644))
     copyright = ("Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/\n"
                  "Upstream-Name: Moviola\nSource: https://github.com/diego-bertelli/moviola\n\n"
@@ -177,7 +201,8 @@ def plantilla_debconf():
               " .",
               " Sus bibliotecas de Python: unos 150 MB.",
               " .",
-              " Los programas y modelos para transcribir, bajar de YouTube, limpiar la voz y las funciones con IA, cada archivo",
+              " Los programas y modelos para transcribir, bajar de YouTube, limpiar la voz y las funciones con IA (también las de",
+              " Aerografo, el editor de fotos), cada archivo",
               " verificado con su suma SHA-256:",
               " ."]
     lineas += ["  - " + r for r in renglones]
