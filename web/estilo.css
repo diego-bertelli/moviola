@@ -1075,7 +1075,7 @@ select { color-scheme: dark; }
 .exp__pie { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
 
 .exp__riel { height: 10px; border-radius: 5px; background: var(--filo); border: 1px solid var(--borde); overflow: hidden; }
-#exp-barra { display: block; height: 100%; width: 0; border-radius: 5px; background: var(--coral); transition: width .25s linear; }
+#exp-barra, #yt-barra { display: block; height: 100%; width: 0; border-radius: 5px; background: var(--coral); transition: width .25s linear; }
 
 #exp-resultado-lineas { margin: 0; padding-left: 18px; font-size: 12.5px; line-height: 1.6; color: var(--texto-2); }
 #exp-resultado-lineas b { color: var(--texto-1); font-weight: 600; }
@@ -1759,6 +1759,8 @@ dialog[open] { max-height: 94vh; max-height: 94dvh; }
 .modos__op:focus-visible { outline: 2px solid var(--coral); outline-offset: 1px; }
 #modo-fotos { grid-row: 2 / 4; grid-column: 1; width: 100%; height: 100%; min-height: 0; border: 0; display: block; background: var(--lienzo); }
 body.modo-fotos #espacio, body.modo-fotos #zona-tiempo, body.modo-fotos .aviso--video { display: none; }
+/* lo que flota sobre el video («Editar por texto», los medidores, el menú de la placa) tampoco va sobre Fotos; al volver está como estaba */
+body.modo-fotos #panel-texto, body.modo-fotos #dlg-medidores, body.modo-fotos #panel-acel { display: none; }
 /* con el conmutador, la barra de un proyecto sin guardar no entra en una fila en pantallas de 1400 px o menos: se aprieta lo que se puede (nunca la marca) */
 @media (max-width: 1400px) {
   #barra { column-gap: 8px; }

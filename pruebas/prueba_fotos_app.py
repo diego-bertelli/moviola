@@ -198,6 +198,17 @@ def _correr(w, api):
     ok(esperar(w, "document.body.classList.contains('modo-fotos') && document.getElementById('nombre-archivo').textContent === 'clip-cuadro-0-v1'", 20),
        "en un clip que es una foto, «Editar en Fotos» abre la foto original", js(w, "document.getElementById('nombre-archivo').textContent"))
 
+    # lo que flota sobre el video no queda encima de Fotos, y al volver está como estaba
+    FLOTAN = "['panel-texto', 'dlg-medidores', 'panel-acel'].map(i => getComputedStyle(document.getElementById(i)).display)"
+    w.evaluate_js("document.getElementById('modo-video').click()")
+    w.evaluate_js("document.getElementById('panel-texto').hidden = false; document.getElementById('dlg-medidores').show(); document.getElementById('panel-acel').hidden = false")
+    w.evaluate_js("document.getElementById('modo-fotos-btn').click()")
+    ok(js(w, FLOTAN) == ["none"] * 3, "en Fotos no se ven «Por texto», los medidores ni el menú de la placa", str(js(w, FLOTAN)))
+    w.evaluate_js("document.getElementById('modo-video').click()")
+    ok("none" not in js(w, FLOTAN)[:2], "al volver a Video siguen ahí (el menú de la placa se cierra solo al hacer clic afuera)", str(js(w, FLOTAN)))
+    w.evaluate_js("document.getElementById('panel-texto').hidden = true; document.getElementById('dlg-medidores').close(); document.getElementById('panel-acel').hidden = true")
+    w.evaluate_js("document.getElementById('modo-fotos-btn').click()")
+
     print("=== 7. una sola carpeta de exportación ===")
     w.evaluate_js("CarpetaExport.poner(%s)" % json.dumps(os.path.join(TMP, "salidas")))
     w.evaluate_js(MARCO + ".contentWindow.Fotos.exportar()")

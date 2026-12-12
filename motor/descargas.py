@@ -301,6 +301,16 @@ class _Registro:
     info = warning = error = debug
 
 
+def formatos_del_telefono(calidad):
+    """Qué se le pide a YouTube en Android: nunca AV1 (el FFmpeg de la app todavía no lo lee) y, de lo que haya, primero H.264,
+    que además el teléfono reproduce sin preparar nada. Devuelve las opciones `format` y `format_sort` de yt-dlp."""
+    formato = CALIDADES[calidad][1]
+    if calidad == "audio":
+        return {"format": formato}
+    sin_av1 = formato.replace("bv*", "bv*[vcodec!^=?av01]").replace("/b", "/b[vcodec!^=?av01]")
+    return {"format": sin_av1, "format_sort": ["vcodec:h264", "res", "acodec:m4a"]}
+
+
 def bajar_en_proceso(url, carpeta, calidad, cancelar=None, avisar=None):
     """La bajada en Android: yt-dlp corre dentro de este mismo programa (el teléfono no tiene un Python que se pueda ejecutar
     aparte). Todo se arma en una carpeta privada y solo el archivo terminado pasa a `carpeta`: desde Android 11, «Videos» y
@@ -332,7 +342,7 @@ def bajar_en_proceso(url, carpeta, calidad, cancelar=None, avisar=None):
         except OSError:
             pass                                                     # sin permiso para enlazar (Windows, en las pruebas)
         opciones = {
-            "format": CALIDADES[calidad][1], "outtmpl": os.path.join(tmp, "%(title).120B [%(id)s].%(ext)s"),
+            **formatos_del_telefono(calidad), "outtmpl": os.path.join(tmp, "%(title).120B [%(id)s].%(ext)s"),
             "noplaylist": True, "updatetime": False, "windowsfilenames": True, "noprogress": True, "no_color": True,
             "socket_timeout": 30, "logger": registro, "progress_hooks": [progreso], "ffmpeg_location": ffmpeg,
         }

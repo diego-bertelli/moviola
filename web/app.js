@@ -565,8 +565,10 @@ function vigilarProxy(ruta) {
       }
       if (r.estado === 'error') {
         el.preparando.hidden = true;
+        // si lo que falta es poder LEER el video (AV1), tampoco hay cuadros ni miniaturas: no se promete
+        const ilegible = /«av1»/.test(r.error || '');
         avisar((r.error || 'No pude preparar la reproducción.') +
-               ' El resto sigue andando: cuadro por cuadro, miniaturas y espectro.', 'ojo');
+               (ilegible ? '' : ' El resto sigue andando: cuadro por cuadro, miniaturas y espectro.'), 'ojo');
         return;
       }
       const pct = Math.round((r.progreso || 0) * 100);

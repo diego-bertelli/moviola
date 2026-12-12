@@ -74,6 +74,20 @@ try:
     except descargas.ErrorDescarga as e:
         ok(bool(str(e)), "una dirección rota da un error entendible")
     servidor.shutdown()
+
+    # lo que ofrece YouTube para un video: en el teléfono se elige H.264 aunque haya AV1, y nunca AV1
+    def pista(i, vcodec, acodec, alto, ext):
+        return {"format_id": i, "url": url, "vcodec": vcodec, "acodec": acodec, "height": alto, "ext": ext, "protocol": "https"}
+
+    ofrece = [pista("140", "none", "mp4a.40.2", None, "m4a"), pista("251", "none", "opus", None, "webm"),
+              pista("137", "avc1.640028", "none", 1080, "mp4"), pista("248", "vp09.00.40.08", "none", 1080, "webm"),
+              pista("399", "av01.0.08M.08", "none", 1080, "mp4")]
+    for calidad, formatos, espero in (("1080", ofrece, "137+140"), ("mejor", ofrece, "137+140"),
+                                      ("1080", [ofrece[0], ofrece[3], ofrece[4]], "248+140")):
+        with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True, **descargas.formatos_del_telefono(calidad)}) as ydl:
+            datos = ydl.process_ie_result({"id": "x", "title": "x", "extractor": "prueba", "extractor_key": "Prueba",
+                                           "webpage_url": url, "formats": [dict(f) for f in formatos]}, download=False)
+        ok(datos.get("format_id") == espero, "en «%s» elige %s y no AV1" % (calidad, espero), datos.get("format_id"))
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
