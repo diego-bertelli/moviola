@@ -74,7 +74,8 @@ class _Logica:
         if self.close_connection:
             self.send_header("Connection", "close")      # se le avisa al cliente: si no, reintenta sobre un socket que ya no sirve
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self'")
+        self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; "
+                                                    "frame-ancestors 'self'; base-uri 'none'; form-action 'none'")
         for k, v in (extra or {}).items():
             self.send_header(k, v)
         self.end_headers()

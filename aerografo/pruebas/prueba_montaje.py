@@ -56,6 +56,8 @@ def api(op, cuerpo=None):
 s, h, d = pedir("GET", B)
 chequear(s == 200 and b"Aerografo" in d and h.get("Content-Type", "").startswith("text/html"), "la página sale por el servidor de Moviola")
 chequear("default-src 'self'" in h.get("Content-Security-Policy", ""), "con la política de Aerografo")
+chequear(all(x in h.get("Content-Security-Policy", "") for x in ("frame-ancestors 'self'", "base-uri 'none'", "form-action 'none'")),
+         "que solo deja enmarcarla desde este servidor, sin <base> ni formularios hacia afuera")
 s, h, d = pedir("GET", "/%s/aerografo" % sl.token)
 chequear(s == 301 and h.get("Location") == B, "sin la barra final redirige")
 for archivo in ("app.js", "estilo.css", "idioma.js", "i18n.js"):
