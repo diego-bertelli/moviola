@@ -155,8 +155,10 @@ html.android #c-imagen, html.android #x-mostrar { display: none; }
   button, select { min-height: 40px; }
   input[type="range"] { height: 34px; }
   .barra { grid-template-columns: minmax(0, 1fr); }
-  html.dentro { --alto-barra: 48px; }
+  html.dentro { --alto-barra: 54px; }
   html.dentro .barra__centro { overflow-x: auto; max-width: 100%; }
-  html.dentro .barra__centro button { min-height: 38px; white-space: nowrap; }
+  html.dentro .barra__centro button { min-height: 44px; white-space: nowrap; }
   .vacio__marco { padding: 20px 16px; }
 }
+
+.d-descartar__botones { display: flex; gap: 8px; justify-content: flex-end; margin: 16px 0 0; padding: 0; }

@@ -1758,7 +1758,7 @@ dialog[open] { max-height: 94vh; max-height: 94dvh; }
 .modos__op[aria-pressed="true"] { background: var(--coral); color: #fff; }
 .modos__op:focus-visible { outline: 2px solid var(--coral); outline-offset: 1px; }
 #modo-fotos { grid-row: 2 / 4; grid-column: 1; width: 100%; height: 100%; min-height: 0; border: 0; display: block; background: var(--lienzo); }
-body.modo-fotos #espacio, body.modo-fotos #zona-tiempo { display: none; }
+body.modo-fotos #espacio, body.modo-fotos #zona-tiempo, body.modo-fotos .aviso--video { display: none; }
 /* con el conmutador, la barra de un proyecto sin guardar no entra en una fila en pantallas de 1400 px o menos: se aprieta lo que se puede (nunca la marca) */
 @media (max-width: 1400px) {
   #barra { column-gap: 8px; }

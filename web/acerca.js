@@ -59,7 +59,7 @@ async function abrirAcerca() {
     li.appendChild(detalle);
     ac.herramientas.appendChild(li);
   });
-  ac.componentes.textContent = d.componentes.map((c) => c.nombre + ' (' + c.licencia + ')').join(' · ');
+  ac.componentes.textContent = d.componentes.map((c) => window.t(c.nombre) + ' (' + window.t(c.licencia) + ')').join(' · ');
   llenarIdiomas();
   errorAc('');
   ac.dlg.showModal();

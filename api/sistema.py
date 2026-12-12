@@ -6,6 +6,26 @@
 from api.base import *  # noqa: F401,F403
 
 
+def _modelos_de_fotos():
+    """Los modelos de IA propios del modo Fotos que estén en esta computadora, con su licencia."""
+    carpeta = os.path.join(AQUI, 'aerografo')
+    if not os.path.isdir(carpeta):
+        return []
+    try:
+        if carpeta not in sys.path:
+            sys.path.append(carpeta)
+        from fotos import borrar, fondo
+        hay = []
+        if fondo.buscar('general'):
+            hay.append({'nombre': 'U²-Net (quitar el fondo en Fotos)', 'licencia': 'Apache-2.0'})
+        if borrar.buscar():
+            hay.append({'nombre': 'LaMa (borrar objetos en Fotos)',
+                        'licencia': 'Apache-2.0; entrenado con Places365, cuyas condiciones de descarga son de investigación y educación'})
+        return hay
+    except ImportError:
+        return []
+
+
 class SistemaAPI:
     def _cambiar_ajustes(self, cambio):
         """Lee ajustes.json, le aplica `cambio(ajustes)` y lo guarda, todo con un candado y releyendo el archivo en el momento: asi dos
@@ -196,7 +216,7 @@ class SistemaAPI:
                 {'nombre': 'NumPy ' + v('numpy'), 'licencia': 'BSD'},
                 {'nombre': 'ONNX Runtime ' + (v('onnxruntime-directml') or v('onnxruntime')), 'licencia': 'MIT'},
                 {'nombre': 'CTranslate2 ' + v('ctranslate2'), 'licencia': 'MIT'}, {'nombre': 'SentencePiece ' + v('sentencepiece'), 'licencia': 'Apache-2.0'},
-                {'nombre': 'Python ' + sys.version.split()[0], 'licencia': 'PSF'}]
+                {'nombre': 'Python ' + sys.version.split()[0], 'licencia': 'PSF'}] + _modelos_de_fotos()
             + ([{'nombre': 'pillow-heif ' + v('pillow-heif'), 'licencia': 'BSD'}] if v('pillow-heif') else [])
             + ([{'nombre': 'rawpy ' + v('rawpy') + ' (LibRaw)', 'licencia': 'MIT; LibRaw: LGPL-2.1 o CDDL'}] if v('rawpy') else []),
             'carpeta_datos': DATOS,

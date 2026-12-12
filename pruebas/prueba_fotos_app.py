@@ -168,7 +168,18 @@ def _correr(w, api):
     im = Image.open(r["ruta"])
     ok(not r.get("error") and im.size == (320, 180) and im.format == "PNG" and "clip-cuadro-5" in r["ruta"],
        "cuadro_a_fotos entrega el cuadro entero en PNG", str(r.get("error") or (im.size, im.format, r["ruta"])))
+    # la foto de antes (montana) quedó con un cambio sin exportar: abrir otra pregunta, y «Cancelar» la deja como estaba
+    DLG = MARCO + ".contentDocument.getElementById('d-descartar')"
     w.evaluate_js("document.getElementById('btn-cuadro-fotos').click()")
+    ok(esperar(w, DLG + ".open", 20), "con una foto sin exportar, abrir otra pregunta antes")
+    w.evaluate_js(DLG + ".querySelector('button[value=\"\"]').click()")
+    time.sleep(1.0)
+    ok(js(w, "document.getElementById('nombre-archivo').textContent") == "montana", "«Cancelar» deja la foto como estaba")
+    w.evaluate_js("document.getElementById('modo-video').click()")
+    ok(esperar(w, "!document.getElementById('btn-cuadro-fotos').hidden", 10), "de vuelta en Video")
+    w.evaluate_js("document.getElementById('btn-cuadro-fotos').click()")
+    ok(esperar(w, DLG + ".open", 20), "vuelve a preguntar")
+    w.evaluate_js(DLG + ".querySelector('button[value=abrir]').click()")
     ok(esperar(w, "document.body.classList.contains('modo-fotos') && document.getElementById('nombre-archivo').textContent === 'clip-cuadro-0'", 20),
        "«Editar en Fotos» abre en Fotos el cuadro que se ve", js(w, "document.getElementById('nombre-archivo').textContent"))
     ok(api.fotos_app.estado.proyecto.original.size == (320, 180), "a tamaño completo")

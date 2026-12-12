@@ -32,7 +32,6 @@ const pr = {
   confDescartar: $('conf-descartar'),
   confGuardar: $('conf-guardar'),
   ocupado:    false,
-  sinConfirmar: false        // para repetir un clic que ya se confirmo
 };
 
 /* ---------- la marca del encabezado ---------- */
@@ -111,7 +110,9 @@ async function puedeSeguir() {
 
 /** Abrir algo desde la interfaz (botones, recientes, arrastrar): pregunta por los cambios y despues abre. */
 async function pedirAbrir(ruta) {
-  if (!(await puedeSeguir())) return;
+  let suelta = false;
+  try { suelta = (await llamar('es_foto_suelta', [ruta])).foto === true; } catch (e) { /* ante la duda, se pregunta */ }
+  if (!suelta && !(await puedeSeguir())) return;          // una foto sola va a Fotos: el video no se toca
   await abrir(ruta);
 }
 
@@ -125,20 +126,6 @@ async function elegirProyectoYAbrir() {
 }
 
 // Los botones de abrir un video preguntan antes: se engancha ANTES que los de app.js (fase de captura)
-function antesDeAbrir(e) {
-  if (pr.sinConfirmar) return;
-  if (!S.proy || !S.proy.sin_guardar) return;
-  e.stopImmediatePropagation();
-  e.preventDefault();
-  const boton = e.currentTarget;
-  puedeSeguir().then((si) => {
-    if (!si) return;
-    pr.sinConfirmar = true;
-    try { boton.click(); } finally { pr.sinConfirmar = false; }
-  });
-}
-[pr.abrirVideo, pr.abrirBarra].forEach((b) => b.addEventListener('click', antesDeAbrir, true));
-
 /** «Crear un proyecto»: se eligen varios videos, el primero se abre, los demas se suman al panel de medios y se ponen en la linea de tiempo
  *  uno detras de otro, y al final se ofrece guardar el proyecto (.moviola). */
 async function crearProyecto() {

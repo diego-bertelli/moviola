@@ -179,6 +179,11 @@ class ProyectoAPI:
             _registrar('elegir proyecto fallo: ' + repr(e))
             return {'error': 'No pude abrir el selector de archivos.'}
 
+    def es_foto_suelta(self, ruta):
+        """¿Abrir `ruta` la manda al modo Fotos? Entonces el proyecto de video queda como está y no hay nada que preguntar."""
+        ruta = str(ruta)
+        return {'foto': not ruta.lower().endswith(EXT_PROYECTO) and fotos_mod.es_foto_fija(ruta) and self.hay_modo_fotos()['hay']}
+
     def abrir(self, ruta):
         """Abre un video o un audio como proyecto nuevo (o, si es un archivo .moviola, abre ese proyecto; o, si es una foto, un
         proyecto con esa foto, del tamaño de la foto). Con el modo Fotos, una foto sola no arma un proyecto: devuelve {'foto': {'ruta'}} y la página la abre en Fotos)."""

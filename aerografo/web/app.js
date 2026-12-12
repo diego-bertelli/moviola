@@ -82,7 +82,22 @@ async function exportarPara(carpeta) {
 }
 
 // la ruta de una foto de esta computadora (la elige Moviola con su «Abrir…», o la suelta alguien en la ventana)
+// Abrir otra foto reemplaza a la de ahora: si tiene cambios que no se exportaron, se pregunta antes.
+async function puedeCambiarDeFoto() {
+  if (!P) return true;
+  let d;
+  try { d = await api('estado'); } catch (_) { return true; }
+  if (!d.proyecto || !d.proyecto.sin_exportar) return true;
+  const dlg = $('#d-descartar');
+  if (dlg.open) return false;
+  return new Promise((resolver) => {
+    dlg.returnValue = '';
+    dlg.addEventListener('close', () => resolver(dlg.returnValue === 'abrir'), { once: true });
+    dlg.showModal();
+  });
+}
 async function abrirRuta(ruta) {
+  if (!(await puedeCambiarDeFoto())) return;
   $('#cargando').hidden = false;
   try {
     const r = await fetch(BASE + 'api/abrir_ruta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ruta }) });
@@ -96,6 +111,7 @@ async function abrirRuta(ruta) {
 async function subir(archivo) {
   if (!archivo) return;
   if (archivo.size > 400 * 1024 * 1024) return avisar('La foto pesa más de 400 MB.', true);
+  if (!(await puedeCambiarDeFoto())) return;
   $('#cargando').hidden = false;
   try {
     const r = await fetch(BASE + 'api/subir', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Nombre': encodeURIComponent(archivo.name) }, body: archivo });

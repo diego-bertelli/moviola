@@ -119,6 +119,9 @@ def _correr(w):
     print("=== 3. cambios sin guardar: el aviso ===")
     w.evaluate_js("operar('dividir', [5.0])")
     time.sleep(0.9)
+    # «Abrir…» primero deja elegir y recién después pregunta: el cuadro de elegir archivo del sistema no se puede manejar, así que
+    # se reemplaza por uno de mentira que «elige» un video
+    w.evaluate_js("(() => { window.__llamar = window.llamar; window.llamar = async (m, a) => (m === 'elegir_archivo' ? { ruta: %s } : window.__llamar(m, a)); })()" % json.dumps(src))
     clic(w, "btn-abrir-barra")
     ok(esperar(w, "document.getElementById('dlg-confirmar').open", 5), "con cambios sin guardar, «Abrir…» pregunta antes")
     clic(w, "conf-cancelar")
@@ -142,7 +145,7 @@ def _correr(w):
 
     print("=== 4. abrir un proyecto por ruta (arrastrar, recientes) ===")
     w.evaluate_js("pedirAbrir(%s)" % json.dumps(src))
-    ok(esperar(w, "S.ruta === %s && !document.getElementById('dlg-confirmar').open && document.getElementById('cargando').hidden" % json.dumps(src), 30), "sin cambios, un video se abre directo")
+    ok(esperar(w, "S.ruta === %s && S.proy && S.proy.archivo_proyecto === '' && !document.getElementById('dlg-confirmar').open && document.getElementById('cargando').hidden" % json.dumps(src), 30), "sin cambios, un video se abre directo")
     ok(js(w, "S.proy.archivo_proyecto") == "", "y un video recien abierto no es un proyecto guardado")
     w.evaluate_js("pedirAbrir(%s)" % json.dumps(ruta_p))
     ok(esperar(w, "S.proy && S.proy.archivo_proyecto === 'uno.moviola'", 30), "un .moviola se abre como proyecto (la misma funcion de siempre reconoce la extension)")

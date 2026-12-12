@@ -133,7 +133,8 @@ class Proyecto:
                 "imagenes": {str(k): [v.width, v.height] for k, v in self.imagenes.items()},
                 "tiene_mascara": self.mascara is not None, "mascara_modelo": self.mascara_modelo,
                 "falta_fondo": _fondo.disponibles(), "falta_objeto": _seleccion.falta(),
-                "puede_deshacer": bool(self._deshacer), "puede_rehacer": bool(self._rehacer), "version": self.version})
+                "puede_deshacer": bool(self._deshacer), "puede_rehacer": bool(self._rehacer), "version": self.version,
+                "sin_exportar": self.sin_exportar()})
 
     def recorte_para_preset(self):
         """El recorte actual en el formato de los presets, o None si la foto no está recortada."""

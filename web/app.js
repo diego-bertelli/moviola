@@ -281,7 +281,7 @@ async function elegirYAbrir() {
     if (!r || r.cancelado) return;
     if (r.error) { avisar(r.error); return; }
     if (!r.ruta) { avisar('El selector no devolvió ninguna ruta.'); return; }
-    await abrir(r.ruta);
+    await (typeof pedirAbrir === 'function' ? pedirAbrir : abrir)(r.ruta);      // pregunta por los cambios según lo elegido
   } catch (e) {
     avisar('No se pudo abrir el selector de archivos: ' + mensajeDe(e));
   }
@@ -641,6 +641,7 @@ function mostrarAvisoAcel(r, forzar) {
   const partes = [window.t(res.titulo) + '.'].concat(res.lineas.slice(1, 3).map((x) => window.t(x)));
   if (res.util && r.modo === 'cpu') partes.push(window.t('Podés activarla en «Aceleración», arriba a la derecha.'));
   avisar(partes.join(' '), res.nivel === 'ok' ? 'info' : 'ojo');
+  el.avisos.lastElementChild.classList.add('aviso--video');          // es cosa del video: en el modo Fotos no se muestra
   llamar('gpu_visto').catch(() => {});
 }
 
