@@ -351,8 +351,55 @@ function dibujarPistaAudio(lienzo, pista) {
   });
 }
 
+/* solo audio: la onda grande del visor. Es el carril A1 dibujado en grande (mismos cortes, volumen, fundidos y selección),
+   más las marcas de entrada y salida; el cursor es un elemento aparte, así reproducir no redibuja la onda */
+function renderizarOndaGrande() {
+  if (!S.soloAudio || !S.proy) return;
+  el.panelAudioDatos.textContent = formatoTiempo(S.duracion);       // con cortes, lo que dura es lo editado
+  const lienzo = $('onda-grande-lienzo');
+  const a1 = pistaDe('A1');
+  dibujarPistaAudio(lienzo, a1 && S.picos.length ? a1 : { clips: [] });
+  const a = S.marcaIn;
+  const b = S.marcaOut;
+  const ctx = lienzo.getContext('2d');
+  if (!ctx || (a == null && b == null)) return;
+  const w = lienzo.clientWidth;
+  const h = lienzo.clientHeight;
+  const dur = Math.max(S.duracion, 1e-6);
+  const x = (t) => t / dur * w;
+  ctx.fillStyle = 'rgba(183, 171, 255, 0.18)';
+  if (a != null && b != null) ctx.fillRect(x(Math.min(a, b)), 0, Math.abs(x(b) - x(a)), h);
+  ctx.fillStyle = colorCss('--onda-alta', '#B7ABFF');
+  [a, b].forEach((t) => { if (t != null) ctx.fillRect(Math.round(x(t)) - 1, 0, 2, h); });
+}
+
+function moverCursorOndaGrande() {
+  if (S.soloAudio) $('onda-grande-cursor').style.left = (Math.min(1, tiempoDe(S.cuadro) / Math.max(S.duracion, 1e-6)) * 100) + '%';
+}
+
+(function () {
+  const caja = $('onda-grande');
+  let arrastrando = false;
+  const ir = (e) => {
+    const r = caja.getBoundingClientRect();
+    const f = Math.min(1, Math.max(0, (e.clientX - r.left) / Math.max(r.width, 1)));
+    irA(cuadroDe(f * S.duracion), ANCHO_LIVIANO);
+  };
+  caja.addEventListener('pointerdown', (e) => {
+    if (!S.info || e.button !== 0) return;
+    e.preventDefault();
+    arrastrando = true;
+    try { caja.setPointerCapture(e.pointerId); } catch (err) { /* sin captura, igual anda */ }
+    ir(e);
+  });
+  caja.addEventListener('pointermove', (e) => { if (arrastrando) ir(e); });
+  ['pointerup', 'pointercancel'].forEach((n) => caja.addEventListener(n, () => { arrastrando = false; }));
+  if (typeof ResizeObserver === 'function') new ResizeObserver(() => requestAnimationFrame(renderizarOndaGrande)).observe(caja);
+})();
+
 function renderizarAudios() {
   if (!S.proy) return;
+  renderizarOndaGrande();
   // A1: el carril de siempre
   const a1 = pistaDe('A1');
   el.sinAudio.hidden = !!(a1 && a1.clips.length && S.picos.length);
@@ -409,6 +456,7 @@ function actualizarSeleccion() {
    marcas de entrada y salida
    ============================================================ */
 function pintarMarcas() {
+  renderizarOndaGrande();
   ed.marcas.textContent = '';
   const dur = Math.max(S.duracion, 1e-6);
   const a = S.marcaIn;
@@ -749,6 +797,7 @@ function alActualizarProyecto() {
 }
 
 function alMoverCursor() {
+  moverCursorOndaGrande();
   if (!S.reproduciendo) previaEstatica(tiempoDe(S.cuadro));
 }
 

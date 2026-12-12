@@ -219,6 +219,12 @@ def _correr(w):
                    meta: document.getElementById('meta-archivo').textContent,
                    web: S.info.web_compatible, avisos: document.getElementById('avisos').textContent.trim()})""")
     ok(e["audio"] and e["panel"], "muestra el panel de solo audio")
+    g = js(w, """(()=>{const c=document.getElementById('onda-grande-lienzo'), d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+                 let n=0; for(let i=3;i<d.length;i+=4) if(d[i]) n++;
+                 irA(cuadroDe(S.duracion/2), ANCHO_NITIDO);
+                 return {pintados:n, total:c.width*c.height, cursor:parseFloat(document.getElementById('onda-grande-cursor').style.left)}})()""")
+    ok(g["total"] > 20000 and g["pintados"] > g["total"] * 0.05, "la onda grande se dibuja en el visor")
+    ok(40 < g["cursor"] < 60, "el cursor de la onda grande sigue a la posición")
     ok(not e["tira"] and not e["campoCuadro"] and not e["img"], "oculta tira, contador de cuadros e imagen")
     ok(e["onda"] and e["picos"] == 2000, "el espectro es lo principal", f"{e['picos']} picos")
     ok(abs(e["dur"] - 12.0) < 0.2, "duracion 12 s", e["dur"])
