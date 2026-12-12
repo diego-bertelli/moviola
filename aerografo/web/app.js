@@ -43,6 +43,12 @@ async function api(op, cuerpo = {}) {
 let cola = Promise.resolve();
 function enCola(f) { const p = cola.then(f); cola = p.catch(() => {}); return p; }
 
+// El traductor de Moviola (i18n.js) define window.t; muchas funciones de acá tienen una variable local `t`, que lo taparía.
+const tr = (texto, ...datos) => {
+  if (typeof window.t === 'function') return window.t(texto, ...datos);
+  let i = 0;
+  return texto.replace(/\{\}/g, () => String(datos[i++] ?? ''));
+};
 function avisar(texto, error = false) {
   const a = $('#aviso');
   a.textContent = texto; a.className = 'aviso' + (error ? ' error' : ''); a.hidden = false;
@@ -452,7 +458,7 @@ const NUEVA = {
   rect: { tipo: 'rect', ancho: 0.3, alto: 0.2 },
   elipse: { tipo: 'elipse', ancho: 0.3, alto: 0.2 },
 };
-const nombreCapa = c => c.tipo === 'texto' ? (c.texto.trim().split('\n')[0].slice(0, 22) || '(texto vacío)') : c.tipo === 'rect' ? 'Rectángulo' : c.tipo === 'imagen' ? 'Imagen ' + c.img : 'Elipse';
+const nombreCapa = c => c.tipo === 'texto' ? (c.texto.trim().split('\n')[0].slice(0, 22) || tr('(texto vacío)')) : c.tipo === 'rect' ? tr('Rectángulo') : c.tipo === 'imagen' ? tr('Imagen {}', c.img) : tr('Elipse');
 const capaSel = () => est && est.capas.find(c => c.id === sel);
 
 function persistirCapas(ya) {
@@ -665,9 +671,10 @@ let tLote = null;
 function pintarLote(l) {
   $('#l-ir').disabled = l.activo; $('#l-parar').hidden = !l.activo;
   const b = $('#l-barra'); b.hidden = !l.activo && !l.total; b.max = l.total || 1; b.value = l.hechas;
-  let t = l.activo ? `Procesando ${l.hechas + 1} de ${l.total}: ${l.actual}` : l.total ? `${l.cancelado ? 'Parado' : 'Listo'}: ${l.hechas - l.fallas.length} de ${l.total} fotos en ${l.salida}.` : '';
-  if (!l.activo && l.fallas.length) t += ' No pude con: ' + l.fallas.map(f => f[0] + ' (' + f[1] + ')').join('; ');
-  $('#l-info').textContent = t;
+  let texto = l.activo ? tr('Procesando {} de {}: {}', l.hechas + 1, l.total, l.actual)
+    : l.total ? tr(l.cancelado ? 'Parado: {} de {} fotos en {}.' : 'Listo: {} de {} fotos en {}.', l.hechas - l.fallas.length, l.total, l.salida) : '';
+  if (!l.activo && l.fallas.length) texto += ' ' + tr('No pude con: {}', l.fallas.map(f => f[0] + ' (' + tr(f[1]) + ')').join('; '));
+  $('#l-info').textContent = texto;
 }
 async function vigilarLote() {
   clearTimeout(tLote);
@@ -676,14 +683,14 @@ async function vigilarLote() {
 function armarLote() {
   cargarPresets();
   $('#l-guardar').onclick = async () => {
-    try { const d = await api('preset_guardar', { nombre: $('#l-nombre').value, con_recorte: $('#l-con-recorte').checked && !$('#l-con-recorte').disabled }); $('#l-nombre').value = ''; await cargarPresets(d.nombre); avisar('Preset «' + d.nombre + '» guardado.'); }
+    try { const d = await api('preset_guardar', { nombre: $('#l-nombre').value, con_recorte: $('#l-con-recorte').checked && !$('#l-con-recorte').disabled }); $('#l-nombre').value = ''; await cargarPresets(d.nombre); avisar(tr('Preset «{}» guardado.', d.nombre)); }
     catch (e) { avisar(e.message, true); }
   };
   $('#l-aplicar').onclick = async () => {
     try { const d = await api('preset_aplicar', { nombre: $('#l-preset').value }); ponerProyecto(d.proyecto); avisar('Preset aplicado.'); } catch (e) { avisar(e.message, true); }
   };
   $('#l-borrar').onclick = async () => {
-    const n = $('#l-preset').value; if (!n || !confirm('¿Borrar el preset «' + n + '»?')) return;
+    const n = $('#l-preset').value; if (!n || !confirm(tr('¿Borrar el preset «{}»?', n))) return;
     try { await api('preset_borrar', { nombre: n }); await cargarPresets(); } catch (e) { avisar(e.message, true); }
   };
   $('#l-ir').onclick = async () => {
@@ -763,7 +770,7 @@ function arrastrarMarco(e) {
 }
 function infoMarco() {
   const f = $('#foto'); if (!f.naturalWidth || !P) return;
-  $('#r-info').textContent = 'Marco: ' + Math.round(rc[2] * 100) + '% × ' + Math.round(rc[3] * 100) + '% de la foto.';
+  $('#r-info').textContent = tr('Marco: {}% × {}% de la foto.', Math.round(rc[2] * 100), Math.round(rc[3] * 100));
 }
 
 // ------------------------------------------------------------------------------------------------ exportar
@@ -798,11 +805,11 @@ async function exportar() {
     let d = await api('exportar_iniciar', { formato: f, calidad: +$('#x-cal').value, lado_max: lado ? +lado : null, carpeta: $('#x-carpeta').value, metadatos: $('#x-meta').checked, ampliar });
     let e = d.exportacion;
     while (e.activo) {
-      barra.value = e.fraccion; $('#x-prog-txt').textContent = (e.texto || 'Trabajando…') + ' ' + Math.round(e.fraccion * 100) + ' %';
+      barra.value = e.fraccion; $('#x-prog-txt').textContent = tr(e.texto || 'Trabajando…') + ' ' + Math.round(e.fraccion * 100) + ' %';
       await new Promise(r => setTimeout(r, 350));
       e = (await api('exportar_estado')).exportacion;
     }
-    if (e.ruta) { barra.value = 1; res.className = 'resultado'; res.textContent = 'Listo: ' + e.ruta; $('#x-mostrar').hidden = false; }
+    if (e.ruta) { barra.value = 1; res.className = 'resultado'; res.textContent = tr('Listo: {}', e.ruta); $('#x-mostrar').hidden = false; }
     else if (e.cancelado) { res.className = 'resultado'; res.textContent = 'Exportación cancelada: no se guardó nada.'; }
     else { res.className = 'resultado error'; res.textContent = e.error || 'No se pudo exportar.'; }
     res.hidden = false;

@@ -17,6 +17,9 @@ todas; si traduce de más (una frase que ya no está), `revisar` también lo dic
 
 El instalador y el desinstalador de Windows tienen su propia lista, instalador/idiomas/textos.json, con el mismo formato (la usa
 instalador/idioma.ps1): `revisar` mira las dos.
+
+Aerografo suma lo suyo en aerografo/web/idiomas/ (mismo formato): solo las frases que Moviola no tiene, porque en la página se
+mezclan los dos diccionarios. `revisar` mira esa lista también.
 """
 import json
 import os
@@ -27,7 +30,8 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 CARPETA = os.path.join(AQUI, "web", "idiomas")
 TEXTOS = os.path.join(CARPETA, "textos.json")
 INSTALADOR = os.path.join(AQUI, "instalador", "idiomas")
-LISTAS = [("interfaz", CARPETA), ("instalador", INSTALADOR)]
+AEROGRAFO = os.path.join(AQUI, "aerografo", "web", "idiomas")
+LISTAS = [("interfaz", CARPETA), ("instalador", INSTALADOR), ("aerografo", AEROGRAFO)]
 sys.path.insert(0, AQUI)
 from motor.idiomas import CODIGOS, BASE  # noqa: E402
 

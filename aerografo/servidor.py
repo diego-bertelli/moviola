@@ -15,7 +15,7 @@ import threading
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from fotos import dialogo, imagen, presets
+from fotos import dialogo, idioma, imagen, presets
 from fotos.lote import ErrorLote, Lote
 from fotos.proyecto import ErrorProyecto, Proyecto
 from fotos.exportacion import Exportacion
@@ -134,6 +134,14 @@ def crear(puerto=0, token=None):
                 return self._archivo("index.html")
             if segs == ["vista"]:
                 return self._vista(q)
+            if segs == ["idioma.js"]:                  # el idioma y sus textos (el mismo que eligió la persona en Moviola)
+                return self._responder(200, idioma.script(), TIPOS[".js"])
+            if segs == ["i18n.js"]:                    # el traductor de la página es el de Moviola: no se copia, así no se desfasa
+                ruta = idioma.traductor()
+                if ruta is None:
+                    return self._error("No encontrado.", 404)
+                with open(ruta, "rb") as f:
+                    return self._responder(200, f.read(), TIPOS[".js"])
             if len(segs) == 1:
                 return self._archivo(segs[0])
             return self._error("No encontrado.", 404)

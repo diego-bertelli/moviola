@@ -78,21 +78,25 @@ def actual(ajustes):
             or BASE)
 
 
-def textos(codigo):
-    """El diccionario de un idioma ({} para el castellano rioplatense, que es el original)."""
+def textos(codigo, carpeta=CARPETA):
+    """El diccionario de un idioma ({} para el castellano rioplatense, que es el original). `carpeta`: otra carpeta con el mismo
+    formato (la de Aerografo, el editor de fotos que viene con Moviola)."""
     if codigo == BASE:
         return {}
     try:
-        with open(os.path.join(CARPETA, codigo + ".json"), encoding="utf-8") as f:
+        with open(os.path.join(carpeta, codigo + ".json"), encoding="utf-8") as f:
             datos = json.load(f)
     except (OSError, ValueError):
         return {}
     return {k: v for k, v in datos.items() if isinstance(k, str) and isinstance(v, str) and v and not k.startswith("_")}
 
 
-def script(codigo):
-    """idioma.js: lo primero que carga la página."""
-    datos = {"idioma": codigo, "textos": textos(codigo), "lista": [{"codigo": c, "nombre": n} for c, n in IDIOMAS],
+def script(codigo, carpetas_extra=()):
+    """idioma.js: lo primero que carga la página. `carpetas_extra`: diccionarios que se suman a los de Moviola (los de Aerografo)."""
+    todos = textos(codigo)
+    for c in carpetas_extra:
+        todos.update(textos(codigo, c))
+    datos = {"idioma": codigo, "textos": todos, "lista": [{"codigo": c, "nombre": n} for c, n in IDIOMAS],
              "registrar": bool(os.environ.get("MOVIOLA_FALTANTES"))}
     return ("window.MOVIOLA_I18N = " + json.dumps(datos, ensure_ascii=False) + ";\n").encode("utf-8")
 
