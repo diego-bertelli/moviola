@@ -48,7 +48,7 @@ def lanzar(f, *a):
 # ---------------------------------------------------------------- sin modelo
 os.environ[fondo.ENV] = os.path.join(AQUI, "no_existe.onnx")
 p = Proyecto.desde_bytes(png(escena()), "e.png")
-chequear(isinstance(lanzar(p.quitar_fondo), ErrorProyecto) and "modelo" in (p.info()["falta_fondo"]["persona"] or ""), "sin modelo: error claro que dice qué falta")
+chequear(isinstance(lanzar(p.quitar_fondo), ErrorProyecto) and ("modelo" if fondo.hay_motor() else "ONNX Runtime") in (p.info()["falta_fondo"]["persona"] or ""), "sin modelo: error claro que dice qué falta")
 chequear(p.estado["fondo"]["modo"] == "ninguno", "y el estado no cambia")
 
 # ---------------------------------------------------------------- con el modelo de mentira
@@ -123,6 +123,19 @@ chequear(inf["falta_fondo"]["general"] is None and inf["falta_fondo"]["persona"]
 chequear(isinstance(lanzar(g.quitar_fondo, "persona"), ErrorProyecto) and not g.info()["tiene_mascara"], "pedir el modelo que falta no rompe nada")
 g.quitar_fondo("general")
 chequear(g.info()["mascara_modelo"] == "general" and g.info()["tiene_mascara"], "quitar el fondo con el modelo general")
+# cambiar de modelo SIN pedir «recalcular» también es un paso con su máscara: un deshacer posterior no vuelve al modelo de antes
+os.environ[fondo.ENV] = os.path.join(AQUI, "falso_fondo.py")
+h = Proyecto.desde_bytes(png(escena()), "h.png")
+h.quitar_fondo("persona")
+n_persona = h.estado["mascara"]
+h.quitar_fondo("general")
+chequear(h.estado["mascara"] != n_persona, "cambiar de modelo guarda la máscara nueva en el historial")
+h.cambiar({"aj": dict(h.estado["aj"], exposicion=0.2)})
+h.deshacer()
+chequear(h.info()["mascara_modelo"] == "general", "tras un ajuste y un deshacer, sigue el modelo elegido")
+h.deshacer()
+chequear(h.info()["mascara_modelo"] == "persona", "y otro deshacer vuelve a la máscara del modelo anterior")
+del os.environ[fondo.ENV]
 chequear(isinstance(lanzar(g.quitar_fondo, "inventado"), ErrorProyecto), "modelo desconocido: error claro")
 os.environ[fondo.ENV] = os.path.join(AQUI, "falso_fondo.py")
 g.quitar_fondo("persona")

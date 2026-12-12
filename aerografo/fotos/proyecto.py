@@ -380,10 +380,11 @@ class Proyecto:
             except _fondo.ErrorFondo as e:
                 raise ErrorProyecto(str(e))
         with self.candado:
+            anterior = self.mascara              # se mira ANTES de cambiarla: después, «no es la misma» nunca daba verdadero
             self._cache_mascara = (m, modelo, self._aplicados)
             self.mascara, self.mascara_modelo = m, modelo
             nuevo = copy.deepcopy(self.estado)
-            if recalcular or self.mascara is not m or self.estado["mascara"] == 0:
+            if recalcular or anterior is not m or self.estado["mascara"] == 0:
                 nuevo["mascara"] = self._guardar_mascara(m, modelo)       # si ya es la que se está usando, no se guarda otra
             if nuevo["fondo"]["modo"] == "ninguno":
                 nuevo["fondo"]["modo"] = "transparente"
