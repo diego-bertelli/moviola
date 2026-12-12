@@ -34,6 +34,17 @@ bajar() {   # bajar <sha256> <destino> <url>: baja y comprueba EXACTAMENTE ese a
   [ "$(sha256sum "$2" | cut -d' ' -f1)" = "$1" ] || { echo "la suma de $(basename "$2") no es $1: no lo uso" >&2; exit 1; }
 }
 
+echo "== para bajar de YouTube (paquetes de Python, por versión y SHA-256)"
+RUEDAS="$(dirname "$0")/app/wheels"
+mkdir -p "$RUEDAS"
+PYPI="https://files.pythonhosted.org/packages"
+bajar 68889fa4cd4a5fc89487cd0c53bb7e33ec1ec8213df249604a6a6bb7adde1992 "$RUEDAS/yt_dlp-2026.12.6-py3-none-any.whl" \
+  "$PYPI/0c/76/fe095c284a3f5e2e58d13e3df86a9b0469685e1807472d23a3e8891b7ded/yt_dlp-2026.12.6-py3-none-any.whl"
+bajar 26645e3c6ef8cf9fe1ecd99fbbc56c4e2571ee00d0e405bf042b8ceeed55659b "$RUEDAS/yt_dlp_ejs-0.9.0-py3-none-any.whl" \
+  "$PYPI/96/5b/283da7401a1450e3da44781dc95c6877ffb66769094e4cccf2a3f5443a66/yt_dlp_ejs-0.9.0-py3-none-any.whl"
+bajar 7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f "$RUEDAS/certifi-2026.11.20-py3-none-any.whl" \
+  "$PYPI/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl"
+
 echo "== letras"
 mkdir -p "$ASSETS/letras" "$TRABAJO/liberation" "$TRABAJO/dejavu"
 bajar "$LIBERATION_SHA256" "$TRABAJO/liberation.tar.gz" "$LIBERATION_URL"

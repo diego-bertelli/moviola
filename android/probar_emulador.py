@@ -254,6 +254,20 @@ def main():
     ok(ex.get("ok") is True and "Pictures/Moviola" in str(ex.get("ruta")), "exporta a «Imágenes»", "%s %s" % (ex.get("ruta"), ex.get("error") or ""))
     ok(bool(ex.get("ruta")) and adb("shell", "ls", str(ex.get("ruta"))).returncode == 0, "el JPG quedó escrito en el teléfono")
 
+    print("=== bajar de YouTube (sin salir a internet) ===")
+    d = llamar("descarga_herramienta")
+    ok(d.get("disponible") is True, "está disponible sin instalar nada", str(d.get("motivo") or d.get("error") or ""))
+    ok("Movies" in str(d.get("carpeta")) and "Music" in str(d.get("carpeta_audio")), "el video se guarda en «Videos» y el audio en «Música»",
+       "%s | %s" % (d.get("carpeta"), d.get("carpeta_audio")))
+    a = llamar("acerca_de")
+    ok(any(str(c.get("nombre")).startswith("yt-dlp 2") for c in a.get("componentes") or []), "«Acerca de» dice qué yt-dlp trae")
+    libs = [l.split("=", 1)[1].strip() for l in adb("shell", "dumpsys", "package", PAQUETE).stdout.splitlines() if "legacyNativeLibraryDir=" in l]
+    abi = adb("shell", "getprop", "ro.product.cpu.abi").stdout.strip()
+    r = adb("shell", "%s/%s/libqjs.so -e 'print(6*7)'" % (libs[0], abi)) if libs else None
+    if r is not None and r.stdout.strip() != "42":                     # la carpeta se llama como la familia, no como la ABI
+        r = adb("shell", "%s/%s/libqjs.so -e 'print(6*7)'" % (libs[0], {"arm64-v8a": "arm64"}.get(abi, abi)))
+    ok(r is not None and r.stdout.strip() == "42", "QuickJS corre en el teléfono", "%s %s" % (libs, r and (r.stdout + r.stderr)[-200:]))
+
     print("=== sigue viva ===")
     ok(llamar("latido") is not None, "la API sigue respondiendo")
     ok(not llamar("acerca_de").get("error"), "«Acerca de» responde")

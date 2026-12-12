@@ -12,6 +12,10 @@ class DescargasAPI:
     def _carpeta_descargas(self):
         return os.environ.get('MOVIOLA_DESCARGAS') or descargas_mod.carpeta_por_defecto()
 
+    def _carpeta_descargas_audio(self):
+        """En el teléfono el audio va a «Música» (la carpeta de videos no lo admite); en el resto, con los videos."""
+        return os.environ.get('MOVIOLA_DESCARGAS_AUDIO') or self._carpeta_descargas()
+
     def descarga_herramienta(self):
         """Si esta PC puede bajar videos (yt-dlp instalado), con el motivo si no, las calidades y la carpeta donde se guardan."""
         if descargas_mod is None:
@@ -19,6 +23,7 @@ class DescargasAPI:
         e = descargas_mod.estado()
         e['calidades'] = [{'valor': k, 'nombre': v[0]} for k, v in descargas_mod.CALIDADES.items()]
         e['carpeta'] = self._carpeta_descargas()
+        e['carpeta_audio'] = self._carpeta_descargas_audio()
         return e
 
     def descargar_iniciar(self, url, calidad='1080', tengo_derecho=False):
@@ -38,7 +43,8 @@ class DescargasAPI:
         return self.tr_descarga.iniciar(self._descargar, limpia, calidad) or {'ok': True}
 
     def _descargar(self, trabajo, evento, url, calidad):
-        r = descargas_mod.descargar(url, self._carpeta_descargas(), calidad, evento, trabajo.avance)
+        carpeta = self._carpeta_descargas_audio() if calidad == 'audio' else self._carpeta_descargas()
+        r = descargas_mod.descargar(url, carpeta, calidad, evento, trabajo.avance)
         self._ultima_descarga = r['archivo']
         return {'archivo': r['archivo'], 'nombre': r['nombre'], 'es_audio': calidad == 'audio'}
 

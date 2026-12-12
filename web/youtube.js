@@ -54,6 +54,9 @@ function pintarTipo() {
   });
   yt.calidadCampo.hidden = yt.tipo === 'audio';
   yt.bajar.textContent = yt.tipo === 'audio' ? 'Bajar el audio' : 'Bajar el video';
+  const donde = (yt.tipo === 'audio' && yt.carpetaAudio) || yt.carpetaVideo || '';
+  yt.carpeta.textContent = donde;
+  yt.carpeta.title = donde;
 }
 
 function pintarBajar() {
@@ -86,8 +89,8 @@ async function abrirYoutube() {
     });
     yt.calidad.value = '1080';
   }
-  yt.carpeta.textContent = h.carpeta;
-  yt.carpeta.title = h.carpeta;
+  yt.carpetaVideo = h.carpeta;
+  yt.carpetaAudio = h.carpeta_audio;
   yt.derecho.checked = false;
   yt.url.value = '';
   yt.tipo = 'video';

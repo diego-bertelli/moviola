@@ -177,7 +177,8 @@ class SistemaAPI:
                 return ''
         w = subtitulos_mod.buscar_whisper() if subtitulos_mod else None
         m = subtitulos_mod.buscar_modelo() if subtitulos_mod else None
-        y = descargas_mod.buscar_ytdlp() if descargas_mod else None
+        y = descargas_mod.buscar_ytdlp() if descargas_mod and not es_android() else None
+        yt_telefono = descargas_mod.version_en_el_telefono() if descargas_mod and es_android() else None
         ff = _version_ffmpeg()
         df = limpiar_voz_mod.buscar()
         esr = ia_video_mod.buscar('realesrgan') if ia_video_mod else None
@@ -198,7 +199,7 @@ class SistemaAPI:
             'herramientas': [
                 {'nombre': 'FFmpeg', 'hay': bool(ff) and not _ffmpeg_viejo(), 'detalle': (_ffmpeg_viejo() or ff) if ff else 'No encontrado: hace falta para exportar.'},
                 {'nombre': 'Transcribir (whisper)', 'hay': bool(w and m), 'detalle': (os.path.basename(m) if (w and m) else 'No está instalado: sin él no se transcribe.')},
-                {'nombre': 'Bajar de YouTube (yt-dlp)', 'hay': bool(y), 'detalle': os.path.basename(y) if y else ('No está instalado: winget install yt-dlp.yt-dlp' if os.name == 'nt' else falta_componente())},
+                {'nombre': 'Bajar de YouTube (yt-dlp)', 'hay': bool(y or yt_telefono), 'detalle': os.path.basename(y) if y else (yt_telefono or ('No está instalado: winget install yt-dlp.yt-dlp' if os.name == 'nt' else falta_componente()))},
                 {'nombre': 'Limpiar la voz (DeepFilterNet)', 'hay': bool(df), 'detalle': os.path.basename(df) if df else falta_componente()},
                 {'nombre': 'Mejorar la resolución (Real-ESRGAN)', 'hay': bool(esr), 'detalle': os.path.basename(esr) if esr else falta_componente()},
                 {'nombre': 'Cámara lenta con IA (RIFE)', 'hay': bool(rif), 'detalle': os.path.basename(rif) if rif else falta_componente()},
@@ -216,7 +217,10 @@ class SistemaAPI:
                 {'nombre': 'NumPy ' + v('numpy'), 'licencia': 'BSD'},
                 {'nombre': 'ONNX Runtime ' + (v('onnxruntime-directml') or v('onnxruntime')), 'licencia': 'MIT'},
                 {'nombre': 'CTranslate2 ' + v('ctranslate2'), 'licencia': 'MIT'}, {'nombre': 'SentencePiece ' + v('sentencepiece'), 'licencia': 'Apache-2.0'},
-                {'nombre': 'Python ' + sys.version.split()[0], 'licencia': 'PSF'}] + _modelos_de_fotos()
+                {'nombre': 'Python ' + sys.version.split()[0], 'licencia': 'PSF'}]
+            + ([{'nombre': 'yt-dlp ' + yt_telefono, 'licencia': 'Unlicense'}, {'nombre': 'yt-dlp-ejs', 'licencia': 'Unlicense'},
+                {'nombre': 'QuickJS', 'licencia': 'MIT'}, {'nombre': 'certifi', 'licencia': 'MPL-2.0'}] if yt_telefono else [])
+            + _modelos_de_fotos()
             + ([{'nombre': 'pillow-heif ' + v('pillow-heif'), 'licencia': 'BSD'}] if v('pillow-heif') else [])
             + ([{'nombre': 'rawpy ' + v('rawpy') + ' (LibRaw)', 'licencia': 'MIT; LibRaw: LGPL-2.1 o CDDL'}] if v('rawpy') else []),
             'carpeta_datos': DATOS,

@@ -6,7 +6,8 @@
 
 Lo que hace y lo que NO hace:
 - Usa el `yt-dlp` que YA esté instalado en la computadora (en el PATH, en la carpeta `bin` del programa o donde lo deja WinGet).
-  Moviola no lo descarga ni lo instala: si falta, lo dice y explica cómo conseguirlo.
+  Moviola no lo descarga ni lo instala: si falta, lo dice y explica cómo conseguirlo. En Android, donde no se puede instalar nada
+  aparte, viaja dentro de la app (versión fija, comprobada al armarla) y corre en el mismo programa: ver `bajar_en_proceso`.
 - Solo acepta direcciones de YouTube (youtube.com y youtu.be), de UN video (no listas), y siempre pide confirmar que se tiene derecho a usarlo.
 - NO saltea nada: no usa cookies, no cambia de país, no esquiva bloqueos ni protecciones. Si YouTube no deja bajar un video, el error se muestra tal cual
   (en palabras de una persona) y listo.
@@ -71,11 +72,22 @@ def buscar_ytdlp():
     return next((c for c in candidatos if os.path.isfile(c)), None)
 
 
+def version_en_el_telefono():
+    """La versión del yt-dlp que viaja dentro de la app de Android (ahí no hay programas que instalar), o None."""
+    try:
+        from yt_dlp.version import __version__
+    except ImportError:
+        return None
+    return __version__
+
+
 def estado():
+    if es_android():
+        r = version_en_el_telefono()
+        return {"disponible": bool(r), "motivo": "" if r else "Esta copia no trae lo que hace falta para bajar videos."}
     r = buscar_ytdlp()
     return {"disponible": bool(r), "motivo": "" if r else
-            ("Bajar videos de YouTube todavía no viene en la versión para el teléfono." if es_android() else
-             "Para bajar videos de YouTube hace falta tener instalado yt-dlp. Moviola no lo descarga por su cuenta: " + (
+            ("Para bajar videos de YouTube hace falta tener instalado yt-dlp. Moviola no lo descarga por su cuenta: " + (
                 "lo instala su instalador (Instalar-Moviola.bat) o, en PowerShell, «winget install yt-dlp.yt-dlp», cerrá y volvé a abrir Moviola."
                 if os.name == "nt" else
                 "lo instala «moviola-componentes» (en una terminal); después cerrá y volvé a abrir Moviola."))}
@@ -170,6 +182,9 @@ _EXPLICACIONES = (
 
 def explicar(texto):
     bajo = (texto or "").lower()
+    if "requested format is not available" in bajo and es_android():
+        return ("YouTube no entregó ese video en un formato que se pueda bajar. Si pasa con todos los videos, hace falta una "
+                "versión más nueva de Moviola.")
     if "requested format is not available" in bajo:
         if not buscar_deno():
             como = "instalá Deno (winget install DenoLand.Deno)" if os.name == "nt" else "corré moviola-componentes"
@@ -201,8 +216,9 @@ def descargar(url, carpeta, calidad="1080", cancelar=None, avisar=None):
     """Baja el video y devuelve {'archivo', 'nombre'}. Corre yt-dlp; el progreso (0 a 1) llega a `avisar`; `cancelar` es un threading.Event."""
     from motor import proxy as _proxy
 
-    exe = buscar_ytdlp()
-    if not exe:
+    telefono = es_android()
+    exe = None if telefono else buscar_ytdlp()
+    if not (exe or (telefono and version_en_el_telefono())):
         raise ErrorDescarga(estado()["motivo"])
     limpia = validar_url(url)
     if calidad not in CALIDADES:
@@ -212,6 +228,8 @@ def descargar(url, carpeta, calidad="1080", cancelar=None, avisar=None):
             os.makedirs(carpeta, exist_ok=True)
         except (OSError, TypeError):
             raise ErrorDescarga("No pude crear la carpeta de descargas.")
+    if telefono:
+        return bajar_en_proceso(limpia, carpeta, calidad, cancelar, avisar)
     ffmpeg = _proxy._ffmpeg()
     plantilla = os.path.join(carpeta, "%(title).120B [%(id)s].%(ext)s")
     cmd = ([sys.executable, exe] if exe.lower().endswith(".py") else [exe]) + [
@@ -270,3 +288,82 @@ def descargar(url, carpeta, calidad="1080", cancelar=None, avisar=None):
     if avisar:
         avisar(1.0)
     return {"archivo": archivo, "nombre": os.path.basename(archivo)}
+
+
+class _Registro:
+    """Lo que yt-dlp va diciendo: se guarda el final, para explicar una falla."""
+    def __init__(self):
+        self.cola = []
+
+    def debug(self, texto):
+        self.cola = (self.cola + [str(texto)])[-12:]
+
+    info = warning = error = debug
+
+
+def bajar_en_proceso(url, carpeta, calidad, cancelar=None, avisar=None):
+    """La bajada en Android: yt-dlp corre dentro de este mismo programa (el teléfono no tiene un Python que se pueda ejecutar
+    aparte). Todo se arma en una carpeta privada y solo el archivo terminado pasa a `carpeta`: desde Android 11, «Videos» y
+    «Música» no dejan crear los pedazos (.part) que yt-dlp escribe mientras baja.
+    `url` ya tiene que venir validada (validar_url): la usa `descargar`."""
+    import shutil
+    import tempfile
+    import yt_dlp
+    from motor import herramienta, proxy as _proxy
+
+    registro = _Registro()
+
+    def progreso(d):
+        if cancelar is not None and cancelar.is_set():
+            raise yt_dlp.utils.DownloadCancelled()
+        total = d.get("total_bytes") or d.get("total_bytes_estimate")
+        if avisar and total and d.get("status") == "downloading":
+            avisar(min(0.99, (d.get("downloaded_bytes") or 0) / total))
+
+    with tempfile.TemporaryDirectory(prefix="bajada-") as tmp:
+        # los programas van con nombre de biblioteca (libffmpeg.so): yt-dlp los busca por su nombre, así que se le dan enlaces
+        enlaces = os.path.join(tmp, "programas")
+        os.makedirs(enlaces)
+        ffmpeg = herramienta("ffmpeg")
+        try:
+            for nombre in ("ffmpeg", "ffprobe"):
+                os.symlink(herramienta(nombre), os.path.join(enlaces, nombre))
+            ffmpeg = enlaces
+        except OSError:
+            pass                                                     # sin permiso para enlazar (Windows, en las pruebas)
+        opciones = {
+            "format": CALIDADES[calidad][1], "outtmpl": os.path.join(tmp, "%(title).120B [%(id)s].%(ext)s"),
+            "noplaylist": True, "updatetime": False, "windowsfilenames": True, "noprogress": True, "no_color": True,
+            "socket_timeout": 30, "logger": registro, "progress_hooks": [progreso], "ffmpeg_location": ffmpeg,
+        }
+        if calidad == "audio":
+            opciones["postprocessors"] = [{"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "0"}]
+        else:
+            opciones["merge_output_format"] = "mp4"
+        motor_js = herramienta("qjs")                                # QuickJS: el motor de JavaScript que YouTube exige
+        if os.path.isfile(motor_js):
+            opciones["js_runtimes"] = {"quickjs": {"path": motor_js}}
+        try:
+            with yt_dlp.YoutubeDL(opciones) as ydl:
+                datos = ydl.extract_info(url, download=True)
+            bajado = datos["requested_downloads"][0]["filepath"]
+        except yt_dlp.utils.DownloadCancelled:
+            raise _proxy.Cancelado()
+        except (yt_dlp.utils.YoutubeDLError, KeyError, IndexError, TypeError) as e:
+            if cancelar is not None and cancelar.is_set():
+                raise _proxy.Cancelado()
+            raise ErrorDescarga(explicar("\n".join(registro.cola + [str(e)])))
+        base, ext = os.path.splitext(os.path.basename(bajado))
+        destino, n = os.path.join(carpeta, base + ext), 0
+        while os.path.exists(destino):                               # nunca se pisa un archivo
+            n += 1
+            destino = os.path.join(carpeta, "%s-v%d%s" % (base, n, ext))
+        try:
+            shutil.copyfile(bajado, destino)                         # sin copiar permisos ni fechas: la tarjeta no los admite
+        except OSError:
+            if os.path.isfile(destino):
+                os.remove(destino)
+            raise ErrorDescarga("No pude guardar el archivo descargado.")
+    if avisar:
+        avisar(1.0)
+    return {"archivo": destino, "nombre": os.path.basename(destino)}

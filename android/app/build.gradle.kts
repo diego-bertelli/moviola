@@ -58,6 +58,10 @@ chaquopy {
         pip {
             install("numpy==1.26.2")
             install("pillow==11.0.0")
+            // para bajar de YouTube: los baja android/obtener-recursos.sh, cada uno por versión y SHA-256
+            install("wheels/yt_dlp-2026.12.6-py3-none-any.whl")
+            install("wheels/yt_dlp_ejs-0.9.0-py3-none-any.whl")
+            install("wheels/certifi-2026.11.20-py3-none-any.whl")
         }
     }
     sourceSets { getByName("main") { srcDir("../python") } }      // android/python/arranque.py

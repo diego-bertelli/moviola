@@ -69,6 +69,10 @@ def iniciar(datos, cache, programas, carpetas=(), programa=None):
         # el modo Fotos: sus presets, en la carpeta de la app; lo que exporta, por defecto en «Imágenes» del teléfono (se ve en la galería)
         os.environ["AEROGRAFO_DATOS"] = os.path.join(datos, "aerografo")
         for c in carpetas:
+            if str(c[0]) == "Videos":                                  # lo que se baja de YouTube: a la vista en el teléfono
+                os.environ["MOVIOLA_DESCARGAS"] = os.path.join(str(c[1]), "Moviola descargas")
+            if str(c[0]) == "Música":
+                os.environ["MOVIOLA_DESCARGAS_AUDIO"] = os.path.join(str(c[1]), "Moviola descargas")
             if str(c[0]) == "Imágenes":
                 os.environ["AEROGRAFO_SALIDA"] = os.path.join(str(c[1]), "Moviola")
         tempfile.tempdir = None                       # que tempfile vuelva a mirar TMPDIR
@@ -79,6 +83,8 @@ def iniciar(datos, cache, programas, carpetas=(), programa=None):
         import motor
         for nombre in ("ffmpeg", "ffprobe"):
             motor.fijar_herramienta(nombre, str(dict(programas)[nombre]))
+        if "qjs" in dict(programas):                  # opcional: el motor de JavaScript que pide YouTube
+            motor.fijar_herramienta("qjs", str(dict(programas)["qjs"]))
         if "whisper-cli" in dict(programas):          # opcional: el que transcribe para los subtítulos
             motor.fijar_herramienta("whisper-cli", str(dict(programas)["whisper-cli"]))
 
