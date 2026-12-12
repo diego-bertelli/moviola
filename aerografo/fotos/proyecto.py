@@ -513,9 +513,11 @@ class Proyecto:
         else:
             opciones.update(optimize=False, compress_level=6)
         base = nombre_seguro(nombre or self.nombre)
-        fd, parcial = tempfile.mkstemp(prefix=base + ".", suffix=".parcial", dir=carpeta)
-        os.close(fd)
+        parcial = None
         try:
+            # la extensión va al final: desde Android 11, «Imágenes» solo deja crear archivos de foto (un «.parcial» a secas no entra)
+            fd, parcial = tempfile.mkstemp(prefix=base + ".", suffix=".parcial" + ext, dir=carpeta)
+            os.close(fd)
             img.save(parcial, nombre_pil, **opciones)
             with _CANDADO_NOMBRES:          # elegir el nombre y ponerlo es un solo paso: dos exportaciones no se pisan
                 n = 1
@@ -528,7 +530,7 @@ class Proyecto:
         except OSError as e:
             raise ErrorProyecto("No pude guardar la foto: %s" % (e.strerror or e))
         finally:
-            if os.path.exists(parcial):
+            if parcial and os.path.exists(parcial):
                 os.remove(parcial)
         self.version_exportada = max(self.version_exportada, version)
         return destino
