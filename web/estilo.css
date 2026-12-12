@@ -1765,3 +1765,7 @@ body.modo-fotos #espacio, body.modo-fotos #zona-tiempo { display: none; }
   .modos__op { padding: 3px 5px; }
   #barra { column-gap: 6px; }
 }
+
+/* En Fotos la barra deja solo: marca, conmutador, nombre de la foto, «Abrir…», «Exportar…» y «Acerca de» */
+body.modo-fotos #marca-proyecto, body.modo-fotos #btn-ir-inicio, body.modo-fotos #btn-guardar, body.modo-fotos #btn-guardar-como,
+body.modo-fotos #barra .acel, body.modo-fotos #btn-presets, body.modo-fotos #meta-archivo { display: none !important; }

@@ -1,24 +1,27 @@
-/* Aerografo: cuarto oscuro. Fondo casi negro cálido y una luz de seguridad rojo anaranjada como único acento. */
+/* Modo Fotos de Moviola: mismo aspecto que Moviola (violeta de noche y coral). Estos valores son los de web/estilo.css de Moviola;
+   pruebas/prueba_fotos_montadas.py comprueba que sigan siendo iguales. */
 :root {
-  --fondo: #141211; --panel: #1c1a18; --panel-2: #25221f; --linea: #34302c; --texto: #ece7e1; --suave: #a39b92;
-  --acento: #ff6a4a; --acento-2: #ff8f73; --ok: #8fd18b; --error: #ff8f8f;
-  --radio: 8px; font-family: "Segoe UI", system-ui, -apple-system, "Noto Sans", sans-serif; font-size: 14px;
+  --fondo: #12101C; --panel: #1B1829; --panel-2: #242038; --linea: #342F4E; --texto: #EFECFA; --suave: #AEA9C8;
+  --acento: #FF6D5A; --acento-2: #FF8A7A; --ok: #5FD6A6; --error: #FF5C80;
+  --radio: 9px; --alto-barra: 52px;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Noto Sans", sans-serif; font-size: 14px;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; background: var(--fondo); color: var(--texto); overflow: hidden; }
 button, select, input { font: inherit; color: inherit; }
 button {
-  background: var(--panel-2); border: 1px solid var(--linea); border-radius: var(--radio); padding: 7px 12px; cursor: pointer;
+  font-size: 13px; font-weight: 600;
+  background: var(--panel-2); border: 1px solid var(--linea); border-radius: var(--radio); padding: 7px 14px; cursor: pointer;
   transition: background .12s, border-color .12s;
 }
 button:hover:not(:disabled) { border-color: var(--acento); }
 button:disabled { opacity: .4; cursor: default; }
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--acento-2); outline-offset: 2px; }
-button.primario { background: var(--acento); border-color: var(--acento); color: #1a0d09; font-weight: 600; }
+button.primario { background: var(--acento); border-color: var(--acento); color: #240F14; font-weight: 600; }
 button.primario:hover:not(:disabled) { background: var(--acento-2); }
 button.enlace { background: none; border: 0; padding: 0; color: var(--acento-2); text-decoration: underline; }
 
-.barra { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; height: 52px; padding: 0 14px; background: var(--panel); border-bottom: 1px solid var(--linea); }
+.barra { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; height: var(--alto-barra); padding: 0 14px; background: var(--panel); border-bottom: 1px solid var(--linea); }
 .marca { display: flex; align-items: baseline; gap: 10px; min-width: 0; white-space: nowrap; }
 .marca b { font-size: 17px; letter-spacing: .02em; }
 .marca i { color: var(--suave); font-style: normal; overflow: hidden; text-overflow: ellipsis; }
@@ -26,17 +29,17 @@ button.enlace { background: none; border: 0; padding: 0; color: var(--acento-2);
 .barra__centro, .barra__der { display: flex; gap: 8px; }
 .barra__der { justify-content: flex-end; }
 
-.cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 320px; height: calc(100% - 52px); }
+.cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 320px; height: calc(100% - var(--alto-barra)); }
 .escenario { position: relative; display: grid; place-items: center; padding: 18px; min-width: 0; min-height: 0; background:
-  radial-gradient(circle at 50% 40%, #1d1a18, var(--fondo) 70%); }
+  radial-gradient(circle at 50% 40%, #1A1728, var(--fondo) 70%); }
 .escenario.suelta::after { content: "Soltá la foto"; position: absolute; inset: 10px; display: grid; place-items: center; font-size: 22px;
-  border: 2px dashed var(--acento); border-radius: 14px; background: rgba(20,18,17,.85); }
+  border: 2px dashed var(--acento); border-radius: 14px; background: rgba(18,16,28,.85); }
 .vacio__marco { text-align: center; padding: 48px 56px; border: 2px dashed var(--linea); border-radius: 16px; max-width: 520px; }
 .vacio__logo { display: block; margin: 0 auto 14px; width: 96px; height: 96px; border-radius: 22px; }
 .vacio__titulo { font-size: 22px; margin: 0 0 6px; }
 .chico { color: var(--suave); font-size: 12.5px; line-height: 1.45; }
 .lienzo { position: relative; max-width: 100%; max-height: 100%; line-height: 0; user-select: none; }
-.lienzo img { display: block; max-width: 100%; max-height: calc(100vh - 52px - 36px); box-shadow: 0 8px 40px rgba(0,0,0,.6); background: #000; }
+.lienzo img { display: block; max-width: 100%; max-height: calc(100vh - var(--alto-barra) - 36px); box-shadow: 0 8px 40px rgba(0,0,0,.6); background: #000; }
 .cargando { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); background: var(--panel-2); border: 1px solid var(--linea); padding: 5px 12px; border-radius: 99px; }
 
 .recorte { position: absolute; border: 1.5px solid #fff; box-shadow: 0 0 0 9999px rgba(0,0,0,.55); cursor: move; touch-action: none;
@@ -130,3 +133,9 @@ input[type=color] { display: block; margin-top: 4px; width: 56px; height: 32px; 
 .antes-despues { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
 .antes-despues figure { margin: 0; text-align: center; font-size: 12px; color: var(--texto-2, #aaa); }
 .antes-despues img { width: 100%; aspect-ratio: 1; object-fit: contain; background: #000; border-radius: 6px; display: block; }
+
+/* Dentro de Moviola (?dentro=1): la barra de Moviola ya trae la marca, «Abrir…» y «Exportar…». Acá queda solo una tira con lo de la foto. */
+html.dentro { --alto-barra: 40px; }
+html.dentro .marca, html.dentro .barra__der { display: none; }
+html.dentro .barra { grid-template-columns: 1fr; justify-items: start; height: var(--alto-barra); }
+html.dentro .barra__centro button { padding: 4px 11px; font-size: 12px; }

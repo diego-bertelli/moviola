@@ -82,6 +82,14 @@ ok(SIN_MARCO == ("default-src 'none'; script-src 'self'; style-src 'self' 'unsaf
    "el resto de la política queda como estaba")
 ok(pedir("GET", B + "modo.js")[0] == 200, "modo.js se sirve")
 
+print("=== un solo aspecto ===")
+def variables(ruta, nombres):
+    t = open(ruta, encoding="utf-8").read()
+    return {n: re.search(r"--%s:\s*(#[0-9A-Fa-f]{6})" % re.escape(n), t).group(1).upper() for n in nombres}
+vm = variables(os.path.join(RAIZ, "web", "estilo.css"), ["lienzo", "panel", "panel-alto", "borde", "texto-1", "texto-2", "coral", "coral-claro", "menta", "rosa"])
+vf = variables(os.path.join(RAIZ, "aerografo", "web", "estilo.css"), ["fondo", "panel", "panel-2", "linea", "texto", "suave", "acento", "acento-2", "ok", "error"])
+ok(list(vm.values()) == list(vf.values()), "las 10 variables de color de Fotos son las de Moviola", "%s / %s" % (vm, vf))
+
 print("=== lo de siempre sigue rechazando ===")
 ok(pedir("GET", "/mal/aerografo/")[0] == 404, "sin el token no hay Fotos")
 ok(pedir("GET", B + "aerografo/", cab={"Host": "evil.com"})[0] == 421, "Host ajeno: rechazado")

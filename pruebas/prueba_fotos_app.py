@@ -107,9 +107,28 @@ def _correr(w, api):
     ok(esperar(w, "(() => { const d = " + MARCO + ".contentDocument; return !!d && !d.getElementById('lienzo').hidden && d.getElementById('foto').naturalWidth > 0; })()"),
        "la foto se abre en Fotos y se ve")
 
+    print("=== 3b. una sola barra ===")
+    D = MARCO + ".contentDocument"
+    ok(js(w, D + ".documentElement.classList.contains('dentro') && " + D + ".querySelector('.marca').offsetParent === null && "
+             + D + ".querySelector('.barra__der').offsetParent === null"), "con ?dentro=1 Fotos esconde su marca, «Abrir foto…» y «Exportar…»")
+    ok(js(w, D + ".getElementById('b-deshacer').offsetParent !== null && " + D + ".getElementById('b-antes').offsetParent !== null"),
+       "y deja solo la tira con Deshacer, Rehacer, Ver original y Restablecer")
+    ok(esperar(w, "document.getElementById('nombre-archivo').textContent === 'prueba' && !document.getElementById('btn-exportar').disabled"),
+       "la barra de Moviola muestra el nombre de la foto y habilita «Exportar…»")
+    ok(js(w, "['btn-guardar', 'btn-guardar-como', 'btn-ir-inicio', 'btn-presets'].every((i) => document.getElementById(i).offsetParent === null) && document.querySelector('#barra .acel').offsetParent === null"),
+       "se esconde lo del video: guardar, aceleración y presets")
+    ok(js(w, "['btn-abrir-barra', 'btn-exportar', 'btn-acerca', 'modos'].every((i) => document.getElementById(i).offsetParent !== null)"),
+       "quedan: conmutador, «Abrir…», «Exportar…» y «Acerca de»")
+    ok(js(w, "getComputedStyle(" + D + ".body).backgroundColor === getComputedStyle(document.body).backgroundColor"), "Fotos y Moviola tienen el mismo fondo")
+    w.evaluate_js("document.getElementById('btn-exportar').click()")
+    ok(esperar(w, D + ".getElementById('d-exportar').open"), "«Exportar…» de la barra abre la exportación de la foto")
+    w.evaluate_js(D + ".getElementById('d-exportar').close()")
+
     print("=== 4. volver al video no pierde nada ===")
     w.evaluate_js("document.getElementById('modo-video').click()")
     ok(esperar(w, MARCO + ".hidden && !document.body.classList.contains('modo-fotos')"), "«Video» oculta el marco y vuelve el espacio del video")
+    ok(js(w, "document.getElementById('nombre-archivo').textContent === 'Ningún video abierto' && document.getElementById('btn-exportar').disabled"),
+       "la barra vuelve a lo del video (nombre y «Exportar…» como estaban)")
     ok(js(w, "document.getElementById('espacio').offsetParent !== null"), "el espacio del video se ve otra vez")
     w.evaluate_js("document.body.dispatchEvent(new KeyboardEvent('keydown', {key: 'x', bubbles: true}))")
     ok(js(w, "window.__teclas") == 1, "y las teclas vuelven a llegarle")

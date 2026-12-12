@@ -164,6 +164,12 @@ function pintarSlider(a, d) {
   $('.ctl__valor', d).textContent = a.f ? a.f(v) : pct(v);
   d.classList.toggle('cambiado', v !== 0);
 }
+function estadoParaArriba() {
+  return { hay: !!P, nombre: P ? P.nombre : '', cambios: !!(P && est && JSON.stringify(est) !== JSON.stringify(P.defecto)) };
+}
+function avisarArriba() {
+  if (window.parent !== window) window.parent.postMessage({ tipo: 'fotos-estado', ...estadoParaArriba() }, location.origin);
+}
 function refrescarControles() {
   for (const lista of Object.values(AJUSTES)) for (const a of lista) pintarSlider(a, $('.ctl[data-k="' + a.k + '"]'));
   $('#bn').checked = est.aj.blanco_negro;
@@ -175,6 +181,7 @@ function refrescarControles() {
   $('#b-restablecer').disabled = !hay;
   pintarFondo(); pintarBorrar(); pintarObjeto(); pintarCapas(); pintarRecortePreset();
   const r = est.geo.recorte;
+  avisarArriba();
   $('#r-info').textContent = r ? 'Recorte aplicado. Podés ajustarlo o quitarlo.' : 'Arrastrá el marco para elegir qué conservar.';
 }
 
@@ -832,6 +839,8 @@ function iniciar() {
   $$('.pestanas button').forEach(b => b.addEventListener('click', () => elegirPestana(b.dataset.p)));
 
   const abrir = () => $('#archivo').click();
+  // lo que Moviola le pide a este marco (la barra de arriba es la suya) y lo que este marco le avisa
+  window.Fotos = { abrir, exportar: () => { if (P) abrirExportar(); }, estado: () => estadoParaArriba() };
   $('#b-abrir').onclick = $('#b-abrir2').onclick = abrir;
   $('#archivo').onchange = e => { subir(e.target.files[0]); e.target.value = ''; };
   $('#b-deshacer').onclick = () => simple('deshacer');
@@ -914,3 +923,5 @@ iniciar();
   aplicar();
   quieto.addEventListener('change', aplicar);
 })();
+
+if (new URLSearchParams(location.search).get('dentro') === '1') document.documentElement.classList.add('dentro');

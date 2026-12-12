@@ -8,8 +8,47 @@
   const $ = (id) => document.getElementById(id);
   const tr = (texto) => (typeof window.t === 'function' ? window.t(texto) : texto);
 
+  // La barra es una sola. En Fotos, «Abrir…», «Exportar…» y el nombre son de la foto; lo del video se guarda y vuelve al regresar.
+  const guardado = {};
+  function guardarDelVideo() {
+    guardado.nombre = $('nombre-archivo').textContent;
+    guardado.exportar = $('btn-exportar').disabled;
+  }
+  function devolverAlVideo() {
+    $('nombre-archivo').textContent = guardado.nombre;
+    $('btn-exportar').disabled = guardado.exportar;
+  }
+  function pintarFoto(e) {
+    $('nombre-archivo').textContent = e.hay ? e.nombre : tr('Ninguna foto abierta');
+    $('btn-exportar').disabled = !e.hay;
+  }
+  function delMarco() { try { return marco && marco.contentWindow && marco.contentWindow.Fotos; } catch (_) { return null; } }
+
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || !marco || e.source !== marco.contentWindow) return;
+    const d = e.data;
+    if (!d || d.tipo !== 'fotos-estado' || typeof d.hay !== 'boolean') return;
+    estadoFoto = { hay: d.hay, nombre: String(d.nombre || ''), cambios: !!d.cambios };
+    if (document.body.classList.contains('modo-fotos')) pintarFoto(estadoFoto);
+  });
+  let estadoFoto = { hay: false, nombre: '', cambios: false };
+
+  // «Abrir…» y «Exportar…» de la barra actúan sobre la foto mientras se ve Fotos (se corta antes de que lleguen al código del video)
+  window.addEventListener('click', (e) => {
+    if (!document.body.classList.contains('modo-fotos') || !e.target.closest) return;
+    const b = e.target.closest('#btn-abrir-barra, #btn-exportar');
+    if (!b) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    const f = delMarco();
+    if (!f) return;
+    if (b.id === 'btn-abrir-barra') f.abrir(); else f.exportar();
+  }, true);
+
   function poner(modo) {
     const fotos = modo === 'fotos';
+    const estaba = document.body.classList.contains('modo-fotos');
+    if (fotos && !estaba) guardarDelVideo();
+    if (!fotos && estaba) devolverAlVideo();
     if (fotos && !marco) {
       marco = document.createElement('iframe');
       marco.id = 'modo-fotos';
@@ -22,6 +61,7 @@
     if (marco) marco.hidden = !fotos;
     $('modo-video').setAttribute('aria-pressed', String(!fotos));
     $('modo-fotos-btn').setAttribute('aria-pressed', String(fotos));
+    if (fotos && !estaba) pintarFoto(estadoFoto);
     if (fotos && marco) marco.focus();                           // las teclas van a Fotos, no a los atajos del video
   }
 

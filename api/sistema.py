@@ -196,7 +196,9 @@ class SistemaAPI:
                 {'nombre': 'NumPy ' + v('numpy'), 'licencia': 'BSD'},
                 {'nombre': 'ONNX Runtime ' + (v('onnxruntime-directml') or v('onnxruntime')), 'licencia': 'MIT'},
                 {'nombre': 'CTranslate2 ' + v('ctranslate2'), 'licencia': 'MIT'}, {'nombre': 'SentencePiece ' + v('sentencepiece'), 'licencia': 'Apache-2.0'},
-                {'nombre': 'Python ' + sys.version.split()[0], 'licencia': 'PSF'}],
+                {'nombre': 'Python ' + sys.version.split()[0], 'licencia': 'PSF'}]
+            + ([{'nombre': 'pillow-heif ' + v('pillow-heif'), 'licencia': 'BSD'}] if v('pillow-heif') else [])
+            + ([{'nombre': 'rawpy ' + v('rawpy') + ' (LibRaw)', 'licencia': 'MIT; LibRaw: LGPL-2.1 o CDDL'}] if v('rawpy') else []),
             'carpeta_datos': DATOS,
         }
 
