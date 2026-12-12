@@ -414,3 +414,9 @@ window.alActualizarProyecto = function () {
   // dialogo ya habla de otra cosa: se cierra. Una exportacion en curso sigue, es sobre su propia copia.
   if (ex.dlg.open && ex.progreso.hidden && S.ruta !== X.rutaAlAbrir) cerrarExportar();
 };
+
+/* La última carpeta de exportación es una sola para video y fotos: el modo Fotos (otra página del mismo origen) la lee y la pone por acá. */
+window.CarpetaExport = {
+  leer: () => X.carpeta || "",
+  poner: (c) => { if (typeof c === "string" && c) { X.carpeta = c; ex.carpeta.textContent = c; ex.carpeta.title = c; } }
+};

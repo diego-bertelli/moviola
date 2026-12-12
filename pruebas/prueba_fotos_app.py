@@ -162,7 +162,39 @@ def _correr(w, api):
     ok(esperar(w, "!document.body.classList.contains('modo-fotos') && S.fidPrincipal != null", 40), "abrir un video vuelve a Video y lo abre")
     ok(api.video is not None, "el video quedó abierto")
 
-    print("=== 6. errores ===")
+    print("=== 6. ida y vuelta: video -> Fotos -> video ===")
+    ok(esperar(w, "!document.getElementById('btn-cuadro-fotos').hidden", 10), "con un video abierto aparece «Editar en Fotos»")
+    r = api.cuadro_a_fotos(5)
+    im = Image.open(r["ruta"])
+    ok(not r.get("error") and im.size == (320, 180) and im.format == "PNG" and "clip-cuadro-5" in r["ruta"],
+       "cuadro_a_fotos entrega el cuadro entero en PNG", str(r.get("error") or (im.size, im.format, r["ruta"])))
+    w.evaluate_js("document.getElementById('btn-cuadro-fotos').click()")
+    ok(esperar(w, "document.body.classList.contains('modo-fotos') && document.getElementById('nombre-archivo').textContent === 'clip-cuadro-0'", 20),
+       "«Editar en Fotos» abre en Fotos el cuadro que se ve", js(w, "document.getElementById('nombre-archivo').textContent"))
+    ok(api.fotos_app.estado.proyecto.original.size == (320, 180), "a tamaño completo")
+    ok(esperar(w, "document.getElementById('btn-usar-en-video').offsetParent !== null && !document.getElementById('btn-usar-en-video').disabled", 10),
+       "en Fotos aparece «Usar en el video»")
+    clips_antes = len(api.proyecto.pista("V1")["clips"])
+    w.evaluate_js("document.getElementById('btn-usar-en-video').click()")
+    ok(esperar(w, "!document.body.classList.contains('modo-fotos') && S.proy.pistas[0].clips.length === %d" % (clips_antes + 1), 30),
+       "«Usar en el video» exporta la foto, la pone como clip al final y vuelve a Video")
+    exportada = [f for f in os.listdir(TMP) if f.startswith("clip-cuadro-0-v")]
+    ok(len(exportada) == 1 and exportada[0].endswith(".jpg"), "la exportó a la carpeta del video, sin pisar nada", str(exportada))
+    ok(api.motivo_para_no_cerrar() is None or "foto" not in api.motivo_para_no_cerrar(), "y la foto ya no cuenta como «sin exportar»")
+    ok(esperar(w, "(() => { const f = fidDe(S.cuadro) || S.fidPrincipal; const x = S.proy.fuentes[f]; return !!(x && x.foto); })()", 10),
+       "el cursor quedó sobre el clip de la foto")
+    w.evaluate_js("document.getElementById('btn-cuadro-fotos').click()")
+    ok(esperar(w, "document.body.classList.contains('modo-fotos') && document.getElementById('nombre-archivo').textContent === 'clip-cuadro-0-v1'", 20),
+       "en un clip que es una foto, «Editar en Fotos» abre la foto original", js(w, "document.getElementById('nombre-archivo').textContent"))
+
+    print("=== 7. una sola carpeta de exportación ===")
+    w.evaluate_js("CarpetaExport.poner(%s)" % json.dumps(os.path.join(TMP, "salidas")))
+    w.evaluate_js(MARCO + ".contentWindow.Fotos.exportar()")
+    ok(esperar(w, MARCO + ".contentDocument.getElementById('x-carpeta').value === %s" % json.dumps(os.path.join(TMP, "salidas")), 10),
+       "Fotos propone la última carpeta de exportación de Moviola")
+    w.evaluate_js(MARCO + ".contentDocument.getElementById('d-exportar').close()")
+
+    print("=== 8. errores ===")
     ok(not os.path.exists(os.path.join(RAIZ, "ultimo-error.log")), "no se escribio ultimo-error.log")
 
 

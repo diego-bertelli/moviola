@@ -85,6 +85,7 @@
   // el conmutador y el botón de la bienvenida solo aparecen si esta copia trae el modo Fotos
   llamar('hay_modo_fotos').then((hay) => {
     if (!hay || hay.hay !== true) return;
+    hayModo = true;
     $('modos').hidden = false;
     if ($('btn-editar-foto')) $('btn-editar-foto').hidden = false;
   }).catch(() => {});
@@ -96,6 +97,56 @@
 
   // con Fotos a la vista, los atajos del video (espacio, Ctrl+E, flechas…) no actúan sobre lo que no se ve
   window.addEventListener('keydown', (e) => { if (document.body.classList.contains('modo-fotos')) e.stopImmediatePropagation(); }, true);
+
+  // ---- ida y vuelta entre video y fotos ----
+  // «Editar en Fotos»: el cuadro que se ve (a tamaño completo) o, si el clip es una foto, la foto original
+  async function editarEnFotos() {
+    if (!S.proy || S.soloAudio) return;
+    const n = S.cuadro;
+    const fid = fidDe(n) || S.fidPrincipal;
+    const fuente = S.proy.fuentes && S.proy.fuentes[fid];
+    if (fuente && fuente.foto && fuente.foto.ruta) { await abrirFoto(fuente.foto.ruta); return; }
+    let r;
+    try { r = await llamar('cuadro_a_fotos', [fuenteDe(n), fid]); } catch (e) { r = { error: 'No pude sacar ese cuadro.' }; }
+    if (!r || r.error) { avisar((r && r.error) || 'No pude sacar ese cuadro.', 'ojo'); return; }
+    await abrirFoto(r.ruta);
+  }
+
+  // «Usar en el video»: la foto se exporta a la carpeta del proyecto y se pone como clip, al final
+  async function usarEnVideo() {
+    const f = delMarco();
+    if (!f || !S.proy || S.soloAudio) return;
+    const carpeta = await llamar('carpeta_del_proyecto');
+    if (!carpeta || carpeta.error) { avisar((carpeta && carpeta.error) || 'Primero abrí un video o un proyecto.', 'ojo'); return; }
+    let ruta;
+    try { ruta = await f.exportarPara(carpeta.ruta); } catch (e) { avisar(e.message || 'No pude exportar la foto.', 'ojo'); return; }
+    const m = await llamar('agregar_medio', [ruta]);
+    if (m && m.proyecto) aplicarProyecto(m.proyecto);
+    if (!m || m.error) { avisar((m && m.error) || 'No pude agregar esa foto.', 'ojo'); return; }
+    poner('video');
+    const ins = await operar('insertar_fuente', [m.fuente]);
+    if (ins) {
+      avisar('Se puso la foto en el video, al final. «Deshacer» (Ctrl+Z) la saca.', 'info');
+      const res = ins.resultado || {};
+      if (typeof res.inicio === 'number') {
+        // la línea de tiempo se rehace cuando llegan los datos de la foto nueva: se espera a que el cursor pueda caer en ella
+        for (let i = 0; i < 50 && fidDe(cuadroDe(res.inicio + 0.001)) !== m.fuente; i++) await new Promise((r) => setTimeout(r, 100));
+        irA(cuadroDe(res.inicio + 0.001), ANCHO_NITIDO);
+      }
+    }
+  }
+
+  function pintarBotones() {
+    const fotos = document.body.classList.contains('modo-fotos');
+    const hayVideo = typeof S !== 'undefined' && !!(S.proy && !S.soloAudio);
+    $('btn-usar-en-video').hidden = !(fotos && hayVideo);
+    $('btn-usar-en-video').disabled = !estadoFoto.hay;
+    $('btn-cuadro-fotos').hidden = !(hayModo && !fotos && hayVideo);
+  }
+  let hayModo = false;
+  setInterval(pintarBotones, 400);                       // el proyecto cambia en muchos lados: se mira de vez en cuando, sin engancharse a todos
+  $('btn-cuadro-fotos').addEventListener('click', () => { editarEnFotos(); $('btn-cuadro-fotos').blur(); });
+  $('btn-usar-en-video').addEventListener('click', () => { usarEnVideo(); $('btn-usar-en-video').blur(); });
 
   window.Modo = { poner, abrirFoto, actual: () => (document.body.classList.contains('modo-fotos') ? 'fotos' : 'video') };
 })();

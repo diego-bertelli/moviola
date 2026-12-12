@@ -56,6 +56,20 @@ function avisar(texto, error = false) {
 }
 
 // ------------------------------------------------------------------------------------------------ abrir
+// La última carpeta de exportación es una sola para los dos modos: dentro de Moviola la recuerda su página (window.CarpetaExport).
+function carpetaCompartida() {
+  try { return window.parent !== window && window.parent.CarpetaExport ? window.parent.CarpetaExport.leer() : ''; } catch (_) { return ''; }
+}
+function guardarCarpetaCompartida(ruta) {
+  try { if (window.parent !== window && window.parent.CarpetaExport) window.parent.CarpetaExport.poner(ruta.replace(/[\\/][^\\/]*$/, '')); } catch (_) { /* sin Moviola arriba */ }
+}
+// «Usar en el video»: exporta la foto (PNG si tiene transparencia, JPG si no) a `carpeta` y devuelve la ruta. No toca la carpeta de exportación recordada.
+async function exportarPara(carpeta) {
+  if (!P) throw new Error(tr('No hay ninguna foto abierta.'));
+  const d = await api('exportar', { carpeta, formato: P.alfa ? 'png' : 'jpg', calidad: 95, metadatos: false });
+  return d.ruta;
+}
+
 // la ruta de una foto de esta computadora (la elige Moviola con su «Abrir…», o la suelta alguien en la ventana)
 async function abrirRuta(ruta) {
   $('#cargando').hidden = false;
@@ -806,7 +820,7 @@ function ponerMuestra() {
   $('#x-muestra-caja').hidden = !hay; $('#x-muestra-res').hidden = true; $('#x-muestra-otra').hidden = true; $('#x-muestra-info').hidden = true;
 }
 function abrirExportar() {
-  api('estado').then(d => { $('#x-carpeta').value = d.salida; });
+  api('estado').then(d => { $('#x-carpeta').value = carpetaCompartida() || d.salida; });
   $('#x-res').hidden = true; $('#x-mostrar').hidden = true;
   $('#x-amp-falta').hidden = !(P && P.falta_ampliar); $('#x-amp-falta').textContent = (P && P.falta_ampliar) || '';
   $('#x-ampliar').disabled = !!(P && P.falta_ampliar); if (P && P.falta_ampliar) $('#x-ampliar').value = '1';
@@ -828,7 +842,7 @@ async function exportar() {
       await new Promise(r => setTimeout(r, 350));
       e = (await api('exportar_estado')).exportacion;
     }
-    if (e.ruta) { barra.value = 1; res.className = 'resultado'; res.textContent = tr('Listo: {}', e.ruta); $('#x-mostrar').hidden = false; }
+    if (e.ruta) { guardarCarpetaCompartida(e.ruta); barra.value = 1; res.className = 'resultado'; res.textContent = tr('Listo: {}', e.ruta); $('#x-mostrar').hidden = false; }
     else if (e.cancelado) { res.className = 'resultado'; res.textContent = 'Exportación cancelada: no se guardó nada.'; }
     else { res.className = 'resultado error'; res.textContent = e.error || 'No se pudo exportar.'; }
     res.hidden = false;
@@ -852,7 +866,7 @@ function iniciar() {
 
   const abrir = () => $('#archivo').click();
   // lo que Moviola le pide a este marco (la barra de arriba es la suya) y lo que este marco le avisa
-  window.Fotos = { abrir, abrirRuta, exportar: () => { if (P) abrirExportar(); }, estado: () => estadoParaArriba() };
+  window.Fotos = { abrir, abrirRuta, exportarPara, exportar: () => { if (P) abrirExportar(); }, estado: () => estadoParaArriba() };
   $('#b-abrir').onclick = $('#b-abrir2').onclick = abrir;
   $('#archivo').onchange = e => { subir(e.target.files[0]); e.target.value = ''; };
   $('#b-deshacer').onclick = () => simple('deshacer');

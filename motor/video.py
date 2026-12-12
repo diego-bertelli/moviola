@@ -246,6 +246,21 @@ class Video:
             self._guardar_cache(clave, jpg)
             return jpg
 
+    def cuadro_png(self, n: int) -> bytes:
+        """El cuadro n a tamaño completo (el de verdad del video, con el giro y la proporción de píxel), sin pérdida: para editarlo como foto."""
+        n = self._acotar(n)
+        with self._candado:
+            if self._cerrado:
+                raise RuntimeError("el video ya fue cerrado")
+            crudo = self._decodificar(n)
+            ancho_real = crudo.width or self._info["ancho"]
+            alto_real = crudo.height or self._info["alto"]
+            vis_ancho = alto_real if self._rotacion in (90, 270) else ancho_real
+            imagen = self._a_imagen(crudo, _par(round(vis_ancho * self._proporcion_pixel)))
+        buffer = BytesIO()
+        imagen.save(buffer, format="PNG", compress_level=3)
+        return buffer.getvalue()
+
     def cerrar(self) -> None:
         with self._candado:
             if self._cerrado:
@@ -474,6 +489,12 @@ class Video:
         raise RuntimeError("no se pudo decodificar ningun cuadro del video")
 
     def _a_jpeg(self, crudo, ancho: int) -> bytes:
+        buffer = BytesIO()
+        self._a_imagen(crudo, ancho).save(buffer, format="JPEG", quality=CALIDAD_JPEG)
+        return buffer.getvalue()
+
+    def _a_imagen(self, crudo, ancho: int):
+        """El cuadro ya girado y con la proporción de píxel aplicada, de `ancho` píxeles de ancho (PIL RGB)."""
         giro = self._rotacion
         ancho_real = crudo.width or self._info["ancho"]
         alto_real = crudo.height or self._info["alto"]
@@ -499,6 +520,4 @@ class Video:
             imagen = imagen.transpose(Image.Transpose.ROTATE_180)
         elif giro == 270:
             imagen = imagen.transpose(Image.Transpose.ROTATE_270)
-        buffer = BytesIO()
-        imagen.save(buffer, format="JPEG", quality=CALIDAD_JPEG)
-        return buffer.getvalue()
+        return imagen

@@ -3,6 +3,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
 """La API: el panel de medios, las fotos, las copias de reproducción y el visor. Se movió de app.py sin cambios (fase D del plan)."""
+import re
+
 from api.base import *  # noqa: F401,F403
 
 
@@ -591,6 +593,36 @@ class MediosAPI:
         except Exception as e:
             _registrar('cuadro %s fallo: %r' % (n, e))
             return None
+
+    def cuadro_a_fotos(self, n, fid=None):
+        """Guarda el cuadro n (de la fuente `fid`, por defecto la principal) a tamaño completo, en PNG, en los temporales de la sesión, y
+        devuelve su ruta: la página la abre en el modo Fotos. El archivo se llama «<video>-cuadro-<n>.png»."""
+        try:
+            with self.lock:
+                v = self._video_de(fid)
+                if v is None:
+                    return {'error': 'No hay ningún video abierto con imagen.'}
+                if not hasattr(v, 'cuadro_png'):          # el lector sin PyAV (Android) todavía no saca el cuadro entero
+                    return {'error': 'Esta copia de Moviola todavía no puede sacar el cuadro entero.'}
+                datos = v.cuadro_png(int(n))
+                origen = self.ruta if fid in (None, self.fid_principal) else (self.proyecto.fuentes.get(fid) or {}).get('ruta') or self.ruta
+            base = re.sub(r'[^\w.\- ]+', '_', os.path.splitext(os.path.basename(origen or 'video'))[0]).strip(' .') or 'video'
+            carpeta = os.path.join(self.temp, 'cuadros')
+            os.makedirs(carpeta, exist_ok=True)
+            ruta = os.path.join(carpeta, '%s-cuadro-%d.png' % (base, int(n)))
+            with open(ruta, 'wb') as f:
+                f.write(datos)
+            return {'ruta': ruta}
+        except Exception as e:
+            _registrar('cuadro a fotos fallo: %r' % (e,))
+            return {'error': 'No pude sacar ese cuadro.'}
+
+    def carpeta_del_proyecto(self):
+        """La carpeta del proyecto guardado o, si no se guardó, la del video principal (donde «Usar en el video» deja la foto exportada)."""
+        for ruta in (self.ruta_proyecto, self.ruta):
+            if ruta and os.path.isdir(os.path.dirname(ruta)):
+                return {'ruta': os.path.dirname(os.path.abspath(ruta))}
+        return {'error': 'Primero abrí un video o un proyecto.'}
 
     def cuadro(self, n, ancho=540):
         """Version con base64, solo para pruebas internas (la interfaz usa /frame)."""
