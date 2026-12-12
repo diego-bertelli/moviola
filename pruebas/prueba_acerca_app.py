@@ -20,6 +20,7 @@ sys.path.insert(0, RAIZ)
 sys.path.insert(0, AQUI)
 os.chdir(RAIZ)
 os.environ.setdefault("EDITOR_SIN_GPU", "1")
+os.environ.setdefault("MOVIOLA_IDIOMA", "es-AR")   # los textos que se comparan son los de acá, no los del idioma de la PC
 TMP = tempfile.mkdtemp(prefix="prueba-acerca-")
 os.environ["EDITOR_AJUSTES"] = os.path.join(TMP, "ajustes.json")
 
