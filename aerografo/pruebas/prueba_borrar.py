@@ -120,7 +120,7 @@ chequear(np.array_equal(np.asarray(tr.original)[..., 3], np.asarray(rgba)[..., 3
 # errores
 chequear(isinstance(lanzar(pr.borrar, mascara(foto.size)), ErrorProyecto), "sin pintar nada: error claro")
 os.environ[borrar.ENV] = os.path.join(AQUI, "no_existe.onnx")
-chequear(isinstance(lanzar(pr.borrar, mascara(foto.size, (1, 1, 20, 20))), ErrorProyecto) and "modelo" in pr.info()["falta_borrar"], "sin modelo: error claro")
+chequear(isinstance(lanzar(pr.borrar, mascara(foto.size, (1, 1, 20, 20))), ErrorProyecto) and ("modelo" if borrar._fondo.hay_motor() else "ONNX Runtime") in pr.info()["falta_borrar"], "sin modelo: error claro")
 os.environ[borrar.ENV] = os.path.join(AQUI, "falso_borrar.py")
 
 # exportar sale con el retoque

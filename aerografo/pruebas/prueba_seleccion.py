@@ -140,7 +140,7 @@ chequear(isinstance(lanzar(pc.seleccionar, [], None, None), ErrorProyecto), "ni 
 # sin modelo
 os.environ[seleccion.ENV] = os.path.join(tmp, "no_existe.py")
 p3 = Proyecto(foto(), "h")
-chequear("SAM 2" in (p3.info()["falta_objeto"] or ""), "sin modelo, el aviso lo nombra")
+chequear(("SAM 2" if seleccion.hay_motor() else "ONNX Runtime") in (p3.info()["falta_objeto"] or ""), "sin modelo, el aviso lo nombra")
 chequear(isinstance(lanzar(p3.seleccionar, [(0.5, 0.5, True)]), ErrorProyecto), "sin modelo, error claro")
 
 # SAM 2 real, si está

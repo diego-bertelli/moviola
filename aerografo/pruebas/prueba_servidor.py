@@ -138,7 +138,7 @@ with tempfile.TemporaryDirectory() as tmp:
     os.environ[_fondo.ENV] = os.path.join(tmp, "no_existe.onnx")
     pedir("POST", "/tok/api/subir", b.getvalue(), {"Content-Type": "application/octet-stream", "X-Nombre": "r.png"})
     s, d = api("quitar_fondo")
-    chequear(s == 400 and "modelo" in d["error"], "sin modelo: 400 que explica qué falta")
+    chequear(s == 400 and ("modelo" if _fondo.hay_motor() else "ONNX Runtime") in d["error"], "sin modelo: 400 que explica qué falta")
 
     # ---- borrar objetos (con el modelo de mentira)
     import base64
