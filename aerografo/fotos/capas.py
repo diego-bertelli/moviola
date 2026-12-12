@@ -89,7 +89,8 @@ def _carpetas():
     if sys.platform == "win32":
         return [os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts"),
                 os.path.join(os.environ.get("LOCALAPPDATA", ""), "Microsoft", "Windows", "Fonts")]
-    return ["/usr/share/fonts/truetype/msttcorefonts", "/usr/share/fonts/truetype/liberation2", "/usr/share/fonts/truetype/liberation",
+    propias = [os.path.join(os.environ["XDG_DATA_HOME"], "fonts")] if os.environ.get("XDG_DATA_HOME") else []   # Android: las que trae el APK
+    return propias + ["/usr/share/fonts/truetype/msttcorefonts", "/usr/share/fonts/truetype/liberation2", "/usr/share/fonts/truetype/liberation",
             "/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/liberation", "/usr/share/fonts/dejavu", "/usr/share/fonts/TTF",
             "/Library/Fonts"]
 

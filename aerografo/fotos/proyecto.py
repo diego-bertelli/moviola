@@ -57,6 +57,22 @@ def _exif_con_medidas(crudo, tam):
     return ex.tobytes()
 
 
+SIN_IA_EN_EL_TELEFONO = "En el teléfono todavía no está la inteligencia artificial de Fotos."
+
+
+def _sin_ia_en_el_telefono(info):
+    """En Android no hay ONNX Runtime ni Real-ESRGAN: en vez de «falta instalar…» (que en un teléfono no se puede) se dice que no está."""
+    try:
+        from motor import es_android
+    except ImportError:
+        return info
+    if es_android():
+        for k in ("falta_borrar", "falta_ampliar", "falta_objeto"):
+            info[k] = SIN_IA_EN_EL_TELEFONO
+        info["falta_fondo"] = {m: SIN_IA_EN_EL_TELEFONO for m in info["falta_fondo"]}
+    return info
+
+
 class Proyecto:
     def __init__(self, img, nombre="foto", metadatos=None):
         self.original = imagen.preparar(img)
@@ -111,13 +127,13 @@ class Proyecto:
         return self.version != self.version_exportada
 
     def info(self):
-        return {"nombre": self.nombre, "ancho": self.original.width, "alto": self.original.height,
+        return _sin_ia_en_el_telefono({"nombre": self.nombre, "ancho": self.original.width, "alto": self.original.height,
                 "alfa": self.original.mode == "RGBA", "estado": copy.deepcopy(self.estado), "defecto": imagen.estado_defecto(),
                 "retoques": self.estado["retoques"], "falta_borrar": _borrar.falta(), "falta_ampliar": _ampliar.falta(), "fuentes": _capas.tipografias(),
                 "imagenes": {str(k): [v.width, v.height] for k, v in self.imagenes.items()},
                 "tiene_mascara": self.mascara is not None, "mascara_modelo": self.mascara_modelo,
                 "falta_fondo": _fondo.disponibles(), "falta_objeto": _seleccion.falta(),
-                "puede_deshacer": bool(self._deshacer), "puede_rehacer": bool(self._rehacer), "version": self.version}
+                "puede_deshacer": bool(self._deshacer), "puede_rehacer": bool(self._rehacer), "version": self.version})
 
     def recorte_para_preset(self):
         """El recorte actual en el formato de los presets, o None si la foto no está recortada."""

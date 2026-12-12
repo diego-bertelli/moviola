@@ -65,7 +65,8 @@ chaquopy {
 
 val copiarPrograma = tasks.register<Sync>("copiarPrograma") {
     from(raiz) {
-        include("app.py", "LICENSE", "api/**", "motor/**", "web/**")
+        include("app.py", "LICENSE", "api/**", "motor/**", "web/**",
+                "aerografo/servidor.py", "aerografo/fotos/**", "aerografo/web/**")      // el modo Fotos (sin sus pruebas ni app.py)
         exclude("**/__pycache__/**", "**/*.pyc")
     }
     into(layout.buildDirectory.dir("generated/programa/programa"))

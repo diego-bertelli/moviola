@@ -28,7 +28,7 @@ TOPE_SUBIDA = 400 * 1024 * 1024
 EXT_FOTO = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".gif", ".webp", ".heic", ".heif"}
 TOPE_JSON = 8 * 1024 * 1024
 TOPE_CAPA = 40 * 1024 * 1024
-CARPETA_SALIDA = os.path.join(os.path.expanduser("~"), "Pictures", "Aerografo")
+CARPETA_SALIDA = os.environ.get("AEROGRAFO_SALIDA") or os.path.join(os.path.expanduser("~"), "Pictures", "Aerografo")   # Android: «Imágenes» del teléfono
 
 
 def sobre_tablero(img):
@@ -215,7 +215,7 @@ class _Logica:
     def _operar(self, op, c):
         p = self.estado.proyecto
         if op == "estado":
-            return self._json({"ok": True, "proyecto": p.info() if p else None, "salida": self.estado.salida})
+            return self._json({"ok": True, "proyecto": p.info() if p else None, "salida": self.estado.salida, "android": _en_android()})
         if op == "abrir_ruta":
             ruta = c.get("ruta")
             if not isinstance(ruta, str) or not ruta.strip():
@@ -370,6 +370,14 @@ class _Logica:
         else:
             return self._error("Operación desconocida.", 404)
         return self._json({"ok": True, "proyecto": p.info()})
+
+
+def _en_android():
+    try:
+        from motor import es_android
+    except ImportError:
+        return False
+    return es_android()
 
 
 class _TrabajoLote:

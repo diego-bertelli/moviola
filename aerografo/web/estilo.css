@@ -139,3 +139,24 @@ html.dentro { --alto-barra: 40px; }
 html.dentro .marca, html.dentro .barra__der { display: none; }
 html.dentro .barra { grid-template-columns: 1fr; justify-items: start; height: var(--alto-barra); }
 html.dentro .barra__centro button { padding: 4px 11px; font-size: 12px; }
+
+/* En el teléfono no andan los <input type=file> ni «mostrar en la carpeta» */
+html.android #c-imagen, html.android #x-mostrar { display: none; }
+
+/* Pantalla angosta (teléfono): la foto arriba y el panel debajo, con botones para el dedo */
+@media (max-width: 900px) {
+  .cuerpo { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 55%) minmax(0, 45%); }
+  .escenario { padding: 8px; }
+  .lienzo img { max-height: calc((100vh - var(--alto-barra)) * .55 - 20px); }
+  .panel { border-left: 0; border-top: 1px solid var(--linea); padding: 8px 12px 24px; }
+  #histo { display: none; }
+  .pestanas { flex-wrap: wrap; margin: 4px 0 8px; }
+  .pestanas button { flex: 1 0 20%; min-height: 40px; }
+  button, select { min-height: 40px; }
+  input[type="range"] { height: 34px; }
+  .barra { grid-template-columns: minmax(0, 1fr); }
+  html.dentro { --alto-barra: 48px; }
+  html.dentro .barra__centro { overflow-x: auto; max-width: 100%; }
+  html.dentro .barra__centro button { min-height: 38px; white-space: nowrap; }
+  .vacio__marco { padding: 20px 16px; }
+}

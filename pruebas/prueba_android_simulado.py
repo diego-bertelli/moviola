@@ -55,7 +55,7 @@ try:
     sys.path.insert(0, os.path.join(raiz, "android", "python"))
     import arranque
     url = arranque.iniciar(datos, cache, {"ffmpeg": os.path.join(libs, "libffmpeg.so"), "ffprobe": os.path.join(libs, "libffprobe.so")},
-                           [["Videos", destino], ["No existe", os.path.join(destino, "no")]])
+                           [["Videos", destino], ["No existe", os.path.join(destino, "no")], ["Imágenes", os.path.join(destino, "Pictures")]])
     paso("url", url.startswith("http://127.0.0.1:") and url.endswith("/index.html"))
     paso("iniciar_dos_veces", arranque.iniciar(datos, cache, {}) == url)
     puerto = int(url.split(":")[2].split("/")[0]); token = url.split("/")[3]
@@ -124,6 +124,21 @@ try:
     paso("abrir_audio", r.get("error") or bool((r.get("info") or r).get("solo_audio")))
     a = llamar("acerca_de")
     paso("acerca", a.get("error") or sorted(a.keys())[:4])
+
+    # el modo Fotos en el teléfono: montado, avisa que es Android, exporta a «Imágenes», dice que la IA no está y abre por ruta
+    from PIL import Image as _Im
+    foto = os.path.join(destino, "foto.png"); _Im.new("RGB", (64, 48), (200, 90, 60)).save(foto)
+    def fotos(op, cuerpo):
+        s, _, d = pedir("POST", "aerografo/api/" + op, json.dumps(cuerpo).encode())
+        return json.loads(d)
+    paso("fotos_hay", [llamar("hay_modo_fotos"), pedir("GET", "aerografo/?dentro=1")[0]])
+    est = fotos("estado", {})
+    ab = fotos("abrir_ruta", {"ruta": foto})
+    inf = ab.get("proyecto") or {}
+    paso("fotos", [est.get("android"), est.get("salida"), ab.get("ok"), inf.get("falta_borrar"), inf.get("falta_ampliar")])
+    ex = fotos("exportar", {"carpeta": est.get("salida"), "formato": "jpg", "calidad": 90})
+    paso("fotos_export", [ex.get("ok"), ex.get("error"), bool(ex.get("ruta")) and os.path.isfile(ex["ruta"])])
+    paso("fotos_modulos", sorted(m for m in sys.modules if m.split(".")[0] in ("onnxruntime", "tkinter")))
     paso("modulos_prohibidos", sorted(m for m in sys.modules if m.split(".")[0] in PROHIBIDOS))
     from motor import cuadros, herramienta, es_android, es_copia_repartida
     paso("motor", [cuadros.HAY_PYAV, cuadros.Video.__module__, os.path.basename(herramienta("ffmpeg")), os.path.basename(herramienta("ffprobe")), es_android()])
@@ -160,6 +175,8 @@ def main():
     antes = set(os.listdir(RAIZ))
 
     entorno = {"PATH": p("path-vacio"), "MOVIOLA_ANDROID": "1", "EDITOR_SIN_GPU": "1", "LANG": "C.UTF-8", "HOME": p("no-es-esta")}
+    if sys.platform == "win32":                                  # sin SystemRoot, Windows no puede abrir un socket (WinError 10106)
+        entorno["SystemRoot"] = os.environ.get("SystemRoot", "C:\\Windows")
     r = subprocess.run([sys.executable, "-I", "-B", "-c", HIJO, RAIZ, p("app-datos"), p("app-cache"), p("lib"), p("Movies", "video.mp4"),
                         p("Movies", "voz.mp3"), p("Movies"), ",".join(PROHIBIDOS)], capture_output=True, text=True, env=entorno, timeout=600)
     try:
@@ -203,6 +220,12 @@ def main():
     ok(ea[0] == "listo" and str(ea[2]).endswith(".mp3") and os.path.isfile(str(ea[2])), "exporta solo el audio (mp3, normalizado)", str(ea[:2]))
     ok(ps.get("abrir_audio") is True, "abre un archivo de audio", str(ps.get("abrir_audio")))
     ok(isinstance(ps.get("acerca"), list), "«Acerca de» responde", str(ps.get("acerca")))
+    ok(ps.get("fotos_hay") == [{"hay": True}, 200], "el modo Fotos está montado", str(ps.get("fotos_hay")))
+    f = ps.get("fotos") or [None] * 5
+    ok(f[0] is True and str(f[1]).endswith(os.path.join("Pictures", "Moviola")) and f[2] is True, "en el teléfono: se sabe que es Android, exporta a «Imágenes» y abre una foto por su ruta", str(f))
+    ok(f[3] == f[4] and "teléfono" in str(f[3]), "lo que necesita IA dice que en el teléfono todavía no está (no pide instalar nada)", str(f[3:]))
+    ok((ps.get("fotos_export") or [None])[0] is True and ps["fotos_export"][2] is True, "exporta la foto", str(ps.get("fotos_export")))
+    ok(ps.get("fotos_modulos") == [], "Fotos anda sin ONNX Runtime ni tkinter (rawpy y pillow-heif no están en el APK; en esta PC sí)", str(ps.get("fotos_modulos")))
 
     print("=== sin nada de lo que en Android no existe ===")
     ok(ps.get("modulos_prohibidos") == [], "no se cargó PyAV, pywebview, tkinter, GTK, onnxruntime ni ctranslate2", str(ps.get("modulos_prohibidos")))

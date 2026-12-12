@@ -240,6 +240,20 @@ def main():
     else:
         print("  DATO  sin espeak-ng en esta PC: no se probó la transcripción", flush=True)
 
+    print("=== modo Fotos ===")
+    def fotos(op, cuerpo):
+        s, _, d = pedir("POST", "aerografo/api/" + op, json.dumps(cuerpo).encode())
+        return json.loads(d) if d[:1] == b"{" else {"ok": False, "error": "HTTP %d %r" % (s, d[:80])}
+    ok(llamar("hay_modo_fotos") == {"hay": True} and pedir("GET", "aerografo/?dentro=1")[0] == 200, "el modo Fotos está montado")
+    adb("shell", "screencap", "-p", "/sdcard/DCIM/Camera/pantalla.png")           # una foto de verdad del teléfono
+    est = fotos("estado", {})
+    ab = fotos("abrir_ruta", {"ruta": "/sdcard/DCIM/Camera/pantalla.png"})
+    ok(est.get("android") is True and ab.get("ok") is True, "abre una foto del teléfono", str(ab.get("error") or ""))
+    ok("teléfono" in str((ab.get("proyecto") or {}).get("falta_borrar")), "lo que necesita IA dice que todavía no está")
+    ex = fotos("exportar", {"carpeta": est.get("salida"), "formato": "jpg", "calidad": 90})
+    ok(ex.get("ok") is True and "Pictures/Moviola" in str(ex.get("ruta")), "exporta a «Imágenes»", "%s %s" % (ex.get("ruta"), ex.get("error") or ""))
+    ok(bool(ex.get("ruta")) and adb("shell", "ls", str(ex.get("ruta"))).returncode == 0, "el JPG quedó escrito en el teléfono")
+
     print("=== sigue viva ===")
     ok(llamar("latido") is not None, "la API sigue respondiendo")
     ok(not llamar("acerca_de").get("error"), "«Acerca de» responde")

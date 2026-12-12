@@ -137,7 +137,9 @@ public class MainActivity extends Activity {
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
         if (!cargada) { moveTaskToBack(true); return; }
-        web.evaluateJavascript("(function(){var d=[].slice.call(document.querySelectorAll('dialog[open]')).pop();"
+        // en el modo Fotos el diálogo puede estar adentro de su marco (las de la página de arriba, como el selector, van primero)
+        web.evaluateJavascript("(function(){var d=[].slice.call(document.querySelectorAll('dialog[open]')).pop(),f=document.getElementById('modo-fotos');"
+                + "if(!d&&f&&!f.hidden&&f.contentDocument)d=[].slice.call(f.contentDocument.querySelectorAll('dialog[open]')).pop();"
                 + "if(!d)return false;if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true;})()", r -> {
             if (!"true".equals(r)) moveTaskToBack(true);
         });

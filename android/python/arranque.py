@@ -66,6 +66,11 @@ def iniciar(datos, cache, programas, carpetas=(), programa=None):
         os.environ["XDG_STATE_HOME"] = os.path.join(datos, "estado")
         os.environ["XDG_CACHE_HOME"] = cache
         os.environ["TMPDIR"] = temporales
+        # el modo Fotos: sus presets, en la carpeta de la app; lo que exporta, por defecto en «Imágenes» del teléfono (se ve en la galería)
+        os.environ["AEROGRAFO_DATOS"] = os.path.join(datos, "aerografo")
+        for c in carpetas:
+            if str(c[0]) == "Imágenes":
+                os.environ["AEROGRAFO_SALIDA"] = os.path.join(str(c[1]), "Moviola")
         tempfile.tempdir = None                       # que tempfile vuelva a mirar TMPDIR
 
         raiz = _raiz(programa)

@@ -1769,3 +1769,8 @@ body.modo-fotos #espacio, body.modo-fotos #zona-tiempo { display: none; }
 /* En Fotos la barra deja solo: marca, conmutador, nombre de la foto, «Abrir…», «Exportar…» y «Acerca de» */
 body.modo-fotos #marca-proyecto, body.modo-fotos #btn-ir-inicio, body.modo-fotos #btn-guardar, body.modo-fotos #btn-guardar-como,
 body.modo-fotos #barra .acel, body.modo-fotos #btn-presets, body.modo-fotos #meta-archivo { display: none !important; }
+/* teléfono: el cuerpo es una columna (más arriba); el marco de Fotos ocupa todo lo que queda debajo de la barra, sin desplazar la página */
+@media (max-width: 760px), (max-height: 560px) and (max-width: 1000px) {
+  body.modo-fotos { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+  body.modo-fotos #modo-fotos { order: 1; flex: 1 1 auto; height: auto; }
+}

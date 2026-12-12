@@ -3,6 +3,7 @@
 
 const BASE = location.pathname.replace(/[^/]*$/, '');
 const $ = (s, r = document) => r.querySelector(s);
+const DENTRO = new URLSearchParams(location.search).get('dentro') === '1';
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const clonar = o => JSON.parse(JSON.stringify(o));
 
@@ -62,6 +63,16 @@ function carpetaCompartida() {
 }
 function guardarCarpetaCompartida(ruta) {
   try { if (window.parent !== window && window.parent.CarpetaExport) window.parent.CarpetaExport.poner(ruta.replace(/[\\/][^\\/]*$/, '')); } catch (_) { /* sin Moviola arriba */ }
+}
+// Elegir una carpeta: dentro de Moviola, con su selector (el del sistema, o el de la página en Android)
+async function elegirCarpeta(inicial, para) {
+  const arriba = DENTRO && window.parent !== window ? window.parent : null;
+  if (arriba && arriba.llamar) {
+    const r = await arriba.llamar('elegir_carpeta');
+    if (r && r.error) throw new Error(r.error);
+    return { ruta: r && r.ruta };
+  }
+  return api('elegir_carpeta', { inicial, para });
 }
 // «Usar en el video»: exporta la foto (PNG si tiene transparencia, JPG si no) a `carpeta` y devuelve la ruta. No toca la carpeta de exportación recordada.
 async function exportarPara(carpeta) {
@@ -737,7 +748,7 @@ function armarLote() {
   };
   const elegir = (btn, campo, para) => { $(btn).onclick = async () => {
     const b = $(btn); b.disabled = true;
-    try { const d = await api('elegir_carpeta', { inicial: $(campo).value.trim(), para }); if (d.ruta) $(campo).value = d.ruta; }
+    try { const d = await elegirCarpeta($(campo).value.trim(), para); if (d.ruta) $(campo).value = d.ruta; }
     catch (e) { avisar(e.message, true); }
     b.disabled = false;
   }; };
@@ -864,7 +875,16 @@ function iniciar() {
   });
   $$('.pestanas button').forEach(b => b.addEventListener('click', () => elegirPestana(b.dataset.p)));
 
-  const abrir = () => $('#archivo').click();
+  // dentro de Moviola, «abrir» es el de Moviola (uno solo, con el selector que ande en cada sistema; en Android no hay <input type=file>)
+  const abrir = () => {
+    const boton = DENTRO && window.parent !== window ? window.parent.document.getElementById('btn-abrir-barra') : null;
+    if (boton) boton.click(); else $('#archivo').click();
+  };
+  api('estado').then((d) => {
+    if (!d.android) return;
+    document.documentElement.classList.add('android');
+    const opcion = $('#f-modo option[value="imagen"]'); if (opcion) opcion.remove();
+  }).catch(() => {});
   // lo que Moviola le pide a este marco (la barra de arriba es la suya) y lo que este marco le avisa
   window.Fotos = { abrir, abrirRuta, exportarPara, exportar: () => { if (P) abrirExportar(); }, estado: () => estadoParaArriba() };
   $('#b-abrir').onclick = $('#b-abrir2').onclick = abrir;
@@ -893,7 +913,7 @@ function iniciar() {
   $('#x-ir').onclick = exportar;
   $('#x-elegir').onclick = async () => {                      // la carpeta de destino se elige con la ventana de Windows, sin escribir la ruta
     const b = $('#x-elegir'); b.disabled = true;
-    try { const d = await api('elegir_carpeta', { inicial: $('#x-carpeta').value.trim(), para: 'salida' }); if (d.ruta) $('#x-carpeta').value = d.ruta; }
+    try { const d = await elegirCarpeta($('#x-carpeta').value.trim(), 'salida'); if (d.ruta) $('#x-carpeta').value = d.ruta; }
     catch (e) { avisar(e.message, true); }
     b.disabled = false;
   };
@@ -950,4 +970,4 @@ iniciar();
   quieto.addEventListener('change', aplicar);
 })();
 
-if (new URLSearchParams(location.search).get('dentro') === '1') document.documentElement.classList.add('dentro');
+if (DENTRO) document.documentElement.classList.add('dentro');
