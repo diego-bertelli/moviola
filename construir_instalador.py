@@ -45,8 +45,8 @@ PARA INSTALAR
 QUE INSTALA
   Moviola                     en  %LOCALAPPDATA%\\Programs\\Moviola  (con su propio Python, sus bibliotecas y FFmpeg: viene
                               dentro de este paquete, no baja nada para esto)
-  Aerografo (editor de fotos) en la misma carpeta, subcarpeta aerografo\\ (acceso propio en el Menú Inicio; comparte Python,
-                              bibliotecas y modelos con Moviola)
+  el modo Fotos               en la misma carpeta, subcarpeta aerografo\\ (sin acceso propio: se entra desde Moviola; comparte
+                              Python, bibliotecas y modelos)
   whisper.cpp (whisper-cli)   para transcribir subtitulos      -> %LOCALAPPDATA%\\Programs\\whisper.cpp
   un modelo de whisper        a eleccion (de 141 MB a 1,5 GB)   -> %USERPROFILE%\\whisper-modelos
   yt-dlp                      para bajar de YouTube            -> carpeta de Moviola, bin\\

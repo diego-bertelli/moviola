@@ -141,6 +141,11 @@ class SistemaAPI:
 
     # --- API que ve la interfaz ---
 
+    def hay_modo_fotos(self):
+        """True si esta copia trae el modo Fotos (la carpeta aerografo/): la página muestra el conmutador Video | Fotos solo si está.
+        (El APK de Android todavía no lo trae.)"""
+        return os.path.isfile(os.path.join(AQUI, 'aerografo', 'servidor.py'))
+
     def acerca_de(self):
         """Lo que muestra «Acerca de Moviola»: version, autoria, licencia y que herramientas hay en esta computadora."""
         import importlib.metadata as md

@@ -16,6 +16,10 @@
 <!-- ============ barra superior ============ -->
 <header id="barra">
   <span class="marca" aria-label="Moviola"><img class="marca__logo" src="logo-256.png" alt="" width="32" height="32"><img class="marca__palabra" src="marca.png" alt="Moviola" height="40"></span>
+  <div id="modos" class="modos" role="group" hidden aria-label="Qué querés editar">
+    <button id="modo-video" class="modos__op" type="button" aria-pressed="true" title="Editar videos y audios">Video</button>
+    <button id="modo-fotos-btn" class="modos__op" type="button" aria-pressed="false" title="Editar fotos: luz, color, recorte, quitar el fondo y más">Fotos</button>
+  </div>
   <span class="barra__hilo" aria-hidden="true"></span>
   <div class="barra__archivo">
     <h1 id="nombre-archivo">Ningún video abierto</h1>
@@ -81,6 +85,7 @@
             </div>
             <div class="bienvenida__columna" role="group" aria-label="Editar">
               <button id="btn-abrir" class="boton boton--primario boton--grande" type="button" title="Abrir un video o un audio para cortarlo, subtitularlo y exportarlo">Editar un video</button>
+              <button id="btn-editar-foto" class="boton boton--grande" type="button" hidden title="Abrir el modo Fotos: ajustar, retocar y exportar una foto">Editar una foto</button>
               <button id="btn-lote" class="boton boton--grande" type="button" title="Aplicar un preset (cortar silencios, subtitular, nivelar, exportar) a varios videos de una vez">Procesar varios</button>
             </div>
             <div class="bienvenida__columna" role="group" aria-label="Desde otras cosas">
@@ -350,6 +355,7 @@
 
 <!-- ============ cortar silencios ============ -->
 <!-- ============ video con fotos (fase 21) ============ -->
+<!-- el modo Fotos (aerografo/): se crea la primera vez que se entra, con modo.js -->
 <dialog id="dlg-fotos" aria-labelledby="fo-titulo">
   <form method="dialog" id="fo-form" novalidate>
     <h2 id="fo-titulo" class="exp__titulo">Video con fotos</h2>
@@ -944,6 +950,7 @@
 <script src="exportar.js"></script>
 <script src="sincro.js"></script>
 <script src="medidores.js"></script>
+<script src="modo.js"></script>        <!-- el conmutador Video | Fotos: el modo Fotos es otra página de este servidor, en un marco -->
 <script src="selector.js"></script>      <!-- el selector de archivos de la pagina (solo actua en Android) -->
 </body>
 </html>

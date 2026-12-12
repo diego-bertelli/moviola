@@ -142,7 +142,7 @@ class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, 
         """Lo que la interfaz puede llamar por HTTP (POST /api/<nombre>)."""
         m = {'abrir': self.abrir, 'elegir_archivo': self.elegir_archivo, 'inicial': self.inicial,
              'idiomas': self.idiomas, 'idioma_elegir': self.idioma_elegir, 'idioma_faltantes': self.idioma_faltantes,
-             'acerca_de': self.acerca_de, 'acerca_licencia': self.acerca_licencia, 'proxy_estado': self.proxy_estado, 'gpu_estado': self.gpu_estado, 'gpu_modo': self.gpu_modo,
+             'acerca_de': self.acerca_de, 'hay_modo_fotos': self.hay_modo_fotos, 'acerca_licencia': self.acerca_licencia, 'proxy_estado': self.proxy_estado, 'gpu_estado': self.gpu_estado, 'gpu_modo': self.gpu_modo,
              'gpu_comprobar': self.gpu_comprobar, 'gpu_visto': self.gpu_visto,
              'proyecto_estado': self.proyecto_estado, 'retomar': self.retomar, 'agregar_audio': self.agregar_audio,
              'picos_fuente': self.picos_fuente, 'efectos_catalogo': self.efectos_catalogo,
@@ -204,10 +204,33 @@ class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, 
         shutil.rmtree(self.temp, ignore_errors=True)      # la miniatura temporal de esta sesion
 
 
+def montar_fotos(servidor):
+    """El modo Fotos (la carpeta aerografo/): una aplicación montada en /<token>/aerografo/ que la página muestra en un marco. Se carga
+    perezosa, en el primer pedido: Pillow, numpy y ONNX Runtime no pesan en el arranque de quien solo edita video. Devuelve si está."""
+    carpeta = os.path.join(AQUI, 'aerografo')
+    if not os.path.isfile(os.path.join(carpeta, 'servidor.py')):
+        return False
+    estado = {'atender': None}
+    candado = threading.Lock()
+
+    def atender(h, metodo, segs, q):
+        with candado:
+            if estado['atender'] is None:
+                if carpeta not in sys.path:
+                    sys.path.append(carpeta)           # al final: sus nombres (servidor, fotos) no tapan los de Moviola
+                import servidor as _fotos              # noqa: E402  (el de aerografo/, no motor.servidor)
+                estado['atender'] = _fotos.atendedor(_fotos.Aplicacion())
+        return estado['atender'](h, metodo, segs, q)
+
+    servidor.montar('aerografo', atender)
+    return True
+
+
 def crear_servidor(api):
     """Arma el servidor local enganchado a la API."""
     servidor = ServidorLocal(os.path.join(AQUI, 'web'), api.metodos(), api.cuadro_jpeg, _registrar, idioma=api._idioma_js)
     api.servidor = servidor
+    montar_fotos(servidor)
     return servidor
 
 

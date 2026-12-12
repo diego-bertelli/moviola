@@ -1018,7 +1018,8 @@ try {
         New-Item -ItemType Directory -Path $inicio -Force | Out-Null
         Nuevo-Acceso (Join-Path $inicio 'Moviola.lnk') $pythonw ('"' + (Join-Path $Destino 'app.py') + '"') $Destino $icono 'Editor de video y audio, local'
         Nuevo-Acceso (Join-Path $inicio 'Moviola (en el navegador).lnk') $pythonw ('"' + (Join-Path $Destino 'app.py') + '" --navegador') $Destino $icono 'Moviola en el navegador, si la ventana no abre'
-        Nuevo-Acceso (Join-Path $inicio 'Aerografo.lnk') $pythonw ('"' + (Join-Path $Destino 'aerografo\app.py') + '"') (Join-Path $Destino 'aerografo') (Join-Path $Destino 'aerografo\recursos\aerografo.ico') 'Editor de fotos, local'
+        # El modo Fotos (aerografo\) vive dentro de Moviola: ya no tiene acceso propio. Un acceso «Aerografo» de una versión anterior se saca.
+        Remove-Item -LiteralPath (Join-Path $inicio 'Aerografo.lnk') -Force -ErrorAction SilentlyContinue
         Nuevo-Acceso (Join-Path $inicio 'Desinstalar Moviola.lnk') (Join-Path $Destino 'Desinstalar-Moviola.bat') '' $Destino $icono 'Quita Moviola de esta PC'
         Bien ('Menú Inicio: ' + $inicio)
         if (-not $SinEscritorio -and (Preguntar-SiNo 'Pongo un acceso directo en el Escritorio?' $true)) {

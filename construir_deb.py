@@ -13,12 +13,11 @@ instalar y desinstalar) y data.tar.xz (los archivos, con la ruta donde van). Se 
 Lo que instala:
     /opt/moviola/                        el programa (app.py, api/, motor/, web/, moviola.py) y la licencia
     /opt/moviola/venv/                   lo arma postinst al instalar: un entorno de Python con av, numpy, pillow, pywebview... (pip)
-    /opt/moviola/aerografo/              Aerografo, el editor de fotos (usa el motor y el entorno de Python de Moviola)
+    /opt/moviola/aerografo/              el modo Fotos de Moviola (usa el motor y el entorno de Python de Moviola; app.py lo monta en su servidor)
     /usr/bin/moviola                     abre el editor
-    /usr/bin/aerografo                   abre el editor de fotos
     /usr/bin/moviola-cli                 la línea de comandos (moviola.py)
     /usr/bin/moviola-componentes         instala los programas y modelos de IA en ~/.local/share/moviola/programas
-    /usr/share/applications/moviola.desktop y aerografo.desktop, los íconos y el tipo de archivo .moviola (doble clic en un proyecto)
+    /usr/share/applications/moviola.desktop, los íconos y el tipo de archivo .moviola (doble clic en un proyecto)
 FFmpeg, GTK y WebKit (la ventana) y tkinter vienen del sistema (Depends).
 """
 import gzip
@@ -61,7 +60,7 @@ DESCRIPCION = """Editor de video local, simple y libre
  voz y música, traducir, seguir objetos) usan programas y modelos que se
  instalan aparte, sin sudo, con «moviola-componentes».
  .
- Trae también Aerografo, un editor de fotos con la misma idea: luz, color,
+ Trae también un modo Fotos, con la misma idea: luz, color,
  detalle, recortes, quitar el fondo, borrar objetos, capas, fotos RAW y
  HEIC, mejorar la resolución con IA y procesar carpetas enteras, todo en tu
  computadora."""
@@ -164,12 +163,11 @@ def archivos_del_programa():
     licencia = _leer(os.path.join(AQUI, "LICENSE"))
     lista.append(("%s/LICENSE" % PREFIJO, licencia, 0o644))
     lista.append(("%s/.moviola-deb" % PREFIJO, ("moviola %s\n" % v).encode(), 0o644))   # la copia instalada: datos en el perfil
-    for n in ("moviola", "moviola-cli", "moviola-componentes", "aerografo"):
+    for n in ("moviola", "moviola-cli", "moviola-componentes"):
         lista.append(("usr/bin/" + n, _texto_lf(os.path.join(LINUX, n)), 0o755))
     lista.append(("usr/share/applications/moviola.desktop", _texto_lf(os.path.join(LINUX, "moviola.desktop")), 0o644))
-    lista.append(("usr/share/applications/aerografo.desktop", _texto_lf(os.path.join(LINUX, "aerografo.desktop")), 0o644))
     lista.append(("usr/share/mime/packages/moviola.xml", _texto_lf(os.path.join(LINUX, "moviola-mime.xml")), 0o644))
-    for ruta, datos in list(iconos().items()) + list(iconos(("aerografo", "recursos", "icono-1024.png"), "aerografo").items()):
+    for ruta, datos in iconos().items():
         lista.append((ruta, datos, 0o644))
     copyright = ("Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/\n"
                  "Upstream-Name: Moviola\nSource: https://github.com/diego-bertelli/moviola\n\n"
@@ -202,7 +200,7 @@ def plantilla_debconf():
               " Sus bibliotecas de Python: unos 150 MB.",
               " .",
               " Los programas y modelos para transcribir, bajar de YouTube, limpiar la voz y las funciones con IA (también las de",
-              " Aerografo, el editor de fotos), cada archivo",
+              " el modo Fotos), cada archivo",
               " verificado con su suma SHA-256:",
               " ."]
     lineas += ["  - " + r for r in renglones]

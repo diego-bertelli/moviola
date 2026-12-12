@@ -377,15 +377,18 @@ class _Montaje(_Logica):
         return getattr(self.h, nombre)
 
 
-def montar(servidor_local, app=None, prefijo="aerografo"):
-    """Cuelga Aerografo del ServidorLocal de Moviola: sus páginas y su API quedan en /<token>/aerografo/. Devuelve la Aplicacion."""
-    app = app or Aplicacion()
-
+def atendedor(app):
+    """La función que el ServidorLocal de Moviola llama por cada pedido de /<token>/aerografo/…"""
     def atender(h, metodo, segs, q):
         m = _Montaje(h, app)
         return m._get(segs, q) if metodo == "GET" else m._post(segs)
+    return atender
 
-    servidor_local.montar(prefijo, atender)
+
+def montar(servidor_local, app=None, prefijo="aerografo"):
+    """Cuelga Aerografo del ServidorLocal de Moviola: sus páginas y su API quedan en /<token>/aerografo/. Devuelve la Aplicacion."""
+    app = app or Aplicacion()
+    servidor_local.montar(prefijo, atendedor(app))
     return app
 
 

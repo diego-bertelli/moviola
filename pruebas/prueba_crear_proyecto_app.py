@@ -72,10 +72,10 @@ def _correr(w, api, rutas, destino):
     print("=== 1. el boton ===")
     e = js(w, "({hay: !!document.getElementById('btn-crear-proyecto'), visible: !document.getElementById('btn-crear-proyecto').hidden, texto: document.getElementById('btn-crear-proyecto').textContent, orden: [...document.querySelectorAll('.bienvenida__botones button')].map(b => b.textContent)})")
     ok(e["hay"] and e["visible"] and e["texto"] == "Crear un proyecto", "la pantalla de inicio tiene «Crear un proyecto»", str(e["orden"]))
-    ok(e["orden"] == ["Crear un proyecto", "Abrir un proyecto", "Editar un video", "Procesar varios", "Video con fotos", "Bajar de YouTube"], "tres columnas: Proyectos (crear, abrir), Editar (video, varios) y Desde otras cosas (fotos, YouTube)", str(e["orden"]))
+    ok(e["orden"] == ["Crear un proyecto", "Abrir un proyecto", "Editar un video", "Editar una foto", "Procesar varios", "Video con fotos", "Descargar de YouTube"], "tres columnas: Proyectos (crear, abrir), Editar (video, foto, varios) y Desde otras cosas (fotos, YouTube)", str(e["orden"]))
     # Sin rótulos a la vista (repetían lo que dice cada botón): el grupo se nombra para los lectores de pantalla.
     cols = js(w, "[...document.querySelectorAll('.bienvenida__columna')].map(c => [c.getAttribute('aria-label'), Math.round(c.getBoundingClientRect().left), [...c.querySelectorAll('button')].length])")
-    ok([c[0] for c in cols] == ["Proyectos", "Editar", "Desde otras cosas"] and cols[0][1] < cols[1][1] < cols[2][1] and [c[2] for c in cols] == [2, 2, 2], "con su nombre accesible y una al lado de la otra (de izquierda a derecha)", str(cols))
+    ok([c[0] for c in cols] == ["Proyectos", "Editar", "Desde otras cosas"] and cols[0][1] < cols[1][1] < cols[2][1] and [c[2] for c in cols] == [2, 3, 2], "con su nombre accesible y una al lado de la otra (de izquierda a derecha)", str(cols))
     ok(js(w, "document.querySelectorAll('.bienvenida__rotulo').length === 0 && document.querySelector('#bienvenida .titular').previousElementSibling.classList.contains('bienvenida__logo')"),
        "sin rótulos encima del título ni de los botones")
 

@@ -102,6 +102,9 @@ def main():
     r = subprocess.run([os.path.join(destino, "python", "python.exe"), "-I", "-c", "import av, webview, PIL, numpy; print('importa')"], capture_output=True, text=True)
     ok("importa" in r.stdout, "el Python instalado importa av, pywebview y Pillow", (r.stderr or r.stdout)[-100:])
     # Aerografo viaja en la subcarpeta aerografo/ y arranca con el Python y el `motor` de Moviola; las fotos RAW y HEIC andan
+    texto_ps = open(os.path.join(RAIZ, "instalador", "instalar.ps1"), encoding="utf-8-sig").read()
+    ok("Nuevo-Acceso (Join-Path $inicio 'Aerografo.lnk')" not in texto_ps and "Remove-Item -LiteralPath (Join-Path $inicio 'Aerografo.lnk')" in texto_ps,
+       "el instalador no crea el acceso «Aerografo» y saca el de una versión anterior")
     ok(all(os.path.exists(os.path.join(destino, "aerografo", x)) for x in ("app.py", "servidor.py", "fotos", "web", "recursos/aerografo.ico")), "Aerografo está en su subcarpeta")
     # se carga app.py como lo hace el acceso directo (sin sumar a mano ninguna carpeta al sys.path: el Python instalado no suma la del script)
     codigo = ("import runpy, sys, os; runpy.run_path(r'%s', run_name='probar'); import servidor, rawpy, pillow_heif, motor; "
