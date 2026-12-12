@@ -100,14 +100,60 @@ ok(s == 200 and json.loads(d)["ok"], "la API de Moviola sigue andando")
 s, _, d = pedir("POST", B + "aerografo/api/estado", b"{}", {"Content-Type": "application/json"})
 ok(s == 200 and json.loads(d)["ok"], "y la de Fotos, por el mismo servidor")
 
-# el servidor de verdad: crear_servidor monta Fotos
-class _Api:
-    servidor = None
-    def metodos(self): return {}
-    def cuadro_jpeg(self, *a, **k): return None
-    def _idioma_js(self): return b""
-real = app.crear_servidor(_Api())
+# el servidor de verdad: crear_servidor monta Fotos y lo enlaza con la API
+print("=== abrir una foto por su ruta, y cerrar ===")
+import tempfile
+from PIL import Image
+api = app.API()
+real = app.crear_servidor(api)
 ok("aerografo" in real.montajes, "crear_servidor monta Fotos")
+ok(api.fotos_app is None and api.motivo_para_no_cerrar() is None, "antes de usar Fotos no hay nada que preguntar al cerrar")
+carp = tempfile.mkdtemp(prefix="fotos-u3-")
+foto = os.path.join(carp, "playa.png")
+Image.new("RGB", (120, 80), (200, 90, 60)).save(foto)
+txt = os.path.join(carp, "notas.txt")
+open(txt, "w").write("hola")
+
+
+def post(ruta, cuerpo):
+    c = http.client.HTTPConnection("127.0.0.1", real.puerto, timeout=30)
+    c.request("POST", "/%s/aerografo/api/%s" % (real.token, ruta), body=json.dumps(cuerpo).encode(),
+              headers={"Host": "127.0.0.1:%d" % real.puerto, "Content-Type": "application/json"})
+    r = c.getresponse()
+    d = json.loads(r.read() or b"{}")
+    c.close()
+    return r.status, d
+
+
+s, d = post("abrir_ruta", {"ruta": foto})
+ok(s == 200 and d["ok"] and d["proyecto"]["nombre"] == "playa" and d["proyecto"]["ancho"] == 120, "abrir_ruta abre la foto por su ruta", str(d)[:120])
+ok(api.fotos_app is not None and not api.fotos_app.sin_exportar(), "la foto recién abierta no tiene cambios sin exportar")
+ok(post("abrir_ruta", {"ruta": txt})[0] == 400, "abrir_ruta rechaza lo que no es una foto")
+ok(post("abrir_ruta", {"ruta": os.path.join(carp, "no.png")})[0] == 400, "y lo que no existe")
+ok(post("abrir_ruta", {"ruta": 5})[0] == 400 and post("abrir_ruta", {})[0] == 400, "y una ruta que no es texto")
+ok(api.fotos_app.estado.proyecto.nombre == "playa", "los rechazos no tocan la foto abierta")
+ok(api.abrir(foto) == {"foto": {"ruta": os.path.abspath(foto)}}, "API.abrir con una foto la entrega a Fotos (sin tocar el video)")
+
+s, d = post("cambiar", {"aj": {"exposicion": 0.5}})
+ok(s == 200 and api.fotos_app.sin_exportar(), "un cambio deja la foto «sin exportar»", str(d)[:100])
+ok("foto con cambios sin exportar" in (api.motivo_para_no_cerrar() or ""), "y cerrar pregunta por ella", str(api.motivo_para_no_cerrar()))
+s, d = post("exportar", {"carpeta": os.path.join(carp, "salida"), "formato": "jpg", "calidad": 90})
+ok(s == 200 and d["ok"] and not api.fotos_app.sin_exportar() and api.motivo_para_no_cerrar() is None, "exportar la deja al día: cerrar ya no pregunta", str(d)[:100])
+post("cambiar", {"aj": {"exposicion": 0.8}})
+ok(api.fotos_app.sin_exportar(), "un cambio nuevo vuelve a marcarla")
+ok(any(t.descripcion == "un lote de fotos" for t in api._todos_los_trabajos()) and any(t.descripcion == "una exportación" for t in api._todos_los_trabajos()),
+   "la exportación y el lote de Fotos entran a los trabajos de Moviola")
+# un lote andando: ocupada() lo ve y _cancelar_todo() lo corta
+entrada = os.path.join(carp, "lote"); os.makedirs(entrada)
+for i in range(3):
+    Image.new("RGB", (3000, 2000), (i * 40, 90, 60)).save(os.path.join(entrada, "f%d.png" % i))
+s, d = post("lote_iniciar", {"entrada": entrada, "preset": "", "salida": os.path.join(carp, "lote-salida"), "formato": "png", "calidad": 90})
+ok(s == 200, "se inicia un lote", str(d)[:100])
+visto = api.ocupada()
+api._cancelar_todo()
+ok(visto or not api.fotos_app.lote.estado()["activo"], "con el lote andando, ocupada() lo ve (o ya terminó)")
+ok(not api.fotos_app.lote.estado()["activo"], "_cancelar_todo() deja el lote parado")
+api.cerrar()
 real.cerrar()
 sl.cerrar()
 

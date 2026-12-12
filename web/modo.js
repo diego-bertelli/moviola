@@ -36,13 +36,30 @@
   // «Abrir…» y «Exportar…» de la barra actúan sobre la foto mientras se ve Fotos (se corta antes de que lleguen al código del video)
   window.addEventListener('click', (e) => {
     if (!document.body.classList.contains('modo-fotos') || !e.target.closest) return;
-    const b = e.target.closest('#btn-abrir-barra, #btn-exportar');
+    const b = e.target.closest('#btn-exportar');       // «Abrir…» es uno solo: elige el modo por el tipo de archivo
     if (!b) return;
     e.stopImmediatePropagation(); e.preventDefault();
     const f = delMarco();
-    if (!f) return;
-    if (b.id === 'btn-abrir-barra') f.abrir(); else f.exportar();
+    if (f) f.exportar();
   }, true);
+
+  // Una foto que eligió «Abrir…» (o se soltó, o vino por la línea de comandos): se pasa a Fotos y se abre ahí
+  function esperarFotos(tiempo) {
+    return new Promise((resolver, rechazar) => {
+      const t0 = Date.now();
+      (function ver() {
+        const f = delMarco();
+        if (f && typeof f.abrirRuta === 'function') return resolver(f);
+        if (Date.now() - t0 > tiempo) return rechazar(new Error('Fotos no terminó de cargar.'));
+        setTimeout(ver, 80);
+      })();
+    });
+  }
+  async function abrirFoto(ruta) {
+    poner('fotos');
+    const f = await esperarFotos(15000);
+    return f.abrirRuta(ruta);
+  }
 
   function poner(modo) {
     const fotos = modo === 'fotos';
@@ -67,7 +84,7 @@
 
   // el conmutador y el botón de la bienvenida solo aparecen si esta copia trae el modo Fotos
   llamar('hay_modo_fotos').then((hay) => {
-    if (hay !== true) return;
+    if (!hay || hay.hay !== true) return;
     $('modos').hidden = false;
     if ($('btn-editar-foto')) $('btn-editar-foto').hidden = false;
   }).catch(() => {});
@@ -80,5 +97,5 @@
   // con Fotos a la vista, los atajos del video (espacio, Ctrl+E, flechas…) no actúan sobre lo que no se ve
   window.addEventListener('keydown', (e) => { if (document.body.classList.contains('modo-fotos')) e.stopImmediatePropagation(); }, true);
 
-  window.Modo = { poner, actual: () => (document.body.classList.contains('modo-fotos') ? 'fotos' : 'video') };
+  window.Modo = { poner, abrirFoto, actual: () => (document.body.classList.contains('modo-fotos') ? 'fotos' : 'video') };
 })();

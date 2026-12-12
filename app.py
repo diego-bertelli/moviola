@@ -71,6 +71,7 @@ class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, 
         self.tr_descarga = Trabajo('bajando', 'una descarga', 'Ya hay una descarga en curso.', 'No pude bajar el video. ',
                                    conocidos=_clases((descargas_mod, 'ErrorDescarga')), **comun)
         # En este orden se nombran en «¿cerrar igual?»: lo que más se pierde primero.
+        self.fotos_app = None         # la aplicación del modo Fotos, cuando ya se usó (la crea montar_fotos)
         self.trabajos = (self.tr_export, self.tr_lote, self.tr_transcripcion, self.tr_traduccion, self.tr_seguimiento,
                          self.tr_fotos, self.tr_descarga)
         self._ultima_descarga = None
@@ -103,13 +104,18 @@ class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, 
 
     def trabajo_en_curso(self):
         """El nombre del trabajo largo que esta corriendo («una exportación»...) o None."""
-        for t in self.trabajos:
+        for t in self._todos_los_trabajos():
             if t.corriendo():
                 return t.descripcion
         with self._lock_proxy:
             if self.estado_proxy.get('estado') == 'generando' or any(est.get('estado') == 'generando' for est in self.proxies.values()):
                 return 'la copia para reproducir de un video'
         return None
+
+    def _todos_los_trabajos(self):
+        """Los de video y, si ya se usó el modo Fotos, los de fotos (la exportación y el lote)."""
+        fotos = self.fotos_app
+        return self.trabajos + (tuple(fotos.trabajos()) if fotos is not None else ())
 
     def ocupada(self):
         """True si hay un trabajo largo en curso (exportar, preset, transcribir, bajar...): no es momento de apagarse."""
@@ -123,12 +129,14 @@ class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, 
             partes.append(_base.idiomas_mod.tr('Hay %s en curso: se va a cancelar.' % trabajo))
         if self.proyecto is not None and self._cambios != self._cambios_guardados:
             partes.append(_base.idiomas_mod.tr('Hay cambios sin guardar (quedan en la copia de recuperación para la próxima vez).'))
+        if self.fotos_app is not None and self.fotos_app.sin_exportar():
+            partes.append(_base.idiomas_mod.tr('Hay una foto con cambios sin exportar.'))
         return ' '.join(partes) or None
 
     def _cancelar_todo(self, espera=6.0):
         """Al cerrar: se cancela lo que este corriendo y se espera un poco a que cada trabajo mate su programa (ffmpeg, whisper, yt-dlp) y
         borre su archivo a medias. Sin esto quedaba un ffmpeg trabajando solo y un «.parcial» en la carpeta de la persona."""
-        for t in self.trabajos:
+        for t in self._todos_los_trabajos():
             t.cancelar()
         with self._lock_proxy:
             for est in self.proxies.values():
@@ -204,9 +212,10 @@ class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, 
         shutil.rmtree(self.temp, ignore_errors=True)      # la miniatura temporal de esta sesion
 
 
-def montar_fotos(servidor):
+def montar_fotos(servidor, api=None):
     """El modo Fotos (la carpeta aerografo/): una aplicación montada en /<token>/aerografo/ que la página muestra en un marco. Se carga
-    perezosa, en el primer pedido: Pillow, numpy y ONNX Runtime no pesan en el arranque de quien solo edita video. Devuelve si está."""
+    perezosa, en el primer pedido: Pillow, numpy y ONNX Runtime no pesan en el arranque de quien solo edita video. Devuelve si está.
+    Con `api`, sus trabajos (exportar, lote) y la foto con cambios sin exportar cuentan para cerrar la ventana (api.fotos_app)."""
     carpeta = os.path.join(AQUI, 'aerografo')
     if not os.path.isfile(os.path.join(carpeta, 'servidor.py')):
         return False
@@ -219,7 +228,10 @@ def montar_fotos(servidor):
                 if carpeta not in sys.path:
                     sys.path.append(carpeta)           # al final: sus nombres (servidor, fotos) no tapan los de Moviola
                 import servidor as _fotos              # noqa: E402  (el de aerografo/, no motor.servidor)
-                estado['atender'] = _fotos.atendedor(_fotos.Aplicacion())
+                aplicacion = _fotos.Aplicacion()
+                if api is not None:
+                    api.fotos_app = aplicacion
+                estado['atender'] = _fotos.atendedor(aplicacion)
         return estado['atender'](h, metodo, segs, q)
 
     servidor.montar('aerografo', atender)
@@ -230,7 +242,7 @@ def crear_servidor(api):
     """Arma el servidor local enganchado a la API."""
     servidor = ServidorLocal(os.path.join(AQUI, 'web'), api.metodos(), api.cuadro_jpeg, _registrar, idioma=api._idioma_js)
     api.servidor = servidor
-    montar_fotos(servidor)
+    montar_fotos(servidor, api)
     return servidor
 
 

@@ -72,7 +72,7 @@ def correr(w, api):
 def _correr(w, api):
     time.sleep(3)
     print("=== 1. al abrir, Video y sin marco ===")
-    ok(api.hay_modo_fotos() is True and esperar(w, "!document.getElementById('modos').hidden && !document.getElementById('btn-editar-foto').hidden"),
+    ok(api.hay_modo_fotos() == {'hay': True} and esperar(w, "!document.getElementById('modos').hidden && !document.getElementById('btn-editar-foto').hidden"),
        "esta copia trae Fotos: se ven el conmutador y «Editar una foto»")
     ok(js(w, "document.getElementById('modo-video').getAttribute('aria-pressed') === 'true' && document.getElementById('modo-fotos') === null"),
        "arranca en Video y el marco todavía no existe (no se carga Fotos si no se usa)")
@@ -138,7 +138,31 @@ def _correr(w, api):
        "la foto sigue abierta: el marco no se recargó")
     ok(js(w, "document.querySelectorAll('iframe#modo-fotos').length") == 1, "hay un solo marco")
 
-    print("=== 5. errores ===")
+    print("=== 5. un solo «Abrir…»: elige el modo por el archivo ===")
+    import subprocess
+    from PIL import Image
+    from motor import herramienta
+    foto = os.path.join(TMP, "montana.png")
+    Image.new("RGB", (200, 120), (30, 120, 200)).save(foto)
+    video = os.path.join(TMP, "clip.mp4")
+    subprocess.run([herramienta("ffmpeg"), "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=25:duration=2",
+                    "-f", "lavfi", "-i", "sine=frequency=440:duration=2", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", video], check=True)
+    w.evaluate_js("document.getElementById('modo-video').click()")
+    time.sleep(0.5)
+    w.evaluate_js("abrir(%s)" % json.dumps(foto))
+    ok(esperar(w, "document.body.classList.contains('modo-fotos') && document.getElementById('nombre-archivo').textContent === 'montana'"),
+       "abrir una foto sola pasa a Fotos y la abre ahí (no arma un video)")
+    ok(esperar(w, MARCO + ".contentDocument.getElementById('foto').naturalWidth > 0 && !" + MARCO + ".contentDocument.getElementById('lienzo').hidden"), "la foto se ve en el marco")
+    ok(api.video is None, "el video no se tocó")
+    ok(api.motivo_para_no_cerrar() is None, "recién abierta: cerrar no pregunta nada")
+    w.evaluate_js(MARCO + ".contentWindow.fetch('api/cambiar', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({aj: {exposicion: 0.4}})})")
+    ok(esperar(w, "true") and any(time.sleep(0.2) or api.motivo_para_no_cerrar() for _ in range(10)) and "sin exportar" in api.motivo_para_no_cerrar(),
+       "con la foto cambiada, cerrar avisa de la foto sin exportar", str(api.motivo_para_no_cerrar()))
+    w.evaluate_js("abrir(%s)" % json.dumps(video))
+    ok(esperar(w, "!document.body.classList.contains('modo-fotos') && S.fidPrincipal != null", 40), "abrir un video vuelve a Video y lo abre")
+    ok(api.video is not None, "el video quedó abierto")
+
+    print("=== 6. errores ===")
     ok(not os.path.exists(os.path.join(RAIZ, "ultimo-error.log")), "no se escribio ultimo-error.log")
 
 

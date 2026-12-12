@@ -295,6 +295,11 @@ async function abrir(ruta) {
     const d = await puente.abrir(ruta);
     if (!d) { avisar('El backend no devolvió nada al abrir el archivo.'); return; }
     if (d.error) { avisar(d.error); return; }
+    if (d.foto) {                         // una foto sola se edita en el modo Fotos
+      if (window.Modo) await window.Modo.abrirFoto(d.foto.ruta); else avisar('Esta copia no trae el modo Fotos.');
+      return;
+    }
+    if (window.Modo && window.Modo.actual() === 'fotos') window.Modo.poner('video');   // se abrió un video o un proyecto: se vuelve al video
     // si se abrio un proyecto (.moviola), el medio principal es el video del que habla, no el archivo del proyecto
     const medio = d.ruta || ruta;
     if (d.solo_audio) aplicarAudio(medio, d);

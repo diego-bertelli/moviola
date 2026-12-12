@@ -15,7 +15,7 @@ import threading
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from fotos import dialogo, idioma, imagen, presets
+from fotos import dialogo, formatos, idioma, imagen, presets
 from fotos.lote import ErrorLote, Lote
 from fotos.proyecto import ErrorProyecto, Proyecto
 from fotos.exportacion import Exportacion
@@ -25,6 +25,7 @@ WEB = os.path.join(AQUI, "web")
 TIPOS = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
          ".png": "image/png", ".webm": "video/webm", ".svg": "image/svg+xml"}
 TOPE_SUBIDA = 400 * 1024 * 1024
+EXT_FOTO = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".gif", ".webp", ".heic", ".heif"}
 TOPE_JSON = 8 * 1024 * 1024
 TOPE_CAPA = 40 * 1024 * 1024
 CARPETA_SALIDA = os.path.join(os.path.expanduser("~"), "Pictures", "Aerografo")
@@ -215,6 +216,23 @@ class _Logica:
         p = self.estado.proyecto
         if op == "estado":
             return self._json({"ok": True, "proyecto": p.info() if p else None, "salida": self.estado.salida})
+        if op == "abrir_ruta":
+            ruta = c.get("ruta")
+            if not isinstance(ruta, str) or not ruta.strip():
+                return self._error("Falta la ruta de la foto.")
+            ruta = os.path.abspath(ruta)
+            if os.path.splitext(ruta)[1].lower() not in EXT_FOTO and not formatos.es_raw(ruta):
+                return self._error("Ese archivo no es una foto que se pueda editar.")
+            if not os.path.isfile(ruta):
+                return self._error("No encontré la foto: " + ruta)
+            if os.path.getsize(ruta) > TOPE_SUBIDA:
+                return self._error("La foto pesa más de 400 MB.")
+            with open(ruta, "rb") as f:
+                datos = f.read()
+            nuevo = Proyecto.desde_bytes(datos, os.path.basename(ruta))
+            with self.estado.candado:
+                self.estado.proyecto, self.estado.ultimo = nuevo, None
+            return self._json({"ok": True, "proyecto": nuevo.info()})
         if op == "presets":
             return self._json({"ok": True, "presets": presets.listar()})
         if op == "preset_borrar":
@@ -354,6 +372,20 @@ class _Logica:
         return self._json({"ok": True, "proyecto": p.info()})
 
 
+class _TrabajoLote:
+    """El lote con la misma forma que un Trabajo, para que Moviola sepa si hay uno andando y pueda cancelarlo."""
+    descripcion = "un lote de fotos"
+
+    def __init__(self, lote):
+        self._lote = lote
+
+    def corriendo(self):
+        return bool(self._lote.estado()["activo"])
+
+    def cancelar(self):
+        self._lote.cancelar()
+
+
 class Aplicacion:
     """La foto abierta, el lote y la exportación en curso: una por programa."""
 
@@ -361,6 +393,14 @@ class Aplicacion:
         self.estado = Estado()
         self.lote = Lote()
         self.exportacion = Exportacion()
+
+    def sin_exportar(self):
+        p = self.estado.proyecto
+        return bool(p is not None and p.sin_exportar())
+
+    def trabajos(self):
+        """Lo que está corriendo, con la forma de motor.trabajos.Trabajo (corriendo, descripcion, cancelar): Moviola lo suma a los suyos."""
+        return (self.exportacion._trabajo, _TrabajoLote(self.lote))
 
 
 class _Montaje(_Logica):

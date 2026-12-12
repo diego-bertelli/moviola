@@ -80,6 +80,7 @@ class Proyecto:
         self._selector = None                  # SAM 2 con la foto ya mirada (tarda unos segundos: se hace una vez)
         self._selector_clave = None            # con qué retoques estaba la foto cuando se miró
         self.version = 0                       # sube con cada cambio: la interfaz lo usa para saber si su vista quedó vieja
+        self.version_exportada = 0             # la versión que se exportó por última vez (0: la foto como se abrió)
         self.candado = threading.RLock()
 
     @classmethod
@@ -105,6 +106,10 @@ class Proyecto:
             raise ErrorProyecto("No pude abrir ese archivo como imagen (%s)." % (e.__class__.__name__,))
 
     # ------------------------------------------------------------------------------------------------ estado
+    def sin_exportar(self):
+        """True si la foto tiene cambios que no están en ninguna exportación (cerrar los perdería)."""
+        return self.version != self.version_exportada
+
     def info(self):
         return {"nombre": self.nombre, "ancho": self.original.width, "alto": self.original.height,
                 "alfa": self.original.mode == "RGBA", "estado": copy.deepcopy(self.estado), "defecto": imagen.estado_defecto(),
@@ -460,6 +465,7 @@ class Proyecto:
             imgs = dict(self.imagenes)
             foto, masc = self.original.copy(), self.mascara     # una copia: deshacer puede estar pegando parches mientras se exporta
         avisar(0.03, "Preparando la foto…")
+        version = self.version
         img = imagen.renderizar(foto, est, True, masc, imgs)
         if cancelar is not None and cancelar():
             raise ErrorProyecto("Cancelado.")
@@ -508,4 +514,5 @@ class Proyecto:
         finally:
             if os.path.exists(parcial):
                 os.remove(parcial)
+        self.version_exportada = max(self.version_exportada, version)
         return destino

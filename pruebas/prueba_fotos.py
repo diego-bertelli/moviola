@@ -194,9 +194,11 @@ def parte_app(h_, v_, g_):
 
         print("=== 3b. una foto suelta ===")
         info = api.abrir(v_)
+        ok(info == {"foto": {"ruta": os.path.abspath(v_)}}, "abrir una foto sola (con el modo Fotos) no arma un video: la entrega al modo Fotos", str(info))
+        info = api._abrir_fotos([os.path.abspath(v_)], {"formato": "foto"}, recordar=os.path.abspath(v_))
         f0 = api.proyecto.fuentes[api.fid_principal]
         ok(not info.get("error") and info.get("nombre") == "vertical.jpg" and (f0["ancho"], f0["alto"]) == (1280, 1920),
-           "abrir una foto: un proyecto con la forma de la foto", str(info.get("error") or (f0["ancho"], f0["alto"])))
+           "y «Video con una foto» sigue armando un proyecto con la forma de la foto", str(info.get("error") or (f0["ancho"], f0["alto"])))
         ok(abs(api.proyecto.duracion() - fotos.LARGO_INICIAL) < 1e-6, "y dura %g s" % fotos.LARGO_INICIAL)
 
         print("=== 3c. sumar una foto a un proyecto de video ===")

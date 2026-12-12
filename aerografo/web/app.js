@@ -56,6 +56,18 @@ function avisar(texto, error = false) {
 }
 
 // ------------------------------------------------------------------------------------------------ abrir
+// la ruta de una foto de esta computadora (la elige Moviola con su «Abrir…», o la suelta alguien en la ventana)
+async function abrirRuta(ruta) {
+  $('#cargando').hidden = false;
+  try {
+    const r = await fetch(BASE + 'api/abrir_ruta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ruta }) });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error);
+    rc = null; elegirPestana('luz');
+    ponerProyecto(d.proyecto);
+  } catch (e) { avisar(e.message, true); }
+  $('#cargando').hidden = true;
+}
 async function subir(archivo) {
   if (!archivo) return;
   if (archivo.size > 400 * 1024 * 1024) return avisar('La foto pesa más de 400 MB.', true);
@@ -840,7 +852,7 @@ function iniciar() {
 
   const abrir = () => $('#archivo').click();
   // lo que Moviola le pide a este marco (la barra de arriba es la suya) y lo que este marco le avisa
-  window.Fotos = { abrir, exportar: () => { if (P) abrirExportar(); }, estado: () => estadoParaArriba() };
+  window.Fotos = { abrir, abrirRuta, exportar: () => { if (P) abrirExportar(); }, estado: () => estadoParaArriba() };
   $('#b-abrir').onclick = $('#b-abrir2').onclick = abrir;
   $('#archivo').onchange = e => { subir(e.target.files[0]); e.target.value = ''; };
   $('#b-deshacer').onclick = () => simple('deshacer');
