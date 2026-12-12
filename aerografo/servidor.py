@@ -54,58 +54,363 @@ class Estado:
         self.candado = threading.Lock()
 
 
+
+class _Logica:
+    """Lo que Aerografo contesta, sin importar quién lo sirve: el servidor propio (crear) o el de Moviola (montar).
+    Quien lo use pone `app` (el estado compartido) y ofrece la interfaz de un BaseHTTPRequestHandler: headers, rfile, wfile,
+    command, send_response/send_header/end_headers y close_connection. Quien lo sirve ya comprobó Host, Origin y el token."""
+
+    estado = property(lambda self: self.app.estado)
+    lote = property(lambda self: self.app.lote)
+    exportacion = property(lambda self: self.app.exportacion)
+
+    def _responder(self, codigo, cuerpo=b"", tipo="application/json", extra=None):
+        if self.command == "POST" and not getattr(self, "_leido", False) and self.headers.get("Content-Length", "0") not in ("", "0"):
+            self.close_connection = True      # el cuerpo quedó sin leer: la conexión se desfasaría para el pedido que sigue
+        self.send_response(codigo)
+        self.send_header("Content-Type", tipo)
+        self.send_header("Content-Length", str(len(cuerpo)))
+        self.send_header("Cache-Control", "no-store")
+        if self.close_connection:
+            self.send_header("Connection", "close")      # se le avisa al cliente: si no, reintenta sobre un socket que ya no sirve
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self'")
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(cuerpo)
+
+    def _json(self, dato, codigo=200):
+        self._responder(codigo, json.dumps(dato, ensure_ascii=False).encode("utf-8"))
+
+    def _error(self, mensaje, codigo=400):
+        self._json({"ok": False, "error": mensaje}, codigo)
+
+    def _leer(self, tope):
+        self._leido = True
+        try:
+            largo = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            largo = -1
+        if largo < 0 or largo > tope:
+            self.close_connection = True
+            restante = min(max(largo, 0), 64 * 1024 * 1024)   # se lee y descarta un poco para que el cliente alcance a ver el 413
+            while restante > 0:
+                trozo = self.rfile.read(min(restante, 1 << 20))
+                if not trozo:
+                    break
+                restante -= len(trozo)
+            return None
+        return self.rfile.read(largo) if largo else b""
+    def _get(self, segs, q):
+        if not segs or segs == ["index.html"]:
+            return self._archivo("index.html")
+        if segs == ["vista"]:
+            return self._vista(q)
+        if segs == ["idioma.js"]:                  # el idioma y sus textos (el mismo que eligió la persona en Moviola)
+            return self._responder(200, idioma.script(), TIPOS[".js"])
+        if segs == ["i18n.js"]:                    # el traductor de la página es el de Moviola: no se copia, así no se desfasa
+            ruta = idioma.traductor()
+            if ruta is None:
+                return self._error("No encontrado.", 404)
+            with open(ruta, "rb") as f:
+                return self._responder(200, f.read(), TIPOS[".js"])
+        if len(segs) == 1:
+            return self._archivo(segs[0])
+        return self._error("No encontrado.", 404)
+
+
+    def _archivo(self, nombre):
+        ext = os.path.splitext(nombre)[1].lower()
+        ruta = os.path.join(WEB, nombre)
+        if ext not in TIPOS or os.path.dirname(os.path.abspath(ruta)) != WEB or not os.path.isfile(ruta):
+            return self._error("No encontrado.", 404)
+        with open(ruta, "rb") as f:
+            self._responder(200, f.read(), TIPOS[ext])
+
+    def _vista(self, q):
+        p = self.estado.proyecto
+        if p is None:
+            return self._error("No hay ninguna foto abierta.", 409)
+        try:
+            lado = int(q.get("lado", ["1200"])[0])
+            lado = min(max(lado, 64), 4000)
+            pedido = json.loads(q["s"][0]) if "s" in q else None
+            original = q.get("orig", ["0"])[0] == "1"
+            sin_recorte = q.get("sinrec", ["0"])[0] == "1"
+            neutra = q.get("neutra", ["0"])[0] == "1"
+            if neutra:
+                base = pedido if pedido is not None else p.estado
+                pedido = dict(base, geo=imagen.estado_defecto()["geo"], fondo=imagen.estado_defecto()["fondo"], capas=[])
+            if original:
+                pedido = imagen.estado_defecto()
+            elif pedido is not None and sin_recorte:
+                pedido = dict(pedido, geo=dict(pedido.get("geo", {}), recorte=None), capas=[])
+            elif pedido is None and sin_recorte:
+                pedido = dict(p.estado, geo=dict(p.estado["geo"], recorte=None), capas=[])
+            img = p.vista(pedido, lado)
+        except (ValueError, KeyError, ErrorProyecto, imagen.ErrorImagen, TypeError):
+            return self._error("Pedido de vista inválido.")
+        if img.mode == "RGBA":
+            from PIL import Image
+            img = sobre_tablero(img)
+        salida = io.BytesIO()
+        img.save(salida, "JPEG", quality=88)
+        self._responder(200, salida.getvalue(), "image/jpeg", {"X-Ancho": str(img.width), "X-Alto": str(img.height)})
+
+    # ------------------------------------------------------------------ POST
+    def _post(self, segs):
+        self._leido = False
+        if len(segs) != 2 or segs[0] != "api":
+            return self._error("No encontrado.", 404)
+            return self._error("No encontrado.", 404)
+        op = segs[1]
+        tipo = self.headers.get("Content-Type", "").split(";")[0].strip().lower()
+        try:
+            if op == "subir":
+                if tipo != "application/octet-stream":
+                    return self._error("Tipo de contenido inválido.", 415)
+                datos = self._leer(TOPE_SUBIDA)
+                if datos is None:
+                    return self._error("El archivo es demasiado grande.", 413)
+                nombre = urllib.parse.unquote(self.headers.get("X-Nombre", "foto"))
+                nuevo = Proyecto.desde_bytes(datos, nombre)
+                with self.estado.candado:
+                    self.estado.proyecto, self.estado.ultimo = nuevo, None
+                return self._json({"ok": True, "proyecto": nuevo.info()})
+            if op == "subir_capa":
+                if tipo != "application/octet-stream":
+                    return self._error("Tipo de contenido inválido.", 415)
+                if self.estado.proyecto is None:
+                    return self._error("No hay ninguna foto abierta.", 409)
+                datos = self._leer(TOPE_CAPA)
+                if datos is None:
+                    return self._error("La imagen es demasiado grande.", 413)
+                nuevo_id = self.estado.proyecto.agregar_imagen(datos)
+                return self._json({"ok": True, "id": nuevo_id, "proyecto": self.estado.proyecto.info()})
+            if tipo != "application/json":
+                return self._error("Tipo de contenido inválido.", 415)
+            crudo = self._leer(TOPE_JSON)
+            if crudo is None:
+                return self._error("Pedido demasiado grande.", 413)
+            try:
+                cuerpo = json.loads(crudo or b"{}", parse_constant=lambda c: (_ for _ in ()).throw(ValueError(c)))
+            except (ValueError, UnicodeDecodeError, RecursionError):
+                return self._error("JSON inválido.")
+            if not isinstance(cuerpo, dict):
+                return self._error("El cuerpo tiene que ser un objeto JSON.")
+            if op == "vista":              # la vista con muchas capas no entra en la dirección: se pide por POST
+                return self._vista({k: [json.dumps(v) if k == "s" else str(v)] for k, v in cuerpo.items() if v is not None})
+            return self._operar(op, cuerpo)
+        except (ErrorProyecto, presets.ErrorPreset, ErrorLote) as e:
+            return self._error(str(e))
+        except (TypeError, KeyError, AttributeError, ValueError, IndexError):
+            return self._error("Pedido inválido: algún dato no es del tipo que se espera.")
+        except Exception:
+            return self._error("Error interno del programa.", 500)
+
+
+    def _operar(self, op, c):
+        p = self.estado.proyecto
+        if op == "estado":
+            return self._json({"ok": True, "proyecto": p.info() if p else None, "salida": self.estado.salida})
+        if op == "presets":
+            return self._json({"ok": True, "presets": presets.listar()})
+        if op == "preset_borrar":
+            presets.borrar(c.get("nombre"))
+            return self._json({"ok": True, "presets": presets.listar()})
+        if op == "elegir_carpeta":
+            try:
+                ruta = dialogo.elegir_carpeta(c.get("inicial") if isinstance(c.get("inicial"), str) else "",
+                                              "Elegí la carpeta con las fotos" if c.get("para") == "entrada" else "Elegí dónde guardar")
+            except dialogo.ErrorDialogo as e:
+                return self._error(str(e))
+            return self._json({"ok": True, "ruta": ruta})
+        if op in ("exportar_estado", "exportar_cancelar"):
+            if op == "exportar_cancelar":
+                self.exportacion.cancelar()
+            st = self.exportacion.estado()
+            if st["ruta"] and self.estado.ultimo != st["ruta"] and not st["activo"]:
+                self.estado.salida, self.estado.ultimo = os.path.dirname(st["ruta"]), st["ruta"]
+            return self._json({"ok": True, "exportacion": st})
+        if op == "lote_estado":
+            return self._json({"ok": True, "lote": self.lote.estado()})
+        if op == "lote_cancelar":
+            self.lote.cancelar()
+            return self._json({"ok": True, "lote": self.lote.estado()})
+        if op == "lote_iniciar":
+            cal, lado = c.get("calidad", 92), c.get("lado_max")
+            if isinstance(cal, bool) or not isinstance(cal, int) or not 1 <= cal <= 100:
+                return self._error("La calidad es un número entero de 1 a 100.")
+            if lado is not None and (isinstance(lado, bool) or not isinstance(lado, int) or not 16 <= lado <= 100000):
+                return self._error("El tamaño máximo es un número entero de 16 a 100000.")
+            self.lote.iniciar(c.get("entrada"), c.get("preset") or None, c.get("salida"), c.get("formato", "jpg"), cal, lado,
+                         bool(c.get("metadatos", False)), c.get("ampliar"))
+            return self._json({"ok": True, "lote": self.lote.estado()})
+        if p is None:
+            return self._error("No hay ninguna foto abierta.", 409)
+        if op == "preset_guardar":
+            nom = presets.guardar(c.get("nombre"), p.estado["aj"], p.estado["capas"], p.recorte_para_preset() if c.get("con_recorte") else None)
+            return self._json({"ok": True, "presets": presets.listar(), "nombre": nom})
+        if op == "preset_aplicar":
+            cont = presets.obtener(c.get("nombre"))
+            p.aplicar_preset(cont)                                           # las capas de imagen de esta foto se quedan
+        elif op == "cambiar":
+            p.cambiar({k: c[k] for k in ("aj", "geo", "fondo", "capas") if k in c})
+        elif op == "cajas":
+            try:
+                return self._json({"ok": True, "cajas": p.cajas_capas(imagen.normalizar(c["estado"]) if isinstance(c.get("estado"), dict) else None)})
+            except (imagen.ErrorImagen, ErrorProyecto) as e:
+                return self._error(str(e))
+        elif op == "deshacer":
+            p.deshacer()
+        elif op == "rehacer":
+            p.rehacer()
+        elif op == "restablecer":
+            p.restablecer()
+        elif op == "borrar":
+            dato = c.get("mascara")
+            if not isinstance(dato, str):
+                return self._error("Falta la máscara de lo que querés borrar.")
+            try:
+                from PIL import Image
+                m = Image.open(io.BytesIO(base64.b64decode(dato.split(",")[-1], validate=True)))
+                if m.width * m.height > 40_000_000:
+                    return self._error("La máscara es demasiado grande.")
+                m = m.convert("L")
+            except (binascii.Error, ValueError, OSError):
+                return self._error("La máscara no es una imagen válida.")
+            p.borrar(m)
+        elif op == "quitar_fondo":
+            p.quitar_fondo(c.get("modelo", "persona"), recalcular=bool(c.get("recalcular", False)))
+        elif op == "seleccionar":
+            def _num(v):
+                return isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and 0 <= v <= 1
+            toques, trazos, caja = c.get("toques", []), c.get("trazos", []), c.get("caja")
+            if caja is not None and not (isinstance(caja, list) and len(caja) == 4 and all(_num(v) for v in caja)
+                                         and caja[2] - caja[0] >= 0.005 and caja[3] - caja[1] >= 0.005):
+                return self._error("La caja no es válida.")
+            if (not isinstance(toques, list) or len(toques) > 24 or not all(
+                    isinstance(t, list) and len(t) == 3 and _num(t[0]) and _num(t[1]) for t in toques)):
+                return self._error("Los toques no son válidos.")
+            if (not isinstance(trazos, list) or len(trazos) > 100 or not all(
+                    isinstance(t, dict) and isinstance(t.get("r"), (int, float)) and not isinstance(t.get("r"), bool)
+                    and 0 < t["r"] <= 0.25 and isinstance(t.get("p"), list) and 1 <= len(t["p"]) <= 3000
+                    and all(isinstance(q, list) and len(q) == 2 and _num(q[0]) and _num(q[1]) for q in t["p"]) for t in trazos)):
+                return self._error("Los trazos no son válidos.")
+            m = p.seleccionar([(float(t[0]), float(t[1]), bool(t[2])) for t in toques],
+                              [{"r": float(t["r"]), "mas": bool(t.get("mas")), "p": [[float(a), float(b)] for a, b in t["p"]]} for t in trazos],
+                              tuple(float(v) for v in caja) if caja else None)
+            from PIL import Image
+            ov = Image.new("RGBA", (m.shape[1], m.shape[0]), (255, 109, 90, 0))
+            ov.putalpha(Image.fromarray(m, "L").point(lambda v: 150 if v >= 128 else 0))
+            ov.thumbnail((1024, 1024))
+            buf = io.BytesIO()
+            ov.save(buf, "PNG")
+            return self._json({"ok": True, "mascara": "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii"),
+                               "proyecto": p.info()})
+        elif op == "seleccion_fondo":
+            p.seleccion_como_fondo()
+        elif op == "seleccion_borrar":
+            p.seleccion_borrar()
+        elif op == "muestra_ampliar":
+            am = c.get("ampliar")
+            if not isinstance(am, dict) or set(am) - {"factor", "modelo"}:
+                return self._error("Los datos de «mejorar resolución» no son válidos.")
+            antes, despues = p.muestra_ampliar(am.get("factor"), am.get("modelo", "foto"), c.get("x", 0.5), c.get("y", 0.5))
+
+            def _png(im):
+                b = io.BytesIO()
+                im.convert("RGB").save(b, "PNG", compress_level=3)
+                return "data:image/png;base64," + base64.b64encode(b.getvalue()).decode("ascii")
+            return self._json({"ok": True, "antes": _png(antes), "despues": _png(despues)})
+        elif op == "exportar_iniciar":
+            carpeta = c.get("carpeta") or self.estado.salida
+            if not isinstance(carpeta, str) or not carpeta.strip():
+                return self._error("Falta la carpeta.")
+            self.exportacion.iniciar(p, carpeta, c.get("formato", "jpg"), c.get("calidad", 92), c.get("lado_max"),
+                                bool(c.get("metadatos", False)), c.get("ampliar"))
+            return self._json({"ok": True, "exportacion": self.exportacion.estado()})
+        elif op == "exportar":
+            carpeta = c.get("carpeta") or self.estado.salida
+            if not isinstance(carpeta, str) or not carpeta.strip():
+                return self._error("Falta la carpeta.")
+            ruta = p.exportar(carpeta, c.get("formato", "jpg"), c.get("calidad", 92), c.get("lado_max"),
+                              bool(c.get("metadatos", False)), ampliar=c.get("ampliar"))
+            self.estado.salida, self.estado.ultimo = os.path.dirname(ruta), ruta
+            return self._json({"ok": True, "ruta": ruta, "proyecto": p.info()})
+        elif op == "mostrar":
+            if not self.estado.ultimo or not os.path.isfile(self.estado.ultimo):
+                return self._error("Todavía no exportaste ninguna foto.")
+            if sys.platform == "win32":
+                subprocess.Popen(["explorer", "/select,", os.path.normpath(self.estado.ultimo)])
+            elif sys.platform == "darwin":
+                subprocess.Popen(["open", "-R", self.estado.ultimo])
+            else:
+                subprocess.Popen(["xdg-open", os.path.dirname(self.estado.ultimo)])
+        else:
+            return self._error("Operación desconocida.", 404)
+        return self._json({"ok": True, "proyecto": p.info()})
+
+
+class Aplicacion:
+    """La foto abierta, el lote y la exportación en curso: una por programa."""
+
+    def __init__(self):
+        self.estado = Estado()
+        self.lote = Lote()
+        self.exportacion = Exportacion()
+
+
+class _Montaje(_Logica):
+    """Aerografo atendiendo un pedido que recibió el servidor de Moviola (motor/servidor.py): usa el handler de ese pedido."""
+
+    def __init__(self, h, app):
+        self.h = h
+        self.app = app
+        self._leido = False
+
+    close_connection = property(lambda self: self.h.close_connection, lambda self, v: setattr(self.h, "close_connection", v))
+
+    def __getattr__(self, nombre):
+        return getattr(self.h, nombre)
+
+
+def montar(servidor_local, app=None, prefijo="aerografo"):
+    """Cuelga Aerografo del ServidorLocal de Moviola: sus páginas y su API quedan en /<token>/aerografo/. Devuelve la Aplicacion."""
+    app = app or Aplicacion()
+
+    def atender(h, metodo, segs, q):
+        m = _Montaje(h, app)
+        return m._get(segs, q) if metodo == "GET" else m._post(segs)
+
+    servidor_local.montar(prefijo, atender)
+    return app
+
+
+def iniciar():
+    """Arranca Aerografo sobre el servidor de Moviola. Devuelve (url, cerrar, esperar); None si no se encuentra el servidor de Moviola
+    (Aerografo suelto: entonces se usa crear)."""
+    try:
+        from motor.servidor import ServidorLocal
+    except ImportError:
+        return None
+    sl = ServidorLocal(os.path.join(AQUI, "sin-web"), {}, lambda *a, **k: None)      # la raíz del servidor no sirve páginas: todo va por el montaje
+    montar(sl)
+    return "http://127.0.0.1:%d/%s/aerografo/" % (sl.puerto, sl.token), sl.cerrar, sl.hilo.join
+
+
 def crear(puerto=0, token=None):
     token = token or secrets.token_urlsafe(16)
-    estado = Estado()
-    lote = Lote()
-    exportacion = Exportacion()
+    app = Aplicacion()
+    estado = app.estado
 
-    class Pedido(BaseHTTPRequestHandler):
+    class Pedido(_Logica, BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
         server_version = "Aerografo"
 
         def log_message(self, *a):
             pass
-
-        # ------------------------------------------------------------------ utilidades
-        def _responder(self, codigo, cuerpo=b"", tipo="application/json", extra=None):
-            if self.command == "POST" and not getattr(self, "_leido", False) and self.headers.get("Content-Length", "0") not in ("", "0"):
-                self.close_connection = True      # el cuerpo quedó sin leer: la conexión se desfasaría para el pedido que sigue
-            self.send_response(codigo)
-            self.send_header("Content-Type", tipo)
-            self.send_header("Content-Length", str(len(cuerpo)))
-            self.send_header("Cache-Control", "no-store")
-            if self.close_connection:
-                self.send_header("Connection", "close")      # se le avisa al cliente: si no, reintenta sobre un socket que ya no sirve
-            self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self'")
-            for k, v in (extra or {}).items():
-                self.send_header(k, v)
-            self.end_headers()
-            self.wfile.write(cuerpo)
-
-        def _json(self, dato, codigo=200):
-            self._responder(codigo, json.dumps(dato, ensure_ascii=False).encode("utf-8"))
-
-        def _error(self, mensaje, codigo=400):
-            self._json({"ok": False, "error": mensaje}, codigo)
-
-        def _leer(self, tope):
-            self._leido = True
-            try:
-                largo = int(self.headers.get("Content-Length", "0"))
-            except ValueError:
-                largo = -1
-            if largo < 0 or largo > tope:
-                self.close_connection = True
-                restante = min(max(largo, 0), 64 * 1024 * 1024)   # se lee y descarta un poco para que el cliente alcance a ver el 413
-                while restante > 0:
-                    trozo = self.rfile.read(min(restante, 1 << 20))
-                    if not trozo:
-                        break
-                    restante -= len(trozo)
-                return None
-            return self.rfile.read(largo) if largo else b""
 
         def _permitido(self):
             """Host y Origin tienen que ser los propios: frena que una página de internet le hable al servidor local."""
@@ -123,261 +428,24 @@ def crear(puerto=0, token=None):
                 return None, None
             return segs[1:], urllib.parse.parse_qs(partes.query)
 
-        # ------------------------------------------------------------------ GET
         def do_GET(self):
             if not self._permitido():
                 return self._error("Pedido no permitido.", 403)
             segs, q = self._ruta()
             if segs is None:
                 return self._error("No encontrado.", 404)
-            if not segs or segs == ["index.html"]:
-                return self._archivo("index.html")
-            if segs == ["vista"]:
-                return self._vista(q)
-            if segs == ["idioma.js"]:                  # el idioma y sus textos (el mismo que eligió la persona en Moviola)
-                return self._responder(200, idioma.script(), TIPOS[".js"])
-            if segs == ["i18n.js"]:                    # el traductor de la página es el de Moviola: no se copia, así no se desfasa
-                ruta = idioma.traductor()
-                if ruta is None:
-                    return self._error("No encontrado.", 404)
-                with open(ruta, "rb") as f:
-                    return self._responder(200, f.read(), TIPOS[".js"])
-            if len(segs) == 1:
-                return self._archivo(segs[0])
-            return self._error("No encontrado.", 404)
+            return self._get(segs, q)
 
-        def _archivo(self, nombre):
-            ext = os.path.splitext(nombre)[1].lower()
-            ruta = os.path.join(WEB, nombre)
-            if ext not in TIPOS or os.path.dirname(os.path.abspath(ruta)) != WEB or not os.path.isfile(ruta):
-                return self._error("No encontrado.", 404)
-            with open(ruta, "rb") as f:
-                self._responder(200, f.read(), TIPOS[ext])
-
-        def _vista(self, q):
-            p = estado.proyecto
-            if p is None:
-                return self._error("No hay ninguna foto abierta.", 409)
-            try:
-                lado = int(q.get("lado", ["1200"])[0])
-                lado = min(max(lado, 64), 4000)
-                pedido = json.loads(q["s"][0]) if "s" in q else None
-                original = q.get("orig", ["0"])[0] == "1"
-                sin_recorte = q.get("sinrec", ["0"])[0] == "1"
-                neutra = q.get("neutra", ["0"])[0] == "1"
-                if neutra:
-                    base = pedido if pedido is not None else p.estado
-                    pedido = dict(base, geo=imagen.estado_defecto()["geo"], fondo=imagen.estado_defecto()["fondo"], capas=[])
-                if original:
-                    pedido = imagen.estado_defecto()
-                elif pedido is not None and sin_recorte:
-                    pedido = dict(pedido, geo=dict(pedido.get("geo", {}), recorte=None), capas=[])
-                elif pedido is None and sin_recorte:
-                    pedido = dict(p.estado, geo=dict(p.estado["geo"], recorte=None), capas=[])
-                img = p.vista(pedido, lado)
-            except (ValueError, KeyError, ErrorProyecto, imagen.ErrorImagen, TypeError):
-                return self._error("Pedido de vista inválido.")
-            if img.mode == "RGBA":
-                from PIL import Image
-                img = sobre_tablero(img)
-            salida = io.BytesIO()
-            img.save(salida, "JPEG", quality=88)
-            self._responder(200, salida.getvalue(), "image/jpeg", {"X-Ancho": str(img.width), "X-Alto": str(img.height)})
-
-        # ------------------------------------------------------------------ POST
         def do_POST(self):
             self._leido = False
             if not self._permitido():
                 return self._error("Pedido no permitido.", 403)
             segs, _ = self._ruta()
-            if segs is None or len(segs) != 2 or segs[0] != "api":
+            if segs is None:
                 return self._error("No encontrado.", 404)
-            op = segs[1]
-            tipo = self.headers.get("Content-Type", "").split(";")[0].strip().lower()
-            try:
-                if op == "subir":
-                    if tipo != "application/octet-stream":
-                        return self._error("Tipo de contenido inválido.", 415)
-                    datos = self._leer(TOPE_SUBIDA)
-                    if datos is None:
-                        return self._error("El archivo es demasiado grande.", 413)
-                    nombre = urllib.parse.unquote(self.headers.get("X-Nombre", "foto"))
-                    nuevo = Proyecto.desde_bytes(datos, nombre)
-                    with estado.candado:
-                        estado.proyecto, estado.ultimo = nuevo, None
-                    return self._json({"ok": True, "proyecto": nuevo.info()})
-                if op == "subir_capa":
-                    if tipo != "application/octet-stream":
-                        return self._error("Tipo de contenido inválido.", 415)
-                    if estado.proyecto is None:
-                        return self._error("No hay ninguna foto abierta.", 409)
-                    datos = self._leer(TOPE_CAPA)
-                    if datos is None:
-                        return self._error("La imagen es demasiado grande.", 413)
-                    nuevo_id = estado.proyecto.agregar_imagen(datos)
-                    return self._json({"ok": True, "id": nuevo_id, "proyecto": estado.proyecto.info()})
-                if tipo != "application/json":
-                    return self._error("Tipo de contenido inválido.", 415)
-                crudo = self._leer(TOPE_JSON)
-                if crudo is None:
-                    return self._error("Pedido demasiado grande.", 413)
-                try:
-                    cuerpo = json.loads(crudo or b"{}", parse_constant=lambda c: (_ for _ in ()).throw(ValueError(c)))
-                except (ValueError, UnicodeDecodeError, RecursionError):
-                    return self._error("JSON inválido.")
-                if not isinstance(cuerpo, dict):
-                    return self._error("El cuerpo tiene que ser un objeto JSON.")
-                if op == "vista":              # la vista con muchas capas no entra en la dirección: se pide por POST
-                    return self._vista({k: [json.dumps(v) if k == "s" else str(v)] for k, v in cuerpo.items() if v is not None})
-                return self._operar(op, cuerpo)
-            except (ErrorProyecto, presets.ErrorPreset, ErrorLote) as e:
-                return self._error(str(e))
-            except (TypeError, KeyError, AttributeError, ValueError, IndexError):
-                return self._error("Pedido inválido: algún dato no es del tipo que se espera.")
-            except Exception:
-                return self._error("Error interno del programa.", 500)
+            return self._post(segs)
 
-        def _operar(self, op, c):
-            p = estado.proyecto
-            if op == "estado":
-                return self._json({"ok": True, "proyecto": p.info() if p else None, "salida": estado.salida})
-            if op == "presets":
-                return self._json({"ok": True, "presets": presets.listar()})
-            if op == "preset_borrar":
-                presets.borrar(c.get("nombre"))
-                return self._json({"ok": True, "presets": presets.listar()})
-            if op == "elegir_carpeta":
-                try:
-                    ruta = dialogo.elegir_carpeta(c.get("inicial") if isinstance(c.get("inicial"), str) else "",
-                                                  "Elegí la carpeta con las fotos" if c.get("para") == "entrada" else "Elegí dónde guardar")
-                except dialogo.ErrorDialogo as e:
-                    return self._error(str(e))
-                return self._json({"ok": True, "ruta": ruta})
-            if op in ("exportar_estado", "exportar_cancelar"):
-                if op == "exportar_cancelar":
-                    exportacion.cancelar()
-                st = exportacion.estado()
-                if st["ruta"] and estado.ultimo != st["ruta"] and not st["activo"]:
-                    estado.salida, estado.ultimo = os.path.dirname(st["ruta"]), st["ruta"]
-                return self._json({"ok": True, "exportacion": st})
-            if op == "lote_estado":
-                return self._json({"ok": True, "lote": lote.estado()})
-            if op == "lote_cancelar":
-                lote.cancelar()
-                return self._json({"ok": True, "lote": lote.estado()})
-            if op == "lote_iniciar":
-                cal, lado = c.get("calidad", 92), c.get("lado_max")
-                if isinstance(cal, bool) or not isinstance(cal, int) or not 1 <= cal <= 100:
-                    return self._error("La calidad es un número entero de 1 a 100.")
-                if lado is not None and (isinstance(lado, bool) or not isinstance(lado, int) or not 16 <= lado <= 100000):
-                    return self._error("El tamaño máximo es un número entero de 16 a 100000.")
-                lote.iniciar(c.get("entrada"), c.get("preset") or None, c.get("salida"), c.get("formato", "jpg"), cal, lado,
-                             bool(c.get("metadatos", False)), c.get("ampliar"))
-                return self._json({"ok": True, "lote": lote.estado()})
-            if p is None:
-                return self._error("No hay ninguna foto abierta.", 409)
-            if op == "preset_guardar":
-                nom = presets.guardar(c.get("nombre"), p.estado["aj"], p.estado["capas"], p.recorte_para_preset() if c.get("con_recorte") else None)
-                return self._json({"ok": True, "presets": presets.listar(), "nombre": nom})
-            if op == "preset_aplicar":
-                cont = presets.obtener(c.get("nombre"))
-                p.aplicar_preset(cont)                                           # las capas de imagen de esta foto se quedan
-            elif op == "cambiar":
-                p.cambiar({k: c[k] for k in ("aj", "geo", "fondo", "capas") if k in c})
-            elif op == "cajas":
-                try:
-                    return self._json({"ok": True, "cajas": p.cajas_capas(imagen.normalizar(c["estado"]) if isinstance(c.get("estado"), dict) else None)})
-                except (imagen.ErrorImagen, ErrorProyecto) as e:
-                    return self._error(str(e))
-            elif op == "deshacer":
-                p.deshacer()
-            elif op == "rehacer":
-                p.rehacer()
-            elif op == "restablecer":
-                p.restablecer()
-            elif op == "borrar":
-                dato = c.get("mascara")
-                if not isinstance(dato, str):
-                    return self._error("Falta la máscara de lo que querés borrar.")
-                try:
-                    from PIL import Image
-                    m = Image.open(io.BytesIO(base64.b64decode(dato.split(",")[-1], validate=True)))
-                    if m.width * m.height > 40_000_000:
-                        return self._error("La máscara es demasiado grande.")
-                    m = m.convert("L")
-                except (binascii.Error, ValueError, OSError):
-                    return self._error("La máscara no es una imagen válida.")
-                p.borrar(m)
-            elif op == "quitar_fondo":
-                p.quitar_fondo(c.get("modelo", "persona"), recalcular=bool(c.get("recalcular", False)))
-            elif op == "seleccionar":
-                def _num(v):
-                    return isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and 0 <= v <= 1
-                toques, trazos, caja = c.get("toques", []), c.get("trazos", []), c.get("caja")
-                if caja is not None and not (isinstance(caja, list) and len(caja) == 4 and all(_num(v) for v in caja)
-                                             and caja[2] - caja[0] >= 0.005 and caja[3] - caja[1] >= 0.005):
-                    return self._error("La caja no es válida.")
-                if (not isinstance(toques, list) or len(toques) > 24 or not all(
-                        isinstance(t, list) and len(t) == 3 and _num(t[0]) and _num(t[1]) for t in toques)):
-                    return self._error("Los toques no son válidos.")
-                if (not isinstance(trazos, list) or len(trazos) > 100 or not all(
-                        isinstance(t, dict) and isinstance(t.get("r"), (int, float)) and not isinstance(t.get("r"), bool)
-                        and 0 < t["r"] <= 0.25 and isinstance(t.get("p"), list) and 1 <= len(t["p"]) <= 3000
-                        and all(isinstance(q, list) and len(q) == 2 and _num(q[0]) and _num(q[1]) for q in t["p"]) for t in trazos)):
-                    return self._error("Los trazos no son válidos.")
-                m = p.seleccionar([(float(t[0]), float(t[1]), bool(t[2])) for t in toques],
-                                  [{"r": float(t["r"]), "mas": bool(t.get("mas")), "p": [[float(a), float(b)] for a, b in t["p"]]} for t in trazos],
-                                  tuple(float(v) for v in caja) if caja else None)
-                from PIL import Image
-                ov = Image.new("RGBA", (m.shape[1], m.shape[0]), (255, 109, 90, 0))
-                ov.putalpha(Image.fromarray(m, "L").point(lambda v: 150 if v >= 128 else 0))
-                ov.thumbnail((1024, 1024))
-                buf = io.BytesIO()
-                ov.save(buf, "PNG")
-                return self._json({"ok": True, "mascara": "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii"),
-                                   "proyecto": p.info()})
-            elif op == "seleccion_fondo":
-                p.seleccion_como_fondo()
-            elif op == "seleccion_borrar":
-                p.seleccion_borrar()
-            elif op == "muestra_ampliar":
-                am = c.get("ampliar")
-                if not isinstance(am, dict) or set(am) - {"factor", "modelo"}:
-                    return self._error("Los datos de «mejorar resolución» no son válidos.")
-                antes, despues = p.muestra_ampliar(am.get("factor"), am.get("modelo", "foto"), c.get("x", 0.5), c.get("y", 0.5))
-
-                def _png(im):
-                    b = io.BytesIO()
-                    im.convert("RGB").save(b, "PNG", compress_level=3)
-                    return "data:image/png;base64," + base64.b64encode(b.getvalue()).decode("ascii")
-                return self._json({"ok": True, "antes": _png(antes), "despues": _png(despues)})
-            elif op == "exportar_iniciar":
-                carpeta = c.get("carpeta") or estado.salida
-                if not isinstance(carpeta, str) or not carpeta.strip():
-                    return self._error("Falta la carpeta.")
-                exportacion.iniciar(p, carpeta, c.get("formato", "jpg"), c.get("calidad", 92), c.get("lado_max"),
-                                    bool(c.get("metadatos", False)), c.get("ampliar"))
-                return self._json({"ok": True, "exportacion": exportacion.estado()})
-            elif op == "exportar":
-                carpeta = c.get("carpeta") or estado.salida
-                if not isinstance(carpeta, str) or not carpeta.strip():
-                    return self._error("Falta la carpeta.")
-                ruta = p.exportar(carpeta, c.get("formato", "jpg"), c.get("calidad", 92), c.get("lado_max"),
-                                  bool(c.get("metadatos", False)), ampliar=c.get("ampliar"))
-                estado.salida, estado.ultimo = os.path.dirname(ruta), ruta
-                return self._json({"ok": True, "ruta": ruta, "proyecto": p.info()})
-            elif op == "mostrar":
-                if not estado.ultimo or not os.path.isfile(estado.ultimo):
-                    return self._error("Todavía no exportaste ninguna foto.")
-                if sys.platform == "win32":
-                    subprocess.Popen(["explorer", "/select,", os.path.normpath(estado.ultimo)])
-                elif sys.platform == "darwin":
-                    subprocess.Popen(["open", "-R", estado.ultimo])
-                else:
-                    subprocess.Popen(["xdg-open", os.path.dirname(estado.ultimo)])
-            else:
-                return self._error("Operación desconocida.", 404)
-            return self._json({"ok": True, "proyecto": p.info()})
+    Pedido.app = app
 
     class Servidor(ThreadingHTTPServer):
         def handle_error(self, request, client_address):

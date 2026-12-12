@@ -336,7 +336,11 @@ def parte_aerografo_desplegado(contenido):
         "threading.Thread(target=srv.serve_forever, daemon=True).start()\n"
         "html = urllib.request.urlopen('http://127.0.0.1:%%d/%%s/' %% (srv.server_address[1], token), timeout=30).read().decode()\n"
         "srv.shutdown()\n"
-        "print('PAGINA' if 'Aerografo' in html and 'data-p=\"resolucion\"' in html else 'PAGINA MALA')\n"
+        "ini = servidor.iniciar()\n"
+        "assert ini, 'no encuentra el servidor de Moviola'\n"
+        "html2 = urllib.request.urlopen(ini[0], timeout=30).read().decode()\n"
+        "ini[1]()\n"
+        "print('PAGINA' if 'Aerografo' in html and 'data-p=\"resolucion\"' in html and html2 == html else 'PAGINA MALA')\n"
         % (os.path.join(opt, "aerografo", "app.py"), os.path.join(opt, "motor", "__init__.py")))
     env = dict(os.environ, AEROGRAFO_DATOS=os.path.join(TMP, "aero-datos"))
     env.pop("PYTHONPATH", None)

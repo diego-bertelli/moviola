@@ -128,7 +128,8 @@ class _Pedido(BaseHTTPRequestHandler):
                 self._error(403, 'origen no valido')
                 return None
             tipo = (self.headers.get('Content-Type') or '').split(';')[0].strip().lower()
-            if tipo != 'application/json':
+            montada = ruta[len(segmento) + 2:].split('/', 1)[0] in ctx.montajes
+            if tipo != 'application/json' and not montada:      # una aplicación montada juzga el tipo de sus propios pedidos
                 self._error(415, 'se espera application/json')
                 return None
         return ruta[len(segmento) + 2:]
@@ -156,6 +157,9 @@ class _Pedido(BaseHTTPRequestHandler):
         resto = self._resto_autorizado(es_post)
         if resto is None:
             return
+        montaje = self.server.ctx.montajes.get(resto.split('/', 1)[0])
+        if montaje is not None:
+            return self._montado(montaje, resto, con_cuerpo, es_post)
         if es_post:
             try:
                 largo = int(self.headers.get('Content-Length') or 0)
@@ -188,6 +192,32 @@ class _Pedido(BaseHTTPRequestHandler):
             raise
         except Exception as e:
             ctx.registrar('servidor ' + self.path.replace(ctx.token, '<token>')[:60] + ' -> ' + repr(e))   # el token no va al disco
+            self._error(500, 'error interno')
+
+    # ---------------------------------------------------------------- montadas
+
+    def _montado(self, atender, resto, con_cuerpo, es_post):
+        """Una aplicación colgada de este servidor (ServidorLocal.montar): ya pasó el token, el Host, el Origin y el Sec-Fetch-Site.
+        Ella lee su cuerpo, con su propio tope, y responde por este mismo handler."""
+        ctx = self.server.ctx
+        if not con_cuerpo:
+            return self._error(405)                   # HEAD
+        partes = urlsplit(self.path)
+        if '/' not in resto:                          # /<token>/aerografo -> /<token>/aerografo/ (las direcciones relativas de la pagina cuelgan de la barra)
+            self.send_response(301)
+            self.send_header('Location', partes.path + '/' + ('?' + partes.query if partes.query else ''))
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return
+        segs = [unquote(s) for s in resto.split('/')[1:] if s]
+        self.close_connection = False                 # la aplicación lo vuelve a cerrar si deja un cuerpo sin leer
+        try:
+            atender(self, 'POST' if es_post else 'GET', segs, parse_qs(partes.query))
+        except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
+            raise
+        except Exception as e:
+            ctx.registrar('servidor ' + self.path.replace(ctx.token, '<token>')[:60] + ' -> ' + repr(e))
+            self.close_connection = True
             self._error(500, 'error interno')
 
     # ------------------------------------------------------------------- API
@@ -341,6 +371,7 @@ class ServidorLocal:
         self.token = secrets.token_urlsafe(24)
         self.medio_ruta = None
         self.medio_token = None
+        self.montajes = {}          # prefijo -> funcion (handler, 'GET'|'POST', segmentos, consulta): aplicaciones colgadas con montar()
         self.extras = {}            # token -> ruta: audios y videos de los medios para la vista previa
         self.imagenes = {}          # token -> ruta: imagenes de los efectos (el logo encima) para verlas en el visor
         self._lock_tokens = threading.Lock()      # los publican los hilos de pedidos y los de las copias para reproducir
@@ -358,6 +389,13 @@ class ServidorLocal:
 
     def url_inicio(self):
         return f'http://127.0.0.1:{self.puerto}/{self.token}/index.html'
+
+    def montar(self, prefijo, atender):
+        """Cuelga una aplicacion de este servidor en /<token>/<prefijo>/. El servidor hace lo de siempre antes de entregarle el pedido
+        (token, Host, Origin, Sec-Fetch-Site); ella decide el resto: sus rutas, el tipo y el tamano de su cuerpo."""
+        if not re.fullmatch(r'[a-z][a-z0-9-]{0,30}', prefijo) or prefijo in ('api', 'frame', 'media', 'extra', 'imagen', 'idioma.js'):
+            raise ValueError('prefijo no valido')
+        self.montajes[prefijo] = atender
 
     def publicar(self, ruta):
         # Token nuevo por archivo: una URL vieja deja de servir.

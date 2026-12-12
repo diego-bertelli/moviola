@@ -13,6 +13,9 @@ import webbrowser
 # El Python de la copia instalada (python313._pth) no suma la carpeta del script al sys.path: sin esto, `servidor` y `fotos` no se encuentran
 # cuando Aerografo vive en una subcarpeta de Moviola.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+_RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # la carpeta de Moviola, si Aerografo vive adentro
+if os.path.isfile(os.path.join(_RAIZ, "motor", "servidor.py")):
+    sys.path.insert(1, _RAIZ)
 
 import servidor
 
@@ -58,17 +61,24 @@ def _abrir_como_app(url):
 
 def main(argv):
     navegador = "--navegador" in argv
-    srv, token, _ = servidor.crear(8793 if "--puerto-fijo" in argv else 0)
-    url = "http://127.0.0.1:%d/%s/" % (srv.server_address[1], token)
-    hilo = threading.Thread(target=srv.serve_forever, daemon=True)
-    hilo.start()
+    # El servidor es el de Moviola (motor/servidor.py), con Aerografo montado. Aerografo suelto (sin la carpeta de Moviola al lado) o con
+    # --puerto-fijo (el servidor de Moviola siempre elige el puerto) usa el suyo.
+    iniciado = None if "--puerto-fijo" in argv else servidor.iniciar()
+    if iniciado:
+        url, cerrar, esperar = iniciado
+    else:
+        srv, token, _ = servidor.crear(8793 if "--puerto-fijo" in argv else 0)
+        url = "http://127.0.0.1:%d/%s/" % (srv.server_address[1], token)
+        hilo = threading.Thread(target=srv.serve_forever, daemon=True)
+        hilo.start()
+        cerrar, esperar = srv.shutdown, hilo.join
     print(url, flush=True)
     if not navegador:
         try:
             import webview
             webview.create_window("Aerografo", url, width=1380, height=860, min_size=(960, 640), background_color="#141211")
             webview.start()
-            srv.shutdown()
+            cerrar()
             return 0
         except Exception as e:  # sin pywebview o sin WebView2: se sigue en el navegador
             print("Sin pywebview (%s): pruebo con una ventana del navegador." % e.__class__.__name__, flush=True)
@@ -80,7 +90,7 @@ def main(argv):
             except KeyboardInterrupt:
                 pass
             if time.time() - inicio > 5:     # cerraste la ventana: se termina el programa
-                srv.shutdown()
+                cerrar()
                 return 0
             # el navegador pasó el pedido a otro ya abierto y salió enseguida: se sigue como con cualquier navegador
         else:
@@ -88,9 +98,9 @@ def main(argv):
     else:
         webbrowser.open(url)
     try:
-        hilo.join()
+        esperar()
     except KeyboardInterrupt:
-        srv.shutdown()
+        cerrar()
     return 0
 
 
