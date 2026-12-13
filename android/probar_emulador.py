@@ -252,6 +252,12 @@ def main():
     else:
         print("  DATO  sin espeak-ng en esta PC: no se probó la transcripción", flush=True)
 
+    time.sleep(5)
+    registro = adb("logcat", "-d", "-s", "Moviola").stdout
+    ok("no se duerme" in registro and "puede dormir" in registro, "mientras trabaja no deja dormir el teléfono, y al terminar lo suelta",
+       registro[-300:])
+    ok("Moviola:trabajo" not in adb("shell", "dumpsys", "power").stdout, "sin trabajos no queda reteniendo el procesador")
+
     print("=== modo Fotos ===")
     def fotos(op, cuerpo):
         s, _, d = pedir("POST", "aerografo/api/" + op, json.dumps(cuerpo).encode())

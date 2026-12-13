@@ -12,7 +12,10 @@ import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.IBinder;
+import android.os.PowerManager;
 import android.util.Log;
 
 import com.chaquo.python.PyObject;
@@ -32,6 +35,37 @@ public class MoviolaService extends Service {
     static volatile String url;
     static volatile String error;
     private static boolean arrancando;
+
+    // Estar en primer plano no alcanza: con la pantalla apagada el procesador se duerme y la exportación queda frenada. Mientras
+    // hay un trabajo en curso (y solo entonces) se le pide al teléfono que no lo duerma.
+    private PowerManager.WakeLock despierto;
+    private HandlerThread vigia;
+    private Handler turnos;
+    private final Runnable vigilar = new Runnable() {
+        @Override
+        public void run() {
+            boolean antes = despierto.isHeld();
+            if (ocupada()) {
+                despierto.acquire(10 * 60 * 1000L);         // se renueva en cada vuelta; el plazo es por si algo se cuelga
+                if (!antes) Log.i(TAG, "trabajo en curso: el teléfono no se duerme");
+            } else if (antes) {
+                despierto.release();
+                Log.i(TAG, "trabajo terminado: el teléfono puede dormir");
+            }
+            turnos.postDelayed(this, 2000);
+        }
+    };
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        despierto = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Moviola:trabajo");
+        despierto.setReferenceCounted(false);
+        vigia = new HandlerThread("moviola-vigia");
+        vigia.start();
+        turnos = new Handler(vigia.getLooper());
+        turnos.post(vigilar);
+    }
 
     @Override
     public int onStartCommand(Intent intencion, int banderas, int id) {
@@ -115,6 +149,9 @@ public class MoviolaService extends Service {
 
     @Override
     public void onDestroy() {
+        turnos.removeCallbacksAndMessages(null);
+        vigia.quit();
+        if (despierto.isHeld()) despierto.release();
         try {
             if (Python.isStarted() && url != null) Python.getInstance().getModule("arranque").callAttr("cerrar");
         } catch (Throwable t) {
