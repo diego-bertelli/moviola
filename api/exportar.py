@@ -167,6 +167,7 @@ class ExportarAPI:
                                   codificador, trabajo.avance, evento, subtitulos=subs, perfil=perfil, calidad=calidad, gif=gif)
         tam = os.path.getsize(r['archivo'])
         self._ultimo_export = r['archivo']
+        avisar_a_la_galeria(r['archivo'], *r.get('subtitulos', []))
         return {
             'formato': formato, 'archivo': r['archivo'],
             'nombre': os.path.basename(r['archivo']), 'carpeta': os.path.dirname(r['archivo']),
@@ -273,6 +274,7 @@ class ExportarAPI:
         else:
             resultado = lotes_mod.procesar_lote(origenes, carpeta, receta, progreso, evento, paso)
         filas = [compacto(r) for r in resultado['resultados']]
+        avisar_a_la_galeria(*[f['archivo'] for f in filas if f.get('ok')])
         ultimo = next((f['archivo'] for f in reversed(filas) if f.get('ok')), None)
         if ultimo:
             self._ultimo_export = ultimo

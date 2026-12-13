@@ -251,6 +251,7 @@ class _Logica:
             st = self.exportacion.estado()
             if st["ruta"] and self.estado.ultimo != st["ruta"] and not st["activo"]:
                 self.estado.salida, self.estado.ultimo = os.path.dirname(st["ruta"]), st["ruta"]
+                _avisar_a_la_galeria(st["ruta"])
             return self._json({"ok": True, "exportacion": st})
         if op == "lote_estado":
             return self._json({"ok": True, "lote": self.lote.estado()})
@@ -357,11 +358,15 @@ class _Logica:
             ruta = p.exportar(carpeta, c.get("formato", "jpg"), c.get("calidad", 92), c.get("lado_max"),
                               bool(c.get("metadatos", False)), ampliar=c.get("ampliar"))
             self.estado.salida, self.estado.ultimo = os.path.dirname(ruta), ruta
+            _avisar_a_la_galeria(ruta)
             return self._json({"ok": True, "ruta": ruta, "proyecto": p.info()})
         elif op == "mostrar":
             if not self.estado.ultimo or not os.path.isfile(self.estado.ultimo):
                 return self._error("Todavía no exportaste ninguna foto.")
-            if sys.platform == "win32":
+            if _en_android():
+                from motor import abrir_con_el_sistema
+                abrir_con_el_sistema(self.estado.ultimo)           # en el teléfono se abre con la galería
+            elif sys.platform == "win32":
                 subprocess.Popen(["explorer", "/select,", os.path.normpath(self.estado.ultimo)])
             elif sys.platform == "darwin":
                 subprocess.Popen(["open", "-R", self.estado.ultimo])
@@ -370,6 +375,13 @@ class _Logica:
         else:
             return self._error("Operación desconocida.", 404)
         return self._json({"ok": True, "proyecto": p.info()})
+
+
+def _avisar_a_la_galeria(ruta):
+    """En el teléfono, que lo exportado aparezca enseguida en la galería."""
+    if _en_android():
+        from motor import avisar_a_la_galeria
+        avisar_a_la_galeria(ruta)
 
 
 def _en_android():

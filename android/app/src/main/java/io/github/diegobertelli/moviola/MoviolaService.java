@@ -36,6 +36,7 @@ public class MoviolaService extends Service {
     @Override
     public int onStartCommand(Intent intencion, int banderas, int id) {
         Log.i(TAG, "servicio iniciado");
+        Abrir.app = getApplicationContext();                          // para «Ver»
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (Build.VERSION.SDK_INT >= 26) {
             nm.createNotificationChannel(new NotificationChannel(CANAL, "Moviola", NotificationManager.IMPORTANCE_LOW));

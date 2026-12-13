@@ -74,7 +74,24 @@ public class MainActivity extends Activity {
         }
         faltan.removeIf(p -> checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED);
         arrancar();                                   // el programa no espera los permisos: solo hacen falta para mirar las carpetas
-        if (!faltan.isEmpty()) requestPermissions(faltan.toArray(new String[0]), PERMISOS);
+        if (faltan.isEmpty()) return;
+        String[] pedir = faltan.toArray(new String[0]);
+        // antes de que Android pregunte se explica qué hay que contestar: con acceso a «solo algunas», las carpetas se ven vacías
+        if (faltan.size() == 1 && faltan.contains(Manifest.permission.POST_NOTIFICATIONS)) requestPermissions(pedir, PERMISOS);
+        else explicarPermisos(pedir);
+    }
+
+    private void explicarPermisos(String[] pedir) {
+        if (isFinishing() || isDestroyed()) return;
+        boolean es = Locale.getDefault().getLanguage().equals("es");
+        new AlertDialog.Builder(this)
+                .setTitle(es ? "Antes de empezar" : "Before you start")
+                .setMessage(es
+                        ? "Para abrir y editar tus archivos, Moviola necesita acceso a todas tus fotos, videos, música y audio.\n\nAhora Android te va a preguntar: elegí «Permitir» o «Permitir todo», no «Solo algunas». Si no, las carpetas se ven vacías.\n\nSe puede cambiar después en Ajustes → Aplicaciones → Moviola → Permisos."
+                        : "To open and edit your files, Moviola needs access to all your photos, videos, music and audio.\n\nAndroid will ask you now: choose \"Allow\" or \"Allow all\", not \"Only selected\". Otherwise folders look empty.\n\nYou can change it later in Settings → Apps → Moviola → Permissions.")
+                .setCancelable(false)
+                .setPositiveButton(es ? "Continuar" : "Continue", (d, w) -> requestPermissions(pedir, PERMISOS))
+                .show();
     }
 
     /** Si negaron el permiso de medios, Android deja ver las carpetas pero esconde los videos, el audio y las fotos: el selector

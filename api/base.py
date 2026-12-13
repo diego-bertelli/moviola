@@ -23,7 +23,7 @@ _BIN = os.path.join(AQUI, 'bin')
 if os.path.isdir(_BIN):
     os.environ['PATH'] = _BIN + os.pathsep + os.environ.get('PATH', '')
 
-from motor import abrir_con_el_sistema, carpeta_datos_usuario, es_android, falta_componente      # motor/__init__.py no importa nada pesado
+from motor import abrir_con_el_sistema, avisar_a_la_galeria, carpeta_datos_usuario, es_android, falta_componente      # motor/__init__.py no importa nada pesado
 
 
 def _carpeta_de_datos():

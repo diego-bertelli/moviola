@@ -46,6 +46,7 @@ class DescargasAPI:
         carpeta = self._carpeta_descargas_audio() if calidad == 'audio' else self._carpeta_descargas()
         r = descargas_mod.descargar(url, carpeta, calidad, evento, trabajo.avance)
         self._ultima_descarga = r['archivo']
+        avisar_a_la_galeria(r['archivo'])
         return {'archivo': r['archivo'], 'nombre': r['nombre'], 'es_audio': calidad == 'audio'}
 
     def descargar_estado(self):

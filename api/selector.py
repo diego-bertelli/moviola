@@ -280,7 +280,10 @@ class SelectorAPI:
         s = base.SELECTOR
         if s is None:
             return {"error": "Acá se usa el selector de archivos del sistema."}
-        return s.listar(carpeta if isinstance(carpeta, str) else None)
+        r = s.listar(carpeta if isinstance(carpeta, str) else None)
+        if base.es_android() and "error" not in r:
+            r["telefono"] = True                                     # la página aclara el permiso que hace falta para ver archivos
+        return r
 
     def selector_responder(self, numero, valor=None):
         from api import base

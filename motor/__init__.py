@@ -62,7 +62,12 @@ def falta_componente():
 def abrir_con_el_sistema(ruta, seleccionar=False):
     """Muestra un archivo o una carpeta con lo que use el sistema: el Explorador (con el archivo elegido, si seleccionar) en
     Windows; en Linux, el gestor de archivos con el archivo marcado (D-Bus, org.freedesktop.FileManager1: Nemo, Nautilus,
-    Dolphin, Thunar...) o, si no hay quien atienda, xdg-open de la carpeta."""
+    Dolphin, Thunar...) o, si no hay quien atienda, xdg-open de la carpeta.
+    En Android no hay carpeta que mostrar: el archivo se abre con el reproductor o la galería del teléfono."""
+    if es_android():
+        from java import jclass                              # el puente con Java de Chaquopy: solo existe en el teléfono
+        jclass("io.github.diegobertelli.moviola.Abrir").ver(str(ruta))
+        return
     import subprocess
     if os.name == "nt":
         if seleccionar:
@@ -77,6 +82,20 @@ def abrir_con_el_sistema(ruta, seleccionar=False):
     if not xdg:
         raise OSError("No encuentro xdg-open para abrir %s" % destino)
     subprocess.Popen([xdg, destino], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def avisar_a_la_galeria(*rutas):
+    """En Android, le cuenta al teléfono que hay archivos nuevos, para que aparezcan enseguida en la galería y en «Archivos».
+    En el resto no hace nada. Nunca falla: el archivo ya está guardado."""
+    if not es_android():
+        return
+    try:
+        from java import jclass                              # el puente con Java de Chaquopy: solo existe en el teléfono
+        clase = jclass("io.github.diegobertelli.moviola.Abrir")
+        for ruta in rutas:
+            clase.avisar(str(ruta))
+    except Exception:
+        pass
 
 
 def _mostrar_por_dbus(ruta):

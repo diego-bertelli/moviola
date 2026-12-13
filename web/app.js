@@ -1433,3 +1433,8 @@ window.abrirDesdePython = function (ruta) {
   aplicar();
   quieto.addEventListener('change', aplicar);
 })();
+
+// En el teléfono no se puede «mostrar en la carpeta»: esos botones abren el archivo con el reproductor que haya.
+if (/Android/i.test(navigator.userAgent)) {
+  ['yt-mostrar', 'pre-mostrar', 'exp-mostrar'].forEach((id) => { const b = document.getElementById(id); if (b) b.textContent = 'Ver'; });
+}

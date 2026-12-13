@@ -14,7 +14,7 @@
 
 const sel = {
   dlg: $('dlg-selector'), titulo: $('sel-titulo'), raices: $('sel-raices'), arriba: $('sel-arriba'), donde: $('sel-carpeta'),
-  lista: $('sel-lista'), vacia: $('sel-vacia'), campo: $('sel-nombre-campo'), nombre: $('sel-nombre'), error: $('sel-error'),
+  lista: $('sel-lista'), vacia: $('sel-vacia'), permiso: $('sel-permiso'), campo: $('sel-nombre-campo'), nombre: $('sel-nombre'), error: $('sel-error'),
   cancelar: $('sel-cancelar'), aceptar: $('sel-aceptar'),
   pedido: null, carpeta: null, subir: null, elegidos: [], reemplazar: false, alTerminar: null, ocupado: false
 };
@@ -90,6 +90,7 @@ async function selIr(carpeta) {
   const entradas = r.carpeta ? r.entradas : (r.raices || []).map((x) => ({ nombre: x.nombre, ruta: x.ruta, carpeta: true, raiz: true }));
   entradas.forEach((e) => sel.lista.appendChild(selFila(e)));
   sel.vacia.hidden = entradas.length > 0;
+  sel.permiso.hidden = !r.telefono;
   sel.lista.scrollTop = 0;
   selBotones();
 }

@@ -135,6 +135,9 @@ def main():
     salida = os.path.join(tmp, "exportado.mp4")
     r = adb("pull", archivo, salida)
     ok(r.returncode == 0 and os.path.isfile(salida), "el archivo quedó escrito en «Videos»", archivo)
+    time.sleep(5)                                   # el aviso a la galería va por su cuenta
+    indice = adb("shell", "content", "query", "--uri", "content://media/external/video/media", "--projection", "_data").stdout
+    ok(os.path.basename(archivo) in indice, "lo exportado aparece en la galería del teléfono", indice[-300:])
     if os.path.isfile(salida):
         p = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_name,width,height:format=duration", "-of", "json", salida], capture_output=True, text=True)
         datos = json.loads(p.stdout or "{}")
@@ -160,6 +163,15 @@ def main():
     ok(r == {"ok": True} and not guardado.get("error"), "guarda el proyecto en la carpeta propuesta", "%s %s" % (r, str(guardado)[:160]))
     proyecto = str(pedido.get("carpeta")) + "/prueba-emulador.moviola"
     ok("prueba-emulador.moviola" in adb("shell", "ls", str(pedido.get("carpeta"))).stdout, "el .moviola quedó escrito", proyecto)
+    adb("logcat", "-c")
+    r = llamar("mostrar_en_carpeta")
+    time.sleep(5)
+    registro = adb("logcat", "-d", "-s", "ActivityTaskManager:I").stdout
+    ok(r.get("ok") is True and "android.intent.action.VIEW" in registro and "content://media" in registro,
+       "«Ver» abre lo exportado con la app del teléfono", "%s %s" % (r.get("error") or "", registro[-400:]))
+    adb("shell", "input", "keyevent", "KEYCODE_HOME")
+    adb("shell", "am", "start", "-W", "-n", PAQUETE + "/.MainActivity")                  # y se vuelve a Moviola
+
     adb("shell", "mkdir", "-p", "/sdcard/Music")
     r = llamar("exportar_iniciar", {"formato": "wav", "normalizar": False, "carpeta": "/sdcard/Music", "nombre": "prueba-emulador"})
     ok(not (r or {}).get("error"), "empieza a exportar el audio a «Música»", str(r)[:200])
@@ -268,9 +280,26 @@ def main():
         r = adb("shell", "%s/%s/libqjs.so -e 'print(6*7)'" % (libs[0], {"arm64-v8a": "arm64"}.get(abi, abi)))
     ok(r is not None and r.stdout.strip() == "42", "QuickJS corre en el teléfono", "%s %s" % (libs, r and (r.stdout + r.stderr)[-200:]))
 
+    print("=== el selector aclara el permiso ===")
+    l = llamar("selector_listar", None)
+    ok(l.get("telefono") is True, "el selector sabe que está en el teléfono y muestra la aclaración", str(l.get("error") or sorted(l)))
+
     print("=== sigue viva ===")
     ok(llamar("latido") is not None, "la API sigue respondiendo")
     ok(not llamar("acerca_de").get("error"), "«Acerca de» responde")
+
+    print("=== recién instalada, se explica el permiso antes de que Android lo pida ===")
+    adb("shell", "pm", "clear", PAQUETE)                                # como recién instalada: sin permisos ni datos
+    adb("shell", "am", "start", "-W", "-n", PAQUETE + "/.MainActivity")
+    pantalla = ""
+    for _ in range(15):
+        time.sleep(2)
+        adb("shell", "uiautomator", "dump", "/sdcard/pantalla.xml")
+        pantalla = adb("shell", "cat", "/sdcard/pantalla.xml").stdout
+        if "Before you start" in pantalla or "Antes de empezar" in pantalla:
+            break
+    ok("Before you start" in pantalla or "Antes de empezar" in pantalla, "muestra la explicación al abrirla por primera vez", pantalla[-300:])
+    ok("permissioncontroller" not in pantalla, "el pedido de Android no aparece hasta tocar «Continuar»")
 
     print()
     print("TODO BIEN" if not fallas else "FALLARON %d: %s" % (len(fallas), "; ".join(fallas)))
