@@ -260,6 +260,10 @@ def a_ass(frases, estilo, ancho, alto, duracion=None, palabras=None, familia=Non
 _ALUCINACIONES = ("subtítulos realizados por", "subtitulos realizados por", "amara.org", "gracias por ver", "suscríbete", "suscribete",
                   "thanks for watching", "subtitles by", "sous-titres", "legendas pela comunidade")
 _PROGRESO = re.compile(r"progress\s*=\s*(\d+)\s*%")
+# lo que whisper anota cuando no oye palabras: «[MUSIC]», «(music playing)», «♪». No es algo que se haya dicho.
+_MARCA = re.compile(r"^(\[[^\[\]]{0,40}\]|\([^()]{0,40}\)|\*[^*]{0,40}\*|[♪♫ .]+)$")
+# Los modelos chicos se copian a sí mismos: anotan «música» una vez y siguen así hasta el final. Sin arrastrar lo anterior, no.
+_MODELOS_CHICOS = ("tiny", "tiny.en", "base", "base.en", "small", "small.en")
 
 
 def buscar_whisper():
@@ -338,7 +342,7 @@ def _filtrar(segmentos, p, a1, duracion):
     for s in segmentos:
         a, b, t = s[0], s[1], s[2]
         t = t.strip()
-        if not t or any(x in t.lower() for x in _ALUCINACIONES):
+        if not t or _MARCA.match(t) or any(x in t.lower() for x in _ALUCINACIONES):
             continue
         if not any(min(b, y) - max(a, x) > 0.05 for x, y in voz):
             continue
@@ -673,6 +677,8 @@ def transcribir_completo(p, idioma="es", max_letras=32, cancelar=None, avisar=No
         base = os.path.join(carpeta, "salida")
         comun = [buscar_whisper(), "-m", modelo, "-l", idioma, "-f", wav, "-ojf", "-ml", str(int(max_letras)), "-sow", "-np", "-pp", "-t", str(hilos), "-of", base]
         dtw = preset_dtw(modelo)
+        if dtw in _MODELOS_CHICOS:
+            comun += ["-mc", "0"]
         codigo, ultimas = 1, []
         if dtw:
             # DTW mide el tiempo de cada palabra mucho mejor que lo normal, pero necesita apagar la atencion rapida (flash attention)

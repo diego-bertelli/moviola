@@ -256,7 +256,9 @@ def main():
     registro = adb("logcat", "-d", "-s", "Moviola").stdout
     ok("no se duerme" in registro and "puede dormir" in registro, "mientras trabaja no deja dormir el teléfono, y al terminar lo suelta",
        registro[-300:])
-    ok("Moviola:trabajo" not in adb("shell", "dumpsys", "power").stdout, "sin trabajos no queda reteniendo el procesador")
+    # solo lo que está retenido AHORA: desde Android 13, «dumpsys power» trae además un historial con lo ya soltado
+    retenido = [l.strip() for l in adb("shell", "dumpsys", "power").stdout.splitlines() if "Moviola:trabajo" in l and "PARTIAL_WAKE_LOCK" in l]
+    ok(not retenido, "sin trabajos no queda reteniendo el procesador", str(retenido)[:300])
 
     print("=== modo Fotos ===")
     def fotos(op, cuerpo):

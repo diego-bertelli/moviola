@@ -317,6 +317,11 @@ def main():
             except sub.ErrorSubtitulo as e:
                 ok(True, "transcribir con " + malo + ": error claro", str(e))
 
+    marcas = ["[MUSIC]", "(music playing)", "[Música]", "*risas*", "♪", "♪ ♪"]
+    dichas = ["Music is playing", "Dijo (en voz baja) que sí", "[ojo] con esto", "Hola"]
+    ok(all(sub._MARCA.match(x) for x in marcas) and not any(sub._MARCA.match(x) for x in dichas),
+       "las marcas de whisper («[MUSIC]», «(music playing)») no se toman como algo que se haya dicho")
+
     print()
     print("TODO BIEN" if not ex.fallos else f"FALLARON {len(ex.fallos)}: " + ", ".join(ex.fallos))
     return 1 if ex.fallos else 0
