@@ -139,7 +139,7 @@ $U2NET = @{ url = 'https://github.com/danielgatis/rembg/releases/download/v0.0.0
             sha = '8d10d2f3bb75ae3b6d527c77944fc5e7dcd94b29809d47a739a7a728a912b491'; archivo = 'u2net.onnx'; bytes = 175997641 }
 # Aerografo, borrar objetos de una foto: LaMa (Samsung AI Center, Apache-2.0) en ONNX por Carve, 208 MB. El codigo y los pesos son Apache-2.0,
 # pero se entreno con Places365, cuyas condiciones de descarga son de investigacion y educacion: por eso se baja aparte y pregunta.
-$LAMA = @{ url = 'https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx'
+$LAMA = @{ url = 'https://huggingface.co/Carve/LaMa-ONNX/resolve/c3c0c9e468934d62e79c329e35d82dd09ff8c444/lama_fp32.onnx'
            sha = '1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6'; archivo = 'lama_fp32.onnx'; bytes = 208044816 }
 # Separar voz y musica: HT-Demucs (Meta, MIT) pasado a ONNX por StemSplit (MIT), 166 MB, una revision fija. (La constante no se
 # puede llamar como el parametro $Demucs.)
