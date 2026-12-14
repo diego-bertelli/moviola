@@ -73,7 +73,7 @@ def _correr(w, api, rutas, destino):
     print("=== 1. el boton ===")
     e = js(w, "({hay: !!document.getElementById('btn-crear-proyecto'), visible: !document.getElementById('btn-crear-proyecto').hidden, texto: document.getElementById('btn-crear-proyecto').textContent, orden: [...document.querySelectorAll('.bienvenida__botones button')].map(b => b.textContent)})")
     ok(e["hay"] and e["visible"] and e["texto"] == "Crear un proyecto", "la pantalla de inicio tiene «Crear un proyecto»", str(e["orden"]))
-    ok(e["orden"] == ["Crear un proyecto", "Abrir un proyecto", "Editar un video", "Editar una foto", "Editar un audio", "Procesar varios", "Video con fotos", "Bajar de YouTube"], "tres columnas: Proyectos (crear, abrir), Editar (video, foto, audio, varios) y Desde otras cosas (fotos, YouTube)", str(e["orden"]))
+    ok(e["orden"] == ["Crear un proyecto", "Abrir un proyecto", "Editar una foto", "Editar un audio", "Editar un video", "Procesar varios", "Video con fotos", "Bajar de YouTube"], "tres columnas: Proyectos (crear, abrir), Editar (foto, audio, video, varios) y Desde otras cosas (fotos, YouTube)", str(e["orden"]))
     # Sin rótulos a la vista (repetían lo que dice cada botón): el grupo se nombra para los lectores de pantalla.
     cols = js(w, "[...document.querySelectorAll('.bienvenida__columna')].map(c => [c.getAttribute('aria-label'), Math.round(c.getBoundingClientRect().left), [...c.querySelectorAll('button')].length])")
     ok([c[0] for c in cols] == ["Proyectos", "Editar", "Desde otras cosas"] and cols[0][1] < cols[1][1] < cols[2][1] and [c[2] for c in cols] == [2, 4, 2], "con su nombre accesible y una al lado de la otra (de izquierda a derecha)", str(cols))
@@ -95,6 +95,17 @@ def _correr(w, api, rutas, destino):
     ok(esperar(w, "S.info && S.info.solo_audio === true && /musica\\.mp3$/.test(S.ruta || '')", 30), "el botón abre el audio elegido, como solo audio", str(js(w, "[S.ruta, S.info && S.info.solo_audio]")))
     ok(esperar(w, "(() => { const c = document.getElementById('onda-grande-lienzo'); return !!c && c.offsetParent !== null && c.getBoundingClientRect().height > 100; })()", 15), "con la forma de onda grande a la vista")
 
+    MARCADO = "[...document.querySelectorAll('.modos__op')].map(b => b.textContent + ':' + b.getAttribute('aria-pressed')).join(' ')"
+    ok(esperar(w, MARCADO + " === 'Fotos:false Audio:true Video:false'", 10), "y el selector de arriba marca «Audio»", str(js(w, MARCADO)))
+    w.evaluate_js("document.getElementById('modo-video').click()")
+    if js(w, "[...document.querySelectorAll('dialog[open]')].map(d => d.textContent).join(' ')"):
+        w.evaluate_js("[...document.querySelectorAll('dialog[open] button')].find(b => /sin guardar|descartar/i.test(b.textContent))?.click()")
+    ok(esperar(w, "S.info && S.info.solo_audio !== true && " + MARCADO + " === 'Fotos:false Audio:false Video:true'", 30), "«Video» con un audio abierto pide un video, lo abre y queda marcado", str(js(w, "[S.ruta, " + MARCADO + "]")))
+    w.evaluate_js("document.getElementById('modo-audio-btn').click()")
+    if js(w, "[...document.querySelectorAll('dialog[open]')].map(d => d.textContent).join(' ')"):
+        w.evaluate_js("[...document.querySelectorAll('dialog[open] button')].find(b => /sin guardar|descartar/i.test(b.textContent))?.click()")
+    ok(esperar(w, "S.info && S.info.solo_audio === true && " + MARCADO + " === 'Fotos:false Audio:true Video:false'", 30), "y «Audio» vuelve a pedir un audio", str(js(w, "[S.ruta, " + MARCADO + "]")))
+
     print("=== 4. errores ===")
     ok(not os.path.exists(os.path.join(RAIZ, "ultimo-error.log")), "no se escribio ultimo-error.log")
 
@@ -113,6 +124,7 @@ def main():
     api.elegir_videos = lambda: {"rutas": rutas}
     musica = ex.crear_musica(os.path.join(ex.TMP, "musica.mp3"), dur=4)
     api.elegir_audio = lambda: {"ruta": musica}
+    api.elegir_archivo = lambda: {"ruta": rutas[0]}
     api.guardar_proyecto_como = lambda: api._guardar_en(destino)
     srv = app.crear_servidor(api)
     try:

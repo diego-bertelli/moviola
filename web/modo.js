@@ -1,6 +1,6 @@
 // Moviola
 // SPDX-License-Identifier: GPL-3.0-or-later
-// El conmutador Video | Fotos. El modo Fotos es otra página de este mismo servidor (aerografo/), que se muestra en un marco debajo de la
+// El conmutador Fotos | Audio | Video. Audio y Video son la misma página (se marca el que corresponde a lo abierto). El modo Fotos es otra página de este mismo servidor (aerografo/), que se muestra en un marco debajo de la
 // barra: la página de video no se recarga nunca, así que no se pierde nada de lo que hay abierto. El marco se crea la primera vez que se entra.
 (function () {
   'use strict';
@@ -76,10 +76,17 @@
     if (fotos && typeof pausar === 'function') pausar();         // el video que se estaba viendo no sigue sonando detrás
     document.body.classList.toggle('modo-fotos', fotos);
     if (marco) marco.hidden = !fotos;
-    $('modo-video').setAttribute('aria-pressed', String(!fotos));
-    $('modo-fotos-btn').setAttribute('aria-pressed', String(fotos));
+    pintarModo();
     if (fotos && !estaba) pintarFoto(estadoFoto);
     if (fotos && marco) marco.focus();                           // las teclas van a Fotos, no a los atajos del video
+  }
+
+  const hayAudio = () => typeof S !== 'undefined' && !!(S.proy && S.soloAudio);
+  function pintarModo() {
+    const activo = document.body.classList.contains('modo-fotos') ? 'fotos' : (hayAudio() ? 'audio' : 'video');
+    for (const [id, modo] of [['modo-fotos-btn', 'fotos'], ['modo-audio-btn', 'audio'], ['modo-video', 'video']]) {
+      $(id).setAttribute('aria-pressed', String(modo === activo));
+    }
   }
 
   // el conmutador y el botón de la bienvenida solo aparecen si esta copia trae el modo Fotos
@@ -90,7 +97,9 @@
     if ($('btn-editar-foto')) $('btn-editar-foto').hidden = false;
   }).catch(() => {});
 
-  $('modo-video').addEventListener('click', () => poner('video'));
+  // «Audio» y «Video»: si lo abierto es de la otra clase, piden el archivo (pedirAbrir pregunta antes si hay cambios sin guardar)
+  $('modo-video').addEventListener('click', () => { poner('video'); if (hayAudio()) elegirYAbrir(); });
+  $('modo-audio-btn').addEventListener('click', () => { poner('video'); if (!hayAudio()) elegirYAbrir('audio'); });
   $('modo-fotos-btn').addEventListener('click', () => poner('fotos'));
   const editar = $('btn-editar-foto');
   if (editar) editar.addEventListener('click', () => poner('fotos'));
@@ -137,6 +146,7 @@
   }
 
   function pintarBotones() {
+    pintarModo();
     const fotos = document.body.classList.contains('modo-fotos');
     const hayVideo = typeof S !== 'undefined' && !!(S.proy && !S.soloAudio);
     $('btn-usar-en-video').hidden = !(fotos && hayVideo);

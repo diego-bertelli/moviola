@@ -1770,6 +1770,7 @@ body.modo-fotos #panel-texto, body.modo-fotos #dlg-medidores, body.modo-fotos #p
 @media (max-width: 1300px) {
   .modos__op { padding: 3px 5px; }
   #barra { column-gap: 6px; }
+  #barra .boton { padding-inline: 8px; }          /* con «Audio» en el conmutador, a 1280 px no entraba en una fila */
 }
 
 /* En Fotos la barra deja solo: marca, conmutador, nombre de la foto, «Abrir…», «Exportar…» y «Acerca de» */

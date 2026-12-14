@@ -73,7 +73,7 @@ csp_f = h.get("content-security-policy", "")
 ok("frame-ancestors 'self'" in csp_f and "form-action 'none'" in csp_f, "Fotos solo se puede enmarcar desde este servidor", csp_f)
 s, h, d = pedir("GET", B + "index.html")
 csp_m = h.get("content-security-policy", "")
-ok(s == 200 and b'id="modo-fotos-btn"' in d and b'src="modo.js"' in d, "la página de Moviola trae el conmutador Video | Fotos")
+ok(s == 200 and b'id="modo-fotos-btn"' in d and b'src="modo.js"' in d, "la página de Moviola trae el conmutador Fotos | Audio | Video")
 ok(csp_m == CSP and "frame-src 'self'" in csp_m and "frame-ancestors 'none'" in csp_m and "default-src 'none'" in csp_m,
    "la política de Moviola solo suma frame-src 'self'", csp_m)
 SIN_MARCO = CSP.replace("frame-src 'self'; ", "")
