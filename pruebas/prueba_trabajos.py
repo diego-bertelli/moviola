@@ -188,8 +188,8 @@ def clase():
     ok(b.iniciar(lambda t, e: None) == {'error': 'Está la primera.'}, "con el primero corriendo, el segundo no arranca")
     soltar.set()
     esperar(a)
+    soltar.clear()                 # antes de arrancarlo: si se bajaba después, el trabajo podía ver la señal todavía arriba y terminar
     b.iniciar(lambda t, e: soltar.wait(10) and None)
-    soltar.clear()
     b2 = b.iniciar(lambda t, e: None)
     ok(a.iniciar(lambda t, e: None) == {'error': 'Está la otra.'} and b2 == {'error': 'Ya hay otra.'}, "y al revés")
     soltar.set()
