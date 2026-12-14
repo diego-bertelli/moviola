@@ -262,8 +262,14 @@ _ALUCINACIONES = ("subtítulos realizados por", "subtitulos realizados por", "am
 _PROGRESO = re.compile(r"progress\s*=\s*(\d+)\s*%")
 # lo que whisper anota cuando no oye palabras: «[MUSIC]», «(music playing)», «♪». No es algo que se haya dicho.
 _MARCA = re.compile(r"^(\[[^\[\]]{0,40}\]|\([^()]{0,40}\)|\*[^*]{0,40}\*|[♪♫ .]+)$")
-# Los modelos chicos se copian a sí mismos: anotan «música» una vez y siguen así hasta el final. Sin arrastrar lo anterior, no.
-_MODELOS_CHICOS = ("tiny", "tiny.en", "base", "base.en", "small", "small.en")
+# Sobre música o gritos whisper puede trabarse en una sílaba («-a-a-a-a-a…») y armar un renglón más ancho que la pantalla.
+# Los números quedan como están: «1000000» no es una traba.
+_TRABA = re.compile(r"([^\d]{1,8}?)\1{5,}")
+
+
+def _sin_traba(texto):
+    """Lo que se repite 6 veces seguidas o más queda en 3."""
+    return _TRABA.sub(r"\1\1\1", texto)
 
 
 def buscar_whisper():
@@ -341,7 +347,7 @@ def _filtrar(segmentos, p, a1, duracion):
     out = []
     for s in segmentos:
         a, b, t = s[0], s[1], s[2]
-        t = t.strip()
+        t = _sin_traba(t.strip())
         if not t or _MARCA.match(t) or any(x in t.lower() for x in _ALUCINACIONES):
             continue
         if not any(min(b, y) - max(a, x) > 0.05 for x, y in voz):
@@ -424,7 +430,7 @@ def palabras_de_segmento(seg):
             previo = dtw / 100.0
     out = []
     for w in palabras:
-        texto = w["bytes"].decode("utf-8", "replace").strip()
+        texto = _sin_traba(w["bytes"].decode("utf-8", "replace").strip())
         if not texto or not any(c.isalnum() for c in texto):
             continue
         partes = texto.split()                         # un token con espacios adentro serian dos palabras
@@ -675,10 +681,9 @@ def transcribir_completo(p, idioma="es", max_letras=32, cancelar=None, avisar=No
         modelo = buscar_modelo()
         hilos = max(2, min(8, (os.cpu_count() or 4) // 2))
         base = os.path.join(carpeta, "salida")
-        comun = [buscar_whisper(), "-m", modelo, "-l", idioma, "-f", wav, "-ojf", "-ml", str(int(max_letras)), "-sow", "-np", "-pp", "-t", str(hilos), "-of", base]
+        # «-mc 0»: sin arrastrar lo ya escrito. Con música whisper se copiaba a sí mismo hasta el final (una frase o «[MUSIC]»).
+        comun = [buscar_whisper(), "-m", modelo, "-l", idioma, "-mc", "0", "-f", wav, "-ojf", "-ml", str(int(max_letras)), "-sow", "-np", "-pp", "-t", str(hilos), "-of", base]
         dtw = preset_dtw(modelo)
-        if dtw in _MODELOS_CHICOS:
-            comun += ["-mc", "0"]
         codigo, ultimas = 1, []
         if dtw:
             # DTW mide el tiempo de cada palabra mucho mejor que lo normal, pero necesita apagar la atencion rapida (flash attention)

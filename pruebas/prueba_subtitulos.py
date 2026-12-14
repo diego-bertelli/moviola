@@ -321,6 +321,11 @@ def main():
     dichas = ["Music is playing", "Dijo (en voz baja) que sí", "[ojo] con esto", "Hola"]
     ok(all(sub._MARCA.match(x) for x in marcas) and not any(sub._MARCA.match(x) for x in dichas),
        "las marcas de whisper («[MUSIC]», «(music playing)») no se toman como algo que se haya dicho")
+    trabada = "Be" + "-a" * 60
+    ok(sub._sin_traba(trabada) == "Be-a-a-a" and len(sub._sin_traba("no " * 30)) < 12,
+       "una sílaba repetida sin fin queda en tres", sub._sin_traba(trabada))
+    ok(all(sub._sin_traba(x) == x for x in ("son 1000000 pesos", "jajaja", "no, no, no, no", "Hola... ¿qué tal?", "la la la la")),
+       "las repeticiones normales y los números no se tocan")
 
     print()
     print("TODO BIEN" if not ex.fallos else f"FALLARON {len(ex.fallos)}: " + ", ".join(ex.fallos))

@@ -1071,7 +1071,7 @@ try {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'idiomas') -Destination (Join-Path $Destino 'instalador') -Recurse -Force
     }
     [System.IO.File]::WriteAllText((Join-Path $Destino 'Desinstalar-Moviola.bat'),
-        "@echo off`r`nchcp 65001 >nul`r`ntitle Desinstalar Moviola`r`npowershell -NoProfile -ExecutionPolicy Bypass -File `"%~dp0instalador\desinstalar.ps1`" %*`r`nif not `"%MOVIOLA_SIN_PAUSA%`"==`"1`" pause`r`n",
+        "@echo off`r`nchcp 65001 >nul`r`ntitle Desinstalar Moviola`r`nsetlocal`r`nset `"PSModulePath=`"`r`npowershell -NoProfile -ExecutionPolicy Bypass -File `"%~dp0instalador\desinstalar.ps1`" %*`r`nif not `"%MOVIOLA_SIN_PAUSA%`"==`"1`" pause`r`n",
         (New-Object System.Text.UTF8Encoding($false)))
     [System.IO.File]::WriteAllText((Join-Path $Destino $MARCA), ($manifiesto | ConvertTo-Json), (New-Object System.Text.UTF8Encoding($false)))
 
