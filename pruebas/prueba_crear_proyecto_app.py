@@ -32,6 +32,7 @@ import app  # noqa: E402
 import prueba_exportar as ex  # noqa: E402
 
 fallos = []
+ELECCION = {}                        # lo que «elige» el cuadro de «Crear un proyecto» (el servidor ya tiene tomado el método)
 
 
 def ok(cond, etiqueta, extra=""):
@@ -94,6 +95,7 @@ def _correr(w, api, rutas, destino):
     w.evaluate_js("document.getElementById('btn-editar-audio').click()")
     ok(esperar(w, "S.info && S.info.solo_audio === true && /musica\\.mp3$/.test(S.ruta || '')", 30), "el botón abre el audio elegido, como solo audio", str(js(w, "[S.ruta, S.info && S.info.solo_audio]")))
     ok(esperar(w, "(() => { const c = document.getElementById('onda-grande-lienzo'); return !!c && c.offsetParent !== null && c.getBoundingClientRect().height > 100; })()", 15), "con la forma de onda grande a la vista")
+    ok(esperar(w, "getComputedStyle(document.getElementById('btn-subtitulos')).display === 'none'", 10), "y sin el botón de subtítulos")
 
     MARCADO = "[...document.querySelectorAll('.modos__op')].map(b => b.textContent + ':' + b.getAttribute('aria-pressed')).join(' ')"
     ok(esperar(w, MARCADO + " === 'Fotos:false Audio:true Video:false'", 10), "y el selector de arriba marca «Audio»", str(js(w, MARCADO)))
@@ -101,12 +103,30 @@ def _correr(w, api, rutas, destino):
     if js(w, "[...document.querySelectorAll('dialog[open]')].map(d => d.textContent).join(' ')"):
         w.evaluate_js("[...document.querySelectorAll('dialog[open] button')].find(b => /sin guardar|descartar/i.test(b.textContent))?.click()")
     ok(esperar(w, "S.info && S.info.solo_audio !== true && " + MARCADO + " === 'Fotos:false Audio:false Video:true'", 30), "«Video» con un audio abierto pide un video, lo abre y queda marcado", str(js(w, "[S.ruta, " + MARCADO + "]")))
+    ok(esperar(w, "getComputedStyle(document.getElementById('btn-subtitulos')).display !== 'none'", 10), "y con un video el botón de subtítulos vuelve")
     w.evaluate_js("document.getElementById('modo-audio-btn').click()")
     if js(w, "[...document.querySelectorAll('dialog[open]')].map(d => d.textContent).join(' ')"):
         w.evaluate_js("[...document.querySelectorAll('dialog[open] button')].find(b => /sin guardar|descartar/i.test(b.textContent))?.click()")
     ok(esperar(w, "S.info && S.info.solo_audio === true && " + MARCADO + " === 'Fotos:false Audio:true Video:false'", 30), "y «Audio» vuelve a pedir un audio", str(js(w, "[S.ruta, " + MARCADO + "]")))
 
-    print("=== 4. errores ===")
+    print("=== 4. crear un proyecto con foto, audio y video ===")
+    foto = os.path.join(ex.TMP, "foto.png")
+    from PIL import Image
+    Image.new("RGB", (800, 600), (200, 80, 80)).save(foto)
+    musica = os.path.join(ex.TMP, "musica.mp3")
+    for caso, lista, clases, v1 in (("empieza con una foto", [foto, musica, rutas[0]], ["foto", "audio", "video"], 2),
+                                    ("empieza con un video", [musica, rutas[0], foto], ["audio", "video", "foto"], 2)):
+        ELECCION.update(rutas=lista, tipos=clases)
+        w.evaluate_js("document.getElementById('btn-ir-inicio').click()")
+        w.evaluate_js("window.__antes = S.proy; document.getElementById('btn-crear-proyecto').click()")
+        time.sleep(1)
+        w.evaluate_js("[...document.querySelectorAll('dialog[open] button')].find(b => /sin guardar|descartar/i.test(b.textContent))?.click()")
+        cond = "!S.soloAudio && S.proy.pistas.find(p => p.id === 'V1') && S.proy.pistas.find(p => p.id === 'V1').clips.length === %d && S.proy.pistas.some(p => p.tipo === 'audio' && p.id !== 'A1' && p.clips.length === 1)" % v1
+        ok(esperar(w, cond, 60), caso + ": foto y video en la pista de video, y el audio en una pista de audio",
+           str(js(w, "S.proy.pistas.map(p => [p.id, p.clips.map(c => [S.proy.fuentes[c.fuente].nombre, c.inicio])])")))
+        time.sleep(2)
+
+    print("=== 5. errores ===")
     ok(not os.path.exists(os.path.join(RAIZ, "ultimo-error.log")), "no se escribio ultimo-error.log")
 
 
@@ -121,7 +141,8 @@ def main():
     destino = os.path.join(TMP, "mi-proyecto.moviola")
     api = app.API()
     api.cache = os.path.join(TMP, "cache")
-    api.elegir_videos = lambda: {"rutas": rutas}
+    ELECCION.update(rutas=rutas, tipos=["video"] * len(rutas))
+    api.elegir_medios = lambda: dict(ELECCION)
     musica = ex.crear_musica(os.path.join(ex.TMP, "musica.mp3"), dur=4)
     api.elegir_audio = lambda: {"ruta": musica}
     api.elegir_archivo = lambda: {"ruta": rutas[0]}

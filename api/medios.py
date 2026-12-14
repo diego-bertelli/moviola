@@ -167,6 +167,31 @@ class MediosAPI:
             _registrar('elegir videos fallo: ' + repr(e))
             return {'error': 'No pude abrir el selector de archivos.'}
 
+    def elegir_medios(self):
+        """«Crear un proyecto»: uno o varios videos, fotos y audios. Dice de qué clase es cada uno."""
+        try:
+            rutas = _elegir(self.ventana, 'varios', 'Elegir videos, fotos y audios', TIPOS_PROYECTO)
+            if not rutas:
+                return {'cancelado': True}
+            audios = tuple('.' + e for e in _EXT_AUDIO.split(';'))
+            tipos = ['foto' if fotos_mod.es_foto_fija(r) else 'audio' if str(r).lower().endswith(audios) else 'video' for r in rutas]
+            return {'rutas': list(rutas), 'tipos': tipos}
+        except Exception as e:
+            _registrar('elegir medios fallo: ' + repr(e))
+            return {'error': 'No pude abrir el selector de archivos.'}
+
+    def abrir_con_fotos(self, rutas):
+        """Un proyecto con fotos y videos, en ese orden, cuando lo primero es una foto (abrir() la mandaría al modo Fotos)."""
+        if not isinstance(rutas, list) or not rutas or len(rutas) > 500:
+            return {'error': 'Elegí entre 1 y 500 fotos.'}
+        rutas = [os.path.abspath(str(x)) for x in rutas]
+        if any(es_ruta_de_red(x) for x in rutas):
+            return {'error': 'Moviola no abre archivos de una carpeta de red: copialo a esta PC.'}
+        for x in rutas:
+            if not os.path.isfile(x):
+                return {'error': 'No encontré el archivo: ' + x}
+        return self._abrir_fotos(rutas, {'formato': 'foto'})
+
     def agregar_medio(self, ruta):
         """Suma un video al panel de medios (no lo pone en la linea de tiempo: eso lo hace editar_insertar_fuente). Si ya esta, devuelve el que hay."""
         try:

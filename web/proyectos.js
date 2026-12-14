@@ -126,31 +126,55 @@ async function elegirProyectoYAbrir() {
 }
 
 // Los botones de abrir un video preguntan antes: se engancha ANTES que los de app.js (fase de captura)
-/** «Crear un proyecto»: se eligen varios videos, el primero se abre, los demas se suman al panel de medios y se ponen en la linea de tiempo
- *  uno detras de otro, y al final se ofrece guardar el proyecto (.moviola). */
+/** «Crear un proyecto»: se eligen videos, fotos y audios. Los videos y las fotos van en la línea de tiempo uno detrás de otro, en el orden
+ *  elegido; los audios, también seguidos, en una pista de audio. Si solo hay audios, es un proyecto de audio. Al final se ofrece guardarlo. */
 async function crearProyecto() {
   if (!(await puedeSeguir())) return;
   let r;
-  try { r = await llamar('elegir_videos'); } catch (e) { r = { error: 'No pude abrir el selector de archivos.' }; }
+  try { r = await llamar('elegir_medios'); } catch (e) { r = { error: 'No pude abrir el selector de archivos.' }; }
   if (!r || r.cancelado) return;
   if (r.error) { avisar(r.error); return; }
   const rutas = r.rutas || [];
   if (!rutas.length) return;
-  await abrir(rutas[0]);
-  if (!S.proy) return;
-  let puestos = 1;
-  if (!S.soloAudio) {
-    for (const ruta of rutas.slice(1)) {
+  const tipos = r.tipos || [];
+  const vistas = rutas.filter((_, i) => tipos[i] !== 'audio');
+  let audios = rutas.filter((_, i) => tipos[i] === 'audio');
+  let cursor = 0;                                     // dónde empieza el próximo audio
+  if (vistas.length && tipos[rutas.indexOf(vistas[0])] === 'foto') {
+    limpiarAvisos();
+    mostrarCargando('Armando el video…');
+    let d;
+    try { d = await llamar('abrir_con_fotos', [vistas]); } catch (e) { d = { error: 'No pude armar el video.' }; }
+    ocultarCargando();
+    if (!d || d.error) { avisar((d && d.error) || 'No pude armar el video.'); return; }
+    aplicarVideo(d.ruta, d);
+    if (d.aviso) avisar(d.aviso, 'ojo');
+  } else if (vistas.length) {
+    await abrir(vistas[0]);
+    if (!S.proy) return;
+    for (const ruta of vistas.slice(1)) {
       let m;
       try { m = await llamar('agregar_medio', [ruta]); } catch (e) { m = { error: 'No pude agregar ese archivo.' }; }
       if (m && m.proyecto) aplicarProyecto(m.proyecto);
       if (!m || m.error) { avisar((m && m.error) || 'No pude agregar ese archivo.', 'ojo'); continue; }
       if (m.repetido) continue;
-      const ins = await operar('insertar_fuente', [m.fuente]);
-      if (ins) puestos++;
+      await operar('insertar_fuente', [m.fuente]);
     }
+  } else {
+    await abrir(audios[0]);
+    if (!S.proy) return;
+    cursor = S.proy.duracion;
+    audios = audios.slice(1);
   }
-  avisar('Proyecto creado con ' + puestos + (puestos === 1 ? ' video.' : ' videos, uno detrás de otro.') + ' Guardalo para no perder el trabajo.', 'info');
+  if (!S.proy) return;
+  for (const ruta of audios) {
+    let m;
+    try { m = await llamar('agregar_audio', [ruta, cursor]); } catch (e) { m = { error: 'No pude poner el audio.' }; }
+    if (m && m.proyecto) aplicarProyecto(m.proyecto);
+    if (!m || m.error) { avisar((m && m.error) || 'No pude poner el audio.', 'ojo'); continue; }
+    cursor += m.proyecto.fuentes[m.fuente].duracion;
+  }
+  avisar('Proyecto creado. Guardalo para no perder el trabajo.', 'info');
   await guardarProyecto(true);
 }
 

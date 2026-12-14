@@ -74,6 +74,9 @@ def main():
     ok(".mp3" in ext and ".opus" in ext and ".mp4" not in ext and ".jpg" not in ext, "en el teléfono, el selector de «Editar un audio» lista solo audios", str(ext)[:80])
     r = api.elegir_proyecto()
     ok(r.get("ruta") and not r.get("error"), "«Abrir un proyecto» (elegir_proyecto) abre el cuadro", str(r))
+    r = api.elegir_medios()
+    ok(len(r.get("tipos") or []) == len(r.get("rutas") or []) > 0, "«Crear un proyecto» (elegir_medios): varios archivos, cada uno con su clase", str(r))
+    ok("*.mp3" in str(v.pedidos[-1][1][0]) and "*.jpg" in str(v.pedidos[-1][1][0]) and "*.mp4" in str(v.pedidos[-1][1][0]), "y el cuadro muestra videos, fotos y audios juntos")
     r = api.elegir_videos()
     ok(r.get("rutas") and len(r["rutas"]) == 2 and not r.get("error"), "«Agregar videos» / «Crear un proyecto» / «Procesar varios» (elegir_videos): varios archivos", str(r))
     r = api.elegir_lut()
@@ -89,7 +92,7 @@ def main():
         os.remove(r["ruta"])
     except OSError:
         pass
-    ok(len(v.pedidos) == 8, "se abrieron los 8 cuadros", str(len(v.pedidos)))
+    ok(len(v.pedidos) == 9, "se abrieron los 9 cuadros", str(len(v.pedidos)))
     api.cerrar()
     print()
     print("TODO BIEN" if not ex.fallos else f"FALLARON {len(ex.fallos)}: " + ", ".join(ex.fallos))

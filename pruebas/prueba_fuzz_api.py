@@ -41,7 +41,7 @@ import prueba_exportar as ex  # noqa: E402
 ok = ex.ok
 
 # metodos que abren dialogos del sistema o arrancan trabajos largos de verdad: no se fuzzean con basura
-SALTEAR = {"elegir_archivo", "elegir_audio", "elegir_fotos", "elegir_lut", "elegir_carpeta", "elegir_proyecto", "elegir_videos", "guardar_proyecto_como", "mostrar_en_carpeta",
+SALTEAR = {"elegir_archivo", "elegir_audio", "elegir_fotos", "elegir_lut", "elegir_carpeta", "elegir_proyecto", "elegir_videos", "elegir_medios", "guardar_proyecto_como", "mostrar_en_carpeta",
            "descarga_mostrar", "latido", "exportar_iniciar", "transcribir_iniciar", "descargar_iniciar", "gpu_comprobar", "gpu_modo",
            "abrir", "abrir_proyecto", "abrir_recuperacion", "agregar_audio", "agregar_medio", "inicial"}
 

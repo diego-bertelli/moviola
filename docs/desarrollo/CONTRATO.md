@@ -91,4 +91,6 @@ abrir(ruta: str)            -> info() + {"picos":[...], "tira":"file:///...", ..
 cuadro(n: int, ancho: int)  -> {"jpg": "data:image/jpeg;base64,..."}
 elegir_archivo()            -> {"ruta": str} | {"cancelado": True}
 elegir_audio()              -> {"ruta": str} | {"cancelado": True}      # «Editar un audio»: el mismo cuadro, que arranca en los audios
+elegir_medios()             -> {"rutas": [str], "tipos": ["video"|"foto"|"audio"]} | {"cancelado": True}   # «Crear un proyecto»
+abrir_con_fotos(rutas)      -> como abrir()        # proyecto que empieza con una foto
 ```

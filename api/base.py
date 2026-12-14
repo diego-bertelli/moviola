@@ -254,6 +254,11 @@ TIPOS_MEDIOS = (
     'Video y audio (' + ';'.join('*.' + e for e in _TODAS) + ')',
     'Todos los archivos (*.*)',
 )
+# «Crear un proyecto»: videos, fotos y audios juntos.
+TIPOS_PROYECTO = (
+    'Videos fotos y audios (' + ';'.join('*.' + e for e in _TODAS + list(fotos_mod.EXTENSIONES)) + ')',
+    'Todos los archivos (*.*)',
+)
 TIPOS_FOTOS = (
     'Fotos y videos (' + ';'.join('*.' + e for e in list(fotos_mod.EXTENSIONES) + _EXT_VIDEO.split(';')) + ')',
     'Fotos (' + ';'.join('*.' + e for e in fotos_mod.EXTENSIONES) + ')',
