@@ -557,7 +557,8 @@ A un proyecto que empezó con un audio no se le pueden sumar videos: para eso ab
 
 ![El modo Fotos](manual/10-fotos.png)
 
-Entrá con **Editar una foto** o con **Fotos** en el selector de arriba, y abrí o soltá una foto (JPG, PNG, TIFF, BMP, GIF o WebP).
+Entrá con **Editar una foto** o con **Fotos** en el selector de arriba, y abrí o soltá una foto (JPG, PNG, TIFF, BMP, GIF, WebP, y también HEIC
+de iPhone y RAW de cámara).
 **El original nunca se modifica**: siempre se guarda un archivo nuevo.
 
 | Pestaña | Qué hace |
@@ -582,7 +583,8 @@ agrandar con IA, viendo antes una muestra. Los datos de la cámara (modelo, fech
 **Del video a la foto y vuelta.** Con un video abierto, **Editar en Fotos** lleva al modo Fotos el cuadro que se ve (sirve para una
 miniatura). Y en Fotos, **Usar en el video** pone la foto retocada como un clip al final del montaje.
 
-> Sacar fondos, borrar objetos y agrandar usan modelos de IA. Si alguno falta, volvé a correr el instalador y sumalo.
+> Sacar fondos, borrar objetos y agrandar usan modelos de IA. Si alguno falta, en Windows volvé a correr el instalador y sumalo;
+> en Linux, `moviola-componentes` en una terminal.
 
 ---
 
@@ -720,9 +722,16 @@ en *Ajustes → Aplicaciones → Moviola → Permisos*.
 
 - Los archivos se eligen con un selector propio, que recorre las carpetas del teléfono.
 - Para ver lo que exportaste, tocá **Ver**: se abre con el reproductor o visor que tengas. También aparece en la galería.
-- Los subtítulos usan el modelo más chico, así que **se equivoca más**: conviene revisarlos. En inglés u otro idioma, elegí el
+- Los subtítulos usan un modelo chico, así que **se equivoca más**: conviene revisarlos. En inglés u otro idioma, elegí el
   **idioma** antes de transcribir.
 - Mientras transcribe o exporta, Moviola mantiene el procesador despierto aunque apagues la pantalla. Gasta más batería.
+- La placa de video no se usa: el video se codifica con el procesador, así que tarda más.
+
+**Lo que todavía no anda en el teléfono** (contesta «Todavía no viene en la versión para el teléfono»):
+
+- **En video:** quitar el fondo, tapar caras, difuminar o seguir un objeto (y el logo que lo sigue), limpiar la voz, separar la voz
+  de la música, traducir los subtítulos, mejorar la resolución y la cámara lenta con IA.
+- **En Fotos:** quitar el fondo, elegir un objeto, borrar y agrandar.
 
 ---
 
