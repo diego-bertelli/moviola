@@ -20,7 +20,8 @@ necesita internet y no sube tus archivos a ningún lado. Es software libre y gra
 
 Los tres están en la [última versión](../../releases/latest). Cada archivo trae su suma SHA-256 en las notas de la versión.
 
-**Android:** es una versión de prueba: las funciones de inteligencia artificial, salvo los subtítulos, todavía no vienen.
+**Android:** es una versión de prueba. Todavía no trae las funciones de inteligencia artificial (salvo los subtítulos), no abre
+fotos HEIC ni RAW y no convierte videos HDR ni AV1.
 [Qué cambia en el teléfono](docs/MANUAL.md#25-moviola-en-el-teléfono-android).
 
 **Linux:** al instalarse, el paquete baja **todo sin preguntar** (unos 2,3 GB, con Deno para YouTube).

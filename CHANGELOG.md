@@ -8,7 +8,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ### Agregado
 - **Moviola en Android, en prueba:** un APK para Android 7 o más nuevo, de 64 bits, que acompaña a la versión. Edita video, audio
-  y fotos, subtitula sin internet y baja de YouTube. Las demás funciones de IA todavía no están. El emulador de GitHub lo prueba en
+  y fotos, subtitula sin internet y baja de YouTube. Las demás funciones de IA todavía no están, y tampoco abre HEIC ni RAW,
+  convierte HDR o AV1 ni estabiliza (la lista completa está en el manual). El emulador de GitHub lo prueba en
   Android 10 y 14.
 - **Modo Fotos.** Un editor de fotos dentro de Moviola: luz, color, detalle, recortes, capas, quitar el fondo, elegir un objeto,
   borrar, agrandar con IA y procesar carpetas enteras. Abre también HEIC (iPhone) y RAW, exporta JPG o PNG y corre en tu

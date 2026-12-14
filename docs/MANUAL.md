@@ -735,6 +735,17 @@ en *Ajustes → Aplicaciones → Moviola → Permisos*.
   de la música, traducir los subtítulos, mejorar la resolución y la cámara lenta con IA.
 - **En Fotos:** quitar el fondo, elegir un objeto, borrar y agrandar.
 
+**Tampoco anda todavía, aunque en la computadora sí:**
+
+- Abrir fotos **HEIC** y **RAW**. Si la cámara del teléfono guarda en HEIC, elegí JPG en sus ajustes.
+- Convertir videos **HDR**, que muchos teléfonos graban: conviene desactivar el HDR en la cámara.
+- Leer videos **AV1**.
+- Estabilizar y cambiar el tono de un audio.
+- Exportar en H.265, AV1, WebM, Opus u OGG.
+- Agregar otra imagen como capa o como fondo en Fotos.
+- Elegir un modelo de subtítulos más grande, y acercar la línea de tiempo pellizcando (usá los botones − y +).
+- Recibir archivos compartidos desde otras aplicaciones.
+
 ---
 
 ## 26. Atajos de teclado
