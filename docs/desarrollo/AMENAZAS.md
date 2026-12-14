@@ -1,0 +1,91 @@
+# Seguridad y privacidad de Moviola: modelo de amenazas
+
+Moviola defiende tres cosas: que nada salga de la computadora, que ningún archivo del usuario se modifique, y que abrir un archivo ajeno no le dé a nadie control de la máquina. Este documento ordena lo que ya promete [`SECURITY.md`](../../SECURITY.md) según las cuatro preguntas del modelado de amenazas, y suma lo que encontró la auditoría del 14 de diciembre de 2026. Para avisar de un problema, sigue valiendo `SECURITY.md`.
+
+## 1. Qué se protege
+
+| Qué | Por qué importa |
+| --- | --- |
+| Los videos, audios y fotos del usuario | Son personales. El programa promete no subirlos ni modificarlos |
+| La computadora | Moviola lanza programas y escribe archivos con los permisos del usuario |
+| Las credenciales de la sesión de Windows | Con solo preguntar si existe un archivo en `\\servidor\…`, Windows se las manda a ese servidor |
+| La promesa de no conectarse | Es la razón por la que alguien elige este programa |
+
+## 2. De quién
+
+| Quién | Qué puede intentar | Se defiende |
+| --- | --- | --- |
+| Otra página abierta en el navegador del usuario | Hablarle al servidor local para leer medios o dar órdenes | Sí |
+| Quien manda un archivo preparado: un video, un proyecto, una foto, un subtítulo | Hacer que Moviola ejecute algo, lea otro archivo o se conecte | Sí, con límites |
+| Quien controla un sitio de descarga o la red | Entregar una herramienta cambiada al instalador | Sí |
+| Otro usuario de la misma computadora | Leer la llave para usar el servidor | Sí en Linux |
+| Quien ya puede ejecutar programas con el usuario | Cualquier cosa | No. Queda fuera de lo que Moviola puede proteger |
+
+## 3. Qué puede salir mal y qué se hace
+
+### El servidor local
+
+| Amenaza | Defensa | Se comprueba en |
+| --- | --- | --- |
+| Una página ajena llama a la API | Llave al azar en la ruta. `Origin` y `Content-Type` en cada `POST` | `prueba_servidor` |
+| Una página ajena pide cuadros o medios | `Sec-Fetch-Site`, y la llave | `prueba_auditoria_fable`, `prueba_fotos_montadas` |
+| Un dominio que apunta a `127.0.0.1` (*DNS rebinding*) | Se comprueba `Host` | `prueba_servidor`, `prueba_fuzz_api` |
+| La página carga código ajeno o manda datos afuera | Política CSP: solo el propio servidor. Además, la página no usa `innerHTML` ni `eval` | `prueba_servidor` y `prueba_app`, la política |
+| Otra página mete a Moviola en un marco | `frame-ancestors 'none'` | `prueba_fotos_montadas` |
+| Pedir un archivo fuera de `web/` | Lista de extensiones y ruta sin salir de la carpeta | `prueba_servidor` |
+| Datos raros en la API | Cada método revisa tipos y rangos. Se rechazan `NaN` e infinito | `prueba_fuzz_api`, `prueba_auditoria` |
+| Pedidos enormes o que no terminan | Tope de 16 MB. Se corta la conexión que no manda nada | `prueba_servidor` y `prueba_revision`, el tope |
+
+### Archivos que llegan de afuera
+
+| Amenaza | Defensa | Se comprueba en |
+| --- | --- | --- |
+| Un proyecto con texto que termina dentro del filtro de FFmpeg | Ningún texto del usuario se escribe en el filtro. Cada valor se revisa contra su lista | `prueba_auditoria_fable` |
+| Un video o un proyecto que hace que FFmpeg abra una dirección de red | Las entradas llevan `-protocol_whitelist file` | `prueba_revision`, `prueba_cuadros` |
+| Un proyecto con rutas de red | No se abre | `prueba_auditoria_fable` |
+| Un proyecto dañado o a medio escribir | Se valida entero antes de abrir. No cambia lo que está abierto | `prueba_auditoria`, `prueba_guardado` |
+| Nombres de archivo con caracteres raros | Los programas se lanzan con lista de argumentos, sin intérprete de comandos | `prueba_rutas_raras` |
+| En Android, salir de las carpetas permitidas | El selector resuelve enlaces y compara contra las raíces | `prueba_selector` |
+| Un video que explota un error de FFmpeg | Ninguna propia. Es el mismo riesgo que en cualquier reproductor | No se prueba |
+
+### Programas y descargas
+
+| Amenaza | Defensa | Se comprueba en |
+| --- | --- | --- |
+| Una herramienta cambiada en el camino | Versión fija y suma SHA-256 de cada descarga. WebView2, con la firma de Microsoft | `prueba_instalador`, `prueba_deb` |
+| Un programa con el mismo nombre en la carpeta actual | Se ejecuta por ruta completa, nunca por nombre suelto | `prueba_revision`, `prueba_auditoria_fable` |
+| Programas que quedan corriendo al cerrar | Se cierran con Moviola | `prueba_hijos` |
+| Alguien usa las variables de prueba para cambiar un programa por otro | Una copia instalada las ignora | `prueba_auditoria_fable` |
+| Un zip que escribe fuera de su carpeta | Cada entrada se resuelve y se compara con la carpeta de destino | `prueba_deb` |
+| Una biblioteca que le avisa a su fabricante por su cuenta | ONNX Runtime corre con `ORT_DISABLE_TELEMETRY`, puesta antes de cargarlo. En Linux, la 1.32.0 guardaba un identificador del equipo y buscaba un servidor de Microsoft | `prueba_privacidad` |
+
+## 4. Qué sale de la computadora
+
+| Cuándo | Qué se conecta | A dónde |
+| --- | --- | --- |
+| Al usar el programa | Nada |  |
+| Al tocar «Bajar de YouTube» | yt-dlp, que ejecuta con Deno el JavaScript de YouTube | YouTube |
+| Al instalar | El instalador de Windows o `moviola-componentes` en Linux | GitHub, Hugging Face, PyPI y Microsoft (WebView2) |
+
+Moviola no guarda datos de uso, no tiene cuentas y no manda informes de errores. El registro `editor.log` queda en el disco.
+
+## 5. Lo que queda abierto
+
+Los tres primeros salen de la auditoría de la 1.5. Los demás ya estaban en `SECURITY.md`.
+
+| Riesgo | Estado |
+| --- | --- |
+| **ONNX Runtime en Windows no se midió en marcha.** El paquete `onnxruntime-directml` 1.24.3 se revisó sin ejecutarlo y no trae una dirección a la que mandar datos | Sin comprobar. `ORT_DISABLE_TELEMETRY` se pone igual en los tres sistemas |
+| **Una foto preparada puede hacer que Pillow ejecute Ghostscript.** Pillow reconoce el archivo por su contenido: un PostScript llamado `foto.jpg` entra como EPS | Abierto. Se cierra con `EpsImagePlugin.gs_binary = False` o limitando los formatos al abrir |
+| El instalador de Windows baja el modelo LaMa de la rama `main` de su repositorio | Abierto. La suma SHA-256 lo protege. Conviene la revisión fija que ya usa Linux |
+| La llave es la única barrera. Quien la tiene puede abrir cualquier medio y exportar a cualquier carpeta del usuario | Aceptado. La llave vive en la memoria y en la dirección de la página |
+| yt-dlp ejecuta código de YouTube | Aceptado. Deno con versión fija. Solo a pedido de la persona |
+| El instalador y los `.bat` no están firmados | Aceptado |
+| En Linux, si Moviola muere en el instante en que lanza un programa, ese programa puede quedar vivo | Aceptado. Muy improbable |
+
+## 6. Cuándo revisar este documento
+
+- Cuando el servidor atiende algo nuevo: un método que recibe rutas, un prefijo montado.
+- Cuando se suma una biblioteca o un programa que lee archivos del usuario.
+- Cuando se suma una descarga.
+- Antes de cada versión, junto con la auditoría.

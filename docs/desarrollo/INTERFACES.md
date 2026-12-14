@@ -1,0 +1,127 @@
+# Interfaces y datos de Moviola
+
+Moviola tiene cinco interfaces: el servidor local, la API que la página llama, el archivo de proyecto, el contrato con el modo Fotos y la línea de comandos. Este documento reemplaza a [`CONTRATO.md`](CONTRATO.md), que describe la primera etapa. Los datos salen del código de `integracion`, camino a la 1.5 (diciembre de 2026).
+
+## El servidor local
+
+Escucha solo en `127.0.0.1`, en un puerto libre. Toda dirección empieza con la llave: `http://127.0.0.1:<puerto>/<llave>/…`.
+
+| Pedido | Qué entrega |
+| --- | --- |
+| `GET /<llave>/` y los archivos de `web/` | La página. Solo extensiones de una lista, sin salir de la carpeta |
+| `GET /<llave>/idioma.js` | El idioma elegido y sus textos |
+| `POST /<llave>/api/<método>` | Una llamada a la API. Entra y sale JSON. El cuerpo no pasa de 16 MB |
+| `GET /<llave>/frame?n=<cuadro>&w=<ancho>&f=<fuente>` | Un cuadro en JPEG. `f` es opcional y tiene la forma `s` más un número |
+| `GET /<llave>/media/…`, `extra/…`, `imagen/…` | El medio abierto, un audio agregado o una imagen de un efecto. Admite pedidos por tramos (`Range`) |
+| `/<llave>/aerografo/…` | El modo Fotos, montado bajo ese prefijo |
+
+Cada pedido pasa estos controles, en este orden:
+
+| Control | Si falla |
+| --- | --- |
+| `Host` es uno de los propios | 421 |
+| La llave de la ruta coincide (comparación de tiempo constante) | 404 |
+| En un `GET`, `Sec-Fetch-Site` no es `cross-site` | 403 |
+| En un `POST`, `Origin` es el propio | 403 |
+| En un `POST`, `Content-Type` es `application/json` (lo montado juzga el suyo) | 415 |
+| El cuerpo no pasa del tope | 413 |
+
+La página viaja con esta política: `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; font-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`.
+
+## La API
+
+Son 134 métodos. `app.API` hereda de ocho clases de `api/` y arma el diccionario que el servidor atiende: un método que no está ahí no existe para la página.
+
+| Clase | Archivo | Métodos | Ejemplos |
+| --- | --- | --- | --- |
+| `ProyectoAPI` | `api/proyecto.py` | 15 | `abrir`, `abrir_proyecto`, `guardar_proyecto`, `recientes`, `abrir_recuperacion`, `elegir_archivo` |
+| `EdicionAPI` | `api/edicion.py` | 10 | `agregar_audio`, `analizar_silencios`, `analizar_escenas`, `sincronizar_audio`, `medir_volumen` |
+| Operaciones de edición | `api/base.py`, `motor/proyecto.py` | 50 | `editar_dividir`, `editar_borrar_rango`, `editar_mover_clip`, `editar_deshacer`, `editar_subtitulos_poner` |
+| `MediosAPI` | `api/medios.py` | 16 | `agregar_medio`, `elegir_medios`, `abrir_con_fotos`, `fotos_iniciar`, `proxy_estado`, `cuadro_a_fotos` |
+| `ExportarAPI` | `api/exportar.py` | 11 | `exportar_opciones`, `exportar_iniciar`, `exportar_estado`, `lote_iniciar`, `mostrar_en_carpeta` |
+| `IAAPI` | `api/ia.py` | 14 | `transcribir_iniciar`, `traducir_iniciar`, `objeto_seguir_iniciar`, `caras_cuadro`, `fondo_cuadro` |
+| `DescargasAPI` | `api/descargas.py` | 5 | `descargar_iniciar`, `descargar_estado`, `descargar_cancelar` |
+| `SistemaAPI` | `api/sistema.py` | 10 | `acerca_de`, `gpu_estado`, `gpu_modo`, `idiomas`, `idioma_elegir`, `hay_modo_fotos` |
+| `SelectorAPI` | `api/selector.py` | 3 | `selector_esperar`, `selector_listar`, `selector_responder` |
+
+Reglas que cumplen todos:
+
+- Devuelven un diccionario. Un error es `{"error": "texto para una persona"}`. Cancelar un cuadro de archivos es `{"cancelado": true}`.
+- Una operación de edición devuelve el proyecto ya cambiado. Los subtítulos y los objetos viajan solo si cambiaron.
+- Las 50 operaciones `editar_*` se arman de una lista (`OPERACIONES_EDICION`) y llaman al método del mismo nombre del proyecto, con el candado tomado.
+- Un trabajo largo tiene tres métodos: `…_iniciar`, `…_estado` y `…_cancelar`. La página consulta el estado hasta que dice `listo` o trae un error.
+- Los números que no son finitos (`NaN`, infinito) se rechazan al entrar y no se escriben al salir.
+
+## El archivo de proyecto (`.moviola`)
+
+Es JSON, versión 1. Guarda rutas y decisiones, nunca el contenido de los medios.
+
+| Clave | Qué guarda |
+| --- | --- |
+| `version` | `1` |
+| `fuentes` | Por id: `ruta`, `ruta_relativa`, `tipo`, `duracion`, `ancho`, `alto`, `fps`, `vfr`, `rotacion`, `inicio`, `pistas_audio` |
+| `pistas` | Lista de pistas: `id`, `tipo`, `nombre`, `silenciada`, `clips` |
+| `duracion` | Duración total, en segundos |
+| `salida` | Formato de salida, por ejemplo `{"formato": "original"}` |
+| `n` | Contadores de ids: `clip`, `grupo`, `fuente`, `efecto`, `sub`, `pal`, `objeto`. Al abrir se recalculan |
+| `subtitulos` | `frases`, `estilo`, `palabras` y `huella` |
+| `objetos` | Los objetos marcados para seguir |
+
+Cada clip lleva: `id`, `fuente`, `desde`, `hasta`, `inicio`, `grupo`, `volumen`, `fade_in`, `fade_out`, `curva_in`, `curva_out`, `color_fundido`, `efectos`, `transicion`, `velocidad`, `mantener_tono`, `interpolar` y `reversa`.
+
+Lo que el diseño garantiza:
+
+- **Se valida entero antes de abrir:** tipos, rangos y cada valor que llega a FFmpeg, contra su lista. Un archivo dañado no cambia lo que está abierto.
+- **No acepta rutas de red** (`\\servidor\…`).
+- **Se escribe sin estados a medias:** primero a un temporal con el número de proceso, después se reemplaza. El guardado anterior queda como `.bak`.
+- **Se puede mudar:** `ruta_relativa` permite mover la carpeta entera a otro disco.
+- **Recuperación:** cada Moviola abierta escribe su `recuperacion-<proceso>.moviola` junto a los ajustes.
+
+La tabla de tiempos de cada fuente no se guarda: se vuelve a leer del archivo.
+
+## El contrato con el modo Fotos
+
+Fotos es una página aparte dentro de un marco. Las dos se entienden por cuatro puntos:
+
+| Punto | Detalle |
+| --- | --- |
+| Dirección | `aerografo/?dentro=1`. Con `dentro=1`, Fotos esconde su barra y usa la de Moviola |
+| Lo que Moviola le pide | `window.Fotos`: `abrir()`, `abrirRuta(ruta)`, `exportar()`, `exportarPara(…)` y `estado()`, que devuelve si hay foto, su nombre y si tiene cambios |
+| Lo que Fotos avisa | Mensajes entre ventanas. Moviola comprueba el origen y que vengan de su propio marco |
+| El servidor de Fotos | `aerografo/servidor.py`, con 28 operaciones: `subir`, `abrir_ruta`, `cambiar`, `vista`, `deshacer`, `quitar_fondo`, `seleccionar`, `borrar`, `exportar`, `lote_iniciar` y otras |
+
+Moviola tiene además dos métodos para el camino entre los dos: `cuadro_a_fotos` manda el cuadro que se ve al modo Fotos, y `agregar_medio` trae la foto exportada como clip.
+
+## La línea de comandos
+
+`moviola.py` hace sin ventana lo mismo que las recetas. No usa internet.
+
+| Comando | Qué hace |
+| --- | --- |
+| `presets` | Muestra las recetas disponibles |
+| `procesar` | Aplica una receta a uno o muchos archivos, carpetas o `*.mp4` |
+| `exportar` | Exporta un video, un audio o un `.moviola` tal cual está |
+| `silencios` | Lista los silencios de un archivo, sin cambiar nada |
+| `transcribir` | Escribe `.srt`, `.vtt` y `.txt` con lo que se dice |
+| `medir` | Mide el volumen: LUFS, pico y rango |
+| `herramientas` | Dice qué herramientas están instaladas |
+
+## Variables de entorno
+
+| Variable | Para qué |
+| --- | --- |
+| `MOVIOLA_IDIOMA` | Fuerza el idioma de la interfaz. Los ajustes del usuario mandan sobre ella |
+| `EDITOR_AJUSTES` | Otro archivo de ajustes. Lo usan las pruebas para no tocar los del usuario |
+| `EDITOR_SIN_GPU` | No corre la detección de la placa de video al crear la API |
+| `MOVIOLA_SIN_PYAV`, `MOVIOLA_ANDROID` | Prueban en una PC el motor sin PyAV y el comportamiento del teléfono |
+| `MOVIOLA_DEEPFILTER`, `MOVIOLA_SEPARAR`, `MOVIOLA_YTDLP` y otras | Ganchos de prueba: cambian un programa o un modelo por otro de mentira. Una copia instalada los ignora |
+| `ORT_DISABLE_TELEMETRY` | La pone Moviola al arrancar, si nadie la definió, para que ONNX Runtime no mande telemetría |
+
+## Dónde guarda cada cosa
+
+| Qué | Windows | Linux |
+| --- | --- | --- |
+| Ajustes y recuperación | `%LOCALAPPDATA%\Moviola` | `~/.local/share/moviola` |
+| Registro (`editor.log`) | Junto al programa o en `%LOCALAPPDATA%\Moviola` | `~/.local/state/moviola` |
+| Caché de copias livianas | `%LOCALAPPDATA%\Moviola\cache` | `~/.cache/moviola` |
+| Herramientas y modelos | `%LOCALAPPDATA%\Programs` | `~/.local/share/moviola/programas` |
