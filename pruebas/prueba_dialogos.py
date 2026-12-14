@@ -93,6 +93,17 @@ def main():
     except OSError:
         pass
     ok(len(v.pedidos) == 9, "se abrieron los 9 cuadros", str(len(v.pedidos)))
+    print("=== «Crear un proyecto»: la clase de cada archivo sale de lo que tiene adentro ===")
+    nota = os.path.join(ex.TMP, "nota-de-voz.mp4")                  # nombre de video, pero solo sonido
+    ex.ffmpeg("-f", "lavfi", "-i", "sine=f=440:d=2", "-c:a", "aac", nota)
+    cancion = ex.crear_musica(os.path.join(ex.TMP, "cancion.mp3"), dur=2)
+    roto = os.path.join(ex.TMP, "roto.mp4")
+    with open(roto, "w") as f:
+        f.write("esto no es un video")
+    clases = [api._clase_de_medio(x) for x in (src, nota, cancion, roto, os.path.join(ex.TMP, "no-esta.mp4"))]
+    ok(clases == ["video", "audio", "audio", "video", "video"],
+       "un video es video; un .mp4 que solo tiene sonido es audio; lo que no se puede leer queda como video (lo avisa abrir())", str(clases))
+
     print("=== los mismos cuadros, en cada idioma ===")
     # pywebview rechaza un tipo de archivo cuyo nombre tenga una coma, y varias traducciones la tienen («Video, audio, photos and
     # projects»): en ocho idiomas «Editar un video» y «Crear un proyecto» contestaban «No pude abrir el selector de archivos».

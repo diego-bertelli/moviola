@@ -173,12 +173,25 @@ class MediosAPI:
             rutas = _elegir(self.ventana, 'varios', 'Elegir videos, fotos y audios', TIPOS_PROYECTO)
             if not rutas:
                 return {'cancelado': True}
-            audios = tuple('.' + e for e in _EXT_AUDIO.split(';'))
-            tipos = ['foto' if fotos_mod.es_foto_fija(r) else 'audio' if str(r).lower().endswith(audios) else 'video' for r in rutas]
-            return {'rutas': list(rutas), 'tipos': tipos}
+            return {'rutas': list(rutas), 'tipos': [self._clase_de_medio(r) for r in rutas]}
         except Exception as e:
             _registrar('elegir medios fallo: ' + repr(e))
             return {'error': 'No pude abrir el selector de archivos.'}
+
+    @staticmethod
+    def _clase_de_medio(ruta):
+        """'foto', 'audio' o 'video'. Un archivo con nombre de video que solo tiene sonido (una nota de voz en .mp4 o .3gp, un
+        .webm de audio) es un audio: si no, «Crear un proyecto» lo abría como proyecto de audio y después le ponía los videos y
+        las fotos en una pista de video que en ese modo no se ve ni se exporta. Lo que no se puede leer queda como 'video': al
+        abrirlo se da el aviso de siempre."""
+        if fotos_mod.es_foto_fija(ruta):
+            return 'foto'
+        if str(ruta).lower().endswith(tuple('.' + e for e in _EXT_AUDIO.split(';'))):
+            return 'audio'
+        try:
+            return 'video' if cuadros.tiene_imagen(ruta) else 'audio'
+        except Exception:
+            return 'video'
 
     def abrir_con_fotos(self, rutas):
         """Un proyecto con fotos y videos, en ese orden, cuando lo primero es una foto (abrir() la mandaría al modo Fotos)."""

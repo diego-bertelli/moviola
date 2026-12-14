@@ -98,6 +98,18 @@ def datos_audio(ruta):
             "canales": int(pista.get("channels") or 0), "frecuencia": int(_fraccion(pista.get("sample_rate")))}
 
 
+def tiene_imagen(ruta):
+    """True si el archivo tiene una pista de video de verdad (la tapa de un disco no cuenta). Solo lee la descripción del
+    archivo, sin armar el índice de cuadros: sirve para clasificar muchos archivos de una vez («Crear un proyecto»)."""
+    if HAY_PYAV:
+        from motor.video import pista_de_video
+        with _av.open(ruta, options=dict(OPCIONES_SOLO_ARCHIVOS)) as contenedor:
+            return pista_de_video(contenedor) is not None
+    from motor.video_cli import _es_portada
+    datos = json.loads(_ffprobe("-show_streams", "-of", "json", ruta) or "{}")
+    return any(f.get("codec_type") == "video" and not _es_portada(f) for f in datos.get("streams") or [])
+
+
 # ---------------------------------------------------------------- los paquetes de la pista de video
 
 def _paquetes(ruta, indice, campos):
