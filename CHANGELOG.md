@@ -20,6 +20,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 - **Con el dedo, nada que se toque mide menos de 44 px** (pantallas táctiles: `@media (pointer: coarse)`).
 
 ### Corregido
+- **Las fotos HEIC (iPhone) y RAW van al modo Fotos.** Abiertas con «Abrir…», desde el explorador o arrastradas, se tomaban como un video de un cuadro; «Abrir…» ahora también las muestra.
+- **Un archivo disfrazado de foto ya no llega a otro lector.** Las imágenes se abren solo con los formatos de foto: un PostScript renombrado `.jpg` hacía que se ejecutara Ghostscript (en las computadoras que lo tienen, casi cualquier Linux de escritorio).
+- **Teléfono: lo que elegís no se pierde al cambiar de carpeta**, y se ve cuántos hay elegidos.
+- **«Crear un proyecto» con fotos muestra por cuál va y se puede detener.** Antes quedaba un cartel fijo hasta el final.
 - **La barra de arriba en una sola fila a 1366 y 1440 px.** Con «Audio» en el selector, «Exportar…» bajaba a una segunda fila en esos anchos (en la 1.4.0 entraba).
 - **«Crear un proyecto»: un archivo con nombre de video que solo tiene sonido** (una nota de voz en `.mp4` o `.3gp`) va con los audios. Antes abría un proyecto de audio y le ponía los videos y las fotos en una pista que en ese modo no se ve ni se exporta.
 - **«Crear un proyecto» ya no toca el proyecto anterior si el primer archivo no se puede abrir.** Avisaba el error, pero le sumaba el resto de los archivos al proyecto que estaba abierto, decía «Proyecto creado» y ofrecía guardarlo.

@@ -133,12 +133,18 @@ def _correr(w, tel):
     tocar_fila(w, "clip 2.mp4")
     tocar_fila(w, "clip 2.mp4")          # se arrepiente de uno
     ok(js(w, "[...document.querySelectorAll('#sel-lista .sel__fila[aria-pressed=\"true\"]')].length") == 1, "tocar marca y volver a tocar desmarca")
+    CUANTOS = "document.getElementById('sel-cuantos').textContent"
     tocar_fila(w, "Viaje")
-    ok(filas_son(w, ["playa.mp4"]) and js(w, "document.getElementById('sel-aceptar').disabled"), "al cambiar de carpeta se empieza de nuevo (el botón se apaga)")
+    ok(filas_son(w, ["playa.mp4"]) and js(w, "!document.getElementById('sel-aceptar').disabled") and esperar(w, CUANTOS + " === '1 elegido'", 5),
+       "al cambiar de carpeta lo elegido sigue elegido, y se dice cuántos son", str(js(w, CUANTOS)))
     tocar_fila(w, "playa.mp4")
+    ok(esperar(w, CUANTOS + " === '2 elegidos'", 5), "uno más de otra carpeta: 2 elegidos", str(js(w, CUANTOS)))
+    clic(w, "sel-arriba")
+    ok(filas_son(w, ["Viaje", "clip 2.mp4", "clip 10.mp4"]) and js(w, "[...document.querySelectorAll('#sel-lista .sel__fila[aria-pressed=\\\"true\\\"]')].length") == 1,
+       "y al volver, el elegido aparece marcado")
     clic(w, "sel-aceptar")
     ok(esperar(w, "!" + ABIERTO, 10), "«Abrir» cierra el selector")
-    ok(esperar(w, "Object.keys(S.proy.fuentes).length === %d" % (antes + 1), 30), "y suma lo elegido en la carpeta que se ve",
+    ok(esperar(w, "Object.keys(S.proy.fuentes).length === %d" % (antes + 2), 30), "y suma lo elegido en las dos carpetas",
        str(js(w, "Object.keys(S.proy.fuentes).length")))
 
     print("=== 3. guardar el proyecto ===")

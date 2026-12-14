@@ -249,8 +249,8 @@ class IAAPI:
         if isinstance(fuente, str):
             return {'error': fuente}
         try:
-            from PIL import Image
-            with Image.open(archivo) as im:
+            from motor.fotos import abrir_imagen
+            with abrir_imagen(archivo) as im:
                 aspecto_logo = im.width / float(im.height)
         except (OSError, ValueError, ZeroDivisionError):
             return {'error': 'No pude abrir la imagen del logo: elegila de nuevo en el efecto.'}

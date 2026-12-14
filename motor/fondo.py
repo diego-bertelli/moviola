@@ -23,6 +23,8 @@ import os
 
 import numpy as np
 from PIL import Image, ImageFilter
+
+from motor.fotos import abrir_imagen
 from motor import como_conseguir as _como_conseguir, ONNX_PIP as _ONNX_PIP
 from motor import carpeta_programas as _carpeta_programas, EXE as _EXE      # dónde y cómo se llaman los programas en este sistema
 from motor import gancho_de_prueba as _gancho      # las variables de las pruebas no valen en una copia repartida
@@ -154,7 +156,7 @@ class Fondo:
             if not ruta or not os.path.isfile(ruta):
                 raise ErrorFondo("Falta la imagen de fondo de «Quitar el fondo»: elegila en el efecto.")
             try:
-                with Image.open(ruta) as im:
+                with abrir_imagen(ruta) as im:
                     im = im.convert("RGB")
                     # que cubra todo el cuadro sin deformarse (se recorta lo que sobra, centrado)
                     s = max(ancho / float(im.width), alto / float(im.height))

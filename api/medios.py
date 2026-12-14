@@ -193,24 +193,14 @@ class MediosAPI:
         except Exception:
             return 'video'
 
-    def abrir_con_fotos(self, rutas):
-        """Un proyecto con fotos y videos, en ese orden, cuando lo primero es una foto (abrir() la mandaría al modo Fotos)."""
-        if not isinstance(rutas, list) or not rutas or len(rutas) > 500:
-            return {'error': 'Elegí entre 1 y 500 fotos.'}
-        rutas = [os.path.abspath(str(x)) for x in rutas]
-        if any(es_ruta_de_red(x) for x in rutas):
-            return {'error': 'Moviola no abre archivos de una carpeta de red: copialo a esta PC.'}
-        for x in rutas:
-            if not os.path.isfile(x):
-                return {'error': 'No encontré el archivo: ' + x}
-        return self._abrir_fotos(rutas, {'formato': 'foto'})
-
     def agregar_medio(self, ruta):
         """Suma un video al panel de medios (no lo pone en la linea de tiempo: eso lo hace editar_insertar_fuente). Si ya esta, devuelve el que hay."""
         try:
             ruta = os.path.abspath(ruta)
             if not os.path.isfile(ruta):
                 return {'error': 'No encontré el archivo: ' + ruta}
+            if fotos_mod.es_solo_de_fotos(ruta):
+                return {'error': 'Las fotos HEIC y RAW se abren en el modo Fotos; al video se suman en JPG o PNG.'}
             with self._lock_proyecto:
                 if self.proyecto is None:
                     return {'error': 'Primero abrí un video o un proyecto.'}
@@ -310,9 +300,9 @@ class MediosAPI:
     @staticmethod
     def _cuadro_de_foto(ruta):
         """El cuadro con la forma de la foto (ya girada), con el lado mayor en 1920."""
-        from PIL import Image, ImageOps
+        from PIL import ImageOps
         try:
-            with Image.open(ruta) as im:
+            with fotos_mod.abrir_imagen(ruta) as im:
                 w, h = ImageOps.exif_transpose(im).size
         except Exception:
             raise fotos_mod.ErrorFoto('No pude leer la foto %s.' % os.path.basename(ruta))

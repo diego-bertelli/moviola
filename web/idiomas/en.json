@@ -1552,5 +1552,9 @@
  "— {} · {} · −{} s de silencios": "— {} · {} · −{} s of silences",
  "▶ Escuchar": "▶ Listen",
  "◀ Mover antes": "◀ Move earlier",
- "◀ reversa": "◀ reverse"
+ "◀ reversa": "◀ reverse",
+ "1 elegido": "1 selected",
+ "{} elegidos": "{} selected",
+ "Se detuvo: el proyecto quedó con lo que se llegó a sumar.": "Stopped: the project kept what had been added so far.",
+ "Las fotos HEIC y RAW se abren en el modo Fotos; al video se suman en JPG o PNG.": "HEIC and RAW photos open in Photo mode; add them to a video as JPG or PNG."
 }

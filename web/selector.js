@@ -15,7 +15,7 @@
 const sel = {
   dlg: $('dlg-selector'), titulo: $('sel-titulo'), raices: $('sel-raices'), arriba: $('sel-arriba'), donde: $('sel-carpeta'),
   lista: $('sel-lista'), vacia: $('sel-vacia'), permiso: $('sel-permiso'), campo: $('sel-nombre-campo'), nombre: $('sel-nombre'), error: $('sel-error'),
-  cancelar: $('sel-cancelar'), aceptar: $('sel-aceptar'),
+  cancelar: $('sel-cancelar'), aceptar: $('sel-aceptar'), cuantos: $('sel-cuantos'),
   pedido: null, carpeta: null, subir: null, elegidos: [], reemplazar: false, alTerminar: null, ocupado: false
 };
 
@@ -40,6 +40,9 @@ function selBotones() {
   sel.aceptar.disabled = sel.ocupado || (p.modo === 'varios' ? !sel.elegidos.length
     : p.modo === 'carpeta' ? !sel.carpeta : !sel.carpeta || !sel.nombre.value.trim());
   sel.arriba.disabled = sel.ocupado || !sel.carpeta;
+  const n = p.modo === 'varios' ? sel.elegidos.length : 0;      // puede haber elegidos en carpetas que ahora no se ven
+  sel.cuantos.hidden = !n;
+  sel.cuantos.textContent = n === 1 ? '1 elegido' : n ? n + ' elegidos' : '';
 }
 
 function selFila(e) {
@@ -57,7 +60,7 @@ function selFila(e) {
     peso.className = 'sel__peso';
     peso.textContent = selTamano(e.tamano);
     b.appendChild(peso);
-    if (sel.pedido.modo === 'varios') b.setAttribute('aria-pressed', 'false');
+    if (sel.pedido.modo === 'varios') b.setAttribute('aria-pressed', sel.elegidos.includes(e.ruta) ? 'true' : 'false');
   }
   b.addEventListener('click', () => { if (e.carpeta) selIr(e.ruta); else selTocarArchivo(e, b); });
   li.appendChild(b);
@@ -71,7 +74,7 @@ async function selIr(carpeta) {
   sel.ocupado = false;
   if (!r || r.error) { selAviso((r && r.error) || 'No pude leer esa carpeta.'); selBotones(); return; }
   selAviso('');
-  sel.carpeta = r.carpeta; sel.subir = r.arriba; sel.elegidos = []; sel.reemplazar = false;
+  sel.carpeta = r.carpeta; sel.subir = r.arriba; sel.reemplazar = false;      // lo elegido queda: se juntan cosas de varias carpetas
   sel.raices.textContent = '';
   (r.raices || []).forEach((raiz) => {
     const b = document.createElement('button');

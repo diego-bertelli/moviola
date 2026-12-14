@@ -29,6 +29,17 @@ class ErrorFormato(ValueError):
     pass
 
 
+# Lo que Pillow puede abrir de un archivo ajeno (HEIF lo agrega pillow-heif). Pillow reconoce el formato por lo que hay
+# adentro, no por el nombre: sin esta lista, un PostScript renombrado «foto.jpg» hacía que Pillow ejecutara Ghostscript.
+FORMATOS_PIL = ("JPEG", "MPO", "PNG", "GIF", "BMP", "TIFF", "WEBP", "HEIF")
+
+
+def abrir_imagen(fuente):
+    """Image.open, pero solo con los formatos de foto de FORMATOS_PIL (ruta o archivo en memoria)."""
+    Image.init()
+    return Image.open(fuente, formats=[f for f in FORMATOS_PIL if f in Image.OPEN])
+
+
 def es_raw(nombre):
     return os.path.splitext(nombre or "")[1].lower() in EXT_RAW
 
@@ -48,7 +59,7 @@ def abrir_raw(datos):
 def exif_de(datos):
     """El EXIF del archivo (fecha, cámara…) si Pillow lo lee; en un RAW suele estar en la miniatura TIFF incluida."""
     try:
-        e = Image.open(io.BytesIO(datos)).getexif()
+        e = abrir_imagen(io.BytesIO(datos)).getexif()
         e = dict(e)
         out = Image.Exif()
         for k, v in e.items():

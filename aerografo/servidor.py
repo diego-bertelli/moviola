@@ -293,8 +293,7 @@ class _Logica:
             if not isinstance(dato, str):
                 return self._error("Falta la máscara de lo que querés borrar.")
             try:
-                from PIL import Image
-                m = Image.open(io.BytesIO(base64.b64decode(dato.split(",")[-1], validate=True)))
+                m = formatos.abrir_imagen(io.BytesIO(base64.b64decode(dato.split(",")[-1], validate=True)))
                 if m.width * m.height > 40_000_000:
                     return self._error("La máscara es demasiado grande.")
                 m = m.convert("L")

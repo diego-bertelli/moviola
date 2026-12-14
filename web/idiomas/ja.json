@@ -1552,5 +1552,9 @@
  "— {} · {} · −{} s de silencios": "— {} · {} · 無音 −{} 秒",
  "▶ Escuchar": "▶ 再生",
  "◀ Mover antes": "◀ 前へ移動",
- "◀ reversa": "◀ 逆再生"
+ "◀ reversa": "◀ 逆再生",
+ "1 elegido": "1件選択中",
+ "{} elegidos": "{}件選択中",
+ "Se detuvo: el proyecto quedó con lo que se llegó a sumar.": "停止しました。プロジェクトには追加できた分だけが残っています。",
+ "Las fotos HEIC y RAW se abren en el modo Fotos; al video se suman en JPG o PNG.": "HEICとRAWの写真は写真モードで開きます。動画にはJPGかPNGで追加してください。"
 }

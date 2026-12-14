@@ -240,7 +240,7 @@ _TODAS = (_EXT_VIDEO + ';' + _EXT_AUDIO).split(';')
 EXT_PROYECTO = '.moviola'
 _EXT_FOTO = ';'.join(fotos_mod.EXTENSIONES)
 TIPOS = (
-    'Video audio fotos y proyectos (' + ';'.join('*.' + e for e in _TODAS + list(fotos_mod.EXTENSIONES) + ['moviola']) + ')',
+    'Video audio fotos y proyectos (' + ';'.join('*.' + e for e in _TODAS + list(fotos_mod.EXTENSIONES + fotos_mod.SOLO_EN_FOTOS) + ['moviola']) + ')',
     'Video y audio (' + ';'.join('*.' + e for e in _TODAS) + ')',
     'Todos los archivos (*.*)',
 )

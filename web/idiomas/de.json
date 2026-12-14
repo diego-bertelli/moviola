@@ -1552,5 +1552,9 @@
  "— {} · {} · −{} s de silencios": "— {} · {} · −{} s Stille",
  "▶ Escuchar": "▶ Anhören",
  "◀ Mover antes": "◀ Nach vorn verschieben",
- "◀ reversa": "◀ rückwärts"
+ "◀ reversa": "◀ rückwärts",
+ "1 elegido": "1 ausgewählt",
+ "{} elegidos": "{} ausgewählt",
+ "Se detuvo: el proyecto quedó con lo que se llegó a sumar.": "Angehalten: Das Projekt behält, was bis dahin hinzugefügt wurde.",
+ "Las fotos HEIC y RAW se abren en el modo Fotos; al video se suman en JPG o PNG.": "HEIC- und RAW-Fotos werden im Foto-Modus geöffnet; ins Video kommen sie als JPG oder PNG."
 }

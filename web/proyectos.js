@@ -142,18 +142,25 @@ async function crearProyecto() {
   let cursor = 0;                                     // dónde empieza el próximo audio
   if (vistas.length && tipos[rutas.indexOf(vistas[0])] === 'foto') {
     limpiarAvisos();
-    mostrarCargando('Armando el video…');
-    let d;
-    try { d = await llamar('abrir_con_fotos', [vistas]); } catch (e) { d = { error: 'No pude armar el video.' }; }
-    ocultarCargando();
-    if (!d || d.error) { avisar((d && d.error) || 'No pude armar el video.'); return; }
+    const d = await proyectoConFotos(vistas);
+    if (!d) return;                                   // se detuvo: lo que estaba abierto queda como estaba
+    if (d.error) { avisar(d.error); return; }
     aplicarVideo(d.ruta, d);
     if (d.aviso) avisar(d.aviso, 'ojo');
   } else if (vistas.length) {
     // Si el primero no se puede abrir, lo que estaba abierto sigue ahí (abrir() no lo suelta): sin este corte, el resto de
     // los archivos se sumaba al proyecto anterior y se ofrecía guardarlo como si fuera el nuevo.
     if (!(await abrir(vistas[0]))) return;
-    for (const ruta of vistas.slice(1)) {
+    // con fotos entre lo que se suma, cada una tarda: se muestra por cuál va y se puede detener
+    let detenido = false;
+    const conAvance = vistas.slice(1).some((ruta) => tipos[rutas.indexOf(ruta)] === 'foto');
+    for (const [i, ruta] of vistas.slice(1).entries()) {
+      if (conAvance) {
+        if (i === 0) { mostrarAvance(''); fo.detener = () => { detenido = true; fo.cancelar.disabled = true; }; }
+        if (detenido) break;
+        fo.barra.style.width = Math.round((i + 1) / vistas.length * 100) + '%';
+        fo.progresoTexto.textContent = 'Preparando… ' + (i + 1) + ' de ' + (vistas.length - 1);
+      }
       let m;
       try { m = await llamar('agregar_medio', [ruta]); } catch (e) { m = { error: 'No pude agregar ese archivo.' }; }
       if (m && m.proyecto) aplicarProyecto(m.proyecto);
@@ -161,6 +168,8 @@ async function crearProyecto() {
       if (m.repetido) continue;
       await operar('insertar_fuente', [m.fuente]);
     }
+    if (conAvance) cerrarAvance();
+    if (detenido) { avisar('Se detuvo: el proyecto quedó con lo que se llegó a sumar.', 'ojo'); return; }
   } else {
     if (!(await abrir(audios[0]))) return;
     cursor = S.proy.duracion;

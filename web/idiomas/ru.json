@@ -1552,5 +1552,9 @@
  "— {} · {} · −{} s de silencios": "— {} · {} · −{} с пауз",
  "▶ Escuchar": "▶ Слушать",
  "◀ Mover antes": "◀ Переместить раньше",
- "◀ reversa": "◀ назад"
+ "◀ reversa": "◀ назад",
+ "1 elegido": "Выбран 1 файл",
+ "{} elegidos": "Выбрано файлов: {}",
+ "Se detuvo: el proyecto quedó con lo que se llegó a sumar.": "Остановлено: в проекте осталось то, что успело добавиться.",
+ "Las fotos HEIC y RAW se abren en el modo Fotos; al video se suman en JPG o PNG.": "Фото HEIC и RAW открываются в режиме «Фото»; в видео добавляйте их в JPG или PNG."
 }

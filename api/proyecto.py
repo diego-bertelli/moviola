@@ -191,13 +191,18 @@ class ProyectoAPI:
     def es_foto_suelta(self, ruta):
         """¿Abrir `ruta` la manda al modo Fotos? Entonces el proyecto de video queda como está y no hay nada que preguntar."""
         ruta = str(ruta)
-        return {'foto': not ruta.lower().endswith(EXT_PROYECTO) and fotos_mod.es_foto_fija(ruta) and self.hay_modo_fotos()['hay']}
+        return {'foto': not ruta.lower().endswith(EXT_PROYECTO) and (fotos_mod.es_foto_fija(ruta) or fotos_mod.es_solo_de_fotos(ruta))
+                and self.hay_modo_fotos()['hay']}
 
     def abrir(self, ruta):
         """Abre un video o un audio como proyecto nuevo (o, si es un archivo .moviola, abre ese proyecto; o, si es una foto, un
         proyecto con esa foto, del tamaño de la foto). Con el modo Fotos, una foto sola no arma un proyecto: devuelve {'foto': {'ruta'}} y la página la abre en Fotos)."""
         if str(ruta).lower().endswith(EXT_PROYECTO):
             return self.abrir_proyecto(ruta)
+        if fotos_mod.es_solo_de_fotos(ruta) and self.hay_modo_fotos()['hay']:          # HEIC o RAW: solo existen en el modo Fotos
+            if not os.path.isfile(ruta):
+                return {'error': 'No encontré el archivo: ' + str(ruta)}
+            return {'foto': {'ruta': os.path.abspath(ruta)}}
         if fotos_mod.es_foto_fija(ruta):
             if self.hay_modo_fotos()['hay']:          # una foto sola se edita en el modo Fotos: la página lo abre (para hacer un video: «Video con fotos»)
                 if not os.path.isfile(ruta):

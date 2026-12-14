@@ -141,7 +141,34 @@ def _correr(w, api, rutas, destino):
     time.sleep(4)
     ok(js(w, PISTAS) == antes, "y no le suma el resto de los archivos al proyecto anterior", str(js(w, PISTAS))[:160])
 
-    print("=== 6. errores ===")
+    print("=== 6. con muchas fotos: se ve el avance y se puede detener sin tocar lo que estaba abierto ===")
+    from motor import fotos as fotos_mod
+    lentas = []
+    for i in range(4):
+        x = os.path.join(ex.TMP, "lenta%d.png" % i)
+        Image.new("RGB", (640, 480), (40 * i, 120, 160)).save(x)
+        lentas.append(x)
+    de_verdad = fotos_mod.video_de_foto
+    fotos_mod.video_de_foto = lambda *a, **k: (time.sleep(3), de_verdad(*a, **k))[1]
+    try:
+        antes = js(w, PISTAS)
+        ELECCION.update(rutas=lentas, tipos=["foto"] * 4)
+        w.evaluate_js("document.getElementById('btn-ir-inicio').click()")
+        w.evaluate_js("document.getElementById('btn-crear-proyecto').click()")
+        time.sleep(1)
+        w.evaluate_js("[...document.querySelectorAll('dialog[open] button')].find(b => /sin guardar|descartar/i.test(b.textContent))?.click()")
+        VISTO = "({abierto: document.getElementById('dlg-fotos').open, titulo: document.getElementById('fo-titulo').textContent, texto: document.getElementById('fo-progreso-texto').textContent, boton: document.getElementById('fo-cancelar').textContent})"
+        ok(esperar(w, "document.getElementById('dlg-fotos').open && /de 4/.test(document.getElementById('fo-progreso-texto').textContent)", 20), "muestra por qué foto va", str(js(w, VISTO)))
+        e = js(w, VISTO)
+        ok(e["titulo"] == "Crear un proyecto" and e["boton"] == "Detener", "con su título y el botón «Detener»", str(e))
+        w.evaluate_js("document.getElementById('fo-cancelar').click()")
+        ok(esperar(w, "!document.getElementById('dlg-fotos').open", 30), "«Detener» cierra el avance")
+        time.sleep(1)
+        ok(js(w, PISTAS) == antes and js(w, "document.getElementById('fo-titulo').textContent === 'Video con fotos'"), "y el proyecto abierto queda como estaba", str(js(w, PISTAS))[:160])
+    finally:
+        fotos_mod.video_de_foto = de_verdad
+
+    print("=== 7. errores ===")
     ok(not os.path.exists(os.path.join(RAIZ, "ultimo-error.log")), "no se escribio ultimo-error.log")
 
 

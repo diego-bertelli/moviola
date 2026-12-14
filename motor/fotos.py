@@ -47,6 +47,28 @@ class ErrorFoto(ValueError):
     """Una foto que no se puede usar; el mensaje se le muestra a la persona."""
 
 
+# Lo que Pillow puede abrir de un archivo ajeno. Pillow reconoce el formato por lo que hay adentro, no por el nombre: sin esta
+# lista, un PostScript renombrado «foto.jpg» entraba como EPS y Pillow ejecutaba Ghostscript sobre él.
+FORMATOS_PIL = ("JPEG", "MPO", "PNG", "GIF", "BMP", "TIFF", "WEBP")
+
+
+def abrir_imagen(fuente):
+    """Image.open, pero solo con los formatos de foto de FORMATOS_PIL (ruta o archivo en memoria)."""
+    from PIL import Image
+    Image.init()
+    return Image.open(fuente, formats=[f for f in FORMATOS_PIL if f in Image.OPEN])
+
+
+# Las que solo entiende el modo Fotos (HEIC/HEIF y RAW de cámara): como clip de video no sirven, pero «abrirlas» tiene que
+# llevar a Fotos (si no, FFmpeg las tomaba como un video de un cuadro). Las de RAW son las de aerografo/fotos/formatos.py.
+SOLO_EN_FOTOS = ("heic", "heif", "cr2", "cr3", "nef", "nrw", "arw", "srf", "sr2", "dng", "raf", "orf", "rw2", "pef", "srw", "x3f",
+                 "3fr", "erf", "kdc", "mrw", "raw", "rwl", "iiq")
+
+
+def es_solo_de_fotos(ruta):
+    return os.path.splitext(str(ruta))[1].lower().lstrip(".") in SOLO_EN_FOTOS
+
+
 def es_foto(ruta):
     return os.path.splitext(str(ruta))[1].lower().lstrip(".") in EXTENSIONES
 
@@ -58,8 +80,7 @@ def es_foto_fija(ruta):
     if os.path.splitext(str(ruta))[1].lower() not in (".gif", ".webp"):
         return True
     try:
-        from PIL import Image
-        with Image.open(ruta) as im:
+        with abrir_imagen(ruta) as im:
             return int(getattr(im, "n_frames", 1) or 1) <= 1
     except Exception:
         return True
@@ -96,7 +117,7 @@ def componer(ruta, ancho, alto, fondo="difuminar"):
     """La foto acomodada al cuadro: una imagen RGB de ancho x alto (PIL)."""
     from PIL import Image, ImageFilter, ImageOps
     try:
-        with Image.open(ruta) as im:
+        with abrir_imagen(ruta) as im:
             im.seek(0)                                        # un GIF animado: el primer cuadro
             im = ImageOps.exif_transpose(im)                  # las fotos del celular vienen de costado con una marca
             im.load()

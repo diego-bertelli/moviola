@@ -1552,5 +1552,9 @@
  "— {} · {} · −{} s de silencios": "— {} · {} · −{} s de silencios",
  "▶ Escuchar": "▶ Escuchar",
  "◀ Mover antes": "◀ Mover antes",
- "◀ reversa": "◀ reversa"
+ "◀ reversa": "◀ reversa",
+ "1 elegido": "1 elegido",
+ "{} elegidos": "{} elegidos",
+ "Se detuvo: el proyecto quedó con lo que se llegó a sumar.": "Se detuvo: el proyecto quedó con lo que se llegó a agregar.",
+ "Las fotos HEIC y RAW se abren en el modo Fotos; al video se suman en JPG o PNG.": "Las fotos HEIC y RAW se abren en el modo Fotos; al video se agregan en JPG o PNG."
 }

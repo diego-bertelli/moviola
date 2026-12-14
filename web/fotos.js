@@ -32,7 +32,10 @@ const fo = {
   armar: $('fo-armar'),
   rutas: [],
   trabajando: false,
-  sondeo: 0
+  sondeo: 0,
+  titulo: $('fo-titulo'),
+  alTerminar: null,      // cuando «Crear un proyecto» usa este diálogo: a quién avisarle que terminó
+  detener: null          // y cómo frenar, si lo que va no es el trabajo de las fotos del motor
 };
 
 const EXT_FOTOS = ['jpg', 'jpeg', 'png', 'bmp', 'gif', 'tif', 'tiff', 'webp'];   // las de motor/fotos.py
@@ -117,7 +120,8 @@ function vigilarFotos() {
       vigilarFotos();
       return;
     }
-    if (e.estado === 'listo') { await abrirFotos(); return; }
+    if (e.estado === 'listo') { await (fo.alTerminar ? terminarPedido() : abrirFotos()); return; }
+    if (fo.alTerminar) { cerrarPedido(e.estado === 'error' ? { error: e.error || 'No pude preparar las fotos.' } : null); return; }
     modoFotos(false);
     if (e.estado === 'error') errorFotos(e.error || 'No pude preparar las fotos.');
   }, 300);
@@ -139,14 +143,70 @@ async function abrirFotos() {
          ' Sumá música en Archivos y guardá el proyecto para no perder el trabajo.', 'info');
 }
 
+/* ---------- el mismo diálogo, para «Crear un proyecto» (sin las opciones: solo el avance y «Detener») ---------- */
+function mostrarAvance(texto) {
+  fo.titulo.textContent = 'Crear un proyecto';
+  fo.cuantas.textContent = '';
+  errorFotos('');
+  modoFotos(true);
+  fo.armar.hidden = true;
+  fo.cancelar.disabled = false;
+  fo.barra.style.width = '0';
+  fo.progresoTexto.textContent = texto;
+  if (!fo.dlg.open) fo.dlg.showModal();
+}
+
+function cerrarAvance() {
+  clearTimeout(fo.sondeo);
+  fo.alTerminar = null;
+  fo.detener = null;
+  modoFotos(false);
+  fo.armar.hidden = false;
+  fo.cancelar.disabled = false;
+  fo.titulo.textContent = 'Video con fotos';
+  if (fo.dlg.open) fo.dlg.close();
+}
+
+function cerrarPedido(resultado) {
+  const listo = fo.alTerminar;
+  cerrarAvance();
+  if (listo) listo(resultado);
+}
+
+async function terminarPedido() {
+  fo.barra.style.width = '100%';
+  fo.progresoTexto.textContent = 'Armando el video…';
+  fo.cancelar.disabled = true;                         // lo que falta ya no se puede frenar
+  let d;
+  try { d = await llamar('fotos_abrir'); } catch (e) { d = { error: 'No pude armar el video.' }; }
+  cerrarPedido(d || { error: 'No pude armar el video.' });
+}
+
+/** Arma un proyecto con fotos y videos (lo primero, una foto). Devuelve lo que contesta fotos_abrir, o null si se detuvo. */
+function proyectoConFotos(rutas) {
+  return new Promise(async (listo) => {
+    fo.rutas = rutas;
+    mostrarAvance('Preparando las fotos…');
+    fo.alTerminar = listo;
+    let r;
+    try { r = await llamar('fotos_iniciar', [rutas, { formato: 'foto' }]); } catch (e) { r = { error: 'No pude preparar las fotos.' }; }
+    if (!r || r.error) { cerrarPedido({ error: (r && r.error) || 'No pude preparar las fotos.' }); return; }
+    fo.progresoTexto.textContent = 'Preparando… 0 de ' + r.total;
+    vigilarFotos();
+  });
+}
+
 fo.boton.addEventListener('click', () => { elegirFotos(); fo.boton.blur(); });
 fo.armar.addEventListener('click', armarFotos);
+function detenerFotos() {
+  if (fo.detener) fo.detener(); else llamar('fotos_cancelar').catch(() => {});
+}
 fo.cancelar.addEventListener('click', () => {
-  if (fo.trabajando) { llamar('fotos_cancelar').catch(() => {}); return; }
+  if (fo.trabajando) { detenerFotos(); return; }
   fo.dlg.close();
 });
 fo.dlg.addEventListener('cancel', (ev) => {
-  if (fo.trabajando) { ev.preventDefault(); llamar('fotos_cancelar').catch(() => {}); }
+  if (fo.trabajando) { ev.preventDefault(); if (!fo.cancelar.disabled) detenerFotos(); }
 });
 fo.segundos.addEventListener('input', textoSegundosFotos);
 textoSegundosFotos();

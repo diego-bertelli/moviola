@@ -93,7 +93,7 @@
  "Incluir el recorte de esta foto": "包含这张照片的裁剪",
  "Izquierda": "左",
  "JPG · liviano": "JPG · 体积小",
- "JPG, PNG, TIFF, BMP, GIF o WebP. Tu foto no sale de esta computadora y el original nunca se modifica.": "支持 JPG、PNG、TIFF、BMP、GIF 或 WebP。照片不会离开这台电脑，原图也绝不会被修改。",
+ "JPG, PNG, TIFF, BMP, GIF, WebP, HEIC o RAW. Tu foto no sale de esta computadora y el original nunca se modifica.": "支持 JPG、PNG、TIFF、BMP、GIF、WebP、HEIC 或 RAW。照片不会离开这台电脑，原图也绝不会被修改。",
  "La foto de ahora tiene cambios sin exportar. Si abrís otra, se pierden.": "当前照片有尚未导出的更改。打开另一张照片后这些更改会丢失。",
  "La foto pesa más de 400 MB.": "照片超过 400 MB。",
  "La foto que estás editando": "你正在编辑的照片",

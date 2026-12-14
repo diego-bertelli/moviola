@@ -1552,5 +1552,9 @@
  "— {} · {} · −{} s de silencios": "— {} · {} · −{} 秒静音",
  "▶ Escuchar": "▶ 试听",
  "◀ Mover antes": "◀ 前移",
- "◀ reversa": "◀ 倒放"
+ "◀ reversa": "◀ 倒放",
+ "1 elegido": "已选择 1 个",
+ "{} elegidos": "已选择 {} 个",
+ "Se detuvo: el proyecto quedó con lo que se llegó a sumar.": "已停止：项目中保留了已添加的内容。",
+ "Las fotos HEIC y RAW se abren en el modo Fotos; al video se suman en JPG o PNG.": "HEIC 和 RAW 照片在照片模式中打开；添加到视频时请使用 JPG 或 PNG。"
 }
