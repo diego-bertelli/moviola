@@ -47,7 +47,7 @@ python -X utf8 -I pruebas/prueba_revision.py
 
 ## Lo que sigue (ver la lista de módulos libres con sus licencias verificadas)
 Capas y texto · mejorar resolución
-(Real-ESRGAN, BSD-3) · seleccionar tocando (MobileSAM, Apache-2.0, opcional) · RAW (rawpy, MIT) y HEIC (pillow-heif, BSD-3) ·
+(Real-ESRGAN, BSD-3) · seleccionar tocando (SAM 2.1, Apache-2.0, el mismo que usa Moviola) · RAW (rawpy, MIT) y HEIC (pillow-heif, BSD-3) ·
 lotes y presets · instalador, idiomas y web.
 Descartado: CodeFormer (licencia S-Lab, no comercial) y GFPGAN (licencia sin clasificar).
 

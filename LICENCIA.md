@@ -82,9 +82,15 @@ pero el conjunto repartido igual quedaría sujeto a la GPL.
 | PyAV (`av`) 19.0.2 y las bibliotecas de `av.libs` | leer cuadros y tiempos de los videos | BSD-3-Clause (PyAV); libx264 y libx265 GPL; libvpx, libopus, libwebp, dav1d, SVT-AV1 BSD |
 | Python 3.13 | el intérprete | PSF License |
 | pywebview 6.2.1 | la ventana | BSD-3-Clause |
-| Pillow 12.3.0 | imágenes JPEG | MIT-CMU (HPND) |
+| Pillow 13.0.0 | imágenes | MIT-CMU (HPND) |
+| NumPy 2.5.5 | cuentas con imágenes y audio | BSD-3-Clause |
+| ONNX Runtime (`onnxruntime-directml`) 1.24.3 | correr los modelos de inteligencia artificial | MIT |
+| CTranslate2 4.9.1 y SentencePiece 0.2.3 | traducir subtítulos | MIT y Apache-2.0 |
+| pillow-heif 1.9.0, con libheif, libde265 y x265 | abrir fotos HEIC | BSD-3-Clause (pillow-heif); LGPLv3 (libheif, libde265); GPL (x265) |
+| rawpy 0.28.0, con LibRaw | abrir fotos RAW | MIT (rawpy); LGPL-2.1 o CDDL (LibRaw) |
 | pythonnet, clr_loader | puente con WebView2 | MIT |
-| cffi, pycparser, bottle, proxy_tools, typing_extensions | dependencias | MIT-0, BSD, MIT, MIT, PSF-2.0 |
+| cffi, pycparser, bottle, proxy_tools, typing_extensions | dependencias de la ventana | MIT-0, BSD, MIT, MIT, PSF-2.0 |
+| flatbuffers, protobuf, sympy, mpmath, packaging | dependencias de ONNX Runtime | Apache-2.0, BSD-3-Clause, BSD, BSD, Apache-2.0 o BSD |
 
 Los textos de cada licencia están en la carpeta `licencias\`. WebView2 (Microsoft Edge) **no se incluye**: lo trae
 Windows 11 o se instala aparte, con su propia licencia de Microsoft.

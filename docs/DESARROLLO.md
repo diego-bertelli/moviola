@@ -66,7 +66,7 @@ red, zip) y se hace doble clic en `Moviola.bat`: **no instala nada, no pide admi
 python construir_instalador.py
 ```
 
-crea `dist\Moviola-instalador\` y `dist\Moviola-instalador.zip` (≈ 560 MB): se lleva a otra PC con Windows 10/11 de 64 bits, se descomprime
+crea `dist\Moviola-instalador\` y `dist\Moviola-instalador.zip` (≈ 300 MB): se lleva a otra PC con Windows 10/11 de 64 bits, se descomprime
 **todo** y se hace doble clic en `Instalar-Moviola.bat`. Instala **sin permisos de administrador** (PowerShell 5, el que trae Windows) y, por
 consola, todo lo que Moviola necesita:
 
