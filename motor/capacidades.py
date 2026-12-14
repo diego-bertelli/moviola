@@ -32,7 +32,7 @@ QUE_ES = {
     "zscale": "convertir videos HDR",
     "vidstabdetect": "estabilizar",
     "vidstabtransform": "estabilizar",
-    "rubberband": "cambiar la velocidad sin cambiar el tono",
+    "rubberband": "cambiar el tono de un audio",
     "png": "usar imágenes PNG (fotos, recortes y máscaras)",
     "libmp3lame": "exportar MP3",
     "libx265": "exportar en H.265",

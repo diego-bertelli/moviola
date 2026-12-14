@@ -113,7 +113,7 @@ corrieron contra él 41 pruebas del motor: fallaron 22. Con lo que se agregó a 
 | FriBidi + libass | quemar subtítulos (`ass`) | ídem |
 | zimg | videos HDR (los que graban muchos teléfonos): `zscale` | falta |
 | vid.stab | estabilizar | falta |
-| rubberband | cambiar la velocidad sin cambiar el tono | falta |
+| rubberband | el efecto «Cambiar el tono» | falta |
 | x265, SVT-AV1, libvpx, libopus, libvorbis | exportar H.265, AV1, WebM, Opus, OGG | faltan (Moviola no los ofrece si no están) |
 | dav1d | leer videos AV1 | falta |
 
@@ -125,7 +125,7 @@ que no abren ventana (Moviola atada a ese FFmpeg con `motor.fijar_herramienta`, 
 - con zlib y LAME: de las otras 20 quedan 12;
 - con FreeType, HarfBuzz, FriBidi y libass además: quedan 8. Texto, composición, guardado y rutas raras pasan;
   subtítulos llega al mismo punto que con el FFmpeg de la PC (su única falla en Linux es que busca PowerShell).
-  Las que quedan: velocidad con tono (rubberband), estabilizar (vid.stab), HDR (zimg), H.265 (x265), leer AV1
+  Las que quedan: cambiar el tono (rubberband), estabilizar (vid.stab), HDR (zimg), H.265 (x265), leer AV1
   (dav1d), una que prueba la placa de video y una de letras que depende de fontconfig.
 
 No apareció ninguna orden de Moviola que FFmpeg 9.1 rechace por ser más nuevo: todo lo que falló fue por una parte

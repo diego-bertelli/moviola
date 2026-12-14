@@ -99,6 +99,7 @@ def main():
             (["Automatic encoder selection failed Default encoder for format image2 (codec png) is probably disabled."], "imágenes PNG"),
             (["[av1 @ 0x3] Your platform doesn't support hardware accelerated AV1 decoding."], "leer videos AV1"),
             (["[AVFilterGraph @ 0x55] No such filter: 'zscale'"], "videos HDR"),
+            (["[AVFilterGraph @ 0x55] No such filter: 'rubberband'"], "cambiar el tono de un audio"),
             (["[AVFilterGraph @ 0x55] No such filter: 'inventado'"], "«inventado»"),
         )
         for renglones, esperado in casos:
