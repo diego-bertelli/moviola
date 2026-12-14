@@ -12,6 +12,12 @@ import sys
 # shutil.which dejan de mirar la carpeta actual; ademas `herramienta` nunca devuelve un nombre suelto (CreateProcess tambien la miraria).
 os.environ["NoDefaultCurrentDirectoryInExePath"] = "1"
 
+# Privacidad: el ONNX Runtime de Linux (1.32.0) trae telemetría de Microsoft. Con solo crear una sesión guarda un identificador
+# del equipo en ~/.cache/Microsoft/DeveloperTools/.onnxruntime/ y busca mobile.events.data.microsoft.com para mandar datos (el
+# nombre del modelo, el sistema, el procesador). Moviola no manda nada a ningún lado: con esta variable, que la biblioteca lee
+# al cargarse, no crea esos archivos ni abre ninguna conexión. Va acá porque todo lo que usa ONNX Runtime carga antes `motor`.
+os.environ.setdefault("ORT_DISABLE_TELEMETRY", "1")
+
 _AQUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 EXE = ".exe" if os.name == "nt" else ""      # el final del nombre de un programa en este sistema

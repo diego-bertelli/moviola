@@ -20,6 +20,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 - **Con el dedo, nada que se toque mide menos de 44 px** (pantallas táctiles: `@media (pointer: coarse)`).
 
 ### Corregido
+- **Linux: ONNX Runtime ya no le avisa nada a Microsoft.** La versión que instala el `.deb` (1.32.0) trae telemetría: con solo usar una función de IA guardaba un identificador del equipo en `~/.cache/Microsoft/DeveloperTools/.onnxruntime/` y buscaba `mobile.events.data.microsoft.com` para mandar datos. Moviola la apaga antes de cargar la biblioteca (`ORT_DISABLE_TELEMETRY`), y `prueba_privacidad` lo comprueba.
 - **«Editar un video», «Abrir…» y «Crear un proyecto» no abrían el cuadro de archivos en ocho de los diez idiomas** (todos menos los dos españoles), en la ventana de Moviola. pywebview rechaza un tipo de archivo cuyo nombre tenga una coma, y las traducciones la tienen («Video, audio, photos and projects», «動画、音声、写真»): contestaba «No pude abrir el selector de archivos». Venía desde la 1.3.0. Ahora el nombre se le pasa solo con letras, números y espacios, y `prueba_dialogos` abre los siete cuadros en cada idioma.
 - **Android: «atrás» con un diálogo abierto.** Cerraba el diálogo sin avisarle: el selector de archivos quedaba sin contestar (y no
   se podía abrir nada más hasta reiniciar), el «¿Guardar los cambios?» no contestaba nunca y «Exportar» se cerraba en medio de una
