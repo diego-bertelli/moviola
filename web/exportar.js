@@ -189,8 +189,8 @@ function prepararFormulario(op) {
   // los subtitulos solo se ofrecen si hay frases; quemarlos, solo si se exporta video
   const hayFrases = !!(S.proy && S.proy.subtitulos && S.proy.subtitulos.frases.length);
   X.hayFrases = hayFrases;
-  ex.campoSubs.hidden = !hayFrases;
-  if (!hayFrases) { ex.subsQuemar.checked = false; ex.subsSrt.checked = false; ex.subsVtt.checked = false; }
+  ex.campoSubs.hidden = !hayFrases || S.soloAudio;
+  if (ex.campoSubs.hidden) { ex.subsQuemar.checked = false; ex.subsSrt.checked = false; ex.subsVtt.checked = false; }
 
   // Un formato que recordamos de antes solo vale si el proyecto actual lo puede dar.
   const sirve = (f) => !!f && !(op.sin_formato || []).includes(f) && (esAudio(f) ? conAudio : conVideo);

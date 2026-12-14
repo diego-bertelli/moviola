@@ -452,6 +452,7 @@ const _alActualizarProyectoSub = typeof window.alActualizarProyecto === 'functio
 window.alActualizarProyecto = function () {
   if (_alActualizarProyectoSub) _alActualizarProyectoSub();
   sb.boton.disabled = !S.proy;
+  sb.boton.hidden = !!S.soloAudio;                 // un audio no tiene imagen donde verlos
   if (sb.dlg.open) {
     if (S.ruta !== sb.rutaAlAbrir) { cerrarSubtitulos(); return; }
     pintarFrases();
