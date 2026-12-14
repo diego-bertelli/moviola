@@ -46,6 +46,7 @@ Moviola defiende tres cosas: que nada salga de la computadora, que ningún archi
 | Un proyecto dañado o a medio escribir | Se valida entero antes de abrir. No cambia lo que está abierto | `prueba_auditoria`, `prueba_guardado` |
 | Nombres de archivo con caracteres raros | Los programas se lanzan con lista de argumentos, sin intérprete de comandos | `prueba_rutas_raras` |
 | En Android, salir de las carpetas permitidas | El selector resuelve enlaces y compara contra las raíces | `prueba_selector` |
+| Una foto preparada que Pillow entregue a otro programa (un PostScript llamado `foto.jpg` llegaba a Ghostscript) | Pillow abre solo con los lectores de las imágenes que Moviola admite | `prueba_imagenes` |
 | Un video que explota un error de FFmpeg | Ninguna propia. Es el mismo riesgo que en cualquier reproductor | No se prueba |
 
 ### Programas y descargas
@@ -71,12 +72,11 @@ Moviola no guarda datos de uso, no tiene cuentas y no manda informes de errores.
 
 ## 5. Lo que queda abierto
 
-Los tres primeros salen de la auditoría de la 1.5. Los demás ya estaban en `SECURITY.md`.
+Los dos primeros salen de la auditoría de la 1.5. Los demás ya estaban en `SECURITY.md`.
 
 | Riesgo | Estado |
 | --- | --- |
 | **ONNX Runtime en Windows no se midió en marcha.** El paquete `onnxruntime-directml` 1.24.3 se revisó sin ejecutarlo y no trae una dirección a la que mandar datos | Sin comprobar. `ORT_DISABLE_TELEMETRY` se pone igual en los tres sistemas |
-| **Una foto preparada puede hacer que Pillow ejecute Ghostscript.** Pillow reconoce el archivo por su contenido: un PostScript llamado `foto.jpg` entra como EPS | Abierto. Se cierra con `EpsImagePlugin.gs_binary = False` o limitando los formatos al abrir |
 | El instalador de Windows baja el modelo LaMa de la rama `main` de su repositorio | Abierto. La suma SHA-256 lo protege. Conviene la revisión fija que ya usa Linux |
 | La llave es la única barrera. Quien la tiene puede abrir cualquier medio y exportar a cualquier carpeta del usuario | Aceptado. La llave vive en la memoria y en la dirección de la página |
 | yt-dlp ejecuta código de YouTube | Aceptado. Deno con versión fija. Solo a pedido de la persona |

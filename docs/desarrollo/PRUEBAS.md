@@ -1,6 +1,6 @@
 # Plan de pruebas de Moviola
 
-Moviola se prueba con 90 programas de prueba propios y 12 del modo Fotos, que se corren solos y terminan en `TODO BIEN` o listan lo que falló. Este plan dice qué prueba cada grupo, en qué sistema se corre, qué no cubren y cuándo alcanza para publicar. La tabla de [`../DESARROLLO.md`](../DESARROLLO.md) describe 48 de esos 90 archivos, uno por uno.
+Moviola se prueba con 91 programas de prueba propios y 12 del modo Fotos, que se corren solos y terminan en `TODO BIEN` o listan lo que falló. Este plan dice qué prueba cada grupo, en qué sistema se corre, qué no cubren y cuándo alcanza para publicar. La tabla de [`../DESARROLLO.md`](../DESARROLLO.md) describe 57 de esos 91 archivos, uno por uno.
 
 ## Cómo se corren
 
@@ -11,7 +11,7 @@ python -I pruebas/prueba_servidor.py                   # una sola
 python -X utf8 -I aerografo/pruebas/prueba_motor.py    # las de Fotos, de a una
 ```
 
-La suite completa tarda unos 35 minutos en la PC de desarrollo y 45 en una máquina de dos núcleos. Corre con la interfaz en rioplatense y con sus propios ajustes (`EDITOR_AJUSTES`), sin tocar los del usuario.
+La suite completa tarda unos 40 minutos en la PC de desarrollo y 45 en una máquina de dos núcleos. Corre con la interfaz en rioplatense y con sus propios ajustes (`EDITOR_AJUSTES`), sin tocar los del usuario.
 
 ## Qué prueba cada grupo
 
@@ -22,7 +22,7 @@ La suite completa tarda unos 35 minutos en la PC de desarrollo y 45 en una máqu
 | Lectura de archivos | Formatos, cuadros por segundo variables, rotación, archivos truncados | `prueba_video`, `prueba_formatos`, `prueba_proxy`, `prueba_medios`, `prueba_rutas_raras` |
 | La API por HTTP | Llama al servidor como lo hace la página: errores, concurrencia, un trabajo a la vez | `prueba_edicion_api`, `prueba_exportar_api`, `prueba_concurrencia`, `prueba_trabajos` |
 | La ventana real | Abre la interfaz y la maneja con clics y teclas. Son 28 archivos `*_app` | `prueba_app`, `prueba_edicion_app`, `prueba_exportar_app`, `prueba_fotos_app` y otros |
-| Seguridad | Ataca al servidor y a la API con datos hostiles | `prueba_servidor`, `prueba_fuzz_api`, `prueba_auditoria`, `prueba_auditoria_fable`, `prueba_revision`, `prueba_privacidad` |
+| Seguridad | Ataca al servidor y a la API con datos hostiles | `prueba_servidor`, `prueba_fuzz_api`, `prueba_auditoria`, `prueba_auditoria_fable`, `prueba_revision`, `prueba_privacidad`, `prueba_imagenes` |
 | Funciones con IA | Con modelos y programas de mentira, cambiados por variables de entorno | `prueba_caras`, `prueba_fondo`, `prueba_objetos`, `prueba_separar`, `prueba_limpiar_voz`, `prueba_ia_imagen`, `prueba_traducir` |
 | Empaquetado | Arma el paquete y lo hace trabajar en un entorno hostil | `prueba_portatil`, `prueba_instalador`, `prueba_deb` |
 | Android, en una PC | El motor sin PyAV comparado contra PyAV, y Moviola arrancada como en el teléfono | `prueba_video_cli`, `prueba_cuadros`, `prueba_android_simulado`, `prueba_selector`, `prueba_capacidades` |
@@ -33,8 +33,8 @@ La suite completa tarda unos 35 minutos en la PC de desarrollo y 45 en una máqu
 
 | Sistema | Qué se corre | Quién | Estado al 14 de diciembre de 2026 |
 | --- | --- | --- | --- |
-| Windows 11 | La suite completa y las de Fotos | A mano, en la PC de desarrollo | 86 de 89, y 12 de 12, antes de los arreglos de la auditoría. Falta correrla con ellos |
-| Linux (Ubuntu 24.04) | La suite sin la portátil ni el instalador, y las de Fotos | A mano, en la auditoría | 74 de 88, y 12 de 12 |
+| Windows 11 | La suite completa y las de Fotos | A mano, en la PC de desarrollo | 88 de 91, y 12 de 12, con los arreglos de la auditoría. Las tres que fallan están abajo |
+| Linux (Ubuntu 24.04) | La suite sin la portátil ni el instalador, y las de Fotos | A mano, en la auditoría | 74 de 88, y 12 de 12, antes de los arreglos que siguieron a la auditoría |
 | Android 10 y 14 (emulador) | Armar el APK, abrir, editar, exportar, subtitular | GitHub Actions, en cada subida a `android` e `integracion` | En verde en `acc05a4` |
 | Un teléfono de verdad | Prueba manual | Diego | Parcial |
 
@@ -59,7 +59,7 @@ GitHub Actions no corre la suite de escritorio. Lo que pasa en Windows y en Linu
 | Trece pruebas fallan siempre en Linux | `prueba_acerca_app`, `prueba_adaptable_app`, `prueba_edicion_app`, `prueba_exportar_app`, `prueba_gpu`, `prueba_gpu_app`, `prueba_imagen`, `prueba_letras`, `prueba_navegador`, `prueba_salida`, `prueba_subtitulos`, `prueba_subtitulos_app` y `prueba_texto_app`. Varias dependen de Windows: el Bloc de notas, PowerShell, las letras del sistema |
 | Tres fallan en Windows por la prueba, no por el programa | `prueba_selector` (permiso para enlaces simbólicos), `prueba_android_simulado` (una ruta) y `prueba_descarga_android` (se saltea y cuenta como falla) |
 | Una es intermitente | `prueba_tiempo_app` |
-| La tabla de `DESARROLLO.md` está incompleta | Describe 48 de 90 archivos |
+| La tabla de `DESARROLLO.md` está incompleta | Describe 57 de 91 archivos |
 
 Una prueba que falla siempre esconde la que empieza a fallar. Cada una de estas tiene que pasar o saltearse sola, diciendo por qué.
 

@@ -85,7 +85,7 @@ Esta sección se borra cuando sale la 1.5.
 
 | Punto | Estado al 14 de diciembre de 2026 |
 | --- | --- |
-| Parche de la auditoría: cuadros de archivo en ocho idiomas y telemetría de ONNX Runtime en Linux | Aplicado. Falta correr la suite en Windows y abrir un video en la ventana real con la interfaz en inglés |
+| Parche de la auditoría: cuadros de archivo en ocho idiomas y telemetría de ONNX Runtime en Linux | Aplicado, y la suite corrida en Windows. Falta abrir un video en la ventana real con la interfaz en inglés |
 | `CHANGELOG.md` | Falta el modo Fotos, la interfaz única, el selector Fotos, Audio y Video, y «Crear un proyecto» con todo |
 | `README.md` | No habla de fotos ni de Android. Su resumen en inglés dice que la interfaz está solo en castellano, y hay diez idiomas |
 | Descripción del `.deb` | «Editor de video local, simple y libre» |

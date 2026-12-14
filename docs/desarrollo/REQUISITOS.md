@@ -54,7 +54,7 @@ Moviola tiene que permitir que una persona sin conocimientos técnicos edite vid
 
 | Id | El programa tiene que | Se comprueba en |
 | --- | --- | --- |
-| RF-16 | Editar una foto: luz, color, detalle, recorte, capas, quitar el fondo, elegir un objeto, borrar, agrandar y procesar varias. Exporta JPG o PNG | Las doce pruebas de `aerografo/pruebas/` |
+| RF-16 | Editar una foto: luz, color, detalle, recorte, capas, quitar el fondo, elegir un objeto, borrar, agrandar y procesar varias. Exporta JPG o PNG | Las doce pruebas de `aerografo/pruebas/`, y `prueba_imagenes` |
 | RF-17 | Mostrar video, audio y fotos en una sola ventana, con un selector Fotos, Audio y Video, y llevar un cuadro del video a Fotos y traerlo de vuelta | `prueba_fotos_app`, `prueba_fotos_montadas` |
 | RF-18 | Avisar antes de cerrar o de reemplazar algo con cambios sin guardar | `prueba_proyectos_app`, `prueba_fotos_app` |
 
@@ -64,7 +64,7 @@ Moviola tiene que permitir que una persona sin conocimientos técnicos edite vid
 | --- | --- | --- |
 | RF-19 | Mostrar la interfaz en diez idiomas, sin frases sin traducir y con los cuadros de archivo abriendo en todos | `prueba_idiomas`, `prueba_dialogos` |
 | RF-20 | Instalarse en Windows sin administrador, en Linux desde un `.deb`, y correr como copia portátil | `prueba_instalador`, `prueba_deb`, `prueba_portatil` |
-| RF-21 | Correr en Android con la misma interfaz y un selector de archivos propio que no salga de las carpetas permitidas | `prueba_selector`, `prueba_android_simulado`, y el emulador en GitHub Actions |
+| RF-21 | Correr en Android con la misma interfaz y un selector de archivos propio que no salga de las carpetas permitidas | `prueba_selector`, `prueba_selector_app`, `prueba_android_simulado`, y el emulador en GitHub Actions |
 | RF-22 | Abrir la ventana propia y, si no puede, la misma interfaz en el navegador | `prueba_app`, `prueba_navegador` |
 
 ## Requisitos de calidad
@@ -87,7 +87,5 @@ Salen de la auditoría del 14 de diciembre de 2026. Cuando uno se arregla, se bo
 
 | Requisito | Qué falla |
 | --- | --- |
-| RF-16 | Las fotos HEIC y RAW no llegan al modo Fotos desde «Abrir…» ni desde el explorador de archivos |
-| RF-21 | En el teléfono, la selección de archivos se pierde al cambiar de carpeta |
 | RF-09, en Android | No están: quitar el fondo, tapar caras, limpiar la voz, separar voz y música, traducir subtítulos, seguir objetos, mejorar la resolución y cámara lenta con IA. El programa lo dice con un aviso |
 | RF-19 y RC-08 | En la bienvenida, los tres botones se pisan en inglés, francés, alemán, japonés y ruso. La barra de arriba ocupa dos filas a 1280 px de ancho en francés, alemán y ruso. Medido en Chrome, en Linux |
