@@ -103,6 +103,15 @@ def main():
         padre = subprocess.Popen([sys.executable, "-I", "-c", guion], stdout=subprocess.PIPE)
         hijo = int(padre.stdout.readline())
         ok(vivo(hijo), "el programa arrancó")
+        # El aviso «morí con mi padre» lo pone setpriv, y recién después se convierte en el programa. Matar a «Moviola» antes
+        # de eso (pasa con la máquina cargada) no prueba nada: se espera a que el programa sea el programa.
+        for _ in range(50):
+            try:
+                if open("/proc/%d/comm" % hijo).read().strip() == "sleep":
+                    break
+            except OSError:
+                break
+            time.sleep(0.1)
         padre.kill()
         padre.wait()
         for _ in range(50):
