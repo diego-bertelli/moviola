@@ -1767,10 +1767,10 @@ body.modo-fotos #panel-texto, body.modo-fotos #dlg-medidores, body.modo-fotos #p
   #barra .barra__hilo { display: none; }
   #barra .barra__archivo { min-width: 10ch; }
 }
-@media (max-width: 1300px) {
+@media (max-width: 1540px) {        /* hasta 1540: con «Audio» en el conmutador, a 1366 y 1440 px «Exportar…» bajaba a otra fila (medido en rioplatense) */
   .modos__op { padding: 3px 5px; }
   #barra { column-gap: 6px; }
-  #barra .boton { padding-inline: 8px; }          /* con «Audio» en el conmutador, a 1280 px no entraba en una fila */
+  #barra .boton { padding-inline: 8px; }
 }
 
 /* En Fotos la barra deja solo: marca, conmutador, nombre de la foto, «Abrir…», «Exportar…» y «Acerca de» */

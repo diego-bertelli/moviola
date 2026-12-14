@@ -20,6 +20,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 - **Con el dedo, nada que se toque mide menos de 44 px** (pantallas táctiles: `@media (pointer: coarse)`).
 
 ### Corregido
+- **La barra de arriba en una sola fila a 1366 y 1440 px.** Con «Audio» en el selector, «Exportar…» bajaba a una segunda fila en esos anchos (en la 1.4.0 entraba).
 - **«Crear un proyecto»: un archivo con nombre de video que solo tiene sonido** (una nota de voz en `.mp4` o `.3gp`) va con los audios. Antes abría un proyecto de audio y le ponía los videos y las fotos en una pista que en ese modo no se ve ni se exporta.
 - **«Crear un proyecto» ya no toca el proyecto anterior si el primer archivo no se puede abrir.** Avisaba el error, pero le sumaba el resto de los archivos al proyecto que estaba abierto, decía «Proyecto creado» y ofrecía guardarlo.
 - **Linux: ONNX Runtime ya no le avisa nada a Microsoft.** La versión que instala el `.deb` (1.32.0) trae telemetría: con solo usar una función de IA guardaba un identificador del equipo en `~/.cache/Microsoft/DeveloperTools/.onnxruntime/` y buscaba `mobile.events.data.microsoft.com` para mandar datos. Moviola la apaga antes de cargar la biblioteca (`ORT_DISABLE_TELEMETRY`), y `prueba_privacidad` lo comprueba.
