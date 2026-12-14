@@ -389,6 +389,15 @@ def _tipo_traducido(tipo):
     return idiomas_mod.tr(nombre) + (' (' + resto if resto else '')
 
 
+def _tipo_para_pywebview(tipo):
+    """pywebview solo acepta letras, números y espacios en el nombre de un tipo de archivo, y si no levanta ValueError antes
+    de abrir el cuadro. Una traducción con comas («Video, audio, photos and projects», «動画、音声、写真») dejaba sin
+    «Editar un video» y sin «Crear un proyecto» a ocho de los diez idiomas. Lo que no es letra, número o espacio, se vuelve espacio."""
+    import re
+    nombre, parentesis, resto = tipo.partition(' (')
+    return ' '.join(re.sub(r'[^\w ]', ' ', nombre).split()) + parentesis + resto
+
+
 def _elegir(ventana, modo, titulo, tipos=(), carpeta=None, nombre=None, extension=None):
     """El selector de archivos del sistema, el mismo para todos los «Elegir…». Con la ventana de Moviola, el de pywebview; en
     modo navegador (ventana None), el de tkinter, con los mismos tipos de archivo. En Android no hay ninguno de los dos: lo
@@ -402,6 +411,7 @@ def _elegir(ventana, modo, titulo, tipos=(), carpeta=None, nombre=None, extensio
         return SELECTOR.pedir(modo, titulo, tipos, carpeta, nombre, extension)      # Android: lo dibuja la pagina
     if ventana is not None:
         import webview
+        tipos = tuple(_tipo_para_pywebview(t) for t in tipos)
         if modo == 'carpeta':
             v = ventana.create_file_dialog(webview.FileDialog.FOLDER)
         elif modo == 'guardar':

@@ -93,6 +93,30 @@ def main():
     except OSError:
         pass
     ok(len(v.pedidos) == 9, "se abrieron los 9 cuadros", str(len(v.pedidos)))
+    print("=== los mismos cuadros, en cada idioma ===")
+    # pywebview rechaza un tipo de archivo cuyo nombre tenga una coma, y varias traducciones la tienen («Video, audio, photos and
+    # projects»): en ocho idiomas «Editar un video» y «Crear un proyecto» contestaban «No pude abrir el selector de archivos».
+    from api import base
+    from motor import idiomas
+    todos = [t for n in dir(base) if n.startswith("TIPOS") for t in getattr(base, n)]
+    try:
+        for codigo in idiomas.CODIGOS:
+            idiomas.fijar(codigo)
+            malos = []
+            for t in todos:
+                try:
+                    parse_file_type(base._tipo_para_pywebview(base._tipo_traducido(t)))
+                except ValueError:
+                    malos.append(base._tipo_traducido(t)[:40])
+            abren = {n: getattr(api, n)() for n in ("elegir_archivo", "elegir_audio", "elegir_medios", "elegir_videos", "elegir_fotos", "elegir_proyecto", "elegir_lut")}
+            fallan = [n for n, r in abren.items() if r.get("error") or not (r.get("ruta") or r.get("rutas"))]
+            ok(not malos and not fallan, "%s: todos los tipos de archivo son válidos y los siete cuadros abren" % codigo, str(malos or fallan)[:120])
+    finally:
+        idiomas.fijar("es-AR")
+    ok(base._tipo_para_pywebview("Vidéos, photos et audios (*.mp4;*.jpg)") == "Vidéos photos et audios (*.mp4;*.jpg)"
+       and base._tipo_para_pywebview("動画、写真、音声 (*.mp4)") == "動画 写真 音声 (*.mp4)"
+       and base._tipo_para_pywebview("Todos los archivos (*.*)") == "Todos los archivos (*.*)",
+       "el nombre queda con letras, números y espacios; las extensiones no se tocan")
     api.cerrar()
     print()
     print("TODO BIEN" if not ex.fallos else f"FALLARON {len(ex.fallos)}: " + ", ".join(ex.fallos))
