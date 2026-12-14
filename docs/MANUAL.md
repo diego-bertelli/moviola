@@ -8,7 +8,7 @@ archivar.
 Este manual está ordenado **por lo que querés hacer**. No hace falta saber nada de edición: cada palabra técnica se explica la
 primera vez que aparece, y al final hay un [glosario](#palabras-raras-explicadas).
 
-> **Versión:** la que sigue a la 1.4.0 (todavía sin publicar) · **Licencia:** GNU GPL v3 o posterior (software libre) · **Código:** https://github.com/diego-bertelli/moviola
+> **Versión:** 1.5.0 · **Licencia:** GNU GPL v3 o posterior (software libre) · **Código:** https://github.com/diego-bertelli/moviola
 
 ---
 
@@ -115,7 +115,7 @@ Hay un paquete `.deb` para Linux Mint 22, Ubuntu 24.04 y Debian 13 o más nuevos
    sudo apt install ./moviola_<versión>_amd64.deb
    ```
 
-Al instalarse baja **todo sin preguntar**: whisper, yt-dlp con Deno (para YouTube) y los modelos de IA, unos 1,9 GB en total, así que
+Al instalarse baja **todo sin preguntar**: whisper, yt-dlp con Deno (para YouTube) y los modelos de IA, unos 2,3 GB en total, así que
 conviene no instalarlo con datos limitados ni con poco espacio. Si algo no se bajó, `moviola-componentes --todo` (sin `sudo`) lo reintenta.
 
 Moviola queda en el menú, y los proyectos `.moviola` se abren con doble clic. Las funciones con IA andan con el procesador.
@@ -712,7 +712,9 @@ Si la placa falla en medio de una exportación, Moviola sigue con el procesador,
 
 ## 25. Moviola en el teléfono (Android)
 
-**Está en prueba** y todavía no se publica en la página de versiones: es una aplicación de prueba (APK) que hay que instalar a mano.
+**Está en prueba.** Anda en Android 7 o más nuevo, de 64 bits. Es una aplicación (APK) que se baja de la [página de la última
+versión](https://github.com/diego-bertelli/moviola/releases/latest) y se instala a mano: al abrirla, Android pide permiso para instalar
+desde esa fuente.
 
 **El permiso, antes que nada.** La primera vez Android pregunta si Moviola puede ver tus fotos, videos, música y audio. Elegí
 **Permitir** o **Permitir todo**, **no** «Solo algunas». Si no, al buscar un archivo se ven las carpetas **vacías**. Se cambia después

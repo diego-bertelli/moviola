@@ -4,7 +4,20 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+## [1.5.0] - 2026-12-14
+
 ### Agregado
+- **Moviola en Android, en prueba:** un APK para Android 7 o más nuevo, de 64 bits, que acompaña a la versión. Edita video, audio
+  y fotos, subtitula sin internet y baja de YouTube. Las demás funciones de IA todavía no están. El emulador de GitHub lo prueba en
+  Android 10 y 14.
+- **Modo Fotos.** Un editor de fotos dentro de Moviola: luz, color, detalle, recortes, capas, quitar el fondo, elegir un objeto,
+  borrar, agrandar con IA y procesar carpetas enteras. Abre también HEIC (iPhone) y RAW, exporta JPG o PNG y corre en tu
+  computadora. Viene en el instalador de Windows y en el `.deb`.
+- **Una sola interfaz** para todo, con un selector **Fotos · Audio · Video** arriba, una sola barra, un solo «Abrir…» que elige
+  según el archivo y un solo aviso al cerrar. Del video se lleva el cuadro a Fotos («Editar en Fotos») y la foto vuelve como
+  clip («Usar en el video»).
+- **«Crear un proyecto» con todo junto:** videos, fotos y audios elegidos de una vez.
+- **La onda grande** en el visor cuando se abre solo audio.
 - **Documentación de diseño** en `docs/desarrollo/`: requisitos numerados con la prueba que comprueba cada uno, arquitectura, interfaces (el servidor, la API y el archivo `.moviola`), modelo de amenazas, plan de pruebas y el procedimiento para publicar una versión. El índice es `docs/desarrollo/README.md`.
 - **«Editar un audio»** en la pantalla de inicio, al lado de «Editar un video» y «Editar una foto». Abrir un audio ya andaba (onda grande, herramientas de video apagadas, exportar solo a formatos de audio), pero no había por dónde entrar: había que saber que «Editar un video» también acepta audios. El cuadro de archivos arranca mostrando solo los audios; en el teléfono, el selector lista solo audios.
 - **Android, etapa 2** (rama `android`): el APK de depuración se arma en GitHub Actions (Chaquopy, FFmpeg n9.1 con x264 compilado con el NDK) y pasa la prueba en el emulador con Android 10 y 14: abre un video, muestra cuadros, edita y exporta a «Videos». Sin probar en un teléfono real. Después, desde la auditoría (corrida del commit `53327ee`: emulador en verde en Android 10 y 14; el texto y los subtítulos compilan): «atrás» ya no deja colgado al selector ni al «¿Guardar los cambios?», las carpetas aceptan solo la clase de archivo que Android 11 o más permite, Android 7 arranca, y el FFmpeg suma MP3, PNG, texto y subtítulos (el de texto se arma aparte y, si falla, el APK sale sin él con un aviso). Subtítulos en el teléfono: el APK trae las letras libres (Liberation, DejaVu) y whisper.cpp con el modelo «base» (el APK pasa de 90 a unos 240 MB); en el emulador quema un subtítulo y transcribe una voz sintética. Probado en un teléfono real: el preset «Reel en un clic» (cortar silencios y subtitular, con voz real). Estado y pendientes: `docs/desarrollo/ANDROID.md`. Visto en un teléfono real: si se niega el permiso de fotos, videos y música, el selector muestra las carpetas pero no los archivos; ahora la app lo explica y ofrece abrir Ajustes, y el aviso de la GPU habla del teléfono y no de «esta PC», y la tarjeta de bienvenida ya no se corta abajo (en pantallas angostas la escena toma el alto de su contenido). Exportar ahora prueba la escritura de la carpeta también con extensión de video, audio o imagen (Android 11 o más rechaza archivos sin extensión en `Movies`, `Music` y `Pictures`).
@@ -19,8 +32,12 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ### Cambiado
 - **Con el dedo, nada que se toque mide menos de 44 px** (pantallas táctiles: `@media (pointer: coarse)`).
+- **El instalador de Windows deja un solo acceso, «Moviola»**, y ofrece los modelos de Fotos (U²-Net y LaMa, unos 384 MB). En
+  Linux la instalación pasa a unos 2,3 GB.
 
 ### Corregido
+- **Subtítulos de videos con música:** ya no sale «[MUSIC]» ni una sílaba repetida hasta el final.
+- **El instalador de Windows anda también lanzado desde PowerShell 7** (fallaba con «Get-FileHash no se reconoce»).
 - **Las fotos HEIC (iPhone) y RAW van al modo Fotos.** Abiertas con «Abrir…», desde el explorador o arrastradas, se tomaban como un video de un cuadro; «Abrir…» ahora también las muestra.
 - **Un archivo disfrazado de foto ya no llega a otro lector.** Las imágenes se abren solo con los formatos de foto: un PostScript renombrado `.jpg` hacía que se ejecutara Ghostscript (en las computadoras que lo tienen, casi cualquier Linux de escritorio).
 - **Teléfono: lo que elegís no se pierde al cambiar de carpeta**, y se ve cuántos hay elegidos.

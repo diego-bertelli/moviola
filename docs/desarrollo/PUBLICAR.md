@@ -6,10 +6,10 @@ Una versión de Moviola son cuatro archivos armados desde un mismo commit, con s
 
 | Archivo | Con qué se arma | Dónde queda |
 | --- | --- | --- |
-| Instalador de Windows (unos 560 MB) | `python construir_instalador.py` | `dist\Moviola-instalador.zip` |
+| Instalador de Windows (unos 300 MB) | `python construir_instalador.py` | `dist\Moviola-instalador.zip` |
 | Paquete de Linux | `python construir_deb.py`, desde cualquier sistema | `dist/moviola_<versión>_amd64.deb` |
 | Manual en PDF | `python construir_manual_pdf.py` | `dist/Manual-de-Moviola-<versión>.pdf` |
-| APK de Android, en prueba | GitHub Actions | `Moviola-android-debug.apk` y su `.sha256` |
+| APK de Android, en prueba | GitHub Actions | `Moviola-android-debug.apk`; se publica como `Moviola-<versión>-android-prueba.apk` |
 
 La copia portátil (`python construir_portatil.py`) se arma para probar, no se publica aparte.
 
@@ -90,4 +90,4 @@ Esta sección se borra cuando sale la 1.5.
 | `README.md` | No habla de fotos ni de Android. Su resumen en inglés dice que la interfaz está solo en castellano, y hay diez idiomas |
 | Descripción del `.deb` | «Editor de video local, simple y libre» |
 | Notas de la versión | Decirle a quien usa Linux que la 1.4.0 dejó un identificador en `~/.cache/Microsoft/DeveloperTools/.onnxruntime/`, y que se puede borrar |
-| APK | Es de depuración. Si se publica, que las notas lo digan |
+| APK | Se publica con la 1.5. Es de depuración: que las notas lo digan |

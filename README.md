@@ -1,10 +1,12 @@
 # Moviola
 
-**Editá fácil.** Moviola es un editor de video y audio que corre en tu computadora, en Windows y en Linux. No pide cuenta, no
+**Editá fácil.** Moviola es un editor de video, audio y fotos que corre en tu computadora, en Windows y en Linux, y en prueba en
+Android. No pide cuenta, no
 necesita internet y no sube tus archivos a ningún lado. Es software libre y gratis, sin marcas de agua.
 
-> *A free, offline video editor for Windows and Linux: frame-accurate cutting, edit-by-text, automatic subtitles, AI tools that
-> run on your own machine, and GPU export. GPL-3.0-or-later. The interface and documentation are in Spanish for now.*
+> *A free, offline video, audio and photo editor for Windows and Linux: frame-accurate cutting, edit-by-text, automatic
+> subtitles, AI tools that run on your own machine, and GPU export. GPL-3.0-or-later. The interface is available in ten
+> languages; the documentation is in Spanish for now.*
 
 ![Moviola: el visor, el panel «Editar por texto» con la transcripción y la línea de tiempo con video, voz y música](docs/captura.png)
 
@@ -14,13 +16,19 @@ necesita internet y no sube tus archivos a ningún lado. Es software libre y gra
 |---|---|---|
 | **Windows 10 y 11** (64 bits) | `Moviola-<versión>-instalador.zip` | Descomprimilo y hacé doble clic en `Instalar-Moviola.bat`. No pide permisos de administrador |
 | **Linux** — Debian 13, Ubuntu 24.04, Linux Mint 22 o más nuevos (en prueba) | `moviola_<versión>_amd64.deb` | Doble clic, o `sudo apt install ./moviola_<versión>_amd64.deb` |
+| **Android** 7 o más nuevo, 64 bits (en prueba) | `Moviola-<versión>-android-prueba.apk` | Abrilo en el teléfono y permití instalar desde esa fuente |
 
-Los dos están en la [última versión](../../releases/latest). Cada archivo trae su suma SHA-256 en las notas de la versión.
+Los tres están en la [última versión](../../releases/latest). Cada archivo trae su suma SHA-256 en las notas de la versión.
 
-**Linux:** al instalarse, el paquete baja **todo sin preguntar** (unos 1,9 GB, con Deno para YouTube).
+**Android:** es una versión de prueba: las funciones de inteligencia artificial, salvo los subtítulos, todavía no vienen.
+[Qué cambia en el teléfono](docs/MANUAL.md#25-moviola-en-el-teléfono-android).
+
+**Linux:** al instalarse, el paquete baja **todo sin preguntar** (unos 2,3 GB, con Deno para YouTube).
 
 ## Qué podés hacer
 
+- **Video, audio y fotos en una sola ventana**, con un selector arriba para pasar de uno a otro. En un proyecto podés juntar
+  las tres cosas de una vez.
 - **Cortar y ordenar** cuadro por cuadro, con el mouse o con el teclado, y deshacer todo con `Ctrl+Z`.
 - **Editar borrando palabras:** el video se convierte en texto y lo cortás como si fuera un documento. También saca las
   muletillas y acorta las pausas.
@@ -31,6 +39,8 @@ Los dos están en la [última versión](../../releases/latest). Cada archivo tra
   quitar el fondo sin pantalla verde, mejorar la resolución y cámara lenta suave.
 - **Música, voces y fotos:** que la música baje sola cuando alguien habla, sincronizar un audio grabado aparte, armar un video con
   fotos.
+- **Editar fotos:** luz, color, detalle, recortes, capas, quitar el fondo, borrar objetos, agrandar y procesar carpetas enteras.
+  Abre JPG, PNG, TIFF, WebP, HEIC (iPhone) y RAW, y podés llevar un cuadro del video a la foto y traerlo de vuelta.
 - **Logos, títulos, color y transiciones**, con ajustes que cambian con el tiempo (*keyframes*).
 - **Exportar para cada lugar:** vertical para Reels y TikTok, horizontal para YouTube, cuadrado, liviano para WhatsApp, solo audio
   o sin recodificar. Usa la placa de video (NVIDIA, AMD, Intel y otras) si la tenés.
@@ -38,12 +48,15 @@ Los dos están en la [última versión](../../releases/latest). Cada archivo tra
 
 ## Cómo se usa
 
+La interfaz está en diez idiomas: castellano (rioplatense y de España), inglés, portugués, francés, alemán, italiano, chino,
+japonés y ruso.
+
 El [**manual**](docs/MANUAL.md) explica todo paso a paso, sin palabras técnicas, empezando por un primer video en cinco minutos.
 
 ## Tus archivos son tuyos
 
 Todo se procesa en tu computadora. Moviola solo se conecta a internet si le pedís bajar un video de YouTube, y el instalador,
-para bajar las herramientas que elegís. Tus videos originales nunca se modifican: el resultado siempre se guarda en un archivo
+para bajar las herramientas que elegís. Tus videos, audios y fotos originales nunca se modifican: el resultado siempre se guarda en un archivo
 aparte.
 
 ## Colaborar

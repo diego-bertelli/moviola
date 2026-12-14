@@ -51,7 +51,7 @@ DEPENDE = ("debconf (>= 0.5) | debconf-2.0, git, cmake, build-essential, python3
            "util-linux")     # setpriv: cada programa que lanza Moviola muere con ella (motor.popen)
 RECOMIENDA = "pciutils, va-driver-all, mesa-vulkan-drivers"      # VA-API y Vulkan: cualquier placa
 
-DESCRIPCION = """Editor de video local, simple y libre
+DESCRIPCION = """Editor de video, audio y fotos local, simple y libre
  Moviola corta, ordena, subtitula y exporta videos en tu computadora, sin
  subir nada: varias pistas, efectos, transiciones, cortar silencios, editar
  por texto, subtítulos con whisper, reels en un clic y bajar de YouTube.
