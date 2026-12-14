@@ -169,6 +169,15 @@ class ProyectoAPI:
             _registrar('dialogo fallo: ' + repr(e))
             return {'error': 'No pude abrir el selector de archivos. Probá arrastrar el archivo a la ventana.'}
 
+    def elegir_audio(self):
+        """«Editar un audio»: el mismo cuadro que «Editar un video», que arranca mostrando los archivos de audio."""
+        try:
+            ruta = _elegir(self.ventana, 'uno', 'Abrir un audio', TIPOS_AUDIO)
+            return {'ruta': ruta} if ruta else {'cancelado': True}
+        except Exception as e:
+            _registrar('elegir audio fallo: ' + repr(e))
+            return {'error': 'No pude abrir el selector de archivos. Probá arrastrar el archivo a la ventana.'}
+
     def elegir_proyecto(self):
         """Dialogo del sistema para elegir un proyecto guardado (.moviola)."""
         try:

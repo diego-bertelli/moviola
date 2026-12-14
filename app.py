@@ -148,7 +148,7 @@ class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, 
 
     def metodos(self):
         """Lo que la interfaz puede llamar por HTTP (POST /api/<nombre>)."""
-        m = {'abrir': self.abrir, 'elegir_archivo': self.elegir_archivo, 'inicial': self.inicial,
+        m = {'abrir': self.abrir, 'elegir_archivo': self.elegir_archivo, 'elegir_audio': self.elegir_audio, 'inicial': self.inicial,
              'idiomas': self.idiomas, 'idioma_elegir': self.idioma_elegir, 'idioma_faltantes': self.idioma_faltantes,
              'acerca_de': self.acerca_de, 'hay_modo_fotos': self.hay_modo_fotos, 'es_foto_suelta': self.es_foto_suelta, 'cuadro_a_fotos': self.cuadro_a_fotos, 'carpeta_del_proyecto': self.carpeta_del_proyecto, 'acerca_licencia': self.acerca_licencia, 'proxy_estado': self.proxy_estado, 'gpu_estado': self.gpu_estado, 'gpu_modo': self.gpu_modo,
              'gpu_comprobar': self.gpu_comprobar, 'gpu_visto': self.gpu_visto,

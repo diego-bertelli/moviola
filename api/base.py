@@ -244,6 +244,11 @@ TIPOS = (
     'Video y audio (' + ';'.join('*.' + e for e in _TODAS) + ')',
     'Todos los archivos (*.*)',
 )
+# «Editar un audio»: solo los audios (en el teléfono el selector muestra los tipos con nombre, así que ahí no aparecen los videos).
+TIPOS_AUDIO = (
+    'Audio (' + ';'.join('*.' + e for e in _EXT_AUDIO.split(';')) + ')',
+    'Todos los archivos (*.*)',
+)
 TIPOS_MEDIOS = (
     'Videos y fotos (' + ';'.join('*.' + e for e in _EXT_VIDEO.split(';') + list(fotos_mod.EXTENSIONES)) + ')',
     'Video y audio (' + ';'.join('*.' + e for e in _TODAS) + ')',

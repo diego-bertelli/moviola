@@ -8,6 +8,7 @@
    Frontend del editor. Sin frameworks, sin librerías, sin red.
    Habla con el motor de Python por HTTP local (ver "conexion con el motor"):
      elegir_archivo()      -> {ruta} | {cancelado}
+     elegir_audio()        -> {ruta} | {cancelado}     (el mismo cuadro, que arranca en los audios)
      abrir(ruta)           -> info + picos + tira + url | {error}
      cuadro(n, ancho)      -> {jpg: URL de la imagen}
    ============================================================ */
@@ -141,6 +142,7 @@ async function llamar(metodo, args) {
 
 const puenteLocal = {
   elegir_archivo: () => llamar('elegir_archivo'),
+  elegir_audio: () => llamar('elegir_audio'),
   abrir: (ruta) => llamar('abrir', [ruta]),
   inicial: () => llamar('inicial'),
   // El cuadro llega como imagen directa (sin base64); se pide con fetch para
@@ -268,7 +270,7 @@ function ocultarCargando() {
 /* ============================================================
    abrir un video
    ============================================================ */
-async function elegirYAbrir() {
+async function elegirYAbrir(que) {       // que === 'audio': el cuadro arranca mostrando los audios («Editar un audio»)
   let puente;
   try {
     puente = await api();
@@ -277,7 +279,7 @@ async function elegirYAbrir() {
     return;
   }
   try {
-    const r = await puente.elegir_archivo();
+    const r = await (que === 'audio' ? puente.elegir_audio() : puente.elegir_archivo());
     if (!r || r.cancelado) return;
     if (r.error) { avisar(r.error); return; }
     if (!r.ruta) { avisar('El selector no devolvió ninguna ruta.'); return; }
@@ -1284,6 +1286,7 @@ el.carriles.addEventListener('pointercancel', soltarCarril);
    ============================================================ */
 
 el.btnAbrir.addEventListener('click', elegirYAbrir);
+document.getElementById('btn-editar-audio').addEventListener('click', () => elegirYAbrir('audio'));
 el.btnAbrirBarra.addEventListener('click', elegirYAbrir);
 
 el.btnInicio.addEventListener('click', () => irA(0, ANCHO_NITIDO));

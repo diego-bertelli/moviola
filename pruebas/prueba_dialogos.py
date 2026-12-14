@@ -63,6 +63,15 @@ def main():
     api.ventana = v
     r = api.elegir_archivo()
     ok(r.get("ruta") and not r.get("error"), "«Editar un video» (elegir_archivo) abre el cuadro", str(r))
+    r = api.elegir_audio()
+    ok(r.get("ruta") and not r.get("error"), "«Editar un audio» (elegir_audio) abre el cuadro", str(r))
+    ok("elegir_audio" in api.metodos(), "y la página lo puede llamar (está entre los métodos que atiende el servidor)")
+    primero = str(v.pedidos[-1][1][0]) if v.pedidos[-1][1] else ""
+    ok("*.mp3" in primero and "*.wav" in primero and "*.mp4" not in primero, "y el cuadro arranca mostrando solo los audios", primero[:80])
+    from api.selector import _extensiones
+    from api.base import TIPOS_AUDIO
+    ext = _extensiones(TIPOS_AUDIO)
+    ok(".mp3" in ext and ".opus" in ext and ".mp4" not in ext and ".jpg" not in ext, "en el teléfono, el selector de «Editar un audio» lista solo audios", str(ext)[:80])
     r = api.elegir_proyecto()
     ok(r.get("ruta") and not r.get("error"), "«Abrir un proyecto» (elegir_proyecto) abre el cuadro", str(r))
     r = api.elegir_videos()
@@ -80,7 +89,7 @@ def main():
         os.remove(r["ruta"])
     except OSError:
         pass
-    ok(len(v.pedidos) == 7, "se abrieron los 7 cuadros", str(len(v.pedidos)))
+    ok(len(v.pedidos) == 8, "se abrieron los 8 cuadros", str(len(v.pedidos)))
     api.cerrar()
     print()
     print("TODO BIEN" if not ex.fallos else f"FALLARON {len(ex.fallos)}: " + ", ".join(ex.fallos))
