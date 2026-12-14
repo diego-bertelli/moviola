@@ -150,8 +150,9 @@ async function crearProyecto() {
     aplicarVideo(d.ruta, d);
     if (d.aviso) avisar(d.aviso, 'ojo');
   } else if (vistas.length) {
-    await abrir(vistas[0]);
-    if (!S.proy) return;
+    // Si el primero no se puede abrir, lo que estaba abierto sigue ahí (abrir() no lo suelta): sin este corte, el resto de
+    // los archivos se sumaba al proyecto anterior y se ofrecía guardarlo como si fuera el nuevo.
+    if (!(await abrir(vistas[0]))) return;
     for (const ruta of vistas.slice(1)) {
       let m;
       try { m = await llamar('agregar_medio', [ruta]); } catch (e) { m = { error: 'No pude agregar ese archivo.' }; }
@@ -161,8 +162,7 @@ async function crearProyecto() {
       await operar('insertar_fuente', [m.fuente]);
     }
   } else {
-    await abrir(audios[0]);
-    if (!S.proy) return;
+    if (!(await abrir(audios[0]))) return;
     cursor = S.proy.duracion;
     audios = audios.slice(1);
   }

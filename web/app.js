@@ -306,6 +306,7 @@ async function abrir(ruta) {
     const medio = d.ruta || ruta;
     if (d.solo_audio) aplicarAudio(medio, d);
     else aplicarVideo(medio, d);
+    return true;                          // se abrió: quien encadena otros pasos («Crear un proyecto») sigue solo en ese caso
   } catch (e) {
     avisar('Falló abrir el archivo: ' + mensajeDe(e));
   } finally {

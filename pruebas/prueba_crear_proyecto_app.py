@@ -126,7 +126,22 @@ def _correr(w, api, rutas, destino):
            str(js(w, "S.proy.pistas.map(p => [p.id, p.clips.map(c => [S.proy.fuentes[c.fuente].nombre, c.inicio])])")))
         time.sleep(2)
 
-    print("=== 5. errores ===")
+    print("=== 5. si el primer archivo no se puede abrir, el proyecto que estaba abierto no se toca ===")
+    roto = os.path.join(ex.TMP, "roto.mp4")
+    with open(roto, "w") as f:
+        f.write("esto no es un video")
+    PISTAS = "JSON.stringify(S.proy.pistas.map(p => [p.id, p.clips.map(c => c.fuente)]))"
+    antes = js(w, PISTAS)
+    ELECCION.update(rutas=[roto, rutas[0], musica], tipos=["video", "video", "audio"])
+    w.evaluate_js("document.getElementById('btn-ir-inicio').click()")
+    w.evaluate_js("document.getElementById('btn-crear-proyecto').click()")
+    time.sleep(1)
+    w.evaluate_js("[...document.querySelectorAll('dialog[open] button')].find(b => /sin guardar|descartar/i.test(b.textContent))?.click()")
+    ok(esperar(w, "[...document.querySelectorAll('.aviso')].some(a => /No pude abrir|No lo reconozco/.test(a.textContent))", 30), "avisa que ese archivo no se pudo abrir")
+    time.sleep(4)
+    ok(js(w, PISTAS) == antes, "y no le suma el resto de los archivos al proyecto anterior", str(js(w, PISTAS))[:160])
+
+    print("=== 6. errores ===")
     ok(not os.path.exists(os.path.join(RAIZ, "ultimo-error.log")), "no se escribio ultimo-error.log")
 
 
