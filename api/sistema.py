@@ -192,7 +192,7 @@ class SistemaAPI:
         return {
             'nombre': 'Moviola', 'version': VERSION,
             'descripcion': 'Editor de video y audio que corre en tu computadora: no sube nada.',
-            'autores': 'Diego Bertelli y Claude (Anthropic, Claude Sonnet 5.5)',
+            'autores': 'Diego Bertelli y Claude (Anthropic)',
             'anio': '2026',
             'licencia': 'GNU GPL v3 o posterior',
             'garantia': 'Se distribuye SIN NINGUNA GARANTÍA.',
