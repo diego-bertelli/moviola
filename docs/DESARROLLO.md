@@ -3,6 +3,7 @@
 Cómo correr Moviola desde el código, cómo se arman los instaladores, cómo está organizado el programa, cómo se prueba y por
 qué se hizo cada cosa así. Para **usar** Moviola, el lugar es el [manual](MANUAL.md).
 
+- El diseño (requisitos, arquitectura, interfaces, amenazas, plan de pruebas y cómo publicar): [`desarrollo/README.md`](desarrollo/README.md).
 - Las decisiones con su porqué, una por una: [`desarrollo/DECISIONES.md`](desarrollo/DECISIONES.md).
 - La auditoría del código: [`desarrollo/AUDITORIA-F8.md`](desarrollo/AUDITORIA-F8.md).
 - Los planes y las propuestas: [`desarrollo/PLAN-FUNCIONES.md`](desarrollo/PLAN-FUNCIONES.md),
@@ -146,6 +147,9 @@ carpeta `moviola-salida` al lado del original. Nunca pisa archivos (`-v1`, `-v2`
 
 ## Cómo está armado
 
+Este resumen quedó en la 1.4. La descripción al día, con el modo Fotos, Android y las tres plataformas, está en
+[`desarrollo/ARQUITECTURA.md`](desarrollo/ARQUITECTURA.md), y las interfaces, en [`desarrollo/INTERFACES.md`](desarrollo/INTERFACES.md).
+
 ```
 app.py              arranca el servidor local y la ventana (o el navegador); junta la API
 api/                la API que llama la página, por tema: base (lo compartido), proyecto, edicion, medios, exportar,
@@ -173,6 +177,8 @@ navegador.
 Requisitos: ver [Correr desde el código](#correr-desde-el-código).
 
 ## Pruebas
+
+Qué prueba cada grupo, en qué sistema se corre y qué no se cubre: [`desarrollo/PRUEBAS.md`](desarrollo/PRUEBAS.md).
 
 Todas corren con `python -I pruebas/<archivo>.py` y terminan en `TODO BIEN` o listan lo que falló.
 Para aislarse usan dos variables de entorno: `EDITOR_AJUSTES` (otro archivo de ajustes) y `EDITOR_SIN_GPU=1`

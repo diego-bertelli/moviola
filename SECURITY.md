@@ -46,5 +46,7 @@ Moviola es un proyecto personal sin garantía: se responde cuando se puede.
 - Corriendo desde el código, Moviola usa el FFmpeg de la PC: hace falta la 7 o más nueva («Acerca de» avisa si es más vieja). El
   paquete y el instalador traen el suyo, y `versiones.json` dice qué versiones de Python, bibliotecas y FFmpeg lleva.
 
+El modelo de amenazas, con cada defensa y la prueba que la comprueba, está en [`docs/desarrollo/AMENAZAS.md`](docs/desarrollo/AMENAZAS.md).
+
 Lo que se revisó y cómo está en [`docs/desarrollo/AUDITORIA-F8.md`](docs/desarrollo/AUDITORIA-F8.md) y en [`docs/desarrollo/DECISIONES.md`](docs/desarrollo/DECISIONES.md); las pruebas de regresión, en `pruebas/prueba_auditoria.py`,
 `pruebas/prueba_auditoria_fable.py`, `pruebas/prueba_fuzz_api.py`, `pruebas/prueba_servidor.py` y `pruebas/prueba_revision.py`.
