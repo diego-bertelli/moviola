@@ -1374,6 +1374,12 @@ window.addEventListener('dragleave', (e) => {
   if (!e.relatedTarget) el.zonaSuelta.hidden = true;
 });
 
+// En la ventana nativa de Windows el «drop» lo atiende Python y la página no se entera: el cartel se quedaba puesto. Mientras se
+// arrastra algo de afuera no llegan eventos del mouse, así que si llega uno es que el arrastre ya terminó.
+['mousemove', 'pointermove', 'mousedown', 'keydown'].forEach((nombre) => {
+  window.addEventListener(nombre, () => { if (!el.zonaSuelta.hidden) el.zonaSuelta.hidden = true; }, true);
+});
+
 window.addEventListener('drop', (e) => {
   frenar(e);
   el.zonaSuelta.hidden = true;
