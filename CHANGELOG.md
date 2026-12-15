@@ -4,6 +4,12 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+### Arreglado
+- **Frases que quedaban en castellano** con Moviola en otro idioma: 109 que el programa muestra y la lista no tenía, entre
+  ellas «Detener», los avisos de lo que le falta a FFmpeg, los de YouTube y los del modo Fotos. Varias eran datos dentro de
+  otra frase, que quedaba mitad traducida. La lista se armaba con lo que las pruebas de ventana llegaban a mostrar;
+  `prueba_frases` ahora lee el código y falla si una frase para la persona no está en la lista.
+
 ## [1.5.0] - 2026-12-14
 
 ### Agregado

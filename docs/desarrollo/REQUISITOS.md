@@ -62,7 +62,7 @@ Moviola tiene que permitir que una persona sin conocimientos técnicos edite vid
 
 | Id | El programa tiene que | Se comprueba en |
 | --- | --- | --- |
-| RF-19 | Mostrar la interfaz en diez idiomas, sin frases sin traducir y con los cuadros de archivo abriendo en todos | `prueba_idiomas`, `prueba_dialogos` |
+| RF-19 | Mostrar la interfaz en diez idiomas, sin frases sin traducir y con los cuadros de archivo abriendo en todos | `prueba_idiomas`, `prueba_frases`, `prueba_dialogos` |
 | RF-20 | Instalarse en Windows sin administrador, en Linux desde un `.deb`, y correr como copia portátil | `prueba_instalador`, `prueba_deb`, `prueba_portatil` |
 | RF-21 | Correr en Android con la misma interfaz y un selector de archivos propio que no salga de las carpetas permitidas | `prueba_selector`, `prueba_selector_app`, `prueba_android_simulado`, y el emulador en GitHub Actions |
 | RF-22 | Abrir la ventana propia y, si no puede, la misma interfaz en el navegador | `prueba_app`, `prueba_navegador` |

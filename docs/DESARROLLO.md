@@ -227,6 +227,7 @@ Para aislarse usan dos variables de entorno: `EDITOR_AJUSTES` (otro archivo de a
 | `prueba_texto.py`, `prueba_texto_app.py` | editar por texto: palabras, pausas, muletillas, tiempos por palabra y karaoke |
 | `prueba_linea_tiempo.py`, `prueba_linea_tiempo_app.py` | la línea de tiempo con el mouse: arrastrar, recortar bordes, zoom, imán |
 | `prueba_dialogos.py`, `prueba_crear_proyecto_app.py`, `prueba_adaptable_app.py`, `prueba_acerca_app.py` | diálogos del sistema, «Crear un proyecto», la interfaz en distintas pantallas y «Acerca de» |
+| `prueba_idiomas.py`, `prueba_frases.py` | los diez idiomas: que cada uno traduzca toda la lista de frases, y que toda frase que el código puede mostrar esté en la lista. La segunda recorre el código (`api/`, `motor/`, `aerografo/`, `app.py` y el JavaScript), arma cada texto como lo arma el programa y le aplica la regla de `web/i18n.js`: no depende de lo que haya mostrado una prueba de ventana |
 | `prueba_instalador.py` | el instalador y el desinstalador, sin internet y sin tocar el perfil del usuario |
 | `prueba_revision.py` | regresiones de la revisión de la 1.1.0: programa plantado en la carpeta actual, proyecto con `NaN`, cerrar con trabajos en curso, ajustes que se pisaban, transcripción larga |
 | `prueba_video_cli.py`, `prueba_cuadros.py` | Android: el motor sin PyAV (`motor/video_cli.py`, `motor/cuadros.py`) **comparado contra PyAV** sobre los mismos archivos: datos, tabla de tiempos, cuadros clave y cuadros |

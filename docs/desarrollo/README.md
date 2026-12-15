@@ -50,5 +50,5 @@ Y todos juntos, en la auditoría de cada versión.
 ## Pendiente
 
 - «Cómo está armado», en `DESARROLLO.md`, quedó en la 1.4: no nombra el modo Fotos, la interfaz única, Android ni el selector de archivos. `ARQUITECTURA.md` está al día.
-- La tabla de pruebas de `DESARROLLO.md` describe 57 de los 91 archivos.
+- La tabla de pruebas de `DESARROLLO.md` describe 59 de los 92 archivos.
 - Para decidir: si los requisitos que hoy no se cumplen quedan anotados en `REQUISITOS.md` o pasan a pedidos en GitHub, y los criterios de «cuándo alcanza para publicar» de `PRUEBAS.md`, que son una propuesta.

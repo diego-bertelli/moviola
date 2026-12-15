@@ -1,6 +1,6 @@
 # Plan de pruebas de Moviola
 
-Moviola se prueba con 91 programas de prueba propios y 12 del modo Fotos, que se corren solos y terminan en `TODO BIEN` o listan lo que falló. Este plan dice qué prueba cada grupo, en qué sistema se corre, qué no cubren y cuándo alcanza para publicar. La tabla de [`../DESARROLLO.md`](../DESARROLLO.md) describe 57 de esos 91 archivos, uno por uno.
+Moviola se prueba con 92 programas de prueba propios y 12 del modo Fotos, que se corren solos y terminan en `TODO BIEN` o listan lo que falló. Este plan dice qué prueba cada grupo, en qué sistema se corre, qué no cubren y cuándo alcanza para publicar. La tabla de [`../DESARROLLO.md`](../DESARROLLO.md) describe 57 de esos 91 archivos, uno por uno.
 
 ## Cómo se corren
 
@@ -26,7 +26,7 @@ La suite completa tarda unos 40 minutos en la PC de desarrollo y 45 en una máqu
 | Funciones con IA | Con modelos y programas de mentira, cambiados por variables de entorno | `prueba_caras`, `prueba_fondo`, `prueba_objetos`, `prueba_separar`, `prueba_limpiar_voz`, `prueba_ia_imagen`, `prueba_traducir` |
 | Empaquetado | Arma el paquete y lo hace trabajar en un entorno hostil | `prueba_portatil`, `prueba_instalador`, `prueba_deb` |
 | Android, en una PC | El motor sin PyAV comparado contra PyAV, y Moviola arrancada como en el teléfono | `prueba_video_cli`, `prueba_cuadros`, `prueba_android_simulado`, `prueba_selector`, `prueba_capacidades` |
-| Idiomas y diálogos | Que no falte ninguna traducción y que cada cuadro de archivos abra | `prueba_idiomas`, `prueba_dialogos` |
+| Idiomas y diálogos | Que no falte ninguna traducción, que toda frase que el código puede mostrar esté en la lista (leyendo el código, no lo que se mostró en una prueba) y que cada cuadro de archivos abra | `prueba_idiomas`, `prueba_frases`, `prueba_dialogos` |
 | Fotos | El motor de fotos, sus formatos, capas, lote y servidor | Las 12 de `aerografo/pruebas/` |
 
 ## Dónde se corre
@@ -59,7 +59,7 @@ GitHub Actions no corre la suite de escritorio. Lo que pasa en Windows y en Linu
 | Trece pruebas fallan siempre en Linux | `prueba_acerca_app`, `prueba_adaptable_app`, `prueba_edicion_app`, `prueba_exportar_app`, `prueba_gpu`, `prueba_gpu_app`, `prueba_imagen`, `prueba_letras`, `prueba_navegador`, `prueba_salida`, `prueba_subtitulos`, `prueba_subtitulos_app` y `prueba_texto_app`. Varias dependen de Windows: el Bloc de notas, PowerShell, las letras del sistema |
 | Tres fallan en Windows por la prueba, no por el programa | `prueba_selector` (permiso para enlaces simbólicos), `prueba_android_simulado` (una ruta) y `prueba_descarga_android` (se saltea y cuenta como falla) |
 | Una es intermitente | `prueba_tiempo_app` |
-| La tabla de `DESARROLLO.md` está incompleta | Describe 57 de 91 archivos |
+| La tabla de `DESARROLLO.md` está incompleta | Describe 59 de 92 archivos |
 
 Una prueba que falla siempre esconde la que empieza a fallar. Cada una de estas tiene que pasar o saltearse sola, diciendo por qué.
 
