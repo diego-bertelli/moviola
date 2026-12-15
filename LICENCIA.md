@@ -48,7 +48,9 @@ La ley de derecho de autor **no está resuelta** para obras hechas con inteligen
 
 **Cubre** el código y los documentos propios: los programas de la raíz (`app.py`, `moviola.py`, `traducciones.py`, los
 `construir_*.py`), `api\`, `motor\`, `web\`, `aerografo\` (el modo Fotos), `android\`, `linux\`, `instalador\`, `pruebas\`,
-los archivos `.md` y los `.bat`.
+los archivos `.md` y los `.bat`. **También el logo y las demás imágenes propias** (la carpeta `logo\`, las de la marca en
+`web\` y las capturas de `docs\`), y todo lo que Diego Bertelli aporte al proyecto, sea original o derivado de software
+libre: va con la misma licencia, `GPL-3.0-or-later`. Esto no alcanza al nombre (ver abajo).
 
 **No cubre:**
 
@@ -57,8 +59,6 @@ los archivos `.md` y los `.bat`.
   (ver [`docs/desarrollo/DECISIONES.md`](docs/desarrollo/DECISIONES.md)). Para compartirlo gratis o usarlo en una organización no suele haber problema; antes de **vender**
   el programa o publicarlo comercialmente con ese nombre conviene una **búsqueda formal de marcas** (INPI, USPTO).
   Quien haga una versión modificada puede tener que cambiarle el nombre.
-- **El logo** (la carpeta `logo\` y las imágenes de la marca en `web\`): su licencia todavía no está decidida y se fijará por
-  separado (puede ser la misma GPL o una de contenido, como Creative Commons BY-SA).
 - **Tus videos y audios, ni los archivos que exportes.** El programa **nunca modifica los originales** y lo que exportás es
   tuyo: la GPL no impone nada sobre los archivos creados con un programa.
 - **Los componentes de terceros** que vienen en la versión portátil: cada uno conserva su propia licencia (ver abajo).
