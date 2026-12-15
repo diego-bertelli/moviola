@@ -15,7 +15,7 @@ documento es una explicación en castellano, no un reemplazo. Cada archivo de c�
 - Podés **usarlo** para lo que quieras, en tu casa o en tu trabajo, sin pedir permiso y sin pagar.
 - Podés **copiarlo y compartirlo** con quien quieras, gratis o cobrando por la copia o el servicio.
 - Podés **estudiarlo y modificarlo**: el código fuente viene con el programa (son archivos de texto: `app.py`,
-  `motor\`, `web\`).
+  `api\`, `motor\`, `web\`, `aerografo\`).
 - Si lo **repartís** (con cambios o sin ellos), tenés que repartirlo **bajo esta misma licencia**, conservar los avisos de
   copyright, incluir la carpeta `licencias\` y el archivo `LICENSE`, y poner el código fuente a disposición de quien lo reciba
   (ver "Si lo compartís").
@@ -46,8 +46,9 @@ La ley de derecho de autor **no está resuelta** para obras hechas con inteligen
 
 ## Qué cubre esta licencia y qué no
 
-**Cubre** el código y los documentos propios: `app.py`, `construir_portatil.py`, `motor\`, `web\`, `pruebas\`, los archivos
-`.md` y los `.bat`.
+**Cubre** el código y los documentos propios: los programas de la raíz (`app.py`, `moviola.py`, `traducciones.py`, los
+`construir_*.py`), `api\`, `motor\`, `web\`, `aerografo\` (el modo Fotos), `android\`, `linux\`, `instalador\`, `pruebas\`,
+los archivos `.md` y los `.bat`.
 
 **No cubre:**
 
@@ -56,8 +57,8 @@ La ley de derecho de autor **no está resuelta** para obras hechas con inteligen
   (ver [`docs/desarrollo/DECISIONES.md`](docs/desarrollo/DECISIONES.md)). Para compartirlo gratis o usarlo en una organización no suele haber problema; antes de **vender**
   el programa o publicarlo comercialmente con ese nombre conviene una **búsqueda formal de marcas** (INPI, USPTO).
   Quien haga una versión modificada puede tener que cambiarle el nombre.
-- **El logo**, cuando exista: se decidirá su licencia por separado (puede ser la misma GPL o una de contenido, como
-  Creative Commons BY-SA).
+- **El logo** (la carpeta `logo\` y las imágenes de la marca en `web\`): su licencia todavía no está decidida y se fijará por
+  separado (puede ser la misma GPL o una de contenido, como Creative Commons BY-SA).
 - **Tus videos y audios, ni los archivos que exportes.** El programa **nunca modifica los originales** y lo que exportás es
   tuyo: la GPL no impone nada sobre los archivos creados con un programa.
 - **Los componentes de terceros** que vienen en la versión portátil: cada uno conserva su propia licencia (ver abajo).
@@ -98,7 +99,8 @@ Windows 11 o se instala aparte, con su propia licencia de Microsoft.
 ## Si lo compartís
 
 1. **Conservá** `LICENSE` (`LICENSE.txt` en el programa armado), este archivo, `AUTHORS` (`AUTHORS.txt`) y la carpeta `licencias\`.
-2. **Código fuente de Moviola:** ya está en el paquete (`app.py`, `motor\`, `web\`, `construir_portatil.py`), como texto legible.
+2. **Código fuente de Moviola:** ya está en el paquete (`app.py`, `api\`, `motor\`, `web\`, `aerografo\`), como texto legible, y completo en
+   <https://github.com/diego-bertelli/moviola>.
    Si repartís una versión modificada, ponela a disposición de quien la reciba bajo la misma licencia.
 3. **Código fuente de los componentes GPL incluidos** (oferta escrita, GPLv3 sección 6): quien reciba este paquete puede
    obtener el código fuente correspondiente de FFmpeg 9.0.2, x264 y x265 en los sitios del proyecto de cada uno
