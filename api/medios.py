@@ -238,6 +238,8 @@ class MediosAPI:
         abrirlo se da el aviso de siempre."""
         if fotos_mod.es_foto_fija(ruta):
             return 'foto'
+        if fotos_mod.es_solo_de_fotos(ruta):
+            return 'solo_fotos'                  # HEIC o RAW: solo se abren en el modo Fotos, no entran en un proyecto de video
         if str(ruta).lower().endswith(tuple('.' + e for e in _EXT_AUDIO.split(';'))):
             return 'audio'
         try:

@@ -134,9 +134,18 @@ async function crearProyecto() {
   try { r = await llamar('elegir_medios'); } catch (e) { r = { error: 'No pude abrir el selector de archivos.' }; }
   if (!r || r.cancelado) return;
   if (r.error) { avisar(r.error); return; }
-  const rutas = r.rutas || [];
+  let rutas = r.rutas || [];
+  let dejadasAfuera = false;
   if (!rutas.length) return;
-  const tipos = r.tipos || [];
+  let tipos = r.tipos || [];
+  // Las HEIC y RAW solo se abren en el modo Fotos. Si es lo único que se eligió, se abre la primera; si no, se dejan afuera y se
+  // dice (antes, con una de primera, se abría esa en Fotos y el resto se descartaba sin avisar).
+  if (tipos.some((t) => t !== 'solo_fotos') && tipos.includes('solo_fotos')) {
+    const quedan = rutas.map((_, i) => i).filter((i) => tipos[i] !== 'solo_fotos');
+    rutas = quedan.map((i) => rutas[i]);
+    tipos = quedan.map((i) => tipos[i]);
+    dejadasAfuera = true;
+  }
   const vistas = rutas.filter((_, i) => tipos[i] !== 'audio');
   let audios = rutas.filter((_, i) => tipos[i] === 'audio');
   let cursor = 0;                                     // dónde empieza el próximo audio
@@ -158,7 +167,7 @@ async function crearProyecto() {
       if (conAvance) {
         if (i === 0) { mostrarAvance(''); fo.detener = () => { detenido = true; fo.cancelar.disabled = true; }; }
         if (detenido) break;
-        fo.barra.style.width = Math.round((i + 1) / vistas.length * 100) + '%';
+        fo.barra.style.width = Math.round(i / (vistas.length - 1) * 100) + '%';              // lo ya sumado, sobre lo que hay que sumar
         fo.progresoTexto.textContent = 'Preparando… ' + (i + 1) + ' de ' + (vistas.length - 1);
       }
       let m;
@@ -168,7 +177,7 @@ async function crearProyecto() {
       if (m.repetido) continue;
       await operar('insertar_fuente', [m.fuente]);
     }
-    if (conAvance) cerrarAvance();
+    if (conAvance) { fo.barra.style.width = '100%'; cerrarAvance(); }
     if (detenido) { avisar('Se detuvo: el proyecto quedó con lo que se llegó a sumar.', 'ojo'); return; }
   } else {
     if (!(await abrir(audios[0]))) return;
@@ -183,6 +192,7 @@ async function crearProyecto() {
     if (!m || m.error) { avisar((m && m.error) || 'No pude poner el audio.', 'ojo'); continue; }
     cursor += m.proyecto.fuentes[m.fuente].duracion;
   }
+  if (dejadasAfuera) avisar('Las fotos HEIC y RAW se abren en el modo Fotos; al video se suman en JPG o PNG.', 'ojo');
   avisar('Proyecto creado. Guardalo para no perder el trabajo.', 'info');
   await guardarProyecto(true);
 }

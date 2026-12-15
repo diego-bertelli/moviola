@@ -158,6 +158,10 @@ def _correr(w):
 
 
 def main():
+    # «Mostrar en la carpeta» no abre el gestor de archivos de verdad: en Linux quedaba un navegador abierto durante el resto de la suite
+    from api import descargas, exportar, sistema
+    for modulo in (descargas, exportar, sistema):
+        modulo.abrir_con_el_sistema = lambda *a, **k: None
     api = app.API()
     api.cache = os.path.join(TMP, "cache")
     srv = app.crear_servidor(api)

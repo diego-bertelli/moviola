@@ -103,6 +103,9 @@ def main():
     clases = [api._clase_de_medio(x) for x in (src, nota, cancion, roto, os.path.join(ex.TMP, "no-esta.mp4"))]
     ok(clases == ["video", "audio", "audio", "video", "video"],
        "un video es video; un .mp4 que solo tiene sonido es audio; lo que no se puede leer queda como video (lo avisa abrir())", str(clases))
+    heic, raw = os.path.join(ex.TMP, "foto.heic"), os.path.join(ex.TMP, "foto.CR2")
+    ok([api._clase_de_medio(heic), api._clase_de_medio(raw)] == ["solo_fotos", "solo_fotos"],
+       "una HEIC o un RAW es de la clase «solo_fotos» (la página los deja afuera del proyecto y lo dice; antes, de primera, descartaban el resto)")
 
     print("=== los mismos cuadros, en cada idioma ===")
     # pywebview rechaza un tipo de archivo cuyo nombre tenga una coma, y varias traducciones la tienen («Video, audio, photos and

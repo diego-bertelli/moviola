@@ -37,7 +37,8 @@ DESTINO = carpeta_programas()
 # ------------------------------------------------------------------ lo que se baja (las mismas versiones que en Windows)
 
 MODELO_POR_DEFECTO = "turbo-q5"
-URL_MODELOS = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/"
+# revisión fija del repositorio de los modelos (la del 29 de octubre de 2024); cada archivo, además, se comprueba por su SHA-256
+URL_MODELOS = "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/"
 CATALOGO = {
     "turbo": ("ggml-large-v3-turbo.bin", 1624555275, "1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69",
               "large-v3-turbo completo: la mejor calidad"),
@@ -383,9 +384,9 @@ def componentes(modelo):
          lambda: instalar_archivo("El modelo de caras", YUNET, "YuNet", "face_detection_yunet_2023mar.onnx")),
         ("fondo", "Quitar el fondo: el modelo RobustVideoMatting (15 MB)",
          lambda: instalar_archivo("El modelo para quitar el fondo", RVM, "RVM", "rvm_mobilenetv3_fp32.onnx")),
-        ("u2net", "Aerografo, quitar el fondo de una foto: el modelo U²-Net (176 MB)",
+        ("u2net", "Modo Fotos, quitar el fondo de una foto: el modelo U²-Net (176 MB)",
          lambda: instalar_archivo("El modelo para quitar el fondo de fotos", U2NET, "U2Net", "u2net.onnx")),
-        ("lama", "Aerografo, borrar objetos de una foto: el modelo LaMa (208 MB)",
+        ("lama", "Modo Fotos, borrar objetos de una foto: el modelo LaMa (208 MB)",
          lambda: instalar_archivo("El modelo para borrar objetos de fotos", LAMA, "LaMa", "lama_fp32.onnx")),
         ("demucs", "Separar voz y música: el modelo Demucs (166 MB)",
          lambda: instalar_archivo("El modelo para separar voz y música", DEMUCS, "Demucs", "htdemucs_fp16weights.onnx")),
@@ -407,8 +408,8 @@ def descargas_previstas(modelo=MODELO_POR_DEFECTO):
         ("rife", "Cámara lenta con IA: RIFE", RIFE[1]),
         ("caras", "Difuminar caras y seguir a la persona: YuNet", YUNET[1]),
         ("fondo", "Quitar el fondo: RobustVideoMatting", RVM[1]),
-        ("u2net", "Aerografo, quitar el fondo de una foto: U²-Net", U2NET[1]),
-        ("lama", "Aerografo, borrar objetos de una foto: LaMa", LAMA[1]),
+        ("u2net", "Modo Fotos, quitar el fondo de una foto: U²-Net", U2NET[1]),
+        ("lama", "Modo Fotos, borrar objetos de una foto: LaMa", LAMA[1]),
         ("demucs", "Separar voz y música: Demucs", DEMUCS[1]),
         ("traducir", "Traducir subtítulos: Argos Translate", sum(t[1] for t in TRADUCTORES)),
         ("objetos", "Seguir objetos: SAM 2", sum(s[2] for s in SAM2)),
@@ -504,7 +505,7 @@ def estado():
              ("yt-dlp", descargas.buscar_ytdlp()), ("Deno (para yt-dlp)", descargas.buscar_deno()), ("DeepFilterNet", limpiar_voz.buscar()),
              ("Real-ESRGAN", ia_video.buscar("realesrgan")), ("RIFE", ia_video.buscar("rife")),
              ("caras", caras.buscar()), ("quitar el fondo", fondo.buscar()),
-             ("Aerografo: U²-Net", _si_existe("U2Net", "u2net.onnx")), ("Aerografo: LaMa", _si_existe("LaMa", "lama_fp32.onnx")),
+             ("Modo Fotos: U²-Net", _si_existe("U2Net", "u2net.onnx")), ("Modo Fotos: LaMa", _si_existe("LaMa", "lama_fp32.onnx")),
              ("separar voz y música", separar.buscar()),
              ("traducir", traducir.carpeta() if os.path.isdir(traducir.carpeta()) else None), ("seguir objetos", objetos.buscar())]
 

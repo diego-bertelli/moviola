@@ -34,7 +34,7 @@ La suite completa tarda unos 40 minutos en la PC de desarrollo y 45 en una máqu
 | Sistema | Qué se corre | Quién | Estado al 14 de diciembre de 2026 |
 | --- | --- | --- | --- |
 | Windows 11 | La suite completa y las de Fotos | A mano, en la PC de desarrollo | 88 de 91, y 12 de 12, con los arreglos de la auditoría. Las tres que fallan están abajo |
-| Linux (Ubuntu 24.04) | La suite sin la portátil ni el instalador, y las de Fotos | A mano, en la auditoría | 74 de 88, y 12 de 12, antes de los arreglos que siguieron a la auditoría |
+| Linux (Ubuntu 24.04) | La suite sin la portátil ni el instalador, y las de Fotos | A mano, en la auditoría | 76 de 91, y 12 de 12, con el parche de las frases y del arrastre (las 15 que no pasan: 13 de siempre en Linux, la de descarga de Android que se saltea y la intermitente `prueba_tiempo_app`) |
 | Android 10 y 14 (emulador) | Armar el APK, abrir, editar, exportar, subtitular | GitHub Actions, en cada subida a `android` e `integracion` | En verde en `acc05a4` |
 | Un teléfono de verdad | Prueba manual | Diego | Parcial |
 

@@ -62,7 +62,6 @@ const ex = {
 };
 
 const FORMATOS_DE_AUDIO = ['wav', 'mp3', 'flac', 'm4a', 'opus', 'ogg'];
-const EXT_AUDIO = { wav: '.wav', mp3: '.mp3', flac: '.flac', m4a: '.m4a', opus: '.opus', ogg: '.ogg' };
 
 // Lo que la persona eligio (se recuerda mientras la app esta abierta)
 const X = {

@@ -102,7 +102,8 @@ $CATALOGO = [ordered]@{
     'base'     = @{ archivo = 'ggml-base.bin';               bytes = 147951465;  sha = '60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe'
                     texto = 'base: el más liviano, se equivoca más' }
 }
-$URL_MODELOS = 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/'
+# revisión fija del repositorio de los modelos (la del 29 de octubre de 2024); cada archivo, además, se comprueba por su SHA-256
+$URL_MODELOS = 'https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/'
 # whisper.cpp: una version fija, la que se probo con Moviola (la ultima "etiquetada" no trae programas para Windows)
 $WHISPER_ZIP = @{ url = 'https://github.com/ggml-org/whisper.cpp/releases/download/b5454/whisper-bin-x64.zip'
                   sha = '6ba69e3482d7826214f90a6a9c84ca07782aec1e1d0c6a7c30c994fd5d816ccb'; version = 'b5454' }

@@ -60,10 +60,6 @@ def falta():
     return None
 
 
-def tamano_salida(ancho, alto, factor):
-    return ancho * factor, alto * factor
-
-
 def _comando(exe, entrada, salida, modelo, tile):
     cmd = [exe, "-i", entrada, "-o", salida, "-n", MODELOS[modelo], "-s", "4", "-f", "png"]
     if tile:

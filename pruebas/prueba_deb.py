@@ -437,6 +437,8 @@ def parte_componentes():
        "u2net y lama (Aerografo) son componentes: se bajan con «--todo» y con «--solo»")
     ok("/resolve/main/" not in mc.LAMA[0] and len(mc.LAMA[0].split("/resolve/")[1].split("/")[0]) == 40,
        "LaMa se baja de una revisión fija del repositorio, no de «main»")
+    ok("/resolve/main/" not in mc.URL_MODELOS and len(mc.URL_MODELOS.split("/resolve/")[1].split("/")[0]) == 40,
+       "los modelos de whisper se bajan de una revisión fija del repositorio, no de «main»")
     ok(mc.main(["--lista"]) == 2 if os.name == "nt" else True, "en Windows dice que es para Linux")
 
 

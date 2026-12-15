@@ -188,9 +188,14 @@ function proyectoConFotos(rutas) {
     fo.rutas = rutas;
     mostrarAvance('Preparando las fotos…');
     fo.alTerminar = listo;
+    // «Detener» antes de que fotos_iniciar conteste: todavía no hay nada que frenar, así que se anota y se frena apenas empiece
+    let detenerYa = false;
+    fo.detener = () => { detenerYa = true; fo.cancelar.disabled = true; };
     let r;
     try { r = await llamar('fotos_iniciar', [rutas, { formato: 'foto' }]); } catch (e) { r = { error: 'No pude preparar las fotos.' }; }
-    if (!r || r.error) { cerrarPedido({ error: (r && r.error) || 'No pude preparar las fotos.' }); return; }
+    fo.detener = null;
+    if (!r || r.error) { cerrarPedido(detenerYa ? null : { error: (r && r.error) || 'No pude preparar las fotos.' }); return; }
+    if (detenerYa) { try { await llamar('fotos_cancelar'); } catch (e) { /* el sondeo de abajo cuenta cómo quedó */ } }
     fo.progresoTexto.textContent = 'Preparando… 0 de ' + r.total;
     vigilarFotos();
   });

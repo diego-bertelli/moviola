@@ -12,6 +12,17 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 - **Linux: arrastrar un archivo a la ventana ahora lo abre.** Antes salía «Desde el navegador no puedo leer la ruta…», y en el
   modo Fotos la ventana entera se iba a mostrar el archivo. Anda sobre la ventana, sobre el panel «Archivos» y en el modo
   Fotos, sin tocar la política de seguridad de la página. Si no se puede leer la ruta, el aviso ya no habla del navegador.
+- **Android: el APK que se publica ya no es de depuración.** Sale de la variante `release` de Gradle, con la misma firma fija:
+  sin `debuggable` y con las herramientas de depuración del WebView apagadas, así que desde otra computadora no se puede abrir la
+  página de Moviola con `chrome://inspect`. Actions lo comprueba con `aapt2` en cada armado. El APK de depuración queda solo
+  para la prueba del emulador.
+- **«Crear un proyecto»:** la barra de avance ahora llega al final cuando se suman fotos a un video; «Detener» apenas aparece
+  el cartel ya frena (antes había que tocarlo de nuevo); y una foto HEIC o RAW elegida junto con otros archivos se deja afuera
+  y se avisa, en vez de abrirla en Fotos y descartar el resto en silencio.
+- Los modelos de whisper se bajan de una revisión fija del repositorio y no de «main» (cada archivo ya se comprobaba por su
+  SHA-256). En el modo Fotos de Linux, los componentes ya no se llaman «Aerografo».
+- Código sin uso sacado (`tamano_salida`, `EXT_AUDIO` de `exportar.js`, dos reglas de estilo y una clase). La prueba de
+  descargas ya no abre el gestor de archivos de verdad.
 
 ## [1.5.0] - 2026-12-14
 
