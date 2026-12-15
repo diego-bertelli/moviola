@@ -178,6 +178,58 @@ class MediosAPI:
             _registrar('elegir medios fallo: ' + repr(e))
             return {'error': 'No pude abrir el selector de archivos.'}
 
+    def anotar_arrastre(self, que, rutas=()):
+        """La ventana de Linux avisa acá, desde su hilo, lo que GTK le cuenta de un arrastre (app._arrastre_gtk): 'datos' (las
+        rutas de lo que se está arrastrando; puede llegar al entrar a la ventana o al soltar), 'salio' y 'solto'. No es un
+        método de la página: no está en metodos()."""
+        ahora = time.monotonic()
+        with self._lock_soltados:
+            a = self._arrastrado
+            if que == 'datos':
+                # ¿otro arrastre? El anterior salió de la ventana sin soltar, o ya se soltó hace un rato
+                if a['salio'] or (a['solto'] is not None and ahora - a['solto'] > 2.0):
+                    a.update(rutas=[], salio=False, solto=None)
+                for ruta in rutas:
+                    if isinstance(ruta, str) and ruta not in a['rutas']:
+                        a['rutas'].append(ruta)
+                del a['rutas'][:-64]
+            elif que == 'salio':                 # al soltar GTK también avisa que salió, y enseguida que soltó
+                a['salio'] = True
+            elif que == 'solto':
+                a.update(salio=False, solto=ahora)
+
+    def rutas_soltadas(self, nombres=None):
+        """La ruta completa de los archivos que se acaban de soltar en la ventana. Hace falta en Linux: la página se entera de que
+        soltaron algo pero no recibe la ruta (en GTK WebKit, a veces ni el nombre), y la ventana sí la sabe (anotar_arrastre).
+        Con `nombres`, solo esos y en ese orden. No abre nada ni dice nada que la página no pueda pedir de otra forma: contesta
+        una sola vez, y solo lo que la persona soltó en los últimos segundos. `ventana` dice si hay una ventana anotando: sin ella
+        (el navegador, Windows, el teléfono) contesta enseguida."""
+        no_pude = {'error': 'No pude leer la ruta del archivo soltado. Usá el botón Abrir.', 'ventana': True}
+        if not self._arrastre:
+            return {'error': 'Desde el navegador no puedo leer la ruta de un archivo soltado. Usá el botón Abrir.', 'ventana': False}
+        if nombres is None:
+            nombres = []
+        if not isinstance(nombres, list) or len(nombres) > 64 or not all(isinstance(n, str) and 0 < len(n) <= 255 for n in nombres):
+            return no_pude
+        limite = time.monotonic() + 1.5          # la ventana y la página se enteran por caminos distintos: se le da un momento
+        while True:
+            with self._lock_soltados:
+                a = self._arrastrado
+                if a['solto'] is not None and time.monotonic() - a['solto'] < 10.0 and a['rutas']:
+                    rutas = list(a['rutas'])
+                    a.update(rutas=[], salio=False, solto=None)          # una sola vez
+                    break
+            if time.monotonic() > limite:
+                return no_pude
+            time.sleep(0.05)
+        if nombres:
+            por_nombre = {}
+            for r in rutas:
+                por_nombre[os.path.basename(r)] = r
+            rutas = [por_nombre[n] for n in nombres if n in por_nombre]
+        rutas = [r for r in rutas if os.path.isfile(r)]
+        return {'rutas': rutas} if rutas else no_pude
+
     @staticmethod
     def _clase_de_medio(ruta):
         """'foto', 'audio' o 'video'. Un archivo con nombre de video que solo tiene sonido (una nota de voz en .mp4 o .3gp, un

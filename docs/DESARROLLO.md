@@ -112,7 +112,9 @@ moviola-componentes --todo                      # sin sudo, solo para reintentar
   `moviola video.mp4` o `moviola-cli` (la línea de comandos).
 - El programa va a `/opt/moviola`, con su propio entorno de Python (`/opt/moviola/venv`, lo arma el paquete con pip). La ventana
   es GTK con WebKit2 (pywebview con `gui='gtk'`) en vez de WebView2; si no carga (sin pantalla, sin WebKit2), se abre en el
-  navegador. FFmpeg es el del sistema: hace falta el 6 o más nuevo (Mint 22, Ubuntu 24.04 y Debian 13 lo traen; Mint 21 trae el
+  navegador. Arrastrar un archivo a la ventana anda por un camino propio (`_arrastre_gtk` en `app.py`): el de pywebview
+  registra un evento con `eval`, que la política de la página no permite, y GTK WebKit no le entrega el archivo a la página;
+  la ventana anota lo que se suelta y la página pide la ruta con `rutas_soltadas`. FFmpeg es el del sistema: hace falta el 6 o más nuevo (Mint 22, Ubuntu 24.04 y Debian 13 lo traen; Mint 21 trae el
   4.4 y Debian 12 el 5.1, que no alcanzan para exportar; por eso el paquete pide `ffmpeg (>= 7:6.0)`).
 - Las bibliotecas de Python van con versión exacta y suma SHA-256 (`linux/requirements-linux.txt`, `pip --require-hashes`); se
   regeneran con `python docs/desarrollo/fijar_bibliotecas_linux.py`.
@@ -228,6 +230,7 @@ Para aislarse usan dos variables de entorno: `EDITOR_AJUSTES` (otro archivo de a
 | `prueba_linea_tiempo.py`, `prueba_linea_tiempo_app.py` | la línea de tiempo con el mouse: arrastrar, recortar bordes, zoom, imán |
 | `prueba_dialogos.py`, `prueba_crear_proyecto_app.py`, `prueba_adaptable_app.py`, `prueba_acerca_app.py` | diálogos del sistema, «Crear un proyecto», la interfaz en distintas pantallas y «Acerca de» |
 | `prueba_idiomas.py`, `prueba_frases.py` | los diez idiomas: que cada uno traduzca toda la lista de frases, y que toda frase que el código puede mostrar esté en la lista. La segunda recorre el código (`api/`, `motor/`, `aerografo/`, `app.py` y el JavaScript), arma cada texto como lo arma el programa y le aplica la regla de `web/i18n.js`: no depende de lo que haya mostrado una prueba de ventana |
+| `prueba_arrastre_app.py` | arrastrar un archivo a la ventana en Linux: de lo que entrega GTK a las rutas, lo que contesta `rutas_soltadas` (una vez, solo lo recién soltado) y, con la **ventana real** de GTK, soltar sobre la ventana, sobre «Archivos» y en el modo Fotos. En Windows corre solo la parte de `rutas_soltadas`: ahí el arrastre lo registra pywebview |
 | `prueba_instalador.py` | el instalador y el desinstalador, sin internet y sin tocar el perfil del usuario |
 | `prueba_revision.py` | regresiones de la revisión de la 1.1.0: programa plantado en la carpeta actual, proyecto con `NaN`, cerrar con trabajos en curso, ajustes que se pisaban, transcripción larga |
 | `prueba_video_cli.py`, `prueba_cuadros.py` | Android: el motor sin PyAV (`motor/video_cli.py`, `motor/cuadros.py`) **comparado contra PyAV** sobre los mismos archivos: datos, tabla de tiempos, cuadros clave y cuadros |

@@ -41,6 +41,9 @@ class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, 
         self.servidor = None          # se asigna en main(): ServidorLocal
         self.ventana = None           # ventana de pywebview, si hay
         self.archivo_inicial = None
+        self._arrastrado = {'rutas': [], 'salio': False, 'solto': None}      # lo que la ventana de Linux anota de un arrastre (api/medios.py)
+        self._arrastre = False        # hay una ventana anotando lo que se suelta (app._arrastre_gtk)
+        self._lock_soltados = threading.Lock()
         self.lock = threading.Lock()
         self._lock_ajustes = threading.RLock()
         # Proyecto de edicion (motor/proyecto.py): se arma al abrir un archivo.
@@ -159,7 +162,7 @@ class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, 
              'elegir_lut': self.elegir_lut, 'imagen_efecto': self.imagen_efecto,
              'guardar_proyecto': self.guardar_proyecto, 'guardar_proyecto_como': self.guardar_proyecto_como,
              'agregar_medio': self.agregar_medio, 'medio_info': self.medio_info, 'medio_estado': self.medio_estado, 'quitar_medio': self.quitar_medio,
-             'elegir_videos': self.elegir_videos, 'elegir_medios': self.elegir_medios,
+             'elegir_videos': self.elegir_videos, 'elegir_medios': self.elegir_medios, 'rutas_soltadas': self.rutas_soltadas,
              'abrir_proyecto': self.abrir_proyecto, 'recientes': self.recientes, 'abrir_recuperacion': self.abrir_recuperacion,
              'descartar_recuperacion': self.descartar_recuperacion, 'elegir_proyecto': self.elegir_proyecto, 'olvidar_reciente': self.olvidar_reciente,
              'descarga_herramienta': self.descarga_herramienta, 'descargar_iniciar': self.descargar_iniciar, 'descargar_estado': self.descargar_estado,
@@ -308,6 +311,80 @@ def _desbloquear_bibliotecas():
     return n
 
 
+def rutas_de_arrastre(uris, texto):
+    """Las rutas de los archivos de un arrastre, de lo que entrega GTK: una lista de direcciones (file:///home/ana/mi%20video.mp4)
+    o, si el programa de origen solo da texto, un renglón por archivo (una dirección o una ruta). Solo archivos de esta
+    computadora que existen."""
+    from urllib.parse import unquote, urlsplit
+    rutas = []
+    for valor in list(uris or []) + [r for r in (texto or '').splitlines()]:
+        valor = str(valor).strip()
+        if valor.startswith('file:'):
+            partes = urlsplit(valor)
+            if partes.netloc not in ('', 'localhost'):
+                continue                     # un archivo de otra máquina: Moviola no abre carpetas de red
+            ruta = unquote(partes.path)
+        elif valor.startswith('/'):
+            ruta = valor
+        else:
+            continue
+        if os.path.isfile(ruta) and ruta not in rutas:
+            rutas.append(ruta)
+    return rutas
+
+
+def _arrastre_gtk(api, ventana):
+    """Arrastrar un archivo a la ventana, en Linux.
+
+    pywebview entrega la ruta de lo soltado con un evento de la página que registra con evaluate_js; en GTK eso es un eval() y la
+    política de la página (script-src 'self') lo rechaza, con razón. Además, en GTK WebKit la página se entera de que soltaron
+    algo pero no recibe el archivo (ni su nombre). Acá no se toca la política: lo que se arrastra y el momento en que se suelta
+    se anotan del lado de GTK, que es quien lo sabe, y la página pide la ruta cuando le llega el «drop» (rutas_soltadas). No se
+    le deja nada anotado a la página: se perdería al recargarla, y esto corre antes de que termine de cargar. La vista se toma
+    de donde pywebview la guarda (webview.platforms.gtk.BrowserView): si una versión nueva la mueve, queda el aviso de siempre."""
+    from gi.repository import GLib
+    from webview.platforms.gtk import BrowserView
+
+    def datos(widget, contexto, x, y, seleccion, info, hora):
+        try:
+            rutas = rutas_de_arrastre(seleccion.get_uris(), seleccion.get_text())
+            if rutas:
+                api.anotar_arrastre('datos', rutas)
+        except Exception as e:
+            _registrar('arrastre: no pude leer lo que llegó: ' + repr(e))
+        return False                             # sigue su curso: la página recibe el «drop» como siempre
+
+    def salio(widget, contexto, hora):
+        api.anotar_arrastre('salio')
+        return False
+
+    def solto(widget, contexto, x, y, hora):
+        api.anotar_arrastre('solto')
+        return False
+
+    estado = {'vista': None, 'datos': datos, 'salio': salio, 'solto': solto, 'conexiones': [], 'intentos': 0}     # para la prueba
+
+    def conectar():
+        instancia = BrowserView.instances.get(ventana.uid)
+        if instancia is None:                    # esto corre apenas arranca: la ventana todavía se está armando
+            estado['intentos'] += 1
+            if estado['intentos'] < 150:
+                return True                      # se vuelve a probar en un momento
+            _registrar('no pude registrar el arrastre de archivos: la ventana no apareció')
+            return False
+        try:
+            vista = estado['vista'] = instancia.webview
+            estado['conexiones'] = [vista.connect('drag-data-received', datos), vista.connect('drag-leave', salio),
+                                    vista.connect('drag-drop', solto)]
+            api._arrastre = True
+        except Exception as e:
+            _registrar('no pude registrar el arrastre de archivos: ' + repr(e))
+        return False
+
+    GLib.timeout_add(200, conectar)              # las señales de GTK se conectan en su hilo
+    return estado
+
+
 def _ventana(api, servidor, depurar):
     _desbloquear_bibliotecas()
     import webview
@@ -342,6 +419,13 @@ def _ventana(api, servidor, depurar):
         # run_js (pywebview 6) y no evaluate_js: en Linux evaluate_js arma un eval() y la politica de la pagina (script-src 'self')
         # lo rechaza (auditoria, L4). Aca no hace falta la respuesta.
         correr = getattr(w, 'run_js', None) or w.evaluate_js
+
+        if sys.platform != 'win32':
+            try:
+                _arrastre_gtk(api, w)
+            except Exception as e:
+                _registrar('no pude registrar el arrastre de archivos: ' + repr(e))
+            return
 
         # Arrastrar un archivo a la ventana: el navegador no entrega la ruta, pero
         # pywebview si (pywebviewFullPath). Sin verificar a mano: si falla, avisa.

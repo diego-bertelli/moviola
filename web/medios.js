@@ -268,7 +268,14 @@ md.seccion.addEventListener('drop', (e) => {
   const archivos = e.dataTransfer && e.dataTransfer.files ? Array.from(e.dataTransfer.files) : [];
   const rutas = archivos.map((a) => a.path).filter(Boolean);
   if (rutas.length) { sumarRutas(rutas); return; }
-  avisar('Desde acá no puedo leer la ruta de los archivos soltados. Usá «Agregar videos o fotos…».', 'ojo');
+  if (window.__soltarEnPython) {                    // Windows: la ruta la lee Python (app.py)
+    avisar('Desde acá no puedo leer la ruta de los archivos soltados. Usá «Agregar videos o fotos…».', 'ojo');
+    return;
+  }
+  rutasSoltadas(archivos).then((r) => {             // la ventana de Linux: ver el «drop» de app.js
+    if (r.rutas.length) sumarRutas(r.rutas);
+    else avisar('Desde acá no puedo leer la ruta de los archivos soltados. Usá «Agregar videos o fotos…».', 'ojo');
+  });
 });
 
 const _alActualizarProyectoMd = typeof window.alActualizarProyecto === 'function' ? window.alActualizarProyecto : null;

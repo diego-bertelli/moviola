@@ -9,6 +9,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   ellas «Detener», los avisos de lo que le falta a FFmpeg, los de YouTube y los del modo Fotos. Varias eran datos dentro de
   otra frase, que quedaba mitad traducida. La lista se armaba con lo que las pruebas de ventana llegaban a mostrar;
   `prueba_frases` ahora lee el código y falla si una frase para la persona no está en la lista.
+- **Linux: arrastrar un archivo a la ventana ahora lo abre.** Antes salía «Desde el navegador no puedo leer la ruta…», y en el
+  modo Fotos la ventana entera se iba a mostrar el archivo. Anda sobre la ventana, sobre el panel «Archivos» y en el modo
+  Fotos, sin tocar la política de seguridad de la página. Si no se puede leer la ruta, el aviso ya no habla del navegador.
 
 ## [1.5.0] - 2026-12-14
 

@@ -957,9 +957,21 @@ function iniciar() {
   $('#x-parar').onclick = () => { $('#x-parar').disabled = true; api('exportar_cancelar').catch(() => {}); };
 
   const esc = $('#escenario');
-  ['dragenter', 'dragover'].forEach(t => addEventListener(t, e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); esc.classList.add('suelta'); } }));
+  // 'text/uri-list': en la ventana de Linux (GTK WebKit) un archivo arrastrado llega así, sin 'Files'. Si no se frena, la ventana
+  // entera navega al archivo y Moviola desaparece.
+  const traeArchivos = e => { const t = [...(e.dataTransfer?.types || [])]; return t.includes('Files') || t.includes('text/uri-list'); };
+  ['dragenter', 'dragover'].forEach(t => addEventListener(t, e => { if (traeArchivos(e)) { e.preventDefault(); esc.classList.add('suelta'); } }));
   addEventListener('dragleave', e => { if (!e.relatedTarget) esc.classList.remove('suelta'); });
-  addEventListener('drop', e => { e.preventDefault(); esc.classList.remove('suelta'); subir(e.dataTransfer.files[0]); });
+  addEventListener('drop', e => {
+    e.preventDefault(); esc.classList.remove('suelta');
+    const archivo = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (archivo) { subir(archivo); return; }
+    // La ventana de Linux no le entrega el archivo a la página: la ruta la anotó la ventana, y se le pide a Moviola (rutasSoltadas)
+    const arriba = DENTRO && window.parent !== window ? window.parent : null;
+    const noPude = () => avisar(tr('No pude leer la ruta del archivo soltado. Usá el botón Abrir.'), true);
+    if (!arriba || typeof arriba.rutasSoltadas !== 'function' || typeof arriba.pedirAbrir !== 'function') { noPude(); return; }
+    arriba.rutasSoltadas([]).then(r => { if (r.rutas.length) arriba.pedirAbrir(r.rutas[0]); else noPude(); }).catch(noPude);
+  });
 
   addEventListener('keydown', e => {
     if (e.target.matches('input[type=text], select, textarea') || $('#d-exportar').open) return;

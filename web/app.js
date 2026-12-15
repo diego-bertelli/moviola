@@ -1383,8 +1383,22 @@ window.addEventListener('drop', (e) => {
   if (ruta) { (typeof pedirAbrir === 'function' ? pedirAbrir : abrir)(ruta); return; }      // pedirAbrir pregunta por los cambios sin guardar
   // En la ventana nativa la ruta la lee Python y abre el archivo por su cuenta.
   if (window.__soltarEnPython) return;
-  avisar('Desde el navegador no puedo leer la ruta de un archivo soltado. Usá el botón Abrir.', 'ojo');
+  // En la ventana de Linux la ruta la anotó la ventana al soltar (ahí la página no recibe ni el nombre): se la pide.
+  rutasSoltadas(archivo ? [archivo] : []).then((r) => {
+    if (r.rutas.length) (typeof pedirAbrir === 'function' ? pedirAbrir : abrir)(r.rutas[0]);
+    else if (r.ventana) avisar('No pude leer la ruta del archivo soltado. Usá el botón Abrir.', 'ojo');
+    else avisar('Desde el navegador no puedo leer la ruta de un archivo soltado. Usá el botón Abrir.', 'ojo');
+  });
 });
+
+/** Las rutas de unos archivos recién soltados, si hay una ventana que las anotó (Linux: app.py, _arrastre_gtk).
+ *  {rutas, ventana}: sin rutas, `ventana` dice si es que no hay ventana (el navegador) o que no se supo la ruta. */
+async function rutasSoltadas(archivos) {
+  const nombres = archivos.map((a) => a && a.name).filter(Boolean);
+  let r;
+  try { r = await llamar('rutas_soltadas', [nombres]); } catch (e) { r = null; }
+  return { rutas: (r && r.rutas) || [], ventana: !!(r && r.ventana) };
+}
 
 /* ============================================================
    arranque

@@ -1626,5 +1626,6 @@
  "Siguiendo el objeto… {} %": "Tracking the object… {} %",
  "Cancelado. No quedó ningún archivo a medias.": "Canceled. No half-finished file was left behind.",
  "Listo: lo corrí {} s más adelante. Arrancó {} s antes que la cámara: ese principio quedó afuera.": "Done: I moved it {} s later. It started {} s before the camera: that beginning was left out.",
- "Listo: lo corrí {} s más atrás. Arrancó {} s antes que la cámara: ese principio quedó afuera.": "Done: I moved it {} s earlier. It started {} s before the camera: that beginning was left out."
+ "Listo: lo corrí {} s más atrás. Arrancó {} s antes que la cámara: ese principio quedó afuera.": "Done: I moved it {} s earlier. It started {} s before the camera: that beginning was left out.",
+ "No pude leer la ruta del archivo soltado. Usá el botón Abrir.": "I couldn't read the path of the dropped file. Use the Open button."
 }

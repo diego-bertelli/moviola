@@ -51,7 +51,7 @@ Cuatro objetivos mandan sobre todo lo demás. El detalle está en [`REQUISITOS.m
 |          |                                       |                          |
 |          v                                       v                          |
 |   API                         ---->   Motor                                 |
-|   api/: 8 clases, 133 métodos         motor/: proyecto, exportar, IA        |
+|   api/: 8 clases, 134 métodos         motor/: proyecto, exportar, IA        |
 |                                                                             |
 +-----------------------------------------------------------------------------+
            |                                       ^
@@ -69,7 +69,7 @@ La página solo conoce al servidor. El servidor comprueba cada pedido y lo pasa 
 | Arranque y ventana | `app.py` | Junta la API, levanta el servidor y abre la ventana de pywebview. Si no puede, abre un navegador en modo aplicación |
 | Línea de comandos | `moviola.py`, `motor/lotes.py` | Recetas y lotes sin ventana |
 | Servidor | `motor/servidor.py` | Sirve la página, la API, los cuadros y el medio abierto. Deja montar otra aplicación bajo un prefijo |
-| API | `api/` (8 clases que `app.API` une) | 133 métodos por tema: proyecto, edición, medios, exportar, IA, descargas, sistema y selector |
+| API | `api/` (8 clases que `app.API` une) | 134 métodos por tema: proyecto, edición, medios, exportar, IA, descargas, sistema y selector |
 | Modelo de edición | `motor/proyecto.py`, `efectos.py`, `claves.py`, `subtitulos.py` | El proyecto, sus operaciones, la validación de un `.moviola` y el historial |
 | Lectura de video | `motor/cuadros.py`, `video.py`, `video_cli.py`, `proxy.py`, `tiras.py`, `audio.py` | Cuadros exactos, la copia liviana para reproducir, miniaturas y forma de onda. `cuadros.py` elige PyAV o ffprobe y FFmpeg |
 | Exportador | `motor/exportar.py`, `sin_recodificar.py`, `gpu.py`, `capacidades.py` | Arma el filtro, elige codificador, mide lo que sabe hacer el FFmpeg instalado |
@@ -99,6 +99,7 @@ La página solo conoce al servidor. El servidor comprueba cada pedido y lo pasa 
 | --- | --- | --- | --- |
 | Ventana | pywebview sobre WebView2 | pywebview sobre GTK y WebKit | Una actividad con el WebView del sistema |
 | Si no hay ventana | Edge o Chrome en modo aplicación | El navegador | No aplica |
+| Arrastrar un archivo a la ventana | pywebview entrega la ruta con un evento de la página | La ventana anota del lado de GTK lo que se suelta y la página pide la ruta (`rutas_soltadas`): el camino de pywebview usa `eval`, que la política de la página no permite | No aplica |
 | Python | 3.13, propio del instalador | El del sistema (3.12 o más) en un entorno aparte | El que trae el APK (Chaquopy) |
 | Leer cuadros | PyAV | PyAV | `motor/video_cli.py`, con ffprobe y FFmpeg |
 | FFmpeg | El que trae el instalador | El del sistema | Compilado dentro del APK |

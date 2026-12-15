@@ -1626,5 +1626,6 @@
  "Siguiendo el objeto… {} %": "Siguiendo el objeto… {} %",
  "Cancelado. No quedó ningún archivo a medias.": "Cancelado. No quedó ningún archivo a medias.",
  "Listo: lo corrí {} s más adelante. Arrancó {} s antes que la cámara: ese principio quedó afuera.": "Listo: lo corrí {} s más adelante. Arrancó {} s antes que la cámara: ese principio quedó afuera.",
- "Listo: lo corrí {} s más atrás. Arrancó {} s antes que la cámara: ese principio quedó afuera.": "Listo: lo corrí {} s más atrás. Arrancó {} s antes que la cámara: ese principio quedó afuera."
+ "Listo: lo corrí {} s más atrás. Arrancó {} s antes que la cámara: ese principio quedó afuera.": "Listo: lo corrí {} s más atrás. Arrancó {} s antes que la cámara: ese principio quedó afuera.",
+ "No pude leer la ruta del archivo soltado. Usá el botón Abrir.": "No pude leer la ruta del archivo soltado. Use el botón Abrir."
 }
