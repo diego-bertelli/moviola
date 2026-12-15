@@ -13,7 +13,7 @@ Moviola tiene que permitir que una persona sin conocimientos técnicos edite vid
 
 ## Alcance
 
-**Adentro:** editar video y audio, editar fotos, subtítulos, inteligencia artificial que corre en la máquina, exportar, bajar un video de YouTube a pedido, procesar muchos archivos, y una línea de comandos. En Windows 10 y 11 de 64 bits, en Linux (Debian 13, Ubuntu 24.04, Linux Mint 22 o más nuevos, en prueba) y en Android (un APK en prueba).
+**Adentro:** editar video y audio, editar fotos, subtítulos, inteligencia artificial que corre en la máquina, exportar, bajar un video de YouTube a pedido, procesar muchos archivos, y una línea de comandos. En Windows 10 y 11 de 64 bits, en Linux (Debian 13, Ubuntu 24.04, Linux Mint 22 o más nuevos) y en Android (un APK).
 
 **Afuera, por diseño:** cuentas de usuario, subir archivos a un servidor, telemetría, publicidad y marcas de agua.
 
