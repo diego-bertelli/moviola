@@ -90,7 +90,7 @@ consola, todo lo que Moviola necesita:
 - Los scripts se guardan como UTF-8 **con BOM** (PowerShell 5 lee un `.ps1` sin BOM como ANSI y rompe las tildes).
 - El instalador no está firmado: Windows puede mostrar un aviso de SmartScreen. Es texto plano y se puede leer entero.
 
-## Linux (Debian, Ubuntu, Linux Mint) — en prueba
+## Linux (Debian, Ubuntu, Linux Mint)
 
 Hay un paquete `.deb` para Linux Mint 22, Ubuntu 24.04 y Debian 13 o más nuevos (64 bits). Se arma desde cualquier
 sistema con `python construir_deb.py` (no hace falta dpkg) y queda en `dist/moviola_<versión>_amd64.deb`.

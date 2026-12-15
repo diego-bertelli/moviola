@@ -1,6 +1,6 @@
 # Moviola
 
-**Editá fácil.** Moviola es un editor de video, audio y fotos que corre en tu computadora, en Windows y en Linux, y en prueba en
+**Editá fácil.** Moviola es un editor de video, audio y fotos que corre en tu computadora, en Windows y en Linux, y también en
 Android. No pide cuenta, no
 necesita internet y no sube tus archivos a ningún lado. Es software libre y gratis, sin marcas de agua.
 
@@ -15,12 +15,12 @@ necesita internet y no sube tus archivos a ningún lado. Es software libre y gra
 | Sistema | Archivo | Cómo se instala |
 |---|---|---|
 | **Windows 10 y 11** (64 bits) | `Moviola-<versión>-instalador.zip` | Descomprimilo y hacé doble clic en `Instalar-Moviola.bat`. No pide permisos de administrador |
-| **Linux** — Debian 13, Ubuntu 24.04, Linux Mint 22 o más nuevos (en prueba) | `moviola_<versión>_amd64.deb` | Doble clic, o `sudo apt install ./moviola_<versión>_amd64.deb` |
-| **Android** 7 o más nuevo, 64 bits (en prueba) | `Moviola-<versión>-android-prueba.apk` | Abrilo en el teléfono y permití instalar desde esa fuente |
+| **Linux** — Debian 13, Ubuntu 24.04, Linux Mint 22 o más nuevos | `moviola_<versión>_amd64.deb` | Doble clic, o `sudo apt install ./moviola_<versión>_amd64.deb` |
+| **Android** 7 o más nuevo, 64 bits | `Moviola-<versión>-android.apk` | Abrilo en el teléfono y permití instalar desde esa fuente |
 
 Los tres están en la [última versión](../../releases/latest). Cada archivo trae su suma SHA-256 en las notas de la versión.
 
-**Android:** es una versión de prueba. Todavía no trae las funciones de inteligencia artificial (salvo los subtítulos), no abre
+**Android:** todavía no trae las funciones de inteligencia artificial (salvo los subtítulos), no abre
 fotos HEIC ni RAW y no convierte videos HDR ni AV1.
 [Qué cambia en el teléfono](docs/MANUAL.md#25-moviola-en-el-teléfono-android).
 

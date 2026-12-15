@@ -104,7 +104,7 @@ archivos nuevos: es normal.
 > Windows puede mostrar un aviso azul («Windows protegió su PC») porque el instalador no está firmado con un certificado pago. Si lo
 > bajaste de la página oficial, tocá *Más información → Ejecutar de todas formas*.
 
-### En Linux (Debian, Ubuntu, Linux Mint) — en prueba
+### En Linux (Debian, Ubuntu, Linux Mint)
 
 Hay un paquete `.deb` para Linux Mint 22, Ubuntu 24.04 y Debian 13 o más nuevos, de 64 bits.
 
@@ -712,7 +712,7 @@ Si la placa falla en medio de una exportación, Moviola sigue con el procesador,
 
 ## 25. Moviola en el teléfono (Android)
 
-**Está en prueba.** Anda en Android 7 o más nuevo, de 64 bits. Es una aplicación (APK) que se baja de la [página de la última
+Anda en Android 7 o más nuevo, de 64 bits. Es una aplicación (APK) que se baja de la [página de la última
 versión](https://github.com/diego-bertelli/moviola/releases/latest) y se instala a mano: al abrirla, Android pide permiso para instalar
 desde esa fuente.
 

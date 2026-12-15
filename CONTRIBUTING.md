@@ -1,6 +1,6 @@
 # Cómo colaborar
 
-¡Gracias por querer aportar a Moviola! Es un editor de video, audio y fotos **local** (sin internet, sin cuentas) para Windows y Linux, y en prueba en Android.
+¡Gracias por querer aportar a Moviola! Es un editor de video, audio y fotos **local** (sin internet, sin cuentas) para Windows, Linux y Android.
 
 ## Antes de empezar
 

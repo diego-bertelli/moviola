@@ -9,7 +9,7 @@ Una versión de Moviola son cuatro archivos armados desde un mismo commit, con s
 | Instalador de Windows (unos 300 MB) | `python construir_instalador.py` | `dist\Moviola-instalador.zip` |
 | Paquete de Linux | `python construir_deb.py`, desde cualquier sistema | `dist/moviola_<versión>_amd64.deb` |
 | Manual en PDF | `python construir_manual_pdf.py` | `dist/Manual-de-Moviola-<versión>.pdf` |
-| APK de Android, en prueba | GitHub Actions | `Moviola-android-debug.apk`; se publica como `Moviola-<versión>-android-prueba.apk` |
+| APK de Android | GitHub Actions | `Moviola-android-debug.apk`; se publica como `Moviola-<versión>-android.apk` |
 
 La copia portátil (`python construir_portatil.py`) se arma para probar, no se publica aparte.
 
