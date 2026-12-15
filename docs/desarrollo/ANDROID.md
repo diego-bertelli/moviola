@@ -62,9 +62,9 @@ un APK con Python adentro (Chaquopy), la interfaz `web/` en el WebView del siste
          modelo `ggml-base.bin` (142 MB, el más liviano; el APK pasa de 90 a unos 240 MB) dentro del APK. Comprobado en el emulador
          con voz sintética en inglés (espeak-ng): salió «hello world. this is a test on the some titles on the phone» en 34 a 38 s. **No se probó
          con voz real ni en español, ni la calidad del modelo «base» (se equivoca más que los grandes), ni la velocidad en un teléfono.**
-   - [ ] Una firma fija para el APK. El de prueba se firma con una clave que se genera en cada corrida: no se puede
-         instalar uno encima del anterior, hay que desinstalar, y al desinstalar se pierden los ajustes y la app deja
-         de ver los proyectos que había guardado (no son archivos «de medios»).
+   - [x] Una firma fija para el APK (desde el 11 de diciembre de 2026): la clave sale de los secretos de GitHub y con ella cada
+         versión se instala encima de la anterior. Una compilación local, o de un fork sin los secretos, sale con la firma de
+         depuración, que cambia en cada máquina. **No se probó en un teléfono instalar una versión encima de otra.**
    - [ ] Probar la PÁGINA dentro del WebView. La prueba del emulador habla con el servidor por HTTP: no mira si el
          WebView carga, si se ve bien ni si reproduce. El APK de prueba deja el WebView abierto a las herramientas de
          Chrome (`adb forward` a `webview_devtools_remote_<pid>`): por ahí se puede.
