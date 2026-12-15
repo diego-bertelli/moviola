@@ -66,7 +66,7 @@ un APK con Python adentro (Chaquopy), la interfaz `web/` en el WebView del siste
          versión se instala encima de la anterior. Una compilación local, o de un fork sin los secretos, sale con la firma de
          depuración, que cambia en cada máquina. **No se probó en un teléfono instalar una versión encima de otra.**
    - [ ] Probar la PÁGINA dentro del WebView. La prueba del emulador habla con el servidor por HTTP: no mira si el
-         WebView carga, si se ve bien ni si reproduce. El APK de prueba deja el WebView abierto a las herramientas de
+         WebView carga, si se ve bien ni si reproduce. El APK de prueba (`debug`) deja el WebView abierto a las herramientas de
          Chrome (`adb forward` a `webview_devtools_remote_<pid>`): por ahí se puede.
    - [ ] Un proyecto `.moviola` traído de la PC no es un archivo «de medios»: hace falta «Importar» con el selector
          de Android, que lo copie a `Documents`.

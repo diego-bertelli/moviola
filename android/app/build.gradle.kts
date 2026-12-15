@@ -26,7 +26,8 @@ android {
     // (una compilación local, o un fork sin los secretos) queda la firma de depuración de siempre, que cambia en cada máquina.
     val firmaArchivo = System.getenv("MOVIOLA_FIRMA_ARCHIVO")
     val firmaClave = System.getenv("MOVIOLA_FIRMA_CLAVE")
-    if (!firmaArchivo.isNullOrEmpty() && !firmaClave.isNullOrEmpty() && file(firmaArchivo).isFile) {
+    val conFirmaFija = !firmaArchivo.isNullOrEmpty() && !firmaClave.isNullOrEmpty() && file(firmaArchivo).isFile
+    if (conFirmaFija) {
         signingConfigs {
             create("moviola") {
                 storeFile = file(firmaArchivo)
@@ -35,7 +36,17 @@ android {
                 keyPassword = firmaClave
             }
         }
-        buildTypes { getByName("debug") { signingConfig = signingConfigs.getByName("moviola") } }
+    }
+    buildTypes {
+        // «debug» es el APK de prueba: el emulador lo abre con «run-as» y lee su dirección de un archivo (MoviolaService), y deja
+        // el WebView abierto a la depuración. NO se publica. «release» es el que se publica: sin «debuggable», sin ese archivo y
+        // con la depuración del WebView apagada (BuildConfig.DEBUG es falso). Los dos salen con la misma firma fija si hay clave.
+        getByName("debug") { if (conFirmaFija) signingConfig = signingConfigs.getByName("moviola") }
+        getByName("release") {
+            isDebuggable = false
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName(if (conFirmaFija) "moviola" else "debug")      // sin clave (un fork): firma de depuración
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -49,7 +60,7 @@ android {
     }
     // El programa (Python y web/) va como archivos del APK y la app lo copia a su carpeta al arrancar: el servidor lee web/ del disco
     sourceSets { getByName("main") { assets.srcDir(layout.buildDirectory.dir("generated/programa")) } }
-    lint { abortOnError = false }
+    lint { abortOnError = false; checkReleaseBuilds = false }
 }
 
 chaquopy {

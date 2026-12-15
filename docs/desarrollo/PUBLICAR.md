@@ -9,14 +9,14 @@ Una versión de Moviola son cuatro archivos armados desde un mismo commit, con s
 | Instalador de Windows (unos 300 MB) | `python construir_instalador.py` | `dist\Moviola-instalador.zip` |
 | Paquete de Linux | `python construir_deb.py`, desde cualquier sistema | `dist/moviola_<versión>_amd64.deb` |
 | Manual en PDF | `python construir_manual_pdf.py` | `dist/Manual-de-Moviola-<versión>.pdf` |
-| APK de Android | GitHub Actions | `Moviola-android-debug.apk`; se publica como `Moviola-<versión>-android.apk` |
+| APK de Android | GitHub Actions | `Moviola-android.apk` (la variante `release`, sin `debuggable`); se publica como `Moviola-<versión>-android.apk`. El `Moviola-android-debug.apk` es solo para el emulador y no se publica |
 
 La copia portátil (`python construir_portatil.py`) se arma para probar, no se publica aparte.
 
 ## Reglas que no se saltean
 
 - La rama `main` no se toca hasta que Diego prueba la versión.
-- La etiqueta apunta al commit del que salieron los instaladores. Si después se arregla algo, se arma todo de nuevo.
+- La etiqueta apunta al commit del que salieron los instaladores. Si después se arregla algo, se arma todo de nuevo. **Si un instalador se rearma después de poner la etiqueta, va versión nueva** (con la 1.5.0 se rearmó el zip y no coincidió con la etiqueta).
 - Commits chicos y sin reescribir la historia.
 - Todo lo que el instalador baja lleva versión fija y suma SHA-256.
 - No se afloja la seguridad para llegar a una fecha.

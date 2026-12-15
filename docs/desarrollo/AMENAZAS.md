@@ -47,6 +47,7 @@ Moviola defiende tres cosas: que nada salga de la computadora, que ningún archi
 | Un proyecto dañado o a medio escribir | Se valida entero antes de abrir. No cambia lo que está abierto | `prueba_auditoria`, `prueba_guardado` |
 | Nombres de archivo con caracteres raros | Los programas se lanzan con lista de argumentos, sin intérprete de comandos | `prueba_rutas_raras` |
 | En Android, salir de las carpetas permitidas | El selector resuelve enlaces y compara contra las raíces | `prueba_selector` |
+| En Android, que otra computadora con el teléfono conectado abra la página desde `chrome://inspect` y lea la llave | El APK que se publica es la variante `release`: sin `debuggable` y con la depuración del WebView apagada. Actions lo comprueba con `aapt2` en cada armado | Actions (`android.yml`) |
 | Una foto preparada que Pillow entregue a otro programa (un PostScript llamado `foto.jpg` llegaba a Ghostscript) | Pillow abre solo con los lectores de las imágenes que Moviola admite | `prueba_imagenes` |
 | Un video que explota un error de FFmpeg | Ninguna propia. Es el mismo riesgo que en cualquier reproductor | No se prueba |
 

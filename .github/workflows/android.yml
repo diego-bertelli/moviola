@@ -162,7 +162,7 @@ jobs:
           FIRMA_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
           MOVIOLA_FIRMA_CLAVE: ${{ secrets.ANDROID_KEYSTORE_PASS }}
         run: |
-          # con los secretos, el APK sale con la firma fija (se puede instalar encima del anterior); sin ellos, con la de depuración
+          # con los secretos, los APK salen con la firma fija (se puede instalar encima del anterior); sin ellos, con la de depuración
           if [ -n "$FIRMA_B64" ] && [ -n "$MOVIOLA_FIRMA_CLAVE" ]; then
             printf '%s' "$FIRMA_B64" | base64 -d > "$RUNNER_TEMP/moviola.p12"
             export MOVIOLA_FIRMA_ARCHIVO="$RUNNER_TEMP/moviola.p12"
@@ -170,18 +170,32 @@ jobs:
           else
             echo "Firma fija: no (faltan los secretos); sale con la de depuración"
           fi
-          gradle -p android assembleDebug --stacktrace --info
-      - name: Suma del APK
+          # «debug» es el de prueba (lo usa el emulador); «release» es el que se publica: sin «debuggable» y con la misma firma
+          gradle -p android assembleDebug assembleRelease --stacktrace --info
+      - name: Suma de los APK, y que el de publicar no sea de depuración
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk Moviola-android-debug.apk
-          sha256sum Moviola-android-debug.apk | tee Moviola-android-debug.apk.sha256
-          unzip -l Moviola-android-debug.apk | grep -E "lib(ffmpeg|ffprobe|whisper-cli|qjs)\.so|libpython|assets/programa/app.py|assets/programa/web/index.html|assets/letras/|assets/modelos/"
+          cp android/app/build/outputs/apk/release/app-release.apk Moviola-android.apk
+          sha256sum Moviola-android-debug.apk Moviola-android.apk | tee Moviola-android.apk.sha256
+          unzip -l Moviola-android.apk | grep -E "lib(ffmpeg|ffprobe|whisper-cli|qjs)\.so|libpython|assets/programa/app.py|assets/programa/web/index.html|assets/letras/|assets/modelos/"
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$BT/aapt2" dump badging Moviola-android-debug.apk | grep -q "application-debuggable" || { echo "::error::el APK de prueba debería ser debuggable"; exit 1; }
+          if "$BT/aapt2" dump badging Moviola-android.apk | grep -q "application-debuggable"; then
+            echo "::error::el APK que se publica es debuggable"; exit 1
+          fi
+          # los dos tienen que salir con la misma firma (si no, no se podría pasar de uno al otro ni instalar encima de la versión anterior)
+          for f in Moviola-android-debug.apk Moviola-android.apk; do "$BT/apksigner" verify --print-certs "$f" | grep "SHA-256 digest" | sed "s|^|$f: |"; done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: Moviola-android-debug
+          path: Moviola-android-debug.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: Moviola-android
           path: |
-            Moviola-android-debug.apk
-            Moviola-android-debug.apk.sha256
+            Moviola-android.apk
+            Moviola-android.apk.sha256
           if-no-files-found: error
 
   emulador:
