@@ -221,7 +221,7 @@ pc_cxx() {        # pc_cxx <archivo.pc> [más bibliotecas]: lo mismo, para una b
 ajenas() {   # ajenas <programa>: falla si, para arrancar, pide una biblioteca que no es del sistema de Android
   local pedidas
   pedidas="$("$TC/llvm-readelf" -d "$1" | sed -n 's/.*(NEEDED).*\[\(.*\)\].*/\1/p')"
-  if echo "$pedidas" | grep -vxE 'lib(c|m|dl|z|log|android|mediandk)\.so' | grep .; then
+  if echo "$pedidas" | grep -vxE 'lib(c|m|dl|z|log|android|mediandk|camera2ndk)\.so' | grep .; then
     echo "$(basename "$1") pide, para arrancar, esas bibliotecas (arriba), que el teléfono no tiene" >&2; return 1
   fi
 }
