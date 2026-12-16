@@ -20,8 +20,8 @@ necesita internet y no sube tus archivos a ningún lado. Es software libre y gra
 
 Los tres están en la [última versión](../../releases/latest). Cada archivo trae su suma SHA-256 en las notas de la versión.
 
-**Android:** las funciones de inteligencia artificial se bajan aparte, desde la app. Todavía no limpia la voz, no traduce los
-subtítulos ni agranda con IA.
+**Android:** las funciones de inteligencia artificial se bajan aparte, desde la app; limpiar la voz viene en las versiones que
+lo traen. Todavía no traduce los subtítulos ni agranda con IA.
 [Qué cambia en el teléfono](docs/MANUAL.md#25-moviola-en-el-teléfono-android).
 
 **Linux:** al instalarse, el paquete baja **todo sin preguntar** (unos 2,3 GB, con Deno para YouTube).
