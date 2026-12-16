@@ -39,6 +39,10 @@ un APK con Python adentro (Chaquopy), la interfaz `web/` en el WebView del siste
          carpetas)` devuelve la dirección para el WebView; `ocupada()` y `cerrar()`.
    - [x] Elegir archivos desde la página (`api/selector.py`, `web/selector.js`): abrir uno, abrir varios, elegir
          carpeta y guardar, sin salir de las carpetas permitidas.
+   - [x] El selector con **miniaturas** (`motor/miniaturas.py`, `selector_miniatura`): cuadrícula, fecha y los más nuevos
+         primero. Desde Android 10 las arma el teléfono (`Miniaturas.java`, por el puente de Chaquopy); si no, FFmpeg o Pillow.
+         **La clase de Java se escribió y compila contra las clases de Android, pero no corrió en ningún teléfono ni emulador**: la
+         prueba del emulador imprime quién armó la miniatura.
    - [x] Interfaz para el dedo: lo que se toca mide 44 px o más (`@media (pointer: coarse)`); la línea de tiempo ya
          usaba eventos de puntero y anda con el dedo (tocar, arrastrar). Falta el pellizco para acercar: están los
          botones − y +.

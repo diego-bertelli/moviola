@@ -113,6 +113,11 @@ def main():
     lista = llamar("selector_listar", "/sdcard/DCIM/Camera")
     nombres = [x.get("nombre") for x in lista.get("entradas", [])]
     ok("prueba.mp4" in nombres, "el selector ve el video en «Cámara» (permisos de medios)", str(lista)[:200])
+    m = llamar("selector_miniatura", "/sdcard/DCIM/Camera/prueba.mp4") or {}
+    ok(str(m.get("imagen", "")).startswith("data:image/jpeg;base64,/9j/"), "el selector entrega la miniatura del video", str(m)[:120])
+    # no es una falla si la armó el motor (FFmpeg): es el respaldo. Pero acá se ve si el camino del teléfono (Miniaturas.java) anda.
+    print("  --    la miniatura la armó: " + str(m.get("origen")) + " («telefono» = Miniaturas.java; «motor» = FFmpeg, el respaldo)", flush=True)
+    ok("error" in (llamar("selector_miniatura", "/data/data/" + PAQUETE + "/files/datos/ajustes.json") or {}), "y no la de un archivo de afuera de las carpetas del teléfono")
     r = llamar("abrir", "/sdcard/DCIM/Camera/prueba.mp4")
     info = r.get("info") or r
     ok(not r.get("error") and info.get("ancho") == 640 and info.get("alto") == 360, "abre el video (FFmpeg de la app lo lee por la ruta)", str(r)[:200])

@@ -4,6 +4,13 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+### Agregado
+- **Android: el selector de archivos muestra miniaturas.** Era una lista de nombres, y en un teléfono no había forma de saber
+  cuál de los «VID_2026…» era el que se buscaba. Ahora las fotos y los videos se ven en cuadrícula, con su miniatura, el peso y
+  la fecha, **los más nuevos primero** (un botón los pasa a orden por nombre). Las miniaturas se piden solo para lo que se ve
+  y quedan guardadas. Desde Android 10 las arma el teléfono; si no puede, el FFmpeg de la app. En el teléfono el selector usa
+  todo el alto de la pantalla, y la aclaración del permiso aparece solo cuando no se ve ningún archivo.
+
 ## [1.5.1] - 2026-12-15
 
 ### Arreglado
