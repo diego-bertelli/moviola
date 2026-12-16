@@ -1,5 +1,5 @@
 # Moviola
-# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic, Claude Sonnet 5.5)
+# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic)
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
 # Editor de video local. Arranca la ventana nativa (o el navegador) y expone el motor.
@@ -431,12 +431,13 @@ def _ventana(api, servidor, depurar):
         # pywebview si (pywebviewFullPath). Sin verificar a mano: si falla, avisa.
         def soltar(evento):
             try:
-                archivos = evento['dataTransfer']['files']
-                ruta = archivos[0].get('pywebviewFullPath') if archivos else None
+                rutas = [a.get('pywebviewFullPath') for a in evento['dataTransfer']['files']]
+                rutas = [r for r in rutas if isinstance(r, str) and r]
             except Exception:
-                ruta = None
-            if ruta:
-                correr('window.abrirDesdePython(' + json.dumps(ruta) + ')')
+                rutas = []
+            if rutas:
+                # la página decide: sobre el panel «Archivos» los suma al proyecto; en cualquier otro lado abre el primero
+                correr('window.soltadosDesdePython(' + json.dumps(rutas) + ')')
             else:
                 correr("avisar('No pude leer la ruta del archivo soltado. Usá el botón Abrir.', 'ojo')")
         try:

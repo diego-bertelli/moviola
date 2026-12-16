@@ -4,7 +4,7 @@
  "Abro Moviola ahora?": "",
  "Agrandan la imagen y arman la cámara lenta con la placa de video (cualquier placa, con Vulkan).": "",
  "Ajustes y caché": "",
- "Autores: Diego Bertelli y Claude (Anthropic, Claude Sonnet 5.5).": "",
+ "Autores: Diego Bertelli y Claude (Anthropic).": "",
  "Bajando DeepFilterNet {} ({})...": "",
  "Bajando el modelo de {} ({})...": "El dato es «español a inglés» o «inglés a español».",
  "Bajando el modelo para seguir objetos ({})...": "",
@@ -222,9 +222,9 @@
  "{} ya está: {}": "",
  "{}: instalado y verificado: {}": "",
  "{}: se omite ({}). {} va a avisar que falta.": "Caras (YuNet): se omite (-SinCaras). «Difuminar caras» y «Seguir a la persona» va a avisar que falta.",
- "«Borrar objetos» en Aerografo": "",
+ "«Borrar objetos» en el modo Fotos": "",
  "«Difuminar caras» y «Seguir a la persona»": "",
  "«Quitar el fondo (IA)»": "",
- "«Quitar el fondo» de las fotos en Aerografo": "",
+ "«Quitar el fondo» de las fotos en el modo Fotos": "",
  "«Separar voz y música (IA)»": ""
 }

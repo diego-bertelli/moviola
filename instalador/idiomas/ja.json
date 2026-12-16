@@ -4,7 +4,7 @@
  "Abro Moviola ahora?": "今すぐ Moviola を開きますか？",
  "Agrandan la imagen y arman la cámara lenta con la placa de video (cualquier placa, con Vulkan).": "グラフィックカード（Vulkan 対応ならどれでも）で画像を拡大し、スローモーションを作ります。",
  "Ajustes y caché": "設定とキャッシュ",
- "Autores: Diego Bertelli y Claude (Anthropic, Claude Sonnet 5.5).": "作者：Diego Bertelli と Claude（Anthropic、Claude Sonnet 5.5）。",
+ "Autores: Diego Bertelli y Claude (Anthropic).": "作者：Diego Bertelli と Claude（Anthropic）。",
  "Bajando DeepFilterNet {} ({})...": "DeepFilterNet {} をダウンロードしています（{}）...",
  "Bajando el modelo de {} ({})...": "{}のモデルをダウンロードしています（{}）...",
  "Bajando el modelo para seguir objetos ({})...": "オブジェクトを追跡するモデルをダウンロードしています（{}）...",
@@ -222,9 +222,9 @@
  "{} ya está: {}": "{} はすでにあります：{}",
  "{}: instalado y verificado: {}": "{}：インストールして検証しました：{}",
  "{}: se omite ({}). {} va a avisar que falta.": "{}：スキップしました（{}）。{} は、足りないことを知らせます。",
- "«Borrar objetos» en Aerografo": "Aerografoの「物を消す」",
+ "«Borrar objetos» en el modo Fotos": "「写真」モードの「物を消す」",
  "«Difuminar caras» y «Seguir a la persona»": "「顔をぼかす」と「人物を追従」",
  "«Quitar el fondo (IA)»": "「背景を除去 (AI)」",
- "«Quitar el fondo» de las fotos en Aerografo": "Aerografoの写真の「背景を削除」",
+ "«Quitar el fondo» de las fotos en el modo Fotos": "「写真」モードの写真の「背景を削除」",
  "«Separar voz y música (IA)»": "「声と音楽を分離 (AI)」"
 }

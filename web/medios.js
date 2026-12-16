@@ -1,5 +1,5 @@
 /* Moviola
- * Copyright (C) 2026 Diego Bertelli y Claude (Anthropic, Claude Sonnet 5.5)
+ * Copyright (C) 2026 Diego Bertelli y Claude (Anthropic)
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
  */
@@ -277,6 +277,16 @@ md.seccion.addEventListener('drop', (e) => {
     else avisar('Desde acá no puedo leer la ruta de los archivos soltados. Usá «Agregar videos o fotos…».', 'ojo');
   });
 });
+
+// Windows: la ventana nativa atiende el «drop» (app.py) y avisa a la página con las rutas. Si lo último que se vio fue el arrastre
+// sobre este panel (queda marcado con sec--suelta), se suman; true = se encargó, false = que abra el primero como siempre.
+function soltarEnPanel(rutas) {
+  const encima = md.seccion.classList.contains('sec--suelta');
+  md.seccion.classList.remove('sec--suelta');
+  if (!encima || !S.proy || S.soloAudio) return false;
+  sumarRutas(rutas);
+  return true;
+}
 
 const _alActualizarProyectoMd = typeof window.alActualizarProyecto === 'function' ? window.alActualizarProyecto : null;
 window.alActualizarProyecto = function () {

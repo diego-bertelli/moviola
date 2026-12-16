@@ -4,7 +4,7 @@
  "Abro Moviola ahora?": "现在打开 Moviola 吗？",
  "Agrandan la imagen y arman la cámara lenta con la placa de video (cualquier placa, con Vulkan).": "它们用显卡放大图像并制作慢动作（任何支持 Vulkan 的显卡）。",
  "Ajustes y caché": "设置和缓存",
- "Autores: Diego Bertelli y Claude (Anthropic, Claude Sonnet 5.5).": "作者：Diego Bertelli 和 Claude（Anthropic，Claude Sonnet 5.5）。",
+ "Autores: Diego Bertelli y Claude (Anthropic).": "作者：Diego Bertelli 和 Claude（Anthropic）。",
  "Bajando DeepFilterNet {} ({})...": "正在下载 DeepFilterNet {}（{}）...",
  "Bajando el modelo de {} ({})...": "正在下载{}模型（{}）...",
  "Bajando el modelo para seguir objetos ({})...": "正在下载跟踪对象的模型（{}）...",
@@ -222,9 +222,9 @@
  "{} ya está: {}": "{} 已存在：{}",
  "{}: instalado y verificado: {}": "{}：已安装并校验：{}",
  "{}: se omite ({}). {} va a avisar que falta.": "{}：已跳过（{}）。{} 会提示缺少组件。",
- "«Borrar objetos» en Aerografo": "Aerografo 中的“擦除物体”",
+ "«Borrar objetos» en el modo Fotos": "“照片”模式中的“擦除物体”",
  "«Difuminar caras» y «Seguir a la persona»": "「模糊人脸」和「跟随人物」",
  "«Quitar el fondo (IA)»": "「去除背景 (AI)」",
- "«Quitar el fondo» de las fotos en Aerografo": "Aerografo 中照片的“移除背景”",
+ "«Quitar el fondo» de las fotos en el modo Fotos": "“照片”模式中照片的“移除背景”",
  "«Separar voz y música (IA)»": "「分离人声和音乐 (AI)」"
 }

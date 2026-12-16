@@ -1,5 +1,5 @@
 ﻿# Moviola
-# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic, Claude Sonnet 5.5)
+# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic)
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
 <#
@@ -480,7 +480,7 @@ try {
     Write-Host ''
     Write-Host '  MOVIOLA - instalador' -ForegroundColor Magenta
     Write-Host '  Editor de video y audio, local. Software libre (GNU GPL v3 o posterior), sin ninguna garantía.'
-    Write-Host '  Autores: Diego Bertelli y Claude (Anthropic, Claude Sonnet 5.5).'
+    Write-Host '  Autores: Diego Bertelli y Claude (Anthropic).'
 
     if (-not [Environment]::Is64BitOperatingSystem) { throw 'Moviola necesita Windows de 64 bits.' }
     if ($PSVersionTable.PSVersion.Major -lt 5) { throw 'Hace falta Windows PowerShell 5 o más nuevo (viene con Windows 10 y 11).' }
@@ -871,9 +871,9 @@ try {
         @{ clave = 'fondo'; omitir = $SinFondo; opcion = '-SinFondo'; carpeta = $Fondo; m = $RVM; preguntar = $false
            nombre = 'Quitar el fondo (RobustVideoMatting)'; de = 'el modelo para quitar el fondo'; para = '«Quitar el fondo (IA)»' },
         @{ clave = 'u2net'; omitir = $SinU2Net; opcion = '-SinU2Net'; carpeta = $QuitarFondo2; m = $U2NET; preguntar = $true
-           nombre = 'Quitar el fondo de cualquier cosa (U2-Net)'; de = 'el modelo para quitar el fondo de cualquier cosa'; para = '«Quitar el fondo» de las fotos en Aerografo' },
+           nombre = 'Quitar el fondo de cualquier cosa (U2-Net)'; de = 'el modelo para quitar el fondo de cualquier cosa'; para = '«Quitar el fondo» de las fotos en el modo Fotos' },
         @{ clave = 'lama'; omitir = $SinLaMa; opcion = '-SinLaMa'; carpeta = $BorrarObjetos; m = $LAMA; preguntar = $true
-           nombre = 'Borrar objetos de una foto (LaMa)'; de = 'el modelo para borrar objetos de una foto'; para = '«Borrar objetos» en Aerografo' },
+           nombre = 'Borrar objetos de una foto (LaMa)'; de = 'el modelo para borrar objetos de una foto'; para = '«Borrar objetos» en el modo Fotos' },
         @{ clave = 'demucs'; omitir = $SinDemucs; opcion = '-SinDemucs'; carpeta = $Demucs; m = $SEPARADOR; preguntar = $true
            nombre = 'Separar voz y música (Demucs)'; de = 'el modelo para separar la voz de la música'; para = '«Separar voz y música (IA)»' }
     )

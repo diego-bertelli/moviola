@@ -4,7 +4,7 @@
  "Abro Moviola ahora?": "Apro Moviola adesso?",
  "Agrandan la imagen y arman la cámara lenta con la placa de video (cualquier placa, con Vulkan).": "Ingrandiscono l'immagine e creano il rallentatore con la scheda video (qualsiasi scheda con Vulkan).",
  "Ajustes y caché": "Impostazioni e cache",
- "Autores: Diego Bertelli y Claude (Anthropic, Claude Sonnet 5.5).": "Autori: Diego Bertelli e Claude (Anthropic, Claude Sonnet 5.5).",
+ "Autores: Diego Bertelli y Claude (Anthropic).": "Autori: Diego Bertelli e Claude (Anthropic).",
  "Bajando DeepFilterNet {} ({})...": "Scarico DeepFilterNet {} ({})...",
  "Bajando el modelo de {} ({})...": "Scarico il modello {} ({})...",
  "Bajando el modelo para seguir objetos ({})...": "Scarico il modello per seguire oggetti ({})...",
@@ -222,9 +222,9 @@
  "{} ya está: {}": "{} c'è già: {}",
  "{}: instalado y verificado: {}": "{}: installato e verificato: {}",
  "{}: se omite ({}). {} va a avisar que falta.": "{}: saltato ({}). {} avviserà che manca.",
- "«Borrar objetos» en Aerografo": "«Cancella oggetti» in Aerografo",
+ "«Borrar objetos» en el modo Fotos": "«Cancella oggetti» nella modalità Foto",
  "«Difuminar caras» y «Seguir a la persona»": "«Sfoca i volti» e «Segui la persona»",
  "«Quitar el fondo (IA)»": "«Togli lo sfondo (IA)»",
- "«Quitar el fondo» de las fotos en Aerografo": "«Rimuovi lo sfondo» delle foto in Aerografo",
+ "«Quitar el fondo» de las fotos en el modo Fotos": "«Rimuovi lo sfondo» delle foto nella modalità Foto",
  "«Separar voz y música (IA)»": "«Separa voce e musica (IA)»"
 }

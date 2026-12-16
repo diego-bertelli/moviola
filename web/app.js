@@ -1,5 +1,5 @@
 /* Moviola
- * Copyright (C) 2026 Diego Bertelli y Claude (Anthropic, Claude Sonnet 5.5)
+ * Copyright (C) 2026 Diego Bertelli y Claude (Anthropic)
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
  */
@@ -1442,6 +1442,14 @@ llamar('retomar').then((d) => {
    gancho para app.py: abrir un archivo pasado por linea de comandos
    (python app.py "C:\ruta\video.mp4")
    ============================================================ */
+// Archivos soltados en la ventana nativa (Windows; los atiende Python): sobre el panel «Archivos» se suman, en otro lado se abre el primero
+window.soltadosDesdePython = function (rutas) {
+  el.zonaSuelta.hidden = true;
+  if (!Array.isArray(rutas) || !rutas.length) return;
+  if (typeof soltarEnPanel === 'function' && soltarEnPanel(rutas)) return;
+  window.abrirDesdePython(rutas[0]);
+};
+
 window.abrirDesdePython = function (ruta) {
   // un archivo soltado en la ventana nativa llega por aca: pregunta por los cambios sin guardar igual que los botones
   if (typeof ruta === 'string' && ruta) (typeof pedirAbrir === 'function' ? pedirAbrir : abrir)(ruta);

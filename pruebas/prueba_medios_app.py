@@ -1,5 +1,5 @@
 # Moviola
-# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic, Claude Sonnet 5.5)
+# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic)
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
 """El panel de medios y VARIOS videos en la interfaz, con la ventana REAL.
@@ -128,6 +128,16 @@ def _correr(w):
     ok(js(w, "S.proy.pistas[0].clips.length") == 1 and js(w, "S.proy.sin_guardar") is True, "todavia no estan en la linea de tiempo")
     w.evaluate_js("sumarRutas(%s)" % json.dumps([b]))
     ok(esperar(w, "document.querySelectorAll('#avisos .aviso').length >= 1", 5) and js(w, "document.querySelectorAll('#medios-lista .medio-item').length") == 3, "sumar uno repetido: avisa y no lo duplica")
+
+    # Windows: la ventana nativa atiende el «drop» (app.py) y la página recibe las rutas en soltadosDesdePython. Si el arrastre estaba
+    # sobre el panel (sec--suelta), se suman al proyecto en vez de abrir un proyecto nuevo.
+    d = ex.crear_fuente(os.path.join(ex.TMP, "D.mp4"), dur=2, w=320, h=180, fps=25)
+    w.evaluate_js("document.getElementById('sec-medios').classList.add('sec--suelta'); soltadosDesdePython(%s)" % json.dumps([d]))
+    ok(esperar(w, "document.querySelectorAll('#medios-lista .medio-item').length === 4", 20),
+       "soltar sobre el panel (ventana de Windows): suma el video al proyecto en vez de abrirlo")
+    ok(js(w, "document.getElementById('sec-medios').classList.contains('sec--suelta')") is False, "y el panel deja de verse marcado")
+    w.evaluate_js("document.querySelector('#medios-lista .medio-item[data-fid=\"s4\"] .medio__btn[data-accion=quitar]').click()")     # D ya cumplió: sale del panel
+    ok(esperar(w, "document.querySelectorAll('#medios-lista .medio-item').length === 3", 10), "(se saca D del panel para seguir con A, B y C)")
 
     print("=== 3. ponerlos en la linea de tiempo ===")
     w.evaluate_js("document.querySelector('#medios-lista .medio-item[data-fid=\"s2\"] .medio__btn[data-accion=final]').click()")
