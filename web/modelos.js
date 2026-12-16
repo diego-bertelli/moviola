@@ -3,14 +3,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
 //
-// Los modelos de subtítulos que se bajan desde la app. Solo en el teléfono: en la computadora los instala el instalador, y
-// ahí este archivo no muestra nada (modelos_estado contesta que no está disponible).
+// Lo que se baja desde la app: los modelos de subtítulos y los de las otras funciones de IA (caras, quitar el fondo, seguir un
+// objeto, separar voz y música, y en Fotos quitar el fondo y borrar). Solo en el teléfono: en la computadora los instala el
+// instalador, y ahí este archivo no muestra nada (modelos_estado contesta que no está disponible). Se llega desde Subtítulos
+// («Cambiar el modelo…») y desde «Acerca de Moviola» («Bajar funciones de IA…»).
 // El motor es motor/componentes.py: la lista, de dónde se baja cada modelo y su suma están allá, no acá.
 'use strict';
 
 const mo = {
   dlg:      $('dlg-modelos'),
   lista:    $('mo-lista'),
+  ia:       $('mo-ia'),
+  iaBloque: $('mo-ia-bloque'),
   estado:   $('mo-estado'),
   riel:     $('mo-riel'),
   barra:    $('mo-barra'),
@@ -52,10 +56,52 @@ async function moPrepararLinea() {
   if (mo.datos) mo.uso.textContent = 'Modelo: ' + moNombreEnUso(mo.datos.en_uso) + '.';
 }
 
+// El nombre para la persona de lo que tiene esa clave (un modelo de subtítulos o una función de IA).
+function moNombre(clave) {
+  if (MO_NOMBRES[clave]) return MO_NOMBRES[clave];
+  const f = ((mo.datos && mo.datos.ia) || []).find((x) => x.clave === clave);
+  return f ? f.nombre : clave;
+}
+
+function moFila(clave, nombreTexto, megas, notaTexto, instalado, aMedias) {
+  const li = document.createElement('li');
+  li.className = 'mo__fila';
+  const texto = document.createElement('div');
+  texto.className = 'mo__texto';
+  const nombre = document.createElement('strong');
+  nombre.textContent = nombreTexto;
+  const peso = document.createElement('span');
+  peso.className = 'mo__peso';
+  peso.textContent = megas + ' MB';
+  const nota = document.createElement('span');
+  nota.className = 'mo__nota';
+  nota.textContent = notaTexto;
+  texto.append(nombre, peso, nota);
+  const boton = document.createElement('button');
+  boton.type = 'button';
+  boton.className = 'boton boton--chico';
+  boton.dataset.clave = clave;
+  if (instalado) {
+    boton.dataset.que = 'borrar';
+    boton.textContent = mo.porBorrar === clave ? 'Sí, borrarlo' : 'Borrar';
+  } else {
+    boton.dataset.que = 'bajar';
+    boton.textContent = aMedias ? 'Seguir bajando' : 'Bajar el modelo';
+  }
+  boton.disabled = !!mo.bajando;
+  li.append(texto, boton);
+  return li;
+}
+
 function moDibujar() {
   const d = mo.datos;
   mo.lista.textContent = '';
+  mo.ia.textContent = '';
+  mo.iaBloque.hidden = !(d && d.ia && d.ia.length);
   if (!d) return;
+  for (const f of d.ia || []) {
+    mo.ia.appendChild(moFila(f.clave, f.nombre, f.megas, f.instalado ? 'Instalado.' : f.para, f.instalado, f.a_medias));
+  }
   for (const m of d.modelos) {
     const li = document.createElement('li');
     li.className = 'mo__fila';
@@ -95,7 +141,7 @@ function moMostrarAvance(e) {
   mo.cancelar.hidden = !activa;
   if (activa) {
     const pct = Math.round((e.progreso || 0) * 100);
-    mo.estado.textContent = 'Bajando ' + (MO_NOMBRES[mo.bajando] || mo.bajando) + ': ' + pct + ' %. Podés cerrar esta ventana: sigue bajando.';
+    mo.estado.textContent = 'Bajando ' + moNombre(mo.bajando) + ': ' + pct + ' %. Podés cerrar esta ventana: sigue bajando.';
     mo.barra.style.width = pct + '%';
   }
 }
@@ -121,10 +167,13 @@ async function moSondear() {
     mo.temporizador = setTimeout(moSondear, 700);
     return;
   }
-  const cual = MO_NOMBRES[e.clave] || MO_NOMBRES[mo.bajando] || '';
+  const clave = e.clave || mo.bajando;
+  const cual = MO_NOMBRES[clave] || '';
+  const funcion = MO_NOMBRES[clave] ? '' : moNombre(clave);
   moMostrarAvance(null);
   await moActualizar();
   if (e.estado === 'listo' && cual) avisar('Listo: desde ahora los subtítulos se hacen con el modelo «' + cual + '».', 'info');
+  else if (e.estado === 'listo' && funcion) avisar('Listo: «' + funcion + '» ya se puede usar.', 'info');
   else if (e.estado === 'error') moError(e.error || 'No pude bajar el modelo.');
 }
 
@@ -168,9 +217,16 @@ async function moAbrir() {
 mo.cambiar.addEventListener('click', moAbrir);
 mo.cerrar.addEventListener('click', () => { mo.dlg.close(); });
 mo.cancelar.addEventListener('click', () => { llamar('modelo_bajar_cancelar').catch(() => {}); });
-mo.lista.addEventListener('click', ev => {
+function moClic(ev) {
   const b = ev.target.closest('button[data-clave]');
   if (!b || b.disabled) return;
   if (b.dataset.que === 'borrar') moBorrar(b.dataset.clave); else moBajar(b.dataset.clave);
+}
+mo.lista.addEventListener('click', moClic);
+mo.ia.addEventListener('click', moClic);
+$('ac-bajar').addEventListener('click', () => {                 // desde «Acerca de Moviola»
+  const acerca = $('dlg-acerca');
+  if (acerca.open) acerca.close();
+  moAbrir();
 });
 mo.dlg.addEventListener('close', () => { clearTimeout(mo.temporizador); mo.temporizador = 0; });

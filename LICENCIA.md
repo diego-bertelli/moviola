@@ -114,7 +114,7 @@ commit que el guion tiene escrito (`VERSIONES.txt`, en la corrida que armó el A
 | Opus, Ogg, Vorbis, libvpx | BSD de 3 cláusulas |
 | SVT-AV1 | BSD de 3 cláusulas «Clear», con la licencia de patentes de la Alliance for Open Media |
 
-Además trae whisper.cpp (MIT), QuickJS (MIT), Python con Pillow y NumPy (las licencias de la tabla de arriba) y yt-dlp
+Además trae ONNX Runtime para Android (MIT), whisper.cpp (MIT), QuickJS (MIT), Python con Pillow y NumPy (las licencias de la tabla de arriba) y yt-dlp
 (Unlicense). El código fuente de cada uno es el del commit o del archivo que nombra su guion en `android/`.
 
 ## Si lo compartís

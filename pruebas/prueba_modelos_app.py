@@ -40,13 +40,15 @@ if os.name != "nt":
     os.environ.setdefault("MOVIOLA_PRUEBA_EVAL", "1")      # Linux: evaluate_js usa eval() y la CSP lo frena
 
 import app  # noqa: E402
-from motor import carpeta_programas, componentes  # noqa: E402
+from motor import carpeta_programas, componentes, onnx  # noqa: E402
 import prueba_exportar as ex  # noqa: E402
 from internet_de_mentira import Internet  # noqa: E402
+from onnx_de_mentira import OnnxDeMentira  # noqa: E402
 
 fallos = []
 MODELO = bytes(range(256)) * (3 * 4096)
 SUMA = hashlib.sha256(MODELO).hexdigest()
+CARAS = MODELO[:600_000]
 
 
 def ok(cond, etiqueta, extra=""):
@@ -81,14 +83,27 @@ def abrir(w, ruta):
     return esperar(w, "S.ruta === " + json.dumps(ruta) + " && document.getElementById('cargando').hidden", 60)
 
 
+FILAS_IA = ("[...document.querySelectorAll('#mo-ia .mo__fila')].map((f) => ({nombre: f.querySelector('strong').textContent, peso: f.querySelector('.mo__peso').textContent,"
+            " nota: f.querySelector('.mo__nota').textContent, boton: f.querySelector('button').textContent, apagado: f.querySelector('button').disabled}))")
 FILAS = ("[...document.querySelectorAll('#mo-lista .mo__fila')].map((f) => ({nombre: f.querySelector('strong').textContent, peso: f.querySelector('.mo__peso').textContent,"
          " nota: f.querySelector('.mo__nota').textContent, boton: f.querySelector('button').textContent, apagado: f.querySelector('button').disabled}))")
 LINEA = "({oculta: document.getElementById('sub-modelo').hidden, texto: document.getElementById('sub-modelo-uso').textContent})"
 ERROR = "document.getElementById('mo-error').hidden ? '' : document.getElementById('mo-error').textContent"
 
 
+def _tocar(w, lista, nombre):
+    """Toca el botón de esa fila, cuando está habilitado (después de una descarga, la página lo habilita al releer la lista)."""
+    fila = "[...document.querySelectorAll('%s .mo__fila')].find((f) => f.querySelector('strong').textContent === %s)" % (lista, json.dumps(nombre))
+    esperar(w, "!!%s && !%s.querySelector('button').disabled" % (fila, fila), 10)
+    w.evaluate_js(fila + ".querySelector('button').click()")
+
+
+def boton_ia(w, nombre):
+    _tocar(w, "#mo-ia", nombre)
+
+
 def boton_de(w, nombre):
-    w.evaluate_js("[...document.querySelectorAll('#mo-lista .mo__fila')].find((f) => f.querySelector('strong').textContent === %s).querySelector('button').click()" % json.dumps(nombre))
+    _tocar(w, "#mo-lista", nombre)
 
 
 def correr(w):
@@ -122,9 +137,10 @@ def _correr(w):
        "los dos modelos, con su peso y su botón «Bajar el modelo»", filas)
     ok(all(len(f["nota"]) > 20 for f in filas), "y una línea que dice qué cambia con cada uno")
     ok(js(w, "document.getElementById('mo-riel').hidden && document.getElementById('mo-cancelar').hidden"), "sin nada bajando no hay barra ni «Cancelar»")
+    ok(js(w, "document.getElementById('mo-ia-bloque').hidden"), "sin ONNX Runtime en la app, no aparecen las otras funciones")
 
     print("=== 2. bajar el mediano ===")
-    componentes.abrir = Internet(MODELO, lento=0.08)
+    componentes.abrir = Internet(MODELO, lento=0.25)          # despacio: la barra se mira mientras baja
     boton_de(w, "Mediano")
     ok(esperar(w, "!document.getElementById('mo-riel').hidden && /Bajando Mediano: \\d+ %/.test(document.getElementById('mo-estado').textContent)", 10),
        "muestra el avance con el nombre del modelo", js(w, "document.getElementById('mo-estado').textContent"))
@@ -151,7 +167,8 @@ def _correr(w):
        "«Cancelar la descarga» la corta, sin error y sin dejar nada", os.listdir(carpeta))
     componentes.abrir = Internet(MODELO[:-1] + b"\x00")
     boton_de(w, "Grande")
-    ok(esperar(w, "!document.getElementById('mo-error').hidden", 15) and "no es el archivo esperado" in js(w, ERROR), "si llega un archivo cambiado, lo dice y no lo instala", js(w, ERROR))
+    ok(esperar(w, "!document.getElementById('mo-error').hidden && /no es el archivo esperado/.test(document.getElementById('mo-error').textContent)", 20),
+       "si llega un archivo cambiado, lo dice y no lo instala", js(w, ERROR))
     componentes.abrir = Internet(MODELO, corte=1_000_000)
     boton_de(w, "Grande")
     ok(esperar(w, "/Se cortó la conexión/.test(document.getElementById('mo-error').textContent)", 15) and js(w, FILAS)[1]["boton"] == "Seguir bajando",
@@ -173,7 +190,42 @@ def _correr(w):
     clic(w, "mo-cerrar")
     ok(esperar(w, "!document.getElementById('dlg-modelos').open && document.getElementById('dlg-subtitulos').open", 5), "«Cerrar» vuelve a Subtítulos")
 
-    print("=== 5. en la computadora no aparece ===")
+    print("=== 5. las otras funciones de IA, desde «Acerca de» ===")
+    onnx.puente = OnnxDeMentira()
+    componentes.abrir = Internet(CARAS, lento=0.05)
+    w.evaluate_js("document.getElementById('dlg-subtitulos').close()")
+    time.sleep(0.3)
+    clic(w, "btn-acerca")
+    ok(esperar(w, "document.getElementById('dlg-acerca').open && !document.getElementById('ac-bajar').hidden", 10),
+       "en el teléfono, «Acerca de» tiene «Bajar funciones de IA…»")
+    clic(w, "ac-bajar")
+    ok(esperar(w, "document.getElementById('dlg-modelos').open && !document.getElementById('dlg-acerca').open && !document.getElementById('mo-ia-bloque').hidden", 10),
+       "el botón cierra «Acerca de» y abre la lista, con «Otras funciones»")
+    ia = js(w, FILAS_IA)
+    ok(ia == [{"nombre": "Caras", "peso": "1 MB", "nota": "Tapar o difuminar caras", "boton": "Bajar el modelo", "apagado": False}],
+       "cada función con su nombre, su peso, para qué sirve y su botón", ia)
+    boton_ia(w, "Caras")
+    ok(esperar(w, "/Bajando Caras: \\d+ %/.test(document.getElementById('mo-estado').textContent)", 10), "baja, con el nombre de la función en el avance",
+       js(w, "document.getElementById('mo-estado').textContent"))
+    ok(esperar(w, "document.getElementById('mo-riel').hidden && [...document.querySelectorAll('#mo-ia .mo__fila')].some((f) => "
+                  "f.querySelector('button').textContent === 'Borrar' && f.querySelector('.mo__nota').textContent === 'Instalado.')", 30),
+       "termina: queda instalada", js(w, FILAS_IA))
+    ok(esperar(w, "[...document.querySelectorAll('.aviso, [role=status], [role=alert]')].some((e) => e.textContent.includes('«Caras» ya se puede usar'))", 5),
+       "y avisa que ya se puede usar")
+    ok(os.path.isfile(os.path.join(carpeta_programas(), "YuNet", "face_detection_yunet_2023mar.onnx")), "el modelo quedó donde lo busca la función")
+    clic(w, "mo-cerrar")
+    clic(w, "btn-acerca")
+    ok(esperar(w, "document.getElementById('dlg-acerca').open && [...document.querySelectorAll('#ac-herramientas li')].some((li) => "
+                  "li.textContent.includes('Caras (YuNet)') && li.classList.contains('ac__item--si'))", 10), "«Acerca de» la muestra como instalada")
+    clic(w, "ac-bajar")
+    esperar(w, "document.getElementById('dlg-modelos').open", 10)
+    boton_ia(w, "Caras")
+    boton_ia(w, "Caras")
+    ok(esperar(w, "[...document.querySelectorAll('#mo-ia button')][0].textContent === 'Bajar el modelo'", 5)
+       and not os.path.exists(os.path.join(carpeta_programas(), "YuNet", "face_detection_yunet_2023mar.onnx")), "y se puede borrar (pregunta antes)")
+    clic(w, "mo-cerrar")
+
+    print("=== 6. en la computadora no aparece ===")
     os.environ.pop("MOVIOLA_ANDROID", None)
     w.evaluate_js("document.getElementById('dlg-subtitulos').close()")
     time.sleep(0.3)
@@ -181,12 +233,20 @@ def _correr(w):
     ok(esperar(w, "document.getElementById('dlg-subtitulos').open", 10), "Subtítulos se abre")
     time.sleep(1)
     ok(js(w, LINEA)["oculta"] is True, "sin la línea del modelo ni su botón")
+    w.evaluate_js("document.getElementById('dlg-subtitulos').close()")
+    clic(w, "btn-acerca")
+    ok(esperar(w, "document.getElementById('dlg-acerca').open", 10) and (time.sleep(1) or js(w, "document.getElementById('ac-bajar').hidden")),
+       "ni «Bajar funciones de IA…» en «Acerca de»")
     errores = js(w, "window.__errores || []")
     ok(not errores, "sin errores de JavaScript", errores)
 
 
 def main():
     de_verdad = dict(componentes.CATALOGO)
+    ia_de_verdad = dict(componentes.IA)
+    componentes.IA.clear()
+    componentes.IA.update({"caras": ("Caras", "Tapar o difuminar caras", "YuNet", [("https://ejemplo.org/yunet.onnx", "face_detection_yunet_2023mar.onnx",
+                                                                                      len(CARAS), hashlib.sha256(CARAS).hexdigest())])})
     componentes.CATALOGO.clear()
     componentes.CATALOGO.update({"small": ("ggml-small.bin", len(MODELO), SUMA), "turbo-q5": ("ggml-large-v3-turbo-q5_0.bin", len(MODELO), SUMA)})
     de_la_app = os.path.join(carpeta_programas(), "whisper-modelos")
@@ -205,6 +265,9 @@ def main():
         componentes.abrir = componentes._abrir
         componentes.CATALOGO.clear()
         componentes.CATALOGO.update(de_verdad)
+        componentes.IA.clear()
+        componentes.IA.update(ia_de_verdad)
+        onnx.puente = None
         api.cerrar()
     print()
     print("TODO BIEN" if not fallos else f"FALLARON {len(fallos)}: " + ", ".join(fallos))

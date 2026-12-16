@@ -225,6 +225,33 @@ def main():
             p = subprocess.run([ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_name", "-of", "csv=p=0", local],
                                capture_output=True, text=True)
             ok(p.stdout.strip() == codec, "y el archivo es %s" % codec, p.stdout.strip() or p.stderr.strip()[-200:])
+    # La IA con ONNX Runtime de Java (Onnx.java, motor/onnx.py): se baja de verdad el modelo de caras (230 KB) y se corre por el
+    # puente sobre un cuadro del video abierto. Lo que tarda se anota: es la medida del puente que pedía el plan.
+    e = llamar("modelos_estado") or {}
+    ok(any(m.get("clave") == "caras" for m in e.get("ia", [])), "ofrece bajar los modelos de IA (la app trae ONNX Runtime)", str(e.get("ia"))[:200])
+    r = llamar("modelo_bajar", "caras") or {}
+    t0 = time.time()
+    e = {"estado": "error", "error": r.get("error")}
+    while not r.get("error") and time.time() - t0 < 180:
+        e = llamar("modelo_bajar_estado") or {}
+        if e.get("estado") in ("listo", "error", "cancelado"):
+            break
+        time.sleep(1)
+    if e.get("estado") == "error" and "conexión" in str(e.get("error")):
+        print("  DATO  el emulador no llegó a internet: no se pudo bajar el modelo de caras (%s)" % e.get("error"), flush=True)
+    else:
+        ok(e.get("estado") == "listo", "baja el modelo de caras, comprobado por su suma", "%s %s" % (e.get("estado"), e.get("error") or ""))
+        tiempos = []
+        for _ in range(3):
+            t0 = time.time()
+            c = llamar("caras_cuadro", 1.0, "alta", False) or {}
+            tiempos.append(time.time() - t0)
+        ok(str(c.get("png", "")).startswith("data:image/png;base64,") and isinstance(c.get("cantidad"), int),
+           "busca caras en un cuadro con ONNX Runtime de Java (por el puente)", str(c.get("error") or c.get("cantidad")))
+        print("  DATO  buscar caras en un cuadro: la primera vez %.1f s (abre el modelo), después %.2f y %.2f s" % tuple(tiempos), flush=True)
+        acerca = llamar("acerca_de") or {}
+        ok(any("Caras" in h.get("nombre", "") and h.get("hay") for h in acerca.get("herramientas", [])), "«Acerca de» la muestra como instalada")
+        ok(llamar("modelo_borrar", "caras") == {"ok": True}, "y se puede borrar")
     listado = adb("shell", "run-as", PAQUETE, "ls", "files").stdout.split()
     ok("datos" in listado, "los ajustes van a la carpeta de datos de la app (no a la del programa, que se pisa al actualizar)", str(listado))
 

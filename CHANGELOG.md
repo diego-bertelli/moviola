@@ -4,6 +4,12 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+### Agregado
+- **Android: las funciones de IA.** Tapar o difuminar caras, quitar el fondo de un video, seguir un objeto, separar la voz de la
+  música, y en Fotos quitar el fondo, elegir un objeto y borrar. La app trae ONNX Runtime para Android (1.32.0, la misma versión
+  que Linux) y cada modelo se baja aparte desde **Acerca de Moviola → Bajar funciones de IA…**, con la misma dirección, tamaño y
+  suma que el instalador. La telemetría de ONNX Runtime se saca de la app y se apaga.
+
 ## [1.5.2] - 2026-12-16
 
 ### Agregado

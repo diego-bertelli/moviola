@@ -17,7 +17,7 @@ import os
 
 import numpy as np
 from PIL import Image, ImageFilter
-from motor import carpeta_programas, gancho_de_prueba
+from motor import carpeta_programas, gancho_de_prueba, es_android, como_conseguir
 
 CARPETA = "SAM2"
 VERSION = "sam2.1-tiny-w8"
@@ -61,6 +61,8 @@ def falta():
     if not hay_motor():
         return "Falta ONNX Runtime, el motor de la inteligencia artificial (pip install onnxruntime)."
     if not ruta:
+        if es_android():
+            return "Falta el modelo SAM 2. " + como_conseguir("Seguir objetos", "sus archivos", os.path.join(CARPETA, VERSION))
         return "Falta el modelo SAM 2 (se instala con Moviola) en %s." % os.path.join(carpeta_programas(), CARPETA, VERSION)
     return None
 

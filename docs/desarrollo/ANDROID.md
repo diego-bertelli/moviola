@@ -25,7 +25,7 @@ un APK con Python adentro (Chaquopy), la interfaz `web/` en el WebView del siste
 | Ventana | pywebview (WebView2 o GTK) | Una `Activity` con un `WebView` |
 | Elegir archivos | Diálogo del sistema o tkinter | El selector de Android entrega `content://`, que FFmpeg no abre: la página dibuja el suyo (`web/selector.js`, `api/selector.py`) sobre las carpetas del teléfono que la app permite, con rutas de verdad |
 | Trabajos largos | Hilos | Un servicio en primer plano con notificación, o Android los corta al apagar la pantalla |
-| IA con ONNX | `onnxruntime` de Python | No hay rueda para Android: ONNX Runtime para Android (Java) llamado desde Python |
+| IA con ONNX | `onnxruntime` de Python | No hay rueda para Android: ONNX Runtime para Android (Java, 1.32.0, la misma versión que Linux) por el puente de Chaquopy: `Onnx.java` y `motor/onnx.py`, que les da a los módulos los mismos nombres que el paquete de Python. Los modelos se bajan desde la app (`motor/componentes.py`). Su telemetría se saca del manifiesto y se apaga |
 | whisper | `whisper-cli` | whisper.cpp compilado con el NDK, modelos `base` o `small` |
 | Bibliotecas de Python | PyPI | El índice de Chaquopy trae NumPy, Pillow y sentencepiece; no trae `av`, `onnxruntime` ni `ctranslate2` |
 
@@ -101,7 +101,7 @@ al final.
 | 4 | FFmpeg completo: HDR, AV1, estabilizar, tono, más formatos al exportar | Escrita en `android/ffmpeg/construir.sh` (`CON_EXTRAS`) y en el flujo. Ejecutada en Linux con un NDK de mentira; **sin compilar para Android**. Mirar en la corrida qué entró (`VERSIONES.txt`) y corregir el manual y el `README` si algo quedó afuera |
 | 5 | Abrir HEIC (y DNG) | Escrita: `aerografo/fotos/formatos.py` le pide la foto a `Fotos.java` (el `ImageDecoder` del teléfono, Android 9+), que la pasa a PNG. El lado de Python, probado en Linux con un decodificador de mentira (`prueba_formatos`); **el Java, sin correr** (`probar_emulador.py` abre una HEIC de 64 x 48) |
 | 6 | Bajar componentes en el teléfono, y modelos de subtítulos más grandes | Hecha para los modelos de subtítulos (`motor/componentes.py`, `web/modelos.js`): todo es Python y página, y está probado en Linux con una conexión de mentira. **Sin probar: la conexión de verdad desde un teléfono** (que llegue a Hugging Face con los certificados que trae la app). El modelo `base` sigue viajando en el APK |
-| 7 | IA con ONNX: caras, fondo, seguir y elegir objetos, borrar, separar voz y música | Sin empezar: primero, un experimento con el modelo más chico |
+| 7 | IA con ONNX: caras, fondo, seguir y elegir objetos, borrar, separar voz y música | Escrita. El adaptador, probado en Linux con un `Onnx.java` de mentira que corre el onnxruntime real: un modelo con los seis tipos que cruzan, y YuNet y RobustVideoMatting por los módulos de Moviola, dan exactamente lo mismo que directo (`prueba_onnx`). Bajar los modelos, probado con una conexión de mentira. **Sin correr: `Onnx.java` y el puente de verdad**; `probar_emulador.py` baja YuNet de verdad, busca caras en un cuadro y anota cuánto tarda. **A medir en el teléfono:** la velocidad y la memoria de cada función; la que no sea usable, sacarla del catálogo |
 | 8 | IA con programas aparte: traducir subtítulos, limpiar la voz, agrandar, cámara lenta | Sin empezar |
 | 9 | Exportar con el codificador del teléfono | Sin empezar: FFmpeg corre como programa aparte, y MediaCodec puede no andar fuera de la máquina de Java, sobre todo desde Android 15 |
 
@@ -209,7 +209,7 @@ compilado se dice.
 ## Cómo probar en una PC lo que va a correr en el teléfono
 
 - `python -I pruebas/prueba_android_simulado.py`: arranca con `android/python/arranque.py`, con PyAV, pywebview,
-  tkinter, GTK, onnxruntime y ctranslate2 bloqueados y el PATH vacío (FFmpeg solo como `libffmpeg.so`), y hace por
+  tkinter, GTK, onnxruntime y ctranslate2 bloqueados (sin la clase de Java, `motor/onnx.py` dice que no hay ONNX Runtime) y el PATH vacío (FFmpeg solo como `libffmpeg.so`), y hace por
   HTTP lo que haría el WebView: abrir, pedir cuadros, editar, exportar.
 - `MOVIOLA_SIN_PYAV=1` delante de cualquier prueba o de `python app.py`: usa el motor sin PyAV.
 - `MOVIOLA_ANDROID=1`: los datos van al perfil y no hay `setpriv`, como en el teléfono.

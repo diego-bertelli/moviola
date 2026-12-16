@@ -48,8 +48,11 @@ os.environ["LOCALAPPDATA"] = os.path.join(TMP, "datos", "moviola")              
 os.environ.pop("WHISPER_MODEL", None)
 os.makedirs(os.environ["HOME"])
 
-from motor import carpeta_programas, componentes, subtitulos  # noqa: E402
+from motor import carpeta_programas, componentes, subtitulos, onnx, caras, fondo, objetos, separar  # noqa: E402
 from internet_de_mentira import Internet, Respuesta  # noqa: E402
+from onnx_de_mentira import OnnxDeMentira  # noqa: E402
+
+IA_DE_VERDAD = dict(componentes.IA)
 
 FALLAS = []
 MODELO = bytes(range(256)) * (3 * 4096)                    # 3 MB que no se repiten de a un bloque
@@ -60,6 +63,86 @@ def ok(cond, nombre, detalle=""):
     print(("  OK    " if cond else "  FALLA ") + nombre + ("   " + str(detalle) if detalle else ""), flush=True)
     if not cond:
         FALLAS.append(nombre)
+
+
+class VariasDirecciones:
+    """La conexión de mentira para un componente de varios archivos: cada dirección, con lo suyo."""
+
+    def __init__(self, por_url, **kw):
+        self.por_url, self.kw, self.pedidos = por_url, kw, []
+
+    def __call__(self, url, desde):
+        self.pedidos.append((url, desde))
+        return Internet(self.por_url[url], **self.kw)(url, desde)
+
+
+def seccion_ia(llamar, esperar, linux):
+    """7. Los modelos de las funciones de IA (ONNX), que también se bajan en el teléfono."""
+    print("=== 7. los modelos de IA ===")
+    sys.path.insert(0, os.path.join(RAIZ, "aerografo"))
+    from fotos import fondo as f_fondo, borrar as f_borrar, seleccion as f_sel
+    sam2 = [(linux.SAM2_BASE + ruta, archivo, b, s) for ruta, archivo, b, s in linux.SAM2]
+    instalador = {"caras": [linux.YUNET], "fondo": [linux.RVM], "demucs": [linux.DEMUCS], "u2net": [linux.U2NET], "lama": [linux.LAMA]}
+    iguales = all([(u, b, s) for u, _a, b, s in IA_DE_VERDAD[k][3]] == [tuple(x) for x in v] for k, v in instalador.items())
+    ok(iguales and [x for x in IA_DE_VERDAD["objetos"][3]] == sam2, "cada modelo de IA tiene la dirección, el tamaño y la suma del instalador de Linux")
+    donde = {"caras": (caras.CARPETA, [caras.MODELO]), "fondo": (fondo.CARPETA, [fondo.MODELO]), "demucs": (separar.CARPETA, [separar.MODELO]),
+             "objetos": (objetos.CARPETA + "/" + objetos.VERSION, None), "u2net": (f_fondo.MODELOS["general"]["carpeta"], [f_fondo.MODELOS["general"]["archivo"]]),
+             "lama": (f_borrar.MODELO["carpeta"], [f_borrar.MODELO["archivo"]])}
+    ok(all(IA_DE_VERDAD[k][2] == c and (a is None or [x[1] for x in IA_DE_VERDAD[k][3]] == a) for k, (c, a) in donde.items())
+       and f_sel.CARPETA + "/" + f_sel.VERSION == IA_DE_VERDAD["objetos"][2] and f_fondo.MODELOS["persona"]["carpeta"] == IA_DE_VERDAD["fondo"][2],
+       "y cada uno va a la carpeta y con el nombre que busca su módulo (también los del modo Fotos)")
+    ok([m["megas"] for m in [{"megas": sum(x[2] for x in v[3])} for v in IA_DE_VERDAD.values()]] == sorted(sum(x[2] for x in v[3]) for v in IA_DE_VERDAD.values()),
+       "del más liviano al más pesado")
+
+    # de acá en más, modelos de mentira: uno de un archivo y otro de tres (como SAM 2)
+    a, b1, b2, b3 = MODELO[:300_000], MODELO[:1_000_000], MODELO[1_000_000:1_400_000], MODELO[:500]
+    sha = lambda x: hashlib.sha256(x).hexdigest()  # noqa: E731
+    componentes.IA.clear()
+    componentes.IA.update({
+        "caras": ("Caras", "Tapar caras", caras.CARPETA, [("https://ejemplo.org/yunet.onnx", caras.MODELO, len(a), sha(a))]),
+        "objetos": ("Seguir un objeto", "Seguir", objetos.CARPETA + "/" + objetos.VERSION,
+                    [("https://ejemplo.org/1", "uno.onnx", len(b1), sha(b1)), ("https://ejemplo.org/2", "dos.onnx", len(b2), sha(b2)),
+                     ("https://ejemplo.org/3", "constants.json", len(b3), sha(b3))])})
+    datos = {"https://ejemplo.org/yunet.onnx": a, "https://ejemplo.org/1": b1, "https://ejemplo.org/2": b2, "https://ejemplo.org/3": b3}
+    sam = os.path.join(carpeta_programas(), objetos.CARPETA, objetos.VERSION)
+    ok(onnx.cargar() is None and "ONNX Runtime" in (caras.falta() or ""), "sin ONNX Runtime en el teléfono, la función dice que falta eso", caras.falta())
+    e = llamar("modelos_estado")
+    ok(e.get("ia") == [] and "no está en la lista" in str(llamar("modelo_bajar", "caras").get("error")),
+       "sin ONNX Runtime en la app, la API no ofrece ni baja los modelos de IA", e.get("ia"))
+
+    onnx.puente = OnnxDeMentira()
+    e = llamar("modelos_estado")
+    ok([(m["clave"], m["nombre"], m["instalado"], m["a_medias"]) for m in e.get("ia", [])] == [("caras", "Caras", False, 0), ("objetos", "Seguir un objeto", False, 0)]
+       and [m["megas"] for m in e["ia"]] == [1, 1], "con ONNX Runtime, la lista de IA (con nombre, para qué sirve y peso)", e.get("ia"))
+    ok("Se baja desde la app" in (caras.falta() or ""), "y el aviso de la función dice dónde se baja", caras.falta())
+    componentes.abrir = red = VariasDirecciones(datos)
+    ok(llamar("modelo_bajar", "caras") == {"ok": True} and esperar(("listo", "error", "cancelado")).get("estado") == "listo", "baja un modelo de IA")
+    ok(caras.buscar() == os.path.join(carpeta_programas(), caras.CARPETA, caras.MODELO) and caras.falta() is None,
+       "y la función lo encuentra donde lo busca siempre", caras.falta())
+    avances = []
+    componentes.abrir = red = VariasDirecciones(datos, corte=200_000)
+    err = falla_de(componentes.bajar, "objetos", None, avances.append)
+    componentes.abrir = red = VariasDirecciones(datos)
+    componentes.bajar("objetos", None, avances.append)
+    ok(isinstance(err, componentes.ErrorComponente) and red.pedidos[0] == ("https://ejemplo.org/1", 200_000)
+       and sorted(os.listdir(sam)) == ["constants.json", "dos.onnx", "uno.onnx"], "uno de varios archivos: se corta, sigue desde ahí y quedan los tres",
+       red.pedidos)
+    for nombre, contenido in (("uno.onnx", b1), ("dos.onnx", b2), ("constants.json", b3)):
+        with open(os.path.join(sam, nombre), "rb") as f:
+            ok(f.read() == contenido, "  %s, entero y bien" % nombre)
+    ok(avances == sorted(avances) and avances[-1] == 1.0, "el avance cuenta los tres archivos y no retrocede")
+    with open(os.path.join(sam, "dos.onnx"), "wb") as f:
+        f.write(b"x")                                            # uno de los tres, dañado
+    est = {m["clave"]: m for m in componentes.estado_ia()}
+    componentes.abrir = red = VariasDirecciones(datos)
+    componentes.bajar("objetos")
+    ok(not est["objetos"]["instalado"] and [u for u, _ in red.pedidos] == ["https://ejemplo.org/2"], "si falta uno, se baja ese solo", red.pedidos)
+    with open(os.path.join(sam, "otro-que-estaba.txt"), "w") as f:
+        f.write("no es de Moviola")
+    ok(llamar("modelo_borrar", "objetos") == {"ok": True} and os.listdir(sam) == ["otro-que-estaba.txt"],
+       "borrar saca sus archivos y nada más", os.listdir(sam))
+    ok(llamar("modelo_borrar", "caras") == {"ok": True} and caras.buscar() is None and "Se baja desde la app" in (caras.falta() or ""),
+       "y la función vuelve a decir dónde se baja")
 
 
 def falla_de(funcion, *args):
@@ -249,7 +332,7 @@ def main():
 
     try:
         os.environ.pop("MOVIOLA_ANDROID", None)
-        ok(llamar("modelos_estado") == {"disponible": False, "modelos": []}, "en la computadora no se ofrece", llamar("modelos_estado"))
+        ok(llamar("modelos_estado") == {"disponible": False, "modelos": [], "ia": []}, "en la computadora no se ofrece", llamar("modelos_estado"))
         componentes.abrir = red = Internet(MODELO)
         ok("instalador" in str(llamar("modelo_bajar", "small").get("error")) and "instalador" in str(llamar("modelo_borrar", "small").get("error")) and red.pedidos == [],
            "ni se puede bajar ni borrar")
@@ -280,11 +363,16 @@ def main():
         e = esperar(("error", "listo", "cancelado"))
         ok(e.get("estado") == "error" and "no es el archivo esperado" in str(e.get("error")), "un archivo cambiado: el error llega a la página", e)
         ok(llamar("modelo_borrar", "small") == {"ok": True} and llamar("modelos_estado").get("en_uso") == "ggml-base.bin", "borrar vuelve al modelo de la app")
+
+        seccion_ia(llamar, esperar, linux)
     finally:
         os.environ.pop("MOVIOLA_ANDROID", None)
         componentes.abrir = componentes._abrir
         componentes.CATALOGO.clear()
         componentes.CATALOGO.update(de_verdad)
+        componentes.IA.clear()
+        componentes.IA.update(IA_DE_VERDAD)
+        onnx.puente = None
         srv.cerrar()
         api.cerrar()
 

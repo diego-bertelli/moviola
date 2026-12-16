@@ -8,7 +8,6 @@ nunca WebP. Si llega una foto en WebP se abre igual y se guarda en PNG o JPG.
 """
 
 import copy
-import io
 import os
 import re
 import tempfile
@@ -58,18 +57,24 @@ def _exif_con_medidas(crudo, tam):
 
 
 SIN_IA_EN_EL_TELEFONO = "En el teléfono todavía no está la inteligencia artificial de Fotos."
+AGRANDAR_NO_EN_EL_TELEFONO = "En el teléfono todavía no se puede agrandar con IA."
 
 
 def _sin_ia_en_el_telefono(info):
-    """En Android no hay ONNX Runtime ni Real-ESRGAN: en vez de «falta instalar…» (que en un teléfono no se puede) se dice que no está."""
+    """En Android, en vez de «falta instalar…» (que en un teléfono no se puede) se dice que no está. Con ONNX Runtime (la app lo
+    trae: motor/onnx.py), elegir un objeto, quitar el fondo y borrar dicen lo suyo (si falta el modelo, que se baja desde la
+    app); agrandar usa Real-ESRGAN, que en el teléfono todavía no está."""
     try:
-        from motor import es_android
+        from motor import es_android, onnx
     except ImportError:
         return info
     if es_android():
+        sin_onnx = not onnx.disponible()
         for k in ("falta_borrar", "falta_ampliar", "falta_objeto"):
-            info[k] = SIN_IA_EN_EL_TELEFONO
-        info["falta_fondo"] = {m: SIN_IA_EN_EL_TELEFONO for m in info["falta_fondo"]}
+            if sin_onnx or k == "falta_ampliar":
+                info[k] = SIN_IA_EN_EL_TELEFONO if sin_onnx else AGRANDAR_NO_EN_EL_TELEFONO
+        if sin_onnx:
+            info["falta_fondo"] = {m: SIN_IA_EN_EL_TELEFONO for m in info["falta_fondo"]}
     return info
 
 

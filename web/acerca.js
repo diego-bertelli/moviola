@@ -62,6 +62,10 @@ async function abrirAcerca() {
   ac.componentes.textContent = d.componentes.map((c) => window.t(c.nombre) + ' (' + window.t(c.licencia) + ')').join(' · ');
   llenarIdiomas();
   errorAc('');
+  // en el teléfono: el botón para bajar las funciones de IA (modelos.js). En la computadora las instala el instalador.
+  const bajar = $('ac-bajar');
+  bajar.hidden = true;
+  llamar('modelos_estado').then((r) => { bajar.hidden = !(r && r.disponible); }).catch(() => {});
   ac.dlg.showModal();
   ac.cerrar.focus();
 }

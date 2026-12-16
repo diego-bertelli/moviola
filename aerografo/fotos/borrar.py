@@ -23,7 +23,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 from fotos import fondo as _fondo
-from motor import carpeta_programas, gancho_de_prueba
+from motor import carpeta_programas, gancho_de_prueba, es_android, como_conseguir
 
 MODELO = {"archivo": "lama_fp32.onnx", "carpeta": "LaMa", "env": "AEROGRAFO_BORRAR", "nombre": "LaMa",
           "sha256": "1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6", "tam": 208044816}
@@ -58,6 +58,8 @@ def falta():
     if not _fondo.hay_motor():
         return "Falta ONNX Runtime, el motor de la inteligencia artificial (pip install onnxruntime)."
     if not ruta:
+        if es_android():
+            return "Falta el modelo %s. " % MODELO["nombre"] + como_conseguir(MODELO["nombre"], MODELO["archivo"], MODELO["carpeta"])
         return "Falta el modelo %s (%s) en %s." % (MODELO["nombre"], MODELO["archivo"], os.path.join(carpeta_programas(), MODELO["carpeta"]))
     return None
 

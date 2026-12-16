@@ -157,6 +157,13 @@ def main():
         gc.collect()
         ok(len(puente.sesiones) == n_abiertas - 1, "una sesión que se deja de usar se cierra sola")
 
+        from fotos.proyecto import Proyecto, AGRANDAR_NO_EN_EL_TELEFONO
+        info = Proyecto(Image.new("RGB", (64, 48), (90, 120, 200))).info()
+        ok(all("Se baja desde la app" in str(info[k]) for k in ("falta_borrar", "falta_objeto")) and "Se baja desde la app" in str(info["falta_fondo"])
+           and info["falta_ampliar"] == AGRANDAR_NO_EN_EL_TELEFONO,
+           "en Fotos, cada función de IA dice que su modelo se baja desde la app; agrandar, que todavía no está",
+           {k: str(info[k])[:60] for k in ("falta_borrar", "falta_objeto", "falta_fondo", "falta_ampliar")})
+
         print("=== 4. los modelos de verdad, por los módulos de Moviola ===")
         if not (REAL_CARAS and REAL_FONDO):
             print("  DATO  no están YuNet y RobustVideoMatting en esta máquina («moviola-componentes»): esta parte no se prueba",

@@ -49,6 +49,8 @@ def como_conseguir(opcion, archivo, carpeta):
     """La segunda mitad de un aviso «Falta X»: cómo se instala en este sistema. opcion: el nombre del componente en el
     instalador de Windows («Caras»); archivo y carpeta: qué poner a mano y dónde (dentro de carpeta_programas())."""
     if es_android():
+        if _se_baja_en_el_telefono(carpeta):
+            return "Se baja desde la app: «Acerca de Moviola» → «Bajar funciones de IA…»."
         return "Todavía no viene en la versión para el teléfono."
     if os.name == "nt":
         return "Volvé a ejecutar el instalador de Moviola y aceptá «%s», o poné %s en %%LOCALAPPDATA%%\\Programs\\%s." % (
@@ -56,9 +58,25 @@ def como_conseguir(opcion, archivo, carpeta):
     return "Instalalo con «moviola-componentes» en una terminal, o poné %s en %s." % (archivo, os.path.join(carpeta_programas(), carpeta))
 
 
-def falta_componente():
-    """Lo que se muestra en «Acerca de» al lado de un componente que no está."""
+def _se_baja_en_el_telefono(carpeta):
+    """¿Ese componente (por la carpeta donde va, dentro de carpeta_programas()) se puede bajar desde la app del teléfono?
+    Los modelos de IA de motor/componentes.py, si la app trae ONNX Runtime."""
+    if not carpeta:
+        return False
+    try:
+        from motor import componentes, onnx
+        primera = str(carpeta).replace("\\", "/").split("/")[0]
+        return onnx.disponible() and any(d[2].split("/")[0] == primera for d in componentes.IA.values())
+    except Exception:
+        return False
+
+
+def falta_componente(carpeta=None):
+    """Lo que se muestra en «Acerca de» al lado de un componente que no está. carpeta: donde va (para saber si en el teléfono
+    se puede bajar)."""
     if es_android():
+        if _se_baja_en_el_telefono(carpeta):
+            return "No está: se baja con «Bajar funciones de IA…», acá abajo."
         return "No viene en la versión para el teléfono."
     if os.name == "nt":
         return "No está instalado: lo instala el instalador de Moviola."

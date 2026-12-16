@@ -19,7 +19,7 @@ import os
 
 import numpy as np
 from PIL import Image
-from motor import carpeta_programas, gancho_de_prueba
+from motor import carpeta_programas, gancho_de_prueba, es_android, como_conseguir
 
 MODELOS = {
     "persona": {"archivo": "rvm_mobilenetv3_fp32.onnx", "carpeta": "RVM", "env": "AEROGRAFO_FONDO", "nombre": "RobustVideoMatting"},
@@ -71,6 +71,8 @@ def falta(modelo="persona"):
     if not hay_motor():
         return "Falta ONNX Runtime, el motor de la inteligencia artificial (pip install onnxruntime)."
     if not ruta:
+        if es_android():
+            return "Falta el modelo %s. " % d["nombre"] + como_conseguir(d["nombre"], d["archivo"], d["carpeta"])
         return "Falta el modelo %s (%s) en %s." % (d["nombre"], d["archivo"], os.path.join(carpeta_programas(), d["carpeta"]))
     return None
 

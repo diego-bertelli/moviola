@@ -256,22 +256,34 @@ class IAAPI:
             return {'error': 'No pude abrir la imagen del logo: elegila de nuevo en el efecto.'}
         return self._editar('objeto_pegar_logo', cid, eid, oid, fuente['ancho'] / float(fuente['alto']), aspecto_logo)
 
-    # --- los modelos de subtítulos que se bajan desde la app (solo en el teléfono: ver motor/componentes.py) ---
+    # --- los modelos que se bajan desde la app (solo en el teléfono: ver motor/componentes.py): los de subtítulos y los de IA ---
 
     def modelos_estado(self):
-        """Qué modelos de subtítulos se pueden bajar acá, cuáles están, cuál se usa y cómo va la descarga. En la computadora
-        (donde los instala el instalador), {'disponible': False}."""
+        """Qué modelos se pueden bajar acá, cuáles están, cuál de subtítulos se usa y cómo va la descarga. 'ia': los modelos de
+        las funciones de inteligencia artificial, solo si esta app trae ONNX Runtime (motor/onnx.py). En la computadora (donde
+        los instala el instalador), {'disponible': False}."""
         if componentes_mod is None or subtitulos_mod is None or not es_android() or not componentes_mod.carpeta():
-            return {'disponible': False, 'modelos': []}
+            return {'disponible': False, 'modelos': [], 'ia': []}
         en_uso = subtitulos_mod.buscar_modelo()
+        from motor import onnx as onnx_mod
         return {'disponible': True, 'modelos': componentes_mod.estado(), 'en_uso': os.path.basename(en_uso) if en_uso else '',
-                'bajando': self.tr_modelo.estado()}
+                'ia': componentes_mod.estado_ia() if onnx_mod.disponible() else [], 'bajando': self.tr_modelo.estado()}
+
+    def _clave_de_modelo(self, clave):
+        """La clave, si es de un modelo que se puede bajar acá; si no, None."""
+        if not isinstance(clave, str):
+            return None
+        if clave in componentes_mod.CATALOGO:
+            return clave
+        if clave in componentes_mod.IA and self.modelos_estado()['ia']:
+            return clave
+        return None
 
     def modelo_bajar(self, clave):
         """Baja en segundo plano un modelo de la lista (y de ningún otro lado: la dirección y la suma están en el programa)."""
         if not self.modelos_estado()['disponible']:
             return {'error': 'En la computadora, los modelos los instala el instalador de Moviola.'}
-        if not isinstance(clave, str) or clave not in componentes_mod.CATALOGO:
+        if self._clave_de_modelo(clave) is None:
             return {'error': 'Ese modelo no está en la lista.'}
         return self.tr_modelo.iniciar(self._bajar_modelo, clave, extra={'clave': clave}) or {'ok': True}
 
@@ -289,10 +301,12 @@ class IAAPI:
         """Saca un modelo bajado: se vuelve a usar el mejor de los que queden (el que trae la app, si no hay otro)."""
         if not self.modelos_estado()['disponible']:
             return {'error': 'En la computadora, los modelos los instala el instalador de Moviola.'}
-        if not isinstance(clave, str) or clave not in componentes_mod.CATALOGO:
+        if self._clave_de_modelo(clave) is None:
             return {'error': 'Ese modelo no está en la lista.'}
         if self.tr_transcripcion.corriendo():
             return {'error': 'Hay una transcripción en curso: esperá a que termine.'}
+        if clave in componentes_mod.IA and any(t.corriendo() for t in self._todos_los_trabajos() if t is not self.tr_modelo):
+            return {'error': 'Hay un trabajo en curso que puede estar usándolo: esperá a que termine.'}
         if self.tr_modelo.corriendo():
             return {'error': 'Se está bajando un modelo: esperá a que termine o cancelalo.'}
         try:

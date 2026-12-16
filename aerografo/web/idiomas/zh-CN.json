@@ -252,5 +252,8 @@
  "El recorte es demasiado chico.": "裁剪区域太小。",
  "El teléfono no pudo abrir esa foto HEIC.": "手机无法打开这张 HEIC 照片。",
  "El teléfono no pudo abrir esa foto RAW.": "手机无法打开这张 RAW 照片。",
- "Para abrir fotos HEIC falta el módulo pillow-heif (pip install pillow-heif).": "要打开 HEIC 照片，缺少 pillow-heif 模块（pip install pillow-heif）。"
+ "Para abrir fotos HEIC falta el módulo pillow-heif (pip install pillow-heif).": "要打开 HEIC 照片，缺少 pillow-heif 模块（pip install pillow-heif）。",
+ "Falta el modelo {}. {}": "缺少模型 {}。{}",
+ "Falta el modelo SAM 2. {}": "缺少 SAM 2 模型。{}",
+ "En el teléfono todavía no se puede agrandar con IA.": "手机上暂时还不能用 AI 放大。"
 }

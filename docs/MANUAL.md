@@ -744,11 +744,14 @@ en *Ajustes → Aplicaciones → Moviola → Permisos*.
   está) tarda bastante más que en H.264. En esta versión el teléfono todavía no exporta en **AV1**, y en los teléfonos de 64 bits
   (casi todos) tampoco en **H.265**: la app solo ofrece los formatos que su FFmpeg trae.
 
-**Lo que todavía no anda en el teléfono** (contesta «Todavía no viene en la versión para el teléfono»):
+- **Las funciones de IA se bajan aparte**, una por una, desde **Acerca de Moviola → Bajar funciones de IA…** (o tocando el
+  aviso de la función que falta): tapar o difuminar caras, quitar el fondo de un video, seguir un objeto (y en Fotos, elegir un
+  objeto), separar la voz de la música, y en Fotos quitar el fondo de una foto y borrar. Se bajan una vez y después andan sin
+  internet. Corren en el procesador del teléfono: las más pesadas (separar la voz, borrar en Fotos, quitar el fondo de un video
+  largo) pueden tardar mucho y calentarlo.
 
-- **En video:** quitar el fondo, tapar caras, difuminar o seguir un objeto (y el logo que lo sigue), limpiar la voz, separar la voz
-  de la música, traducir los subtítulos, mejorar la resolución y la cámara lenta con IA.
-- **En Fotos:** quitar el fondo, elegir un objeto, borrar y agrandar.
+**Lo que todavía no anda en el teléfono** (contesta «Todavía no viene en la versión para el teléfono»): limpiar la voz, traducir
+los subtítulos, y mejorar la resolución, la cámara lenta con IA y agrandar en Fotos.
 
 ---
 

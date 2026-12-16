@@ -510,6 +510,7 @@
     </div>
     <p id="ac-error" class="exp__error" role="alert" hidden></p>
     <div class="exp__pie">
+      <button id="ac-bajar" class="boton" type="button" hidden>Bajar funciones de IA…</button>      <!-- solo en el teléfono (modelos.js) -->
       <button id="ac-licencia-ver" class="boton" type="button">Ver la licencia</button>
       <button id="ac-cerrar" class="boton boton--primario" type="button">Cerrar</button>
     </div>
@@ -667,9 +668,15 @@
 <!-- ============ los modelos de subtitulos que se bajan (solo en el telefono) ============ -->
 <dialog id="dlg-modelos" aria-labelledby="mo-titulo">
   <form method="dialog" id="mo-form" novalidate>
-    <h2 id="mo-titulo" class="exp__titulo">Modelos de subtítulos</h2>
+    <h2 id="mo-titulo" class="exp__titulo">Bajar funciones de IA</h2>
+    <p class="rotulo">Modelos de subtítulos</p>
     <p class="exp__nota">Moviola trae un modelo chico: es rápido y se equivoca más. Acá podés bajar uno mejor. Se usa siempre el mejor de los que tengas. Son archivos grandes: conviene bajarlos con wifi.</p>
     <ul id="mo-lista" class="mo__lista"></ul>
+    <div id="mo-ia-bloque" hidden>
+      <p class="rotulo">Otras funciones</p>
+      <p class="exp__nota">Cada una se baja aparte, una sola vez, y anda sin conexión. Corren en el teléfono: las más pesadas pueden tardar bastante.</p>
+      <ul id="mo-ia" class="mo__lista"></ul>
+    </div>
     <p id="mo-estado" class="exp__estado" role="status" hidden></p>
     <div class="exp__riel" id="mo-riel" aria-hidden="true" hidden><span id="mo-barra"></span></div>
     <p id="mo-error" class="exp__error" role="alert" hidden></p>

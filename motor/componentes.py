@@ -37,6 +37,42 @@ CATALOGO = {
     "small": ("ggml-small.bin", 487601967, "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b"),
     "turbo-q5": ("ggml-large-v3-turbo-q5_0.bin", 574041195, "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2"),
 }
+# Los modelos de las funciones de inteligencia artificial (ONNX: motor/onnx.py), para el teléfono. Las mismas direcciones,
+# tamaños y sumas que linux/moviola_componentes.py (lo comprueba prueba_componentes) y la misma carpeta donde los busca cada
+# módulo: programas/<carpeta>/<archivo>. Del más liviano al más pesado, que es el orden en que se muestran.
+# clave -> (nombre para la persona, para qué sirve, carpeta, [(dirección, archivo, bytes, SHA-256), …])
+_SAM2 = "https://huggingface.co/auiphc/sam2.1-tiny-video-onnx/resolve/9c0fe421b91085029b6fa896471b93c7336c8758/"
+IA = {
+    "caras": ("Caras", "Tapar o difuminar caras, y seguir a la persona al recortar", "YuNet",
+              [("https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx",
+                "face_detection_yunet_2023mar.onnx", 232589, "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4")]),
+    "fondo": ("Quitar el fondo de un video", "Recortar a la persona del fondo (y en Fotos, la opción «persona»)", "RVM",
+              [("https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_mobilenetv3_fp32.onnx",
+                "rvm_mobilenetv3_fp32.onnx", 14975696, "88d4531297118f595bf2fd60f6f566aec2e559393802d1f436c380f0cbbd2828")]),
+    "objetos": ("Seguir un objeto", "Seguir un objeto en un video, y elegir un objeto en Fotos", "SAM2/sam2.1-tiny-w8",
+                [(_SAM2 + "int8/w8/vision_encoder.onnx", "vision_encoder.onnx", 53065217,
+                  "946b521f869e1db916d915a7dbb7dfd031149ab8b46ccf8b1898f5ee63744007"),
+                 (_SAM2 + "int8/w8/mask_decoder.onnx", "mask_decoder.onnx", 4775969,
+                  "f52a359227f83e18046de798ca1b59d806d8c8c62e70c95966a1bf2e5e233bef"),
+                 (_SAM2 + "int8/w8/memory_attention.onnx", "memory_attention.onnx", 14659629,
+                  "1480d10d79d3cf87c7b26572ad1f93adf4f728494e63967eebdfad8467228420"),
+                 (_SAM2 + "int8/w8/memory_encoder.onnx", "memory_encoder.onnx", 1506814,
+                  "4a5356ffa889c0d90d57d008b3444f284ce266ec368a71eb7e9377b997c2360f"),
+                 (_SAM2 + "int8/w8/pointer_tpos.onnx", "pointer_tpos.onnx", 18917,
+                  "c1534704701e19df26ea1a75c838ed1f4ed3fe6d05990cadcd9ca56c9bc5a958"),
+                 (_SAM2 + "constants.json", "constants.json", 9922,
+                  "172edc70e892aab0aef6caedf97b8e4091fbf6c5d26dac5fd9ea69d093d927d3")]),
+    "demucs": ("Separar voz y música", "Separar la voz de la música en un audio", "Demucs",
+               [("https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/d54ed9eb60e258ea82131c6ee14578628816456a/htdemucs_fp16weights.onnx",
+                 "htdemucs_fp16weights.onnx", 165612636, "d05c269d0178d2a72ad484b10b11dd370193fc923201c3b27a99f848745db70a")]),
+    "u2net": ("Quitar el fondo de una foto", "En Fotos, quitar el fondo de cualquier cosa (no solo de personas)", "U2Net",
+              [("https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2net.onnx",
+                "u2net.onnx", 175997641, "8d10d2f3bb75ae3b6d527c77944fc5e7dcd94b29809d47a739a7a728a912b491")]),
+    "lama": ("Borrar en Fotos", "En Fotos, borrar un objeto y rellenar lo que había detrás", "LaMa",
+             [("https://huggingface.co/Carve/LaMa-ONNX/resolve/c3c0c9e468934d62e79c329e35d82dd09ff8c444/lama_fp32.onnx",
+               "lama_fp32.onnx", 208044816, "1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6")]),
+}
+
 BLOQUE = 1 << 18                 # de a 256 KB: así «Cancelar» se nota enseguida
 MARGEN = 64 << 20                # lugar que tiene que quedar libre además de lo que se baja
 ESPERA = 30                      # segundos sin que llegue nada antes de dar la conexión por cortada
@@ -56,14 +92,46 @@ def carpeta():
     return os.path.join(base, "whisper-bajados") if base else None
 
 
-def _rutas(clave):
-    if clave not in CATALOGO:
-        raise ErrorComponente("Ese modelo no está en la lista.")
-    c = carpeta()
-    if not c:
+def _archivos(clave):
+    """[(dirección, ruta de destino, bytes, suma)] de un componente, sea un modelo de subtítulos o uno de IA."""
+    base = carpeta_programas()
+    if not base:
         raise ErrorComponente("Esta instalación no tiene dónde guardar modelos.")
-    archivo, total, suma = CATALOGO[clave]
-    return os.path.join(c, archivo), total, suma
+    if clave in CATALOGO:
+        archivo, total, suma = CATALOGO[clave]
+        return [(URL_MODELOS + archivo, os.path.join(base, "whisper-bajados", archivo), total, suma)]
+    if clave in IA:
+        _nombre, _para, sub, archivos = IA[clave]
+        return [(url, os.path.join(base, *sub.split("/"), archivo), total, suma) for url, archivo, total, suma in archivos]
+    raise ErrorComponente("Ese modelo no está en la lista.")
+
+
+def _instalado(ruta, total):
+    try:
+        return os.path.isfile(ruta) and os.path.getsize(ruta) == total
+    except OSError:
+        return False
+
+
+def _a_medias(ruta, total):
+    try:
+        n = os.path.getsize(ruta + ".parcial")
+    except OSError:
+        return 0
+    return n if 0 < n < total else 0
+
+
+def estado_ia():
+    """Los modelos de IA para mostrar: [{"clave", "nombre", "para", "megas", "instalado", "a_medias" (megas ya bajados)}]."""
+    lista = []
+    for clave, (nombre, para, _sub, _lista) in IA.items():
+        partes = _archivos(clave) if carpeta_programas() else []
+        total = sum(p[2] for p in IA[clave][3])
+        instalado = bool(partes) and all(_instalado(p[1], p[2]) for p in partes)
+        llegado = sum(p[2] if _instalado(p[1], p[2]) else _a_medias(p[1], p[2]) for p in partes)
+        lista.append({"clave": clave, "nombre": nombre, "para": para, "megas": max(1, int(round(total / 1e6))),
+                      "instalado": instalado, "a_medias": 0 if instalado else int(llegado / 1e6)})
+    return lista
 
 
 def estado():
@@ -114,13 +182,31 @@ def _empieza_en(respuesta, desde):
 
 
 def bajar(clave, cancelar=None, avisar=None):
-    """Baja el modelo `clave` y lo deja instalado. Devuelve su ruta. `cancelar` es un threading.Event; `avisar`, una función
-    que recibe el avance de 0 a 1. Si ya estaba, no baja nada."""
-    destino, total, suma = _rutas(clave)
+    """Baja el componente `clave` (un modelo de subtítulos o uno de IA) y lo deja instalado. Devuelve la ruta (la del primer
+    archivo). `cancelar` es un threading.Event; `avisar`, una función que recibe el avance de 0 a 1. Lo que ya estaba no se
+    baja de nuevo."""
+    partes = _archivos(clave)
     avisar = avisar or (lambda f: None)
-    if os.path.isfile(destino) and os.path.getsize(destino) == total:
+    total = sum(p[2] for p in partes)
+    faltan = [p for p in partes if not _instalado(p[1], p[2])]
+    if not faltan:
         avisar(1.0)
-        return destino
+        return partes[0][1]
+    os.makedirs(os.path.dirname(faltan[0][1]), exist_ok=True)
+    resto = sum(p[2] - _a_medias(p[1], p[2]) for p in faltan)
+    libre = shutil.disk_usage(os.path.dirname(faltan[0][1])).free
+    if libre < resto + MARGEN:
+        raise ErrorComponente("No hay lugar para bajarlo: hacen falta %d MB libres." % int((resto + MARGEN) / 1e6 + 1))
+    listo = total - sum(p[2] for p in faltan)       # lo que ya estaba (en un componente de varios archivos)
+    for url, destino, tam, suma in faltan:
+        _bajar_uno(url, destino, tam, suma, cancelar, lambda f, base=listo, tam=tam: avisar(min(0.99, (base + f * tam) / total)))
+        listo += tam
+    avisar(1.0)
+    return partes[0][1]
+
+
+def _bajar_uno(url, destino, total, suma, cancelar, avisar):
+    """Un archivo: a un «.parcial», siguiendo desde donde quedó, y a su nombre solo si el tamaño y la suma coinciden."""
     os.makedirs(os.path.dirname(destino), exist_ok=True)
     parcial = destino + ".parcial"
     try:
@@ -130,9 +216,6 @@ def bajar(clave, cancelar=None, avisar=None):
     if hecho >= total:                              # un resto que no puede ser de este archivo: de nuevo
         _quitar(parcial)
         hecho = 0
-    libre = shutil.disk_usage(os.path.dirname(destino)).free
-    if libre < (total - hecho) + MARGEN:
-        raise ErrorComponente("No hay lugar para bajarlo: hacen falta %d MB libres." % int((total - hecho + MARGEN) / 1e6 + 1))
 
     def cortar():
         if cancelar is not None and cancelar.is_set():
@@ -140,7 +223,7 @@ def bajar(clave, cancelar=None, avisar=None):
 
     try:
         h = hashlib.sha256()
-        with abrir(URL_MODELOS + CATALOGO[clave][0], hecho) as r:
+        with abrir(url, hecho) as r:
             if hecho and not _empieza_en(r, hecho):
                 hecho = 0                           # el servidor manda el archivo entero: se empieza de nuevo
             elif hecho:
@@ -177,15 +260,13 @@ def bajar(clave, cancelar=None, avisar=None):
         _quitar(parcial)
         raise ErrorComponente("Lo que llegó no es el archivo esperado (no coincide su suma). No se instaló: probá de nuevo.")
     os.replace(parcial, destino)
-    avisar(1.0)
-    return destino
 
 
 def borrar(clave):
-    """Saca un modelo bajado (y lo que haya quedado a medias)."""
-    destino, _total, _suma = _rutas(clave)
-    _quitar(destino)
-    _quitar(destino + ".parcial")
+    """Saca un componente bajado (y lo que haya quedado a medias). Solo sus archivos: no la carpeta, por si hay algo más."""
+    for _url, destino, _total, _suma in _archivos(clave):
+        _quitar(destino)
+        _quitar(destino + ".parcial")
 
 
 def _quitar(ruta):
