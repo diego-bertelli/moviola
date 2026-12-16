@@ -35,6 +35,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 - **Las barras de avance de transcribir, traducir, editar por texto y los presets no se llenaban:** el riel se veía vacío hasta
   el final y el avance solo estaba en el texto (la regla de estilo existía solo para las de exportar, YouTube y Fotos). Ahora
   vale para cualquier riel.
+- **Android con un WebView viejo: la página no cargaba.** Un teléfono sin actualizar (el emulador de Android 10 trae Chrome 74) no entiende `??` ni `?.`, y `i18n.js` y la página del modo Fotos fallaban enteros («Unexpected token ?», después `window.t is not a function`). Se escribieron de otra forma, y `prueba_sintaxis_vieja` falla si vuelven a aparecer.
 - **Bajar un modelo de subtítulos y cancelar dejaba el archivo a medias en Windows**, porque se lo intentaba borrar con el
   archivo todavía abierto. Ahora se cierra y después se borra. (Hoy solo se baja desde Android; lo notó la prueba en Windows.)
 

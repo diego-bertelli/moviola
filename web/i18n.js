@@ -84,8 +84,11 @@
     if (activo && moldePorClave.has(texto)) return rellenar(moldePorClave.get(texto), datos);
     if (activo && exactos.has(texto)) return datos.length ? rellenar(exactos.get(texto), datos) : exactos.get(texto);
     let i = 0;
-    const armado = datos.length ? texto.replace(/\{\}/g, () => String(datos[i++] ?? '')) : texto;
-    return activo ? (buscar(armado) ?? armado) : armado;
+    /* sin el operador de coalescencia nula: el WebView de un teléfono sin actualizar (Chrome 74 en Android 10) no lo entiende y la página entera deja de cargar */
+    const armado = datos.length ? texto.replace(/\{\}/g, () => { const d = datos[i++]; return String(d == null ? '' : d); }) : texto;
+    if (!activo) return armado;
+    const hallado = buscar(armado);
+    return hallado == null ? armado : hallado;
   };
   window.idiomaActual = cfg.idioma;
   window.idiomasDisponibles = cfg.lista || [];

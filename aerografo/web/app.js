@@ -48,7 +48,7 @@ function enCola(f) { const p = cola.then(f); cola = p.catch(() => {}); return p;
 const tr = (texto, ...datos) => {
   if (typeof window.t === 'function') return window.t(texto, ...datos);
   let i = 0;
-  return texto.replace(/\{\}/g, () => String(datos[i++] ?? ''));
+  return texto.replace(/\{\}/g, () => (() => { const d = datos[i++]; return String(d == null ? '' : d); })());
 };
 function avisar(texto, error = false) {
   const a = $('#aviso');
@@ -341,7 +341,7 @@ function punto(e) {
 }
 function empezarTrazo(e) {
   if (pestana !== 'borrar') return;
-  e.preventDefault(); $('#pintura').setPointerCapture?.(e.pointerId);
+  e.preventDefault(); { const p = $('#pintura'); if (p.setPointerCapture) p.setPointerCapture(e.pointerId); }
   pintando = { r: (+$('#b-pincel').value / 2) / $('#foto').clientWidth, p: [punto(e)] };
   trazos.push(pintando); pintarTrazos();
 }
@@ -462,12 +462,12 @@ function armarObjeto() {
     e.preventDefault();
     if (acc.length >= 120) return avisar('Son muchos pasos: empezá de nuevo.', true);
     if (herr === 'caja') {
-      c.setPointerCapture?.(e.pointerId);
+      if (c.setPointerCapture) c.setPointerCapture(e.pointerId);
       const q = punto(e); vivaCaja = [q[0], q[1], q[0], q[1]]; pintarToques();
       return;
     }
     if (herr.startsWith('pincel')) {
-      c.setPointerCapture?.(e.pointerId);
+      if (c.setPointerCapture) c.setPointerCapture(e.pointerId);
       vivo = { t: 'trazo', r: (+$('#o-pincel').value / 2) / $('#foto').clientWidth, mas: herr === 'pincel+', p: [punto(e)] };
       pintarToques();
       return;
@@ -567,7 +567,7 @@ function pintarListaCapas() {
 }
 function campoRangoCapa(c, k, etiqueta, min, max, paso, fmt) {
   const d = document.createElement('div'); d.className = 'ctl';
-  const v = c[k] ?? 0;
+  const v = c[k] == null ? 0 : c[k];
   d.innerHTML = '<div class="ctl__cab"><span></span><span class="ctl__valor"></span></div><input type="range">';
   $('span', d).textContent = etiqueta;
   const r = $('input', d); r.min = min; r.max = max; r.step = paso; r.value = v; r.setAttribute('aria-label', etiqueta);
@@ -674,7 +674,7 @@ function armarCapas() {
     }
     if (i < 0) { sel = null; editorClave = null; pintarListaCapas(); pintarEditorCapas(); pintarSel(); return; }
     const c = est.capas[i]; sel = c.id; editorClave = null; pintarListaCapas(); pintarEditorCapas();
-    s.setPointerCapture?.(e.pointerId);
+    if (s.setPointerCapture) s.setPointerCapture(e.pointerId);
     arrastre = { c, x, y, x0: c.x, y0: c.y, caja: cajasCapas[i].slice(), movio: false };
     s.classList.add('mover'); pintarSel();
   });
@@ -799,7 +799,7 @@ function ajustarProporcion() {
 }
 function arrastrarMarco(e) {
   const modo = e.target.dataset.m || 'mover', caja = $('#lienzo').getBoundingClientRect(), f = $('#foto');
-  e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId);
+  e.preventDefault(); if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId);
   const ini = rc.slice(), px = e.clientX, py = e.clientY, r = razon();
   const k = r ? r * f.naturalHeight / f.naturalWidth : null, MIN = 0.03;
   const mover = ev => {
@@ -958,7 +958,7 @@ function iniciar() {
   const esc = $('#escenario');
   // 'text/uri-list': en la ventana de Linux (GTK WebKit) un archivo arrastrado llega así, sin 'Files'. Si no se frena, la ventana
   // entera navega al archivo y Moviola desaparece.
-  const traeArchivos = e => { const t = [...(e.dataTransfer?.types || [])]; return t.includes('Files') || t.includes('text/uri-list'); };
+  const traeArchivos = e => { const t = [...((e.dataTransfer && e.dataTransfer.types) || [])]; return t.includes('Files') || t.includes('text/uri-list'); };
   ['dragenter', 'dragover'].forEach(t => addEventListener(t, e => { if (traeArchivos(e)) { e.preventDefault(); esc.classList.add('suelta'); } }));
   addEventListener('dragleave', e => { if (!e.relatedTarget) esc.classList.remove('suelta'); });
   addEventListener('drop', e => {
