@@ -288,6 +288,55 @@ function filasDelGrupo(grupo) {
   return { top, alto: bajo - top };
 }
 
+/* ============================================================
+   pellizco: con dos dedos se acerca y se aleja, como con Ctrl + rueda, alrededor del punto que queda entre los dedos.
+   Va ANTES que los arrastres de abajo y los frena (stopImmediatePropagation): mientras hay dos dedos no se mueve el cursor ni
+   se arrastra un clip, y lo que hubiera empezado el primer dedo queda sin efecto.
+   ============================================================ */
+const pellizco = { dedos: new Map(), activo: null, cuadroAntes: 0, tragar: false };
+
+function pellizcoDatos() {
+  const [a, b] = [...pellizco.dedos.values()];
+  return { separacion: Math.max(Math.abs(a - b), 24), medio: (a + b) / 2 };
+}
+
+lt.desp.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'touch') return;
+  if (!pellizco.dedos.size) { pellizco.cuadroAntes = S.cuadro; pellizco.tragar = false; }
+  pellizco.dedos.set(e.pointerId, e.clientX);
+  if (pellizco.dedos.size !== 2 || !S.proy || !S.info) return;
+  e.stopImmediatePropagation();
+  e.preventDefault();
+  if (lt.drag) { limpiarFantasma(); cancelarArrastre(); }
+  lt.pendiente = null;
+  if (S.arrastrando) {                               // el primer dedo había empezado a llevar el cursor: vuelve a donde estaba
+    S.arrastrando = false;
+    el.carriles.classList.remove('arrastrando');
+    if (typeof irA === 'function') irA(pellizco.cuadroAntes);
+  }
+  const d = pellizcoDatos();
+  pellizco.activo = { separacion: d.separacion, zoom: lt.zoom, t: tDeX(d.medio) };
+  pellizco.tragar = true;
+}, true);
+
+lt.desp.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'touch' || !pellizco.dedos.has(e.pointerId)) return;
+  pellizco.dedos.set(e.pointerId, e.clientX);
+  if (pellizco.activo && pellizco.dedos.size === 2) {
+    const d = pellizcoDatos();
+    aplicarZoom(pellizco.activo.zoom * d.separacion / pellizco.activo.separacion, pellizco.activo.t, d.medio - lt.desp.getBoundingClientRect().left);
+  }
+  if (pellizco.tragar) { e.stopImmediatePropagation(); e.preventDefault(); }
+}, true);
+
+['pointerup', 'pointercancel'].forEach((nombre) => lt.desp.addEventListener(nombre, (e) => {
+  if (e.pointerType !== 'touch' || !pellizco.dedos.has(e.pointerId)) return;
+  pellizco.dedos.delete(e.pointerId);
+  if (pellizco.dedos.size < 2) pellizco.activo = null;
+  if (pellizco.tragar) e.stopImmediatePropagation();          // el dedo que queda no mueve el cursor al levantarse
+  if (!pellizco.dedos.size) pellizco.tragar = false;
+}, true));
+
 lt.desp.addEventListener('pointerdown', (e) => {
   if (e.button !== 0 || !S.proy || !S.info || lt.drag) return;
   if (e.target.closest && e.target.closest('#regla')) return;                    // la regla mueve el cursor, como siempre

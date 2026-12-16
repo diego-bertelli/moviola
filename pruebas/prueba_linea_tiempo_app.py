@@ -283,7 +283,44 @@ def _correr(w, fuentes):
     punto(w, "pointermove", 2.0, extra={"buttons": 0})
     ok(js(w, "lt.desp.dataset.lt") == "cuerpo", "sobre el cuerpo de un clip: «cuerpo» (la manito)")
 
-    print("=== 8. errores ===")
+    print("=== 8. el pellizco (dos dedos, en una pantalla que se toca) ===")
+    # los dedos se simulan con eventos de puntero de tipo «touch» sobre los carriles, como los que manda un teléfono
+    # (x se mide desde el borde de la parte que se ve de la línea de tiempo, que no se mueve al acercar)
+    w.evaluate_js("""window.__dedo = (tipo, id, x) => { const c = document.getElementById('carriles'); const v = lt.desp.getBoundingClientRect();
+        const y = c.getBoundingClientRect().top + c.getBoundingClientRect().height / 2;
+        const blanco = document.elementFromPoint(v.left + x, y) || c;
+        blanco.dispatchEvent(new PointerEvent(tipo, {pointerId: id, pointerType: 'touch', isPrimary: id === 31, clientX: v.left + x, clientY: y,
+            button: tipo === 'pointermove' ? -1 : 0, buttons: tipo === 'pointerup' ? 0 : 1, bubbles: true, cancelable: true})); }""")
+    w.evaluate_js("aplicarZoom(1)")
+    time.sleep(0.3)
+    ancho = js(w, "lt.desp.clientWidth")
+    medio = ancho / 2
+    cuadro0 = js(w, "S.cuadro")
+    clips0 = clips(w)
+    w.evaluate_js("__dedo('pointerdown', 31, %f); __dedo('pointerdown', 32, %f)" % (medio - 40, medio + 40))
+    t_medio = js(w, "tDeX(lt.desp.getBoundingClientRect().left + %f)" % medio)
+    for s in (60, 90, 120):
+        w.evaluate_js("__dedo('pointermove', 31, %f); __dedo('pointermove', 32, %f)" % (medio - s, medio + s))
+    time.sleep(0.3)
+    z = js(w, "lt.zoom")
+    ok(abs(z - 3.0) < 0.05, "separar los dedos al triple acerca tres veces", str(z))
+    despues = js(w, "tDeX(lt.desp.getBoundingClientRect().left + %f)" % medio)
+    ok(abs(despues - t_medio) < 0.15, "y lo que estaba entre los dedos sigue entre los dedos", "%.2f s -> %.2f s" % (t_medio, despues))
+    w.evaluate_js("__dedo('pointerup', 31, %f); __dedo('pointerup', 32, %f)" % (medio - 120, medio + 120))
+    time.sleep(0.4)
+    ok(js(w, "S.cuadro") == cuadro0 and clips(w) == clips0 and js(w, "!lt.drag && !S.arrastrando"), "el pellizco no mueve el cursor ni arrastra ningún clip",
+       str((js(w, "S.cuadro"), cuadro0)))
+    w.evaluate_js("__dedo('pointerdown', 31, %f); __dedo('pointerdown', 32, %f)" % (medio - 120, medio + 120))
+    for s in (80, 40, 20):
+        w.evaluate_js("__dedo('pointermove', 31, %f); __dedo('pointermove', 32, %f)" % (medio - s, medio + s))
+    w.evaluate_js("__dedo('pointerup', 32, %f); __dedo('pointermove', 31, %f); __dedo('pointerup', 31, %f)" % (medio + 20, medio - 60, medio - 60))
+    time.sleep(0.4)
+    ok(js(w, "lt.zoom") == 1 and js(w, "S.cuadro") == cuadro0, "juntarlos aleja hasta «Ajustado», y el dedo que queda al final no mueve el cursor", str(js(w, "lt.zoom")))
+    w.evaluate_js("__dedo('pointerdown', 31, %f); __dedo('pointerup', 31, %f)" % (ancho * 0.25, ancho * 0.25))
+    time.sleep(0.6)
+    ok(abs(js(w, "tiempoDe(S.cuadro)") - js(w, "S.duracion") * 0.25) < 0.3, "un dedo solo sigue llevando el cursor, como siempre", str(js(w, "tiempoDe(S.cuadro)")))
+
+    print("=== 9. errores ===")
     ok(not os.path.exists(os.path.join(RAIZ, "ultimo-error.log")), "no se escribio ultimo-error.log")
 
 
