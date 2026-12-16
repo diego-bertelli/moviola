@@ -1627,5 +1627,8 @@
  "Cancelado. No quedó ningún archivo a medias.": "Abgebrochen. Es ist keine halbfertige Datei zurückgeblieben.",
  "Listo: lo corrí {} s más adelante. Arrancó {} s antes que la cámara: ese principio quedó afuera.": "Fertig: um {} s nach vorn verschoben. Die Aufnahme begann {} s vor der Kamera: Dieser Anfang blieb draußen.",
  "Listo: lo corrí {} s más atrás. Arrancó {} s antes que la cámara: ese principio quedó afuera.": "Fertig: um {} s nach hinten verschoben. Die Aufnahme begann {} s vor der Kamera: Dieser Anfang blieb draußen.",
- "No pude leer la ruta del archivo soltado. Usá el botón Abrir.": "Ich konnte den Pfad der abgelegten Datei nicht lesen. Verwenden Sie die Schaltfläche Öffnen."
+ "No pude leer la ruta del archivo soltado. Usá el botón Abrir.": "Ich konnte den Pfad der abgelegten Datei nicht lesen. Verwenden Sie die Schaltfläche Öffnen.",
+ "Más nuevos primero": "Neueste zuerst",
+ "Por nombre": "Nach Name",
+ "Cambiar el orden de los archivos": "Reihenfolge der Dateien ändern"
 }

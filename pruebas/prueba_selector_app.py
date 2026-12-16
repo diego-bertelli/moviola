@@ -106,18 +106,18 @@ def _correr(w, tel):
     ok(js(w, RAICES) == ["Videos", "Descargas"] and filas_son(w, ["Videos", "Descargas"]), "empieza por las carpetas del teléfono", str(js(w, FILAS)))
     ok(js(w, "document.getElementById('sel-arriba').disabled && document.getElementById('sel-aceptar').hidden"), "ahí no hay «carpeta de arriba», y para un solo archivo no hace falta botón (se toca el archivo)")
     tocar_fila(w, "Videos")
-    ok(filas_son(w, ["Viaje", "clip 2.mp4", "clip 10.mp4"]), "Videos: la carpeta primero y los videos en orden", str(js(w, FILAS)))
+    ok(filas_son(w, ["Viaje", "clip 10.mp4", "clip 2.mp4"]), "Videos: la carpeta primero y los videos, el más nuevo antes", str(js(w, FILAS)))
     ok("MB" in js(w, "document.querySelector('#sel-lista .sel__peso').textContent") or "KB" in js(w, "document.querySelector('#sel-lista .sel__peso').textContent"), "cada archivo con su tamaño")
     tocar_fila(w, "Viaje")
     ok(filas_son(w, ["playa.mp4"]) and js(w, "document.getElementById('sel-carpeta').textContent") == "Viaje", "entra a una subcarpeta y dice dónde está", js(w, "document.getElementById('sel-carpeta').textContent"))
     clic(w, "sel-arriba")
-    ok(filas_son(w, ["Viaje", "clip 2.mp4", "clip 10.mp4"]), "«Carpeta de arriba» vuelve")
+    ok(filas_son(w, ["Viaje", "clip 10.mp4", "clip 2.mp4"]), "«Carpeta de arriba» vuelve")
     clic(w, "sel-arriba")
     ok(filas_son(w, ["Videos", "Descargas"]), "y desde una carpeta del teléfono, al punto de partida")
     tocar_fila(w, "Descargas")
     ok(filas_son(w, ["tema.mp3"]), "Descargas: solo lo que se puede abrir (el .txt no aparece)", str(js(w, FILAS)))
     w.evaluate_js("[...document.querySelectorAll('#sel-raices button')][0].click()")
-    ok(filas_son(w, ["Viaje", "clip 2.mp4", "clip 10.mp4"]), "los botones de arriba saltan de una carpeta del teléfono a otra")
+    ok(filas_son(w, ["Viaje", "clip 10.mp4", "clip 2.mp4"]), "los botones de arriba saltan de una carpeta del teléfono a otra")
     tocar_fila(w, "clip 2.mp4")
     ok(esperar(w, "!" + ABIERTO, 10), "tocar un video cierra el selector")
     ok(esperar(w, "S.proy && S.ruta && document.getElementById('cargando').hidden", 40), "y el video se abre")
@@ -127,7 +127,7 @@ def _correr(w, tel):
     antes = js(w, "Object.keys(S.proy.fuentes).length")
     clic(w, "btn-agregar-videos")
     ok(esperar(w, ABIERTO, 10), "«Agregar videos» muestra el selector")
-    ok(filas_son(w, ["Viaje", "clip 2.mp4", "clip 10.mp4"]), "abre en la carpeta donde se eligió la última vez", str(js(w, FILAS)))
+    ok(filas_son(w, ["Viaje", "clip 10.mp4", "clip 2.mp4"]), "abre en la carpeta donde se eligió la última vez", str(js(w, FILAS)))
     ok(js(w, "!document.getElementById('sel-aceptar').hidden && document.getElementById('sel-aceptar').disabled"), "para varios hay botón «Abrir», apagado hasta elegir")
     tocar_fila(w, "clip 10.mp4")
     tocar_fila(w, "clip 2.mp4")
@@ -140,7 +140,7 @@ def _correr(w, tel):
     tocar_fila(w, "playa.mp4")
     ok(esperar(w, CUANTOS + " === '2 elegidos'", 5), "uno más de otra carpeta: 2 elegidos", str(js(w, CUANTOS)))
     clic(w, "sel-arriba")
-    ok(filas_son(w, ["Viaje", "clip 2.mp4", "clip 10.mp4"]) and js(w, "[...document.querySelectorAll('#sel-lista .sel__fila[aria-pressed=\\\"true\\\"]')].length") == 1,
+    ok(filas_son(w, ["Viaje", "clip 10.mp4", "clip 2.mp4"]) and js(w, "[...document.querySelectorAll('#sel-lista .sel__fila[aria-pressed=\\\"true\\\"]')].length") == 1,
        "y al volver, el elegido aparece marcado")
     clic(w, "sel-aceptar")
     ok(esperar(w, "!" + ABIERTO, 10), "«Abrir» cierra el selector")
@@ -207,6 +207,64 @@ def _correr(w, tel):
     avisos = js(w, "document.getElementById('avisos').textContent.trim()")
     ok("No pude" not in avisos and "selector" not in avisos, "sin ningún aviso de error", avisos)
     w.resize(1280, 800)
+    time.sleep(1.0)
+    clic(w, "exp-cancelar-armar")
+    ok(esperar(w, "!document.getElementById('dlg-exportar').open", 10), "(se cierra «Exportar» para seguir)")
+
+    print("=== 6. las miniaturas, la fecha y el orden ===")
+    CON_IMAGEN = "[...document.querySelectorAll('#sel-lista .sel__mini img')].filter((i) => i.naturalWidth > 0).length"
+    from PIL import Image
+    os.makedirs(os.path.join(movies, "Muchas"))
+    for i in range(60):                              # una carpeta con muchas fotos: no se piden todas las miniaturas de entrada
+        Image.new("RGB", (320, 240), (i * 4, 80, 255 - i * 4)).save(os.path.join(movies, "Muchas", "foto %02d.jpg" % i))
+        os.utime(os.path.join(movies, "Muchas", "foto %02d.jpg" % i), (1_796_000_000 + i, 1_796_000_000 + i))
+    clic(w, "btn-abrir")
+    esperar(w, ABIERTO, 10)
+    clic_raiz = "(() => { const b = [...document.querySelectorAll('#sel-raices button')].find((x) => x.textContent === %s); if (!b) return false; b.click(); return true; })()"
+    js(w, clic_raiz % json.dumps("Videos"))
+    ok(filas_son(w, ["Muchas", "Viaje", "clip 10.mp4", "clip 2.mp4"]), "Videos, con los más nuevos primero", str(js(w, FILAS)))
+    ok(esperar(w, CON_IMAGEN + " === 2", 30), "cada video muestra su miniatura", str(js(w, CON_IMAGEN)))
+    d = js(w, """(() => { const l = document.getElementById('sel-lista'); const f = [...l.querySelectorAll('.sel__fila')];
+        const de = (n) => f.find((x) => x.querySelector('.sel__nombre-fila').textContent === n);
+        const img = de('clip 2.mp4').querySelector('.sel__mini img');
+        return {cuadricula: l.classList.contains('sel__lista--cuadricula'), carpeta: !!de('Viaje').querySelector('.sel__mini'), src: img.src.slice(0, 23),
+                ancho: img.naturalWidth, alto: img.naturalHeight, dato: de('clip 2.mp4').querySelector('.sel__peso').textContent,
+                orden: document.getElementById('sel-orden').textContent, oculto: document.getElementById('sel-orden').hidden,
+                lado: Math.round(de('clip 2.mp4').getBoundingClientRect().height), anchoFila: Math.round(de('Viaje').getBoundingClientRect().width),
+                anchoCelda: Math.round(de('clip 2.mp4').getBoundingClientRect().width)}; })()""")
+    ok(d["cuadricula"] and not d["carpeta"] and d["anchoFila"] > d["anchoCelda"] * 2, "los archivos van en cuadrícula; las carpetas, de lado a lado y sin miniatura", str(d))
+    ok(d["src"] == "data:image/jpeg;base64," and (d["ancho"], d["alto"]) == (256, 144), "la miniatura es un JPEG de 256 de lado que llega dentro de la respuesta (sin otra dirección)", str((d["src"], d["ancho"], d["alto"])))
+    ok(" · " in d["dato"] and "MB" in d["dato"] or "KB" in d["dato"], "debajo, el peso y la fecha", d["dato"])
+    ok(d["orden"] == "Más nuevos primero" and not d["oculto"] and d["lado"] >= 48, "el botón del orden dice cómo están ordenados", str((d["orden"], d["lado"])))
+    clic(w, "sel-orden")
+    ok(filas_son(w, ["Muchas", "Viaje", "clip 2.mp4", "clip 10.mp4"]) and js(w, "document.getElementById('sel-orden').textContent") == "Por nombre",
+       "un toque y quedan por nombre (el 2 antes que el 10)", str(js(w, FILAS)))
+    ok(esperar(w, CON_IMAGEN + " === 2", 10), "y las miniaturas ya pedidas no se piden de nuevo: aparecen enseguida")
+    clic(w, "sel-orden")
+    ok(filas_son(w, ["Muchas", "Viaje", "clip 10.mp4", "clip 2.mp4"]), "otro toque y vuelven por fecha")
+    w.evaluate_js("llamar = ((de_verdad) => (m, a) => { if (m === 'selector_miniatura') window.__minis = (window.__minis || 0) + 1; return de_verdad(m, a); })(llamar)")
+    tocar_fila(w, "Muchas")
+    ok(esperar(w, "document.querySelectorAll('#sel-lista .sel__fila').length === 60", 10) and js(w, FILAS)[0] == "foto 59.jpg", "una carpeta con 60 fotos, la más nueva arriba", str((js(w, FILAS) or [""])[0]))
+    ok(esperar(w, CON_IMAGEN + " >= 6", 30), "las que se ven cargan")
+    time.sleep(2.5)
+    primeras = js(w, "window.__minis || 0")
+    ok(6 <= primeras < 45, "las que no se ven todavía no se piden", "%d de 60" % primeras)
+    w.evaluate_js("document.getElementById('sel-lista').scrollTop = 1e6")
+    ok(esperar(w, "(() => { const f = [...document.querySelectorAll('#sel-lista .sel__fila')].pop().querySelector('.sel__mini img'); return !!f && f.naturalWidth > 0; })()", 30),
+       "al desplazar hasta abajo, la última carga")
+    pedidas = js(w, "window.__minis || 0")
+    ok(pedidas > primeras, "(se pidieron al llegar)", str(pedidas))
+    js(w, clic_raiz % json.dumps("Descargas"))
+    listo = filas_son(w, ["mi corto.moviola", "tema.mp3"])
+    time.sleep(0.8)                                  # lo que estaba en viaje de la carpeta anterior termina de llegar
+    pedidas = js(w, "window.__minis")
+    time.sleep(1.5)
+    d = [listo, js(w, "document.getElementById('sel-lista').classList.contains('sel__lista--cuadricula')"),
+         js(w, "!!document.querySelector('#sel-lista .sel__mini')"), js(w, "window.__minis") == pedidas]
+    ok(d == [True, False, False, True], "una carpeta sin fotos ni videos sigue siendo una lista: sin miniaturas, y no pide ninguna", str(d) + " " + str(js(w, FILAS)))
+    clic(w, "sel-cancelar")
+    ok(esperar(w, "!" + ABIERTO, 10), "«Cancelar» cierra")
+    ok(not os.path.exists(os.path.join(RAIZ, "ultimo-error.log")), "no se escribió ultimo-error.log")
 
 
 def main():
@@ -216,6 +274,8 @@ def main():
     ex.crear_fuente(os.path.join(tel, "Movies", "clip 2.mp4"), dur=4)
     ex.crear_fuente(os.path.join(tel, "Movies", "clip 10.mp4"), dur=3)
     ex.crear_fuente(os.path.join(tel, "Movies", "Viaje", "playa.mp4"), dur=3)
+    os.utime(os.path.join(tel, "Movies", "clip 2.mp4"), (1_796_000_000, 1_796_000_000))        # el 2 es más viejo que el 10:
+    os.utime(os.path.join(tel, "Movies", "clip 10.mp4"), (1_797_000_000, 1_797_000_000))       # por fecha y por nombre quedan al revés
     ex.ffmpeg("-f", "lavfi", "-i", "sine=f=440:d=3", "-c:a", "libmp3lame", os.path.join(tel, "Download", "tema.mp3"))
     with open(os.path.join(tel, "Download", "notas.txt"), "w") as f:
         f.write("no es un video")

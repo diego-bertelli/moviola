@@ -1627,5 +1627,8 @@
  "Cancelado. No quedó ningún archivo a medias.": "已取消。没有留下未完成的文件。",
  "Listo: lo corrí {} s más adelante. Arrancó {} s antes que la cámara: ese principio quedó afuera.": "完成：已向后移动 {} 秒。它比摄像机早开始 {} 秒：开头这段没有包含在内。",
  "Listo: lo corrí {} s más atrás. Arrancó {} s antes que la cámara: ese principio quedó afuera.": "完成：已向前移动 {} 秒。它比摄像机早开始 {} 秒：开头这段没有包含在内。",
- "No pude leer la ruta del archivo soltado. Usá el botón Abrir.": "无法读取拖入文件的路径。请使用「打开」按钮。"
+ "No pude leer la ruta del archivo soltado. Usá el botón Abrir.": "无法读取拖入文件的路径。请使用「打开」按钮。",
+ "Más nuevos primero": "最新的在前",
+ "Por nombre": "按名称",
+ "Cambiar el orden de los archivos": "更改文件的排序"
 }

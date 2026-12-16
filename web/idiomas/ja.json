@@ -1627,5 +1627,8 @@
  "Cancelado. No quedó ningún archivo a medias.": "キャンセルしました。作りかけのファイルは残っていません。",
  "Listo: lo corrí {} s más adelante. Arrancó {} s antes que la cámara: ese principio quedó afuera.": "完了：{} 秒後ろにずらしました。カメラより {} 秒早く始まっていたため、その冒頭部分は含まれていません。",
  "Listo: lo corrí {} s más atrás. Arrancó {} s antes que la cámara: ese principio quedó afuera.": "完了：{} 秒前にずらしました。カメラより {} 秒早く始まっていたため、その冒頭部分は含まれていません。",
- "No pude leer la ruta del archivo soltado. Usá el botón Abrir.": "ドロップされたファイルのパスを読み取れませんでした。「開く」ボタンを使ってください。"
+ "No pude leer la ruta del archivo soltado. Usá el botón Abrir.": "ドロップされたファイルのパスを読み取れませんでした。「開く」ボタンを使ってください。",
+ "Más nuevos primero": "新しい順",
+ "Por nombre": "名前順",
+ "Cambiar el orden de los archivos": "ファイルの並び順を変える"
 }

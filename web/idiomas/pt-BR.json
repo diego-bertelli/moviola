@@ -1627,5 +1627,8 @@
  "Cancelado. No quedó ningún archivo a medias.": "Cancelado. Não ficou nenhum arquivo pela metade.",
  "Listo: lo corrí {} s más adelante. Arrancó {} s antes que la cámara: ese principio quedó afuera.": "Pronto: movi {} s para frente. Começou {} s antes da câmera: esse começo ficou de fora.",
  "Listo: lo corrí {} s más atrás. Arrancó {} s antes que la cámara: ese principio quedó afuera.": "Pronto: movi {} s para trás. Começou {} s antes da câmera: esse começo ficou de fora.",
- "No pude leer la ruta del archivo soltado. Usá el botón Abrir.": "Não consegui ler o caminho do arquivo solto. Use o botão Abrir."
+ "No pude leer la ruta del archivo soltado. Usá el botón Abrir.": "Não consegui ler o caminho do arquivo solto. Use o botão Abrir.",
+ "Más nuevos primero": "Mais novos primeiro",
+ "Por nombre": "Por nome",
+ "Cambiar el orden de los archivos": "Mudar a ordem dos arquivos"
 }

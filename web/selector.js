@@ -15,9 +15,14 @@
 const sel = {
   dlg: $('dlg-selector'), titulo: $('sel-titulo'), raices: $('sel-raices'), arriba: $('sel-arriba'), donde: $('sel-carpeta'),
   lista: $('sel-lista'), vacia: $('sel-vacia'), permiso: $('sel-permiso'), campo: $('sel-nombre-campo'), nombre: $('sel-nombre'), error: $('sel-error'),
-  cancelar: $('sel-cancelar'), aceptar: $('sel-aceptar'), cuantos: $('sel-cuantos'),
-  pedido: null, carpeta: null, subir: null, elegidos: [], reemplazar: false, alTerminar: null, ocupado: false
+  cancelar: $('sel-cancelar'), aceptar: $('sel-aceptar'), cuantos: $('sel-cuantos'), orden: $('sel-orden'),
+  pedido: null, carpeta: null, subir: null, elegidos: [], reemplazar: false, alTerminar: null, ocupado: false,
+  entradas: [], porFecha: true,
+  // las miniaturas: se piden solo para lo que se ve, de a pocas, y lo ya pedido se recuerda mientras Moviola está abierta
+  minis: new Map(), cola: [], pidiendo: 0, tanda: 0, mirador: null
 };
+const SEL_A_LA_VEZ = 3;
+const SEL_MAX_RECORDADAS = 400;
 
 function selAviso(texto) {
   sel.error.textContent = texto || '';
@@ -45,11 +50,80 @@ function selBotones() {
   sel.cuantos.textContent = n === 1 ? '1 elegido' : n ? n + ' elegidos' : '';
 }
 
+function selFecha(segundos) {
+  if (!(segundos > 0)) return '';
+  try {
+    return new Date(segundos * 1000).toLocaleDateString(document.documentElement.lang || undefined, { day: '2-digit', month: '2-digit', year: '2-digit' });
+  } catch (err) { return ''; }
+}
+
+function selConMiniatura(e) {
+  return !e.carpeta && (e.clase === 'video' || e.clase === 'imagen');
+}
+
+/* Una miniatura: la clave lleva el tamaño y la fecha, así que si el archivo cambia se pide de nuevo. null = no hay imagen. */
+function selClaveMini(e) { return e.ruta + '|' + e.tamano + '|' + e.fecha; }
+
+function selPonerMini(caja, direccion) {
+  if (!direccion || caja.firstChild) return;
+  const img = document.createElement('img');
+  img.alt = '';
+  img.decoding = 'async';
+  img.src = direccion;
+  caja.appendChild(img);
+}
+
+function selPedirMinis() {
+  while (sel.pidiendo < SEL_A_LA_VEZ && sel.cola.length) {
+    const p = sel.cola.shift();
+    if (p.tanda !== sel.tanda || !p.caja.isConnected) continue;        // se cambió de carpeta antes de que le tocara
+    const clave = selClaveMini(p.e);
+    if (sel.minis.has(clave)) { selPonerMini(p.caja, sel.minis.get(clave)); continue; }
+    sel.pidiendo++;
+    llamar('selector_miniatura', [p.e.ruta]).then((r) => (r && r.imagen) || null, () => undefined).then((direccion) => {
+      sel.pidiendo--;
+      if (direccion !== undefined) {                 // undefined: falló el pedido (no el archivo); se puede volver a intentar
+        if (sel.minis.size >= SEL_MAX_RECORDADAS) sel.minis.delete(sel.minis.keys().next().value);
+        sel.minis.set(clave, direccion);
+        if (p.caja.isConnected) selPonerMini(p.caja, direccion);
+      }
+      selPedirMinis();
+    });
+  }
+}
+
+function selMirar(caja, e) {
+  const clave = selClaveMini(e);
+  if (sel.minis.has(clave)) { selPonerMini(caja, sel.minis.get(clave)); return; }
+  const tanda = sel.tanda;
+  if (!sel.mirador) {
+    if (typeof IntersectionObserver !== 'function') { sel.cola.push({ caja, e, tanda }); selPedirMinis(); return; }
+    sel.mirador = new IntersectionObserver((vistas) => {
+      vistas.forEach((v) => {
+        if (!v.isIntersecting) return;
+        sel.mirador.unobserve(v.target);
+        if (v.target.selEntrada) sel.cola.push({ caja: v.target, e: v.target.selEntrada, tanda: sel.tanda });
+      });
+      selPedirMinis();
+    }, { root: sel.lista, rootMargin: '160px' });
+  }
+  caja.selEntrada = e;
+  sel.mirador.observe(caja);
+}
+
 function selFila(e) {
   const li = document.createElement('li');
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = 'sel__fila' + (e.carpeta ? ' sel__fila--carpeta' : '');
+  const conMini = selConMiniatura(e);
+  b.className = 'sel__fila' + (e.carpeta ? ' sel__fila--carpeta' : '') + (conMini ? ' sel__fila--mini' : '');
+  if (conMini) {
+    li.className = 'sel__celda';
+    const caja = document.createElement('span');
+    caja.className = 'sel__mini sel__mini--' + e.clase;
+    b.appendChild(caja);
+    selMirar(caja, e);
+  }
   const nombre = document.createElement('span');
   nombre.className = 'sel__nombre-fila';
   nombre.textContent = e.nombre;
@@ -58,7 +132,9 @@ function selFila(e) {
   if (!e.carpeta) {
     const peso = document.createElement('span');
     peso.className = 'sel__peso';
-    peso.textContent = selTamano(e.tamano);
+    peso.setAttribute('data-sin-traducir', '');
+    const fecha = selFecha(e.fecha);
+    peso.textContent = selTamano(e.tamano) + (fecha ? ' · ' + fecha : '');
     b.appendChild(peso);
     if (sel.pedido.modo === 'varios') b.setAttribute('aria-pressed', sel.elegidos.includes(e.ruta) ? 'true' : 'false');
   }
@@ -89,13 +165,29 @@ async function selIr(carpeta) {
   // la carpeta se muestra desde su raíz («Videos / Viaje»), no con la ruta entera del teléfono
   const raiz = (r.raices || []).find((x) => r.carpeta && (selDentro(r.carpeta, x.ruta)));
   sel.donde.textContent = raiz ? r.carpeta.slice(raiz.ruta.length).split(/[\\/]/).filter(Boolean).join(' / ') : '';
-  sel.lista.textContent = '';
-  const entradas = r.carpeta ? r.entradas : (r.raices || []).map((x) => ({ nombre: x.nombre, ruta: x.ruta, carpeta: true, raiz: true }));
-  entradas.forEach((e) => sel.lista.appendChild(selFila(e)));
-  sel.vacia.hidden = entradas.length > 0;
-  sel.permiso.hidden = !r.telefono;
-  sel.lista.scrollTop = 0;
+  sel.entradas = r.carpeta ? r.entradas : (r.raices || []).map((x) => ({ nombre: x.nombre, ruta: x.ruta, carpeta: true, raiz: true }));
+  selDibujar();
+  // la aclaración del permiso es para cuando no se ve ningún archivo: con archivos a la vista le saca lugar a las miniaturas
+  sel.permiso.hidden = !r.telefono || sel.entradas.some((e) => !e.carpeta);
   selBotones();
+}
+
+/* Dibuja lo que hay en la carpeta. Las carpetas van primero, por nombre; los archivos, los más nuevos primero (como la galería del
+   teléfono) o por nombre, según el botón. Si hay fotos o videos se ven en cuadrícula, con su miniatura. */
+function selDibujar() {
+  sel.tanda++;                                       // lo que quedaba en la cola de la carpeta anterior ya no se pide
+  sel.cola = [];
+  if (sel.mirador) sel.mirador.disconnect();
+  const carpetas = sel.entradas.filter((e) => e.carpeta);
+  let archivos = sel.entradas.filter((e) => !e.carpeta);
+  if (sel.porFecha) archivos = archivos.slice().sort((a, b) => (b.fecha || 0) - (a.fecha || 0));      // el motor ya los manda por nombre
+  sel.lista.textContent = '';
+  sel.lista.classList.toggle('sel__lista--cuadricula', archivos.some(selConMiniatura));
+  carpetas.concat(archivos).forEach((e) => sel.lista.appendChild(selFila(e)));
+  sel.vacia.hidden = sel.entradas.length > 0;
+  sel.orden.hidden = archivos.length < 2;
+  sel.orden.textContent = sel.porFecha ? 'Más nuevos primero' : 'Por nombre';
+  sel.lista.scrollTop = 0;
 }
 
 // ¿esta carpeta es la base o está adentro de ella? (las rutas del teléfono llevan «/»; las de Windows, «\»)
@@ -154,6 +246,7 @@ function selMostrar(pedido) {
   });
 }
 
+sel.orden.addEventListener('click', () => { sel.porFecha = !sel.porFecha; selDibujar(); });
 sel.arriba.addEventListener('click', () => selIr(sel.subir));         // desde una carpeta permitida vuelve al punto de partida
 sel.aceptar.addEventListener('click', selAceptar);
 sel.cancelar.addEventListener('click', () => selContestar(null));

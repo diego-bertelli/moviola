@@ -1627,5 +1627,8 @@
  "Cancelado. No quedó ningún archivo a medias.": "Annulé. Aucun fichier inachevé n'a été laissé.",
  "Listo: lo corrí {} s más adelante. Arrancó {} s antes que la cámara: ese principio quedó afuera.": "Terminé : je l'ai avancé de {} s. Il a commencé {} s avant la caméra : ce début est resté en dehors.",
  "Listo: lo corrí {} s más atrás. Arrancó {} s antes que la cámara: ese principio quedó afuera.": "Terminé : je l'ai reculé de {} s. Il a commencé {} s avant la caméra : ce début est resté en dehors.",
- "No pude leer la ruta del archivo soltado. Usá el botón Abrir.": "Je n'ai pas pu lire le chemin du fichier déposé. Utilisez le bouton Ouvrir."
+ "No pude leer la ruta del archivo soltado. Usá el botón Abrir.": "Je n'ai pas pu lire le chemin du fichier déposé. Utilisez le bouton Ouvrir.",
+ "Más nuevos primero": "Les plus récents d'abord",
+ "Por nombre": "Par nom",
+ "Cambiar el orden de los archivos": "Changer l'ordre des fichiers"
 }

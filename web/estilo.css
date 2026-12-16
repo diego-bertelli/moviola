@@ -1717,6 +1717,7 @@ dialog[open] { max-height: 94vh; max-height: 94dvh; }
 #dlg-selector { width: min(560px, 94vw); padding: 0; color: var(--texto-1); background: var(--panel); border: 1px solid var(--borde-fuerte); border-radius: 16px; box-shadow: 0 24px 60px rgba(4, 3, 12, .7); overflow: hidden; }
 #dlg-selector[open] { display: flex; height: min(660px, 94vh); height: min(660px, 94dvh); }
 #dlg-selector::backdrop { background: rgba(10, 8, 20, .7); }
+@media (max-width: 600px) { #dlg-selector[open] { height: 94vh; height: 94dvh; } }      /* en un teléfono, todo el alto: hay miniaturas para ver */
 #sel-form { display: flex; flex-direction: column; gap: 12px; width: 100%; min-height: 0; padding: 20px 20px 16px; box-sizing: border-box; }
 #sel-form * { box-sizing: border-box; }
 #sel-titulo { overflow-wrap: anywhere; }
@@ -1732,6 +1733,22 @@ dialog[open] { max-height: 94vh; max-height: 94dvh; }
 .sel__fila--carpeta::before { width: 20px; height: 15px; border: 0; background: var(--borde-fuerte); border-radius: 2px 4px 3px 3px; }
 .sel__nombre-fila { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .sel__peso { flex: none; font: 12px var(--datos); color: var(--texto-3); }
+/* con fotos o videos, en cuadrícula y con miniatura (las carpetas siguen de lado a lado, arriba) */
+.sel__carpeta { flex: 1 1 auto; }
+.sel__orden { flex: none; }
+.sel__orden[hidden] { display: none; }
+.sel__lista--cuadricula { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; align-content: start; }
+.sel__lista--cuadricula > li { grid-column: 1 / -1; min-width: 0; }
+.sel__lista--cuadricula > li.sel__celda { grid-column: auto; }
+.sel__lista--cuadricula .sel__fila--mini { flex-direction: column; align-items: stretch; gap: 4px; height: 100%; padding: 4px; border: 1px solid transparent; border-radius: 8px; }
+.sel__fila--mini::before { content: none; }
+.sel__mini { position: relative; display: block; flex: none; width: 44px; aspect-ratio: 4 / 3; overflow: hidden; background: var(--panel-alto); border-radius: 6px; }
+.sel__lista--cuadricula .sel__mini { width: 100%; }
+.sel__mini img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sel__mini--video::after { content: ''; position: absolute; left: 6px; bottom: 6px; border-style: solid; border-width: 5px 0 5px 9px; border-color: transparent transparent transparent #fff; filter: drop-shadow(0 0 2px rgba(0, 0, 0, .8)); }
+.sel__lista--cuadricula .sel__fila--mini .sel__nombre-fila { flex: none; font-size: 12px; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.sel__lista--cuadricula .sel__fila--mini .sel__peso { font-size: 11px; }
+.sel__fila--mini[aria-pressed="true"] .sel__mini { outline: 3px solid var(--coral); outline-offset: -3px; }
 .sel__campo { display: grid; gap: 6px; font-size: 12.5px; color: var(--texto-2); }
 .sel__campo[hidden] { display: none; }
 #sel-nombre { width: 100%; min-height: 44px; padding: 8px 10px; font: inherit; font-size: 15px; color: var(--texto-1); background: var(--panel-alto); border: 1px solid var(--borde-fuerte); border-radius: var(--r-ctrl); }

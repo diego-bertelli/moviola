@@ -1627,5 +1627,8 @@
  "Cancelado. No quedó ningún archivo a medias.": "Отменено. Незавершённых файлов не осталось.",
  "Listo: lo corrí {} s más adelante. Arrancó {} s antes que la cámara: ese principio quedó afuera.": "Готово: сдвинуто на {} с вперёд. Запись началась на {} с раньше камеры: это начало осталось за кадром.",
  "Listo: lo corrí {} s más atrás. Arrancó {} s antes que la cámara: ese principio quedó afuera.": "Готово: сдвинуто на {} с назад. Запись началась на {} с раньше камеры: это начало осталось за кадром.",
- "No pude leer la ruta del archivo soltado. Usá el botón Abrir.": "Не удалось прочитать путь перетащенного файла. Используйте кнопку «Открыть»."
+ "No pude leer la ruta del archivo soltado. Usá el botón Abrir.": "Не удалось прочитать путь перетащенного файла. Используйте кнопку «Открыть».",
+ "Más nuevos primero": "Сначала новые",
+ "Por nombre": "По имени",
+ "Cambiar el orden de los archivos": "Изменить порядок файлов"
 }

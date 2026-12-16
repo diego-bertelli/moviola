@@ -1627,5 +1627,8 @@
  "Cancelado. No quedó ningún archivo a medias.": "Annullato. Non è rimasto nessun file a metà.",
  "Listo: lo corrí {} s más adelante. Arrancó {} s antes que la cámara: ese principio quedó afuera.": "Fatto: l'ho spostato {} s in avanti. È partito {} s prima della videocamera: quell'inizio è rimasto fuori.",
  "Listo: lo corrí {} s más atrás. Arrancó {} s antes que la cámara: ese principio quedó afuera.": "Fatto: l'ho spostato {} s indietro. È partito {} s prima della videocamera: quell'inizio è rimasto fuori.",
- "No pude leer la ruta del archivo soltado. Usá el botón Abrir.": "Non sono riuscito a leggere il percorso del file trascinato. Usa il pulsante Apri."
+ "No pude leer la ruta del archivo soltado. Usá el botón Abrir.": "Non sono riuscito a leggere il percorso del file trascinato. Usa il pulsante Apri.",
+ "Más nuevos primero": "Prima i più recenti",
+ "Por nombre": "Per nome",
+ "Cambiar el orden de los archivos": "Cambia l'ordine dei file"
 }

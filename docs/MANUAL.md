@@ -722,7 +722,8 @@ en *Ajustes → Aplicaciones → Moviola → Permisos*.
 
 **En qué se diferencia de la computadora:**
 
-- Los archivos se eligen con un selector propio, que recorre las carpetas del teléfono.
+- Los archivos se eligen con un selector propio, que recorre las carpetas del teléfono. Las fotos y los videos se ven con su
+  **miniatura**, los más nuevos primero; el botón **Más nuevos primero** los pasa a orden por nombre.
 - Para ver lo que exportaste, tocá **Ver**: se abre con el reproductor o visor que tengas. También aparece en la galería.
 - Los subtítulos usan un modelo chico, así que **se equivoca más**: conviene revisarlos. En inglés u otro idioma, elegí el
   **idioma** antes de transcribir.
