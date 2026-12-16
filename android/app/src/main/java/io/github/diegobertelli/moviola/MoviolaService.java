@@ -123,6 +123,18 @@ public class MoviolaService extends Service {
             agregar(carpetas, "Música", Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), porClase ? "audio" : "todo");
             agregar(carpetas, "Imágenes", Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), porClase ? "video imagen" : "todo");
             agregar(carpetas, "Documentos", Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "todo");
+            // Lo que sigue es solo para ABRIR («ninguna» = ahí no se guarda nada): lo que mandó otra app, y el resto de la memoria
+            // del teléfono (capturas de pantalla, otras cámaras, lo de WhatsApp…) y la tarjeta SD. Van al final: al guardar, cada
+            // carpeta se juzga por la primera de esta lista que la contiene, y las de arriba dicen qué acepta cada una.
+            agregar(carpetas, "Recibidos", Recibir.recibidos(this), "ninguna");
+            File almacen = Environment.getExternalStorageDirectory();
+            agregarSiEsta(carpetas, "WhatsApp", new File(almacen, "Android/media/com.whatsapp/WhatsApp/Media"));
+            agregarSiEsta(carpetas, "Memoria del teléfono", almacen);
+            for (File propia : getExternalFilesDirs(null)) {         // cada memoria tiene una carpeta de la app: de ahí sale dónde está la tarjeta
+                String ruta = propia == null ? "" : propia.getPath();
+                int corte = ruta.indexOf("/Android/data/");
+                if (corte > 0 && !ruta.startsWith(almacen.getPath() + "/")) agregarSiEsta(carpetas, "Tarjeta SD", new File(ruta.substring(0, corte)));
+            }
 
             String direccion = py.getModule("arranque").callAttr("iniciar", getFilesDir().getPath(), getCacheDir().getPath(),
                     programas, carpetas, programa.getPath()).toString();
@@ -136,6 +148,16 @@ public class MoviolaService extends Service {
             Log.e(TAG, "no arrancó", t);
             error = t.toString();
         }
+    }
+
+    /** Una carpeta donde solo se abre, si existe (no se crea). */
+    private static void agregarSiEsta(PyObject lista, String nombre, File carpeta) {
+        if (!carpeta.isDirectory()) return;
+        PyObject par = Python.getInstance().getBuiltins().callAttr("list");
+        par.callAttr("append", nombre);
+        par.callAttr("append", carpeta.getPath());
+        par.callAttr("append", "ninguna");
+        lista.callAttr("append", par);
     }
 
     private static void agregar(PyObject lista, String nombre, File carpeta, String clases) {

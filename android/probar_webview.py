@@ -10,8 +10,9 @@ Uso:  python3 android/probar_webview.py [carpeta para las capturas]
 android/probar_emulador.py habla con el servidor de la app por HTTP: comprueba el motor, pero no mira la página. Si el WebView
 del teléfono dibuja mal el selector, no carga el video o no reproduce, esa prueba no se entera. Esta sí: se conecta a las
 herramientas de depuración del WebView (el APK de prueba, «debug», las deja abiertas; el que se publica, no) y hace con toques
-lo que haría una persona: abrir el selector, entrar en «Cámara», ver la miniatura, elegir el video, reproducirlo. Saca una
-captura de cada pantalla.
+lo que haría una persona: abrir el selector, entrar en «Cámara», ver la miniatura, elegir el video, reproducirlo. Después le
+manda a la app un «Abrir con» como el de un gestor de archivos y mira que la página abra ese video. Saca una captura de cada
+pantalla.
 
 Hace falta `adb` con un emulador andando, la app de prueba instalada y el video /sdcard/DCIM/Camera/prueba.mp4 (los deja
 probar_emulador.py, que corre antes). No usa nada fuera de la biblioteca de Python: habla el protocolo de las herramientas de
@@ -233,7 +234,7 @@ def abrir_en_el_emulador():
 
 # ------------------------------------------------------------------ el recorrido
 
-def recorrer(puerto, capturas):
+def recorrer(puerto, capturas, con_adb=False):
     print("=== la página, adentro ===")
     lista, t0 = [], time.time()
     while time.time() - t0 < 120 and not lista:
@@ -248,6 +249,8 @@ def recorrer(puerto, capturas):
     p = Pagina(lista[0]["webSocketDebuggerUrl"])
     try:
         _recorrer(p, capturas)
+        if con_adb:
+            _desde_otra_app(p, capturas)
     except Exception as e:
         ok(False, "el recorrido terminó sin excepciones", repr(e)[:300])
         p.captura(os.path.join(capturas, "error.png"))
@@ -315,16 +318,35 @@ def _recorrer(p, capturas):
     print("  --    avisos a la vista: " + (avisos or "(ninguno)"), flush=True)
 
 
+def _desde_otra_app(p, capturas):
+    """«Abrir con Moviola» desde otra app: se le manda a la app, por adb, el pedido que mandaría un gestor de archivos."""
+    print("=== abrir con Moviola desde otra app ===")
+    tmp = os.path.join(os.environ.get("TMPDIR") or "/tmp", "compartido.mp4")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=320x240:r=25:d=3", "-c:v", "libx264", "-pix_fmt", "yuv420p", tmp])
+    adb("shell", "mkdir", "-p", "/sdcard/Movies")
+    adb("push", tmp, "/sdcard/Movies/compartido.mp4")
+    r = adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", "file:///sdcard/Movies/compartido.mp4", "-t", "video/mp4",
+            "-n", PAQUETE + "/.MainActivity")
+    ok(r.returncode == 0 and "Error" not in r.stdout, "la app acepta el pedido de abrir un video", r.stdout.strip()[-160:])
+    ok(p.esperar("typeof S === 'object' && typeof S.ruta === 'string' && S.ruta.endsWith('compartido.mp4')", 90),
+       "y la página lo abre (la misma ventana: no se abre otra Moviola)", str(p.js("typeof S === 'object' ? S.ruta : null")))
+    raices = [str(r.get("ruta")) for r in (p.js("await llamar('selector_listar', [null])") or {}).get("raices") or []]
+    ok(any(r.rstrip("/").endswith("/Recibidos") for r in raices), "entre las carpetas del selector está «Recibidos» (donde quedan las copias de lo que llega)", str(raices)[:300])
+    print("  --    carpetas del selector: " + ", ".join(raices), flush=True)
+    p.captura(os.path.join(capturas, "4-desde-otra-app.png"))
+
+
 def main():
     args = sys.argv[1:]
-    if args[:1] == ["--chrome"]:
+    con_adb = args[:1] != ["--chrome"]
+    if not con_adb:
         puerto, args = int(args[1]), args[2:]
     else:
         puerto = abrir_en_el_emulador()
     capturas = os.path.abspath(args[0] if args else "capturas-webview")
     os.makedirs(capturas, exist_ok=True)
     if puerto:
-        recorrer(puerto, capturas)
+        recorrer(puerto, capturas, con_adb)
     print()
     print("TODO BIEN" if not fallas else "FALLARON %d: %s" % (len(fallas), "; ".join(fallas)))
     return 1 if fallas else 0

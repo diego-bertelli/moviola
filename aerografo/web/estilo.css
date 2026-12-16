@@ -140,8 +140,9 @@ html.dentro .marca, html.dentro .barra__der { display: none; }
 html.dentro .barra { grid-template-columns: 1fr; justify-items: start; height: var(--alto-barra); }
 html.dentro .barra__centro button { padding: 4px 11px; font-size: 12px; }
 
-/* En el teléfono no andan los <input type=file> ni «mostrar en la carpeta» */
-html.android #c-imagen, html.android #x-mostrar { display: none; }
+/* En el teléfono no hay «mostrar en la carpeta». Los <input type=file> (una imagen como capa o como fondo) los atiende la app:
+   MainActivity.onShowFileChooser */
+html.android #x-mostrar { display: none; }
 
 /* Pantalla angosta (teléfono): la foto arriba y el panel debajo, con botones para el dedo */
 @media (max-width: 900px) {

@@ -723,7 +723,14 @@ en *Ajustes → Aplicaciones → Moviola → Permisos*.
 **En qué se diferencia de la computadora:**
 
 - Los archivos se eligen con un selector propio, que recorre las carpetas del teléfono. Las fotos y los videos se ven con su
-  **miniatura**, los más nuevos primero; el botón **Más nuevos primero** los pasa a orden por nombre.
+  **miniatura**, los más nuevos primero; el botón **Más nuevos primero** los pasa a orden por nombre. Además de Cámara, Videos,
+  Descargas, Música, Imágenes y Documentos, **Memoria del teléfono** muestra todo lo demás (capturas de pantalla, lo de WhatsApp
+  y otras apps) y, si hay, la **Tarjeta SD**. En esas se abre; para guardar, las de siempre.
+- Si el archivo no aparece (está en la nube o en otra app, o es un proyecto `.moviola` que trajiste de la computadora), tocá
+  **Buscar en otra app…** en el selector: se abre el de Android. Lo que haga falta copiar queda en **Recibidos** (los proyectos,
+  en *Documentos/Moviola*).
+- Desde la galería o un gestor de archivos, **Compartir** o **Abrir con** → Moviola abre ese video, audio o foto.
+- En la línea de tiempo, **dos dedos** acercan y alejan (además de los botones − y +).
 - Para ver lo que exportaste, tocá **Ver**: se abre con el reproductor o visor que tengas. También aparece en la galería.
 - Los subtítulos usan un modelo chico, así que **se equivoca más**: conviene revisarlos. En inglés u otro idioma, elegí el
   **idioma** antes de transcribir.
@@ -743,9 +750,7 @@ en *Ajustes → Aplicaciones → Moviola → Permisos*.
 - Leer videos **AV1**.
 - Estabilizar y cambiar el tono de un audio.
 - Exportar en H.265, AV1, WebM, Opus u OGG.
-- Agregar otra imagen como capa o como fondo en Fotos.
-- Elegir un modelo de subtítulos más grande, y acercar la línea de tiempo pellizcando (usá los botones − y +).
-- Recibir archivos compartidos desde otras aplicaciones.
+- Elegir un modelo de subtítulos más grande.
 
 ---
 

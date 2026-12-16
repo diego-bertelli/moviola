@@ -47,8 +47,8 @@ un APK con Python adentro (Chaquopy), la interfaz `web/` en el WebView del siste
          **La clase de Java se escribió y compila contra las clases de Android, pero no corrió en ningún teléfono ni emulador**: la
          prueba del emulador imprime quién armó la miniatura.
    - [x] Interfaz para el dedo: lo que se toca mide 44 px o más (`@media (pointer: coarse)`); la línea de tiempo ya
-         usaba eventos de puntero y anda con el dedo (tocar, arrastrar). Falta el pellizco para acercar: están los
-         botones − y +.
+         usaba eventos de puntero y anda con el dedo (tocar, arrastrar). Con dos dedos se acerca y se aleja (el pellizco:
+         `web/linea-tiempo.js`), además de los botones − y +.
    - [x] «Android simulado» (`pruebas/prueba_android_simulado.py`).
 2. **El APK** (se comprueba en GitHub Actions). Publicado; quedan los puntos sin marcar.
    - [x] Proyecto Gradle con Chaquopy (`android/`): `MainActivity` (WebView), `MoviolaService` (servicio en primer
@@ -77,8 +77,9 @@ un APK con Python adentro (Chaquopy), la interfaz `web/` en el WebView del siste
          «Cámara», mira la miniatura, elige el video y lo reproduce; saca una captura de cada pantalla, que Actions guarda. No usa
          nada fuera de la biblioteca de Python. **El recorrido se probó en una PC contra Chrome (`--chrome <puerto>`); la parte de
          `adb` y el WebView de verdad no corrieron todavía**: por eso en el flujo avisa pero no frena, hasta que pase una vez.
-   - [ ] Un proyecto `.moviola` traído de la PC no es un archivo «de medios»: hace falta «Importar» con el selector
-         de Android, que lo copie a `Documents`.
+   - [x] Un proyecto `.moviola` traído de la PC no es un archivo «de medios»: en el selector de la página, «Buscar en otra
+         app…» abre el selector de Android y la app lo copia a `Documents/Moviola` (`Recibir.java`, `selector_traer`). Sirve
+         también para lo que está en la nube o en otra app. **El Java no corrió todavía.**
    - [ ] En Android todavía dice cosas de PC: el aviso de la GPU (ya dice «teléfono»; las traducciones nuevas, a revisar por quien hable cada idioma), «con un
          clic», la ruta entera del teléfono en «Guardar en». «Mostrar en la carpeta» y los enlaces de «Acerca de»
          necesitan su versión de Android (un `Intent`). MediaCodec (la placa del teléfono) no está: todo se codifica
@@ -96,7 +97,7 @@ al final.
 |---|---|---|
 | 1 | El selector con miniaturas, fecha y los más nuevos primero | Hecha (ver la etapa 1 de arriba) |
 | 2 | Probar la página dentro del WebView del emulador | Escrita; falta verla correr en Actions |
-| 3 | Más carpetas, recibir archivos de otras apps, importar proyectos, pellizco, capas de imagen en Fotos | |
+| 3 | Más carpetas, recibir archivos de otras apps, importar proyectos, pellizco, capas de imagen en Fotos | Escrita. El pellizco y «Buscar en otra app…» del lado de la página y de Python, probados en Linux; **todo el Java (carpetas, «Abrir con», el selector de Android, los `<input type="file">`), sin correr**. Falta revisar los textos de PC con el teléfono en la mano |
 | 4 | FFmpeg completo: HDR, AV1, estabilizar, tono, más formatos al exportar | |
 | 5 | Abrir HEIC (y DNG) | |
 | 6 | Bajar componentes en el teléfono, y modelos de subtítulos más grandes | |

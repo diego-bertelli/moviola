@@ -7,6 +7,7 @@ package io.github.diegobertelli.moviola;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -16,10 +17,13 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,6 +32,11 @@ import java.util.Locale;
 /** La ventana de Moviola en el teléfono: un WebView que carga la página que sirve el programa (en 127.0.0.1). */
 public class MainActivity extends Activity {
     private static final int PERMISOS = 1;
+    private static final int PEDIDO_SUBIR = 7302;
+    static volatile MainActivity actual;             // la ventana abierta: Recibir.buscar() le pide el selector de Android
+    private ValueCallback<Uri[]> subida;             // un <input type="file"> de la página esperando su archivo
+    private String porAbrir;                         // lo que llegó de otra app, hasta que la página pueda abrirlo
+    private int intentosDeAbrir;
     private WebView web;
     private final Handler manejador = new Handler(Looper.getMainLooper());
     private boolean cargada;
@@ -56,7 +65,103 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        // Los <input type="file"> de la página (en el modo Fotos, sumar una imagen como capa o como fondo): sin esto el WebView no
+        // hace nada al tocarlos. Se abre el selector de Android y la página recibe el archivo, como en un navegador.
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> respuesta, FileChooserParams pedido) {
+                if (subida != null) subida.onReceiveValue(null);
+                subida = respuesta;
+                try {
+                    startActivityForResult(pedido.createIntent(), PEDIDO_SUBIR);
+                } catch (ActivityNotFoundException | SecurityException e) {
+                    subida = null;
+                    return false;
+                }
+                return true;
+            }
+        });
+        actual = this;
         pedirPermisos();
+        recibir(getIntent());
+    }
+
+    /** Con la app ya abierta, «Compartir» o «Abrir con» desde otra app llegan acá (la ventana es una sola: singleTask). */
+    @Override
+    protected void onNewIntent(Intent pedido) {
+        super.onNewIntent(pedido);
+        setIntent(pedido);
+        recibir(pedido);
+    }
+
+    /** Un video, un audio o una foto que manda otra app: se averigua su ruta (o se copia) y la página lo abre como si se
+     *  hubiera elegido con «Abrir…», preguntando antes por los cambios sin guardar. */
+    @SuppressWarnings("deprecation")
+    private void recibir(Intent pedido) {
+        if (pedido == null) return;
+        String accion = pedido.getAction();
+        Uri uri = Intent.ACTION_VIEW.equals(accion) ? pedido.getData()
+                : Intent.ACTION_SEND.equals(accion) ? (Uri) pedido.getParcelableExtra(Intent.EXTRA_STREAM) : null;
+        if (uri == null) return;
+        Context c = getApplicationContext();
+        new Thread(() -> {
+            String ruta = Recibir.rutaDe(c, uri);
+            manejador.post(() -> {
+                if (isDestroyed()) return;
+                if (ruta == null) {
+                    boolean es = Locale.getDefault().getLanguage().equals("es");
+                    Toast.makeText(this, es ? "Moviola no pudo abrir ese archivo." : "Moviola couldn't open that file.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                porAbrir = ruta;
+                intentosDeAbrir = 0;
+                abrirLoRecibido();
+            });
+        }, "recibir").start();
+    }
+
+    /** Le pasa a la página lo que llegó, cuando la página ya cargó (recién abierta la app puede tardar unos segundos). */
+    private void abrirLoRecibido() {
+        if (porAbrir == null || isDestroyed()) return;
+        if (!cargada || MoviolaService.url == null) { reintentarAbrir(); return; }
+        web.evaluateJavascript("typeof window.abrirDesdePython === 'function'", lista -> {
+            String ruta = porAbrir;
+            if (ruta == null) return;
+            if (!"true".equals(lista)) { reintentarAbrir(); return; }
+            porAbrir = null;
+            web.evaluateJavascript("window.abrirDesdePython(" + org.json.JSONObject.quote(ruta) + ")", null);
+        });
+    }
+
+    private void reintentarAbrir() {
+        if (++intentosDeAbrir > 240) { porAbrir = null; return; }           // dos minutos: algo anda mal, no se insiste
+        manejador.postDelayed(this::abrirLoRecibido, 500);
+    }
+
+    /** Abre el selector de Android para «Buscar en otra app…» (Recibir.buscar). La respuesta llega a onActivityResult. */
+    @SuppressWarnings("deprecation")
+    void pedirDocumento() {
+        try {
+            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), Recibir.PEDIDO_DOCUMENTO);
+        } catch (ActivityNotFoundException | SecurityException e) {
+            Recibir.avisarAPython("");
+        }
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    protected void onActivityResult(int codigo, int resultado, Intent datos) {
+        super.onActivityResult(codigo, resultado, datos);
+        if (codigo == PEDIDO_SUBIR) {
+            ValueCallback<Uri[]> respuesta = subida;
+            subida = null;
+            if (respuesta != null) respuesta.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultado, datos));
+        } else if (codigo == Recibir.PEDIDO_DOCUMENTO) {
+            Uri uri = resultado == RESULT_OK && datos != null ? datos.getData() : null;
+            Context c = getApplicationContext();
+            // copiar puede tardar: fuera del hilo de la pantalla. Python espera la respuesta (también si no se eligió nada).
+            new Thread(() -> Recibir.avisarAPython(uri == null ? "" : Recibir.rutaDe(c, uri)), "traer").start();
+        }
     }
 
     /** Los permisos para abrir los videos, la música y las fotos, y el del aviso del servicio. Si se niegan, igual arranca: solo
@@ -165,6 +270,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         manejador.removeCallbacksAndMessages(null);
+        if (actual == this) actual = null;
+        if (subida != null) { subida.onReceiveValue(null); subida = null; }
         if (isFinishing()) {
             Context c = getApplicationContext();
             new Thread(() -> { if (!MoviolaService.ocupada()) c.stopService(new Intent(c, MoviolaService.class)); }).start();

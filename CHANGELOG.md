@@ -10,6 +10,12 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   la fecha, **los más nuevos primero** (un botón los pasa a orden por nombre). Las miniaturas se piden solo para lo que se ve
   y quedan guardadas. Desde Android 10 las arma el teléfono; si no puede, el FFmpeg de la app. En el teléfono el selector usa
   todo el alto de la pantalla, y la aclaración del permiso aparece solo cuando no se ve ningún archivo.
+- **Android: más formas de llegar a un archivo.** El selector suma **Memoria del teléfono** (capturas, WhatsApp, lo de otras
+  apps), **Tarjeta SD** y **Recibidos**, y un botón **Buscar en otra app…** que abre el selector de Android para lo que está en
+  la nube o en otra app y para traer un proyecto `.moviola` de la computadora. Desde la galería o un gestor de archivos,
+  **Compartir** y **Abrir con** → Moviola abren el archivo.
+- **Android: dos dedos acercan y alejan la línea de tiempo**, y en el modo Fotos ya se puede sumar una imagen como capa o como
+  fondo.
 - **Android: una prueba que mira la página dentro de la app.** `android/probar_webview.py` se conecta al WebView del APK de
   prueba en el emulador y, con toques, abre el selector, mira la miniatura, elige un video y lo reproduce, con capturas. La
   prueba que había habla solo con el servidor. En Actions todavía avisa sin frenar, hasta verla pasar una vez.

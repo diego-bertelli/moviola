@@ -900,7 +900,6 @@ function iniciar() {
     if (!d.android) return;
     document.documentElement.classList.add('android');
     $('#x-mostrar').textContent = 'Ver';                       // en el teléfono no hay carpeta que mostrar: se abre
-    const opcion = $('#f-modo option[value="imagen"]'); if (opcion) opcion.remove();
   }).catch(() => {});
   // lo que Moviola le pide a este marco (la barra de arriba es la suya) y lo que este marco le avisa
   window.Fotos = { abrir, abrirRuta, exportarPara, exportar: () => { if (P) abrirExportar(); }, estado: () => estadoParaArriba() };

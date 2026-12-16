@@ -296,6 +296,9 @@ def main():
     print("=== el selector aclara el permiso ===")
     l = llamar("selector_listar", None)
     ok(l.get("telefono") is True, "el selector sabe que está en el teléfono y muestra la aclaración", str(l.get("error") or sorted(l)))
+    rutas = [str(x.get("ruta")) for x in l.get("raices", [])]
+    ok(l.get("traer") is True and any(x.rstrip("/").endswith("/Recibidos") for x in rutas), "ofrece «Buscar en otra app…» y tiene la carpeta «Recibidos»", str(rutas)[:300])
+    print("  --    carpetas del selector: " + ", ".join(rutas), flush=True)
 
     print("=== sigue viva ===")
     ok(llamar("latido") is not None, "la API sigue respondiendo")
