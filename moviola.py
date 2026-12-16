@@ -1,5 +1,5 @@
 # Moviola
-# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic, Claude Sonnet 5.5)
+# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic)
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
 """Moviola desde la línea de comandos, sin ventana: para procesar videos de a muchos o desde un script.

@@ -1,5 +1,5 @@
 # Moviola
-# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic, Claude Sonnet 5.5)
+# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic)
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
 """El instalador (Instalar-Moviola.bat / instalar.ps1 / desinstalar.ps1), ejecutado de verdad pero SIN internet y SIN tocar el perfil del usuario

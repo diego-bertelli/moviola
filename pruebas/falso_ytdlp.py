@@ -1,5 +1,5 @@
 # Moviola
-# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic, Claude Sonnet 5.5)
+# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic)
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
 """Un yt-dlp DE MENTIRA para las pruebas: no toca internet. Habla como el verdadero (opciones, lineas de progreso, --print after_move:filepath).

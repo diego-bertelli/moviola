@@ -1,5 +1,5 @@
 # Moviola
-# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic, Claude Sonnet 5.5)
+# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic)
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
 """El modo Fotos dentro de Moviola: app.montar_fotos cuelga aerografo/ del servidor local, perezoso y sin aflojar la política de la página.

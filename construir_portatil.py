@@ -1,5 +1,5 @@
 # Moviola
-# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic, Claude Sonnet 5.5)
+# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic)
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
 """Arma la version PORTATIL del editor: una carpeta que anda en otra PC con Windows sin instalar nada,
@@ -222,7 +222,7 @@ QUE SIGNIFICA PARA VOS
     FFmpeg. Alcanza con dejar escrito, junto al programa, el enlace de arriba y el numero de version
     (se ve ejecutando  bin\\ffmpeg.exe -version).
   * El codigo de Moviola (app.py, api\\, motor\\, web\\) es software libre: GNU GPL version 3 o posterior
-    (archivo LICENSE.txt en la carpeta de arriba). Autores: Diego Bertelli y Claude (Anthropic, Claude Sonnet 5.5). Las
+    (archivo LICENSE.txt en la carpeta de arriba). Autores: Diego Bertelli y Claude (Anthropic). Las
     aclaraciones (autoria, marca, patentes, que hacer si lo repartis) estan en LICENCIA.md.
   * "Moviola" es tambien el nombre historico de una marca de mesas de montaje de cine. Para uso interno y para
     compartirlo gratis no suele haber problema; antes de venderlo o publicarlo con ese nombre conviene una busqueda

@@ -3,7 +3,7 @@
 **Moviola** es software libre, licenciado bajo la **GNU General Public License, versión 3 o posterior**
 (identificador SPDX: `GPL-3.0-or-later`).
 
-> Copyright (C) 2026 Diego Bertelli y Claude (Anthropic, Claude Sonnet 5.5)
+> Copyright (C) 2026 Diego Bertelli y Claude (Anthropic)
 
 El texto completo y legalmente válido de la licencia está en el archivo [`LICENSE`](LICENSE), en inglés. Es el
 texto oficial de la Free Software Foundation; **las traducciones no oficiales no tienen valor legal**, así que este
@@ -134,7 +134,7 @@ Quien aporte código, documentación o cambios a este proyecto acepta que su apo
 Cada archivo de código empieza con:
 
 ```
-Copyright (C) 2026 Diego Bertelli y Claude (Anthropic, Claude Sonnet 5.5)
+Copyright (C) 2026 Diego Bertelli y Claude (Anthropic)
 SPDX-License-Identifier: GPL-3.0-or-later
 ```
 

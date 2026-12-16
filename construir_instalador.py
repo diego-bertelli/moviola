@@ -1,5 +1,5 @@
 # Moviola
-# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic, Claude Sonnet 5.5)
+# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic)
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
 """Arma el INSTALADOR de Moviola: una carpeta (y un .zip) que se lleva a otra PC con Windows y se ejecuta con doble clic.
@@ -101,7 +101,7 @@ SI ALGO FALLA
 
 LICENCIA
   Moviola es software libre (GNU GPL v3 o posterior), sin ninguna garantia. Mira paquete\\LICENSE.txt, paquete\\LICENCIA.md y
-  paquete\\licencias\\. Autores: Diego Bertelli y Claude (Anthropic, Claude Sonnet 5.5).
+  paquete\\licencias\\. Autores: Diego Bertelli y Claude (Anthropic).
 """
 
 
