@@ -16,6 +16,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   **Compartir** y **Abrir con** → Moviola abren el archivo.
 - **Android: dos dedos acercan y alejan la línea de tiempo**, y en el modo Fotos ya se puede sumar una imagen como capa o como
   fondo.
+- **Android: el FFmpeg de la app, completo.** Convierte videos HDR, lee AV1, estabiliza, cambia el tono de un audio y exporta
+  en H.265, AV1, WebM, Opus y OGG (zimg, dav1d, vid.stab, Rubber Band, x265, SVT-AV1, libvpx, Opus y Vorbis).
 - **Android: se puede bajar un modelo de subtítulos mejor.** En *Subtítulos → Cambiar el modelo…*: el Mediano o el Grande (el de
   la computadora). Se bajan con la misma dirección fija y la misma suma SHA-256 que usa el instalador, la descarga se retoma si se
   corta, y se pueden borrar. El modelo chico sigue viniendo en la app.

@@ -203,6 +203,28 @@ def main():
         llamar("exportar_cancelar")
     print("  DATO  qué tipos de archivo ofrece exportar: " + str([p.get("clave") for p in (llamar("exportar_opciones") or {}).get("perfiles", [])])
           + ", sin audio en: " + str((llamar("exportar_opciones") or {}).get("sin_formato")), flush=True)
+    # Los tipos de archivo que suma el FFmpeg completo (CON_EXTRAS, en android/ffmpeg/construir.sh): cada uno que este APK
+    # ofrezca se exporta de verdad. El que no se ofrece es porque esa parte no entró al armar FFmpeg: se anota y se sigue.
+    ofrecidos = [p.get("clave") for p in (llamar("exportar_opciones") or {}).get("perfiles", [])]
+    ffprobe = shutil.which("ffprobe")
+    for perfil, codec in (("mp4_h265", "hevc"), ("mp4_av1", "av1"), ("webm_vp9", "vp9")):
+        if perfil not in ofrecidos:
+            print("  DATO  este APK no ofrece %s: a su FFmpeg le falta esa parte" % perfil, flush=True)
+            continue
+        r = llamar("exportar_iniciar", {"formato": "original", "perfil": perfil, "normalizar": False, "carpeta": "/sdcard/Movies", "nombre": "prueba-" + perfil})
+        t0 = time.time()
+        e = {"estado": "error", "error": (r or {}).get("error")}
+        while not (r or {}).get("error") and time.time() - t0 < 900:
+            e = llamar("exportar_estado")
+            if e.get("estado") in ("listo", "error", "cancelado"):
+                break
+            time.sleep(1)
+        ok(e.get("estado") == "listo", "exporta en %s" % perfil, "%s %s (%.0f s)" % (e.get("estado"), e.get("error") or "", time.time() - t0))
+        local = os.path.join(tmp, "prueba-" + perfil + os.path.splitext(str(e.get("archivo") or ".mp4"))[1])
+        if e.get("estado") == "listo" and ffprobe and adb("pull", str(e.get("archivo")), local).returncode == 0:
+            p = subprocess.run([ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_name", "-of", "csv=p=0", local],
+                               capture_output=True, text=True)
+            ok(p.stdout.strip() == codec, "y el archivo es %s" % codec, p.stdout.strip() or p.stderr.strip()[-200:])
     listado = adb("shell", "run-as", PAQUETE, "ls", "files").stdout.split()
     ok("datos" in listado, "los ajustes van a la carpeta de datos de la app (no a la del programa, que se pisa al actualizar)", str(listado))
 

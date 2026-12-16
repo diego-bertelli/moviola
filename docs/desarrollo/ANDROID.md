@@ -98,7 +98,7 @@ al final.
 | 1 | El selector con miniaturas, fecha y los más nuevos primero | Hecha (ver la etapa 1 de arriba) |
 | 2 | Probar la página dentro del WebView del emulador | Escrita; falta verla correr en Actions |
 | 3 | Más carpetas, recibir archivos de otras apps, importar proyectos, pellizco, capas de imagen en Fotos | Escrita. El pellizco y «Buscar en otra app…» del lado de la página y de Python, probados en Linux; **todo el Java (carpetas, «Abrir con», el selector de Android, los `<input type="file">`), sin correr**. Falta revisar los textos de PC con el teléfono en la mano |
-| 4 | FFmpeg completo: HDR, AV1, estabilizar, tono, más formatos al exportar | |
+| 4 | FFmpeg completo: HDR, AV1, estabilizar, tono, más formatos al exportar | Escrita en `android/ffmpeg/construir.sh` (`CON_EXTRAS`) y en el flujo. Ejecutada en Linux con un NDK de mentira; **sin compilar para Android**. Mirar en la corrida qué entró (`VERSIONES.txt`) y corregir el manual y el `README` si algo quedó afuera |
 | 5 | Abrir HEIC (y DNG) | Escrita: `aerografo/fotos/formatos.py` le pide la foto a `Fotos.java` (el `ImageDecoder` del teléfono, Android 9+), que la pasa a PNG. El lado de Python, probado en Linux con un decodificador de mentira (`prueba_formatos`); **el Java, sin correr** (`probar_emulador.py` abre una HEIC de 64 x 48) |
 | 6 | Bajar componentes en el teléfono, y modelos de subtítulos más grandes | Hecha para los modelos de subtítulos (`motor/componentes.py`, `web/modelos.js`): todo es Python y página, y está probado en Linux con una conexión de mentira. **Sin probar: la conexión de verdad desde un teléfono** (que llegue a Hugging Face con los certificados que trae la app). El modelo `base` sigue viajando en el APK |
 | 7 | IA con ONNX: caras, fondo, seguir y elegir objetos, borrar, separar voz y música | Sin empezar: primero, un experimento con el modelo más chico |
@@ -138,11 +138,26 @@ corrieron contra él 41 pruebas del motor: fallaron 22. Con lo que se agregó a 
 | LAME | exportar MP3 | agregada |
 | FreeType + HarfBuzz | escribir texto (`drawtext`) | agregadas con `CON_TEXTO=1`; si fallan al compilar para Android, el flujo arma sin ellas y avisa |
 | FriBidi + libass | quemar subtítulos (`ass`) | ídem |
-| zimg | videos HDR (los que graban muchos teléfonos): `zscale` | falta |
-| vid.stab | estabilizar | falta |
-| rubberband | el efecto «Cambiar el tono» | falta |
-| x265, SVT-AV1, libvpx, libopus, libvorbis | exportar H.265, AV1, WebM, Opus, OGG | faltan (Moviola no los ofrece si no están) |
-| dav1d | leer videos AV1 | falta |
+| zimg | videos HDR (los que graban muchos teléfonos): `zscale` | agregada con `CON_EXTRAS` (ver abajo) |
+| vid.stab | estabilizar | ídem |
+| rubberband | el efecto «Cambiar el tono» | ídem |
+| x265, SVT-AV1, libvpx, libopus, libvorbis | exportar H.265, AV1, WebM, Opus, OGG | ídem (Moviola no los ofrece si no están) |
+| dav1d | leer videos AV1 | ídem |
+
+**`CON_EXTRAS` (16 de diciembre de 2026).** Las nueve bibliotecas de abajo de la tabla se arman una por una, cada una por el
+commit de su etiqueta, y después de armar cada una se enlaza un programa de prueba como lo va a enlazar FFmpeg. La que falla
+queda afuera con un aviso en la corrida y el resto entra; `VERSIONES.txt` dice cuáles entraron. Si el armado completo falla,
+el flujo de Actions prueba sin nada de `CON_EXTRAS` (lo de antes) y, si no, tampoco con el texto: siempre hay APK. Las de C++
+(zimg, Rubber Band, x265) llevan la biblioteca de C++ del NDK adentro del programa (`-lc++_static -lc++abi`): la app no trae
+`libc++_shared.so`, y al final se comprueba que `ffmpeg` y `ffprobe` no pidan, para arrancar, nada que no sea del sistema.
+**Sin probar con el NDK.** Se ejecutó en Linux con el compilador de la máquina puesto en el lugar del NDK (un «NDK de
+mentira»: mismos guiones, versiones y opciones). Eso prueba las direcciones, los commits, las opciones de cada biblioteca, lo
+que cada una deja dicho para enlazarse y el `configure` de FFmpeg; no prueba el compilador del NDK, su biblioteca de C++ ni
+el código en ensamblador de ARM. Entraron las nueve, y el `ffmpeg` que salió solo pide `libc`, `libm` y `libz`. Con él se
+exportó en H.265, AV1, WebM, Opus y OGG con las opciones de `motor/exportar.py`, se leyó AV1, se convirtió un video HDR con la
+cadena de `motor/proxy.py`, se estabilizó y se cambió el tono; y con Moviola atada a ese `ffmpeg` pasaron 16 de 18 pruebas del
+motor (las otras dos: una prueba la placa de video, que este FFmpeg no usa, y la de estabilizar falla igual con el FFmpeg del
+sistema en esa máquina).
 
 Medido en Linux, con FFmpeg 9.1 armado tres veces con las opciones de `construir.sh` y las 41 pruebas del motor
 que no abren ventana (Moviola atada a ese FFmpeg con `motor.fijar_herramienta`, como en la app):

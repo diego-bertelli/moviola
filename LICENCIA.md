@@ -96,6 +96,27 @@ pero el conjunto repartido igual quedaría sujeto a la GPL.
 Los textos de cada licencia están en la carpeta `licencias\`. WebView2 (Microsoft Edge) **no se incluye**: lo trae
 Windows 11 o se instala aparte, con su propia licencia de Microsoft.
 
+### El APK de Android
+
+El APK no trae FFmpeg ya compilado por otro: lo arma `android/ffmpeg/construir.sh` con el código de cada proyecto, por el
+commit que el guion tiene escrito (`VERSIONES.txt`, en la corrida que armó el APK, dice cuáles entraron). Va con
+`--enable-gpl --enable-version3`, así que el conjunto es GPL v3, como en la computadora:
+
+| Componente | Licencia |
+|---|---|
+| FFmpeg | GPL v3 (por cómo se configura) |
+| x264, x265, vid.stab, Rubber Band | GPL v2 o posterior |
+| LAME, FriBidi | LGPL |
+| FreeType | FTL (o GPL v2) |
+| HarfBuzz, libass | MIT («Old MIT»), ISC |
+| zimg | WTFPL |
+| dav1d | BSD de 2 cláusulas |
+| Opus, Ogg, Vorbis, libvpx | BSD de 3 cláusulas |
+| SVT-AV1 | BSD de 3 cláusulas «Clear», con la licencia de patentes de la Alliance for Open Media |
+
+Además trae whisper.cpp (MIT), QuickJS (MIT), Python con Pillow y NumPy (las licencias de la tabla de arriba) y yt-dlp
+(Unlicense). El código fuente de cada uno es el del commit o del archivo que nombra su guion en `android/`.
+
 ## Si lo compartís
 
 1. **Conservá** `LICENSE` (`LICENSE.txt` en el programa armado), este archivo, `AUTHORS` (`AUTHORS.txt`) y la carpeta `licencias\`.

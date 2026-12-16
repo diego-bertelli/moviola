@@ -740,20 +740,14 @@ en *Ajustes → Aplicaciones → Moviola → Permisos*.
   archivos grandes: conviene bajarlos con wifi. Si la descarga se corta, **Seguir bajando** la retoma. Se usa siempre el mejor de
   los que tengas; con **Borrar** se vuelve al anterior.
 - Mientras transcribe o exporta, Moviola mantiene el procesador despierto aunque apagues la pantalla. Gasta más batería.
-- La placa de video no se usa: el video se codifica con el procesador, así que tarda más.
+- La placa de video no se usa: el video se codifica con el procesador, así que tarda más. Exportar en **H.265**, **AV1** o
+  **WebM** tarda bastante más que en H.264.
 
 **Lo que todavía no anda en el teléfono** (contesta «Todavía no viene en la versión para el teléfono»):
 
 - **En video:** quitar el fondo, tapar caras, difuminar o seguir un objeto (y el logo que lo sigue), limpiar la voz, separar la voz
   de la música, traducir los subtítulos, mejorar la resolución y la cámara lenta con IA.
 - **En Fotos:** quitar el fondo, elegir un objeto, borrar y agrandar.
-
-**Tampoco anda todavía, aunque en la computadora sí:**
-
-- Convertir videos **HDR**, que muchos teléfonos graban: conviene desactivar el HDR en la cámara.
-- Leer videos **AV1**.
-- Estabilizar y cambiar el tono de un audio.
-- Exportar en H.265, AV1, WebM, Opus u OGG.
 
 ---
 
