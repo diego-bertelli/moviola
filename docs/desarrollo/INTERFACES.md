@@ -30,7 +30,7 @@ La página viaja con esta política: `default-src 'none'; script-src 'self'; sty
 
 ## La API
 
-Son 134 métodos. `app.API` hereda de ocho clases de `api/` y arma el diccionario que el servidor atiende: un método que no está ahí no existe para la página.
+Son 135 métodos. `app.API` hereda de ocho clases de `api/` y arma el diccionario que el servidor atiende: un método que no está ahí no existe para la página.
 
 | Clase | Archivo | Métodos | Ejemplos |
 | --- | --- | --- | --- |
@@ -42,7 +42,7 @@ Son 134 métodos. `app.API` hereda de ocho clases de `api/` y arma el diccionari
 | `IAAPI` | `api/ia.py` | 14 | `transcribir_iniciar`, `traducir_iniciar`, `objeto_seguir_iniciar`, `caras_cuadro`, `fondo_cuadro` |
 | `DescargasAPI` | `api/descargas.py` | 5 | `descargar_iniciar`, `descargar_estado`, `descargar_cancelar` |
 | `SistemaAPI` | `api/sistema.py` | 10 | `acerca_de`, `gpu_estado`, `gpu_modo`, `idiomas`, `idioma_elegir`, `hay_modo_fotos` |
-| `SelectorAPI` | `api/selector.py` | 3 | `selector_esperar`, `selector_listar`, `selector_responder` |
+| `SelectorAPI` | `api/selector.py` | 4 | `selector_esperar`, `selector_listar`, `selector_miniatura`, `selector_responder` |
 
 Reglas que cumplen todos:
 

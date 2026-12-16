@@ -183,7 +183,8 @@ class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, 
              'lote_cancelar': self.lote_cancelar,
              'elegir_carpeta': self.elegir_carpeta, 'mostrar_en_carpeta': self.mostrar_en_carpeta,
              # el selector de archivos dentro de la página (Android: api/selector.py)
-             'selector_esperar': self.selector_esperar, 'selector_listar': self.selector_listar, 'selector_responder': self.selector_responder}
+             'selector_esperar': self.selector_esperar, 'selector_listar': self.selector_listar, 'selector_responder': self.selector_responder,
+             'selector_miniatura': self.selector_miniatura}
         # Operaciones de edicion: editar_dividir, editar_borrar_rango, editar_fade...
         for nombre in OPERACIONES_EDICION:
             m['editar_' + nombre] = (lambda *a, _n=nombre: self._editar(_n, *a))

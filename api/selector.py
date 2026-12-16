@@ -125,8 +125,10 @@ class SelectorEnPagina:
             return {k: p[k] for k in ("id", "modo", "titulo", "extensiones", "carpeta", "nombre", "extension")}
 
     def listar(self, carpeta=None):
-        """Lo que hay en una carpeta: {"carpeta", "arriba", "entradas": [{"nombre", "ruta", "carpeta"?, "tamano"?}], "raices"}.
-        Sin carpeta, solo las raíces (el punto de partida). Los archivos, solo los de las extensiones del pedido en curso."""
+        """Lo que hay en una carpeta: {"carpeta", "arriba", "entradas": [{"nombre", "ruta", "carpeta"?, "tamano"?, "fecha"?,
+        "clase"?}], "raices"}. Sin carpeta, solo las raíces (el punto de partida). Los archivos, solo los de las extensiones del
+        pedido en curso; de cada uno, además, cuándo se modificó (segundos) y qué es («video», «audio», «imagen» u «otro»): con
+        eso la página los ordena por fecha y sabe a cuáles pedirles la miniatura (selector_miniatura)."""
         with self._cond:
             p = self._pedido
             modo = p["modo"] if p else "uno"
@@ -150,8 +152,11 @@ class SelectorEnPagina:
                             if self._dentro(e.path):
                                 carpetas.append({"nombre": e.name, "ruta": os.path.join(real, e.name), "carpeta": True})
                         elif e.is_file() and modo != "carpeta" and self._dentro(e.path):
-                            if extensiones is None or os.path.splitext(e.name)[1].lower() in extensiones:
-                                archivos.append({"nombre": e.name, "ruta": os.path.join(real, e.name), "tamano": e.stat().st_size})
+                            extension = os.path.splitext(e.name)[1].lower()
+                            if extensiones is None or extension in extensiones:
+                                datos = e.stat()
+                                archivos.append({"nombre": e.name, "ruta": os.path.join(real, e.name), "tamano": datos.st_size,
+                                                 "fecha": int(datos.st_mtime), "clase": clase_de(extension)})
                     except OSError:
                         continue
                     if len(carpetas) + len(archivos) >= MAX_ENTRADAS:
@@ -161,6 +166,14 @@ class SelectorEnPagina:
         orden = lambda x: [int(t) if t.isdigit() else t.casefold() for t in re.split(r"(\d+)", x["nombre"])]   # noqa: E731
         arriba = self._dentro(os.path.dirname(real)) if all(real != r for _, r in self.raices) else None
         return {"carpeta": real, "arriba": arriba, "entradas": sorted(carpetas, key=orden) + sorted(archivos, key=orden), "raices": raices}
+
+    def archivo_permitido(self, ruta):
+        """(ruta real, clase) si `ruta` es un archivo de las carpetas permitidas; si no, None. Es la misma cerca que listar():
+        ni «..» ni un enlace simbólico la saltan. La usa selector_miniatura."""
+        real = self._dentro(ruta)
+        if real is None or not os.path.isfile(real):
+            return None
+        return real, clase_de(os.path.splitext(real)[1])
 
     def responder(self, numero, valor):
         """Lo que eligió la persona (None = canceló). {"ok": True}, {"existe": True} (guardar sobre un archivo que ya está:
@@ -284,6 +297,27 @@ class SelectorAPI:
         if base.es_android() and "error" not in r:
             r["telefono"] = True                                     # la página aclara el permiso que hace falta para ver archivos
         return r
+
+    def selector_miniatura(self, ruta=None):
+        """La miniatura de una foto o un video de los que muestra el selector: {"imagen": "data:image/jpeg;base64,…", "origen"}, o
+        {"sin": True} si de ese archivo no hay imagen (un audio, un video roto). Solo de lo que está en las carpetas permitidas.
+        origen dice quién la armó («telefono», «motor» o «guardada»): lo mira la prueba del emulador."""
+        from api import base
+        s = base.SELECTOR
+        if s is None:
+            return {"error": "Acá se usa el selector de archivos del sistema."}
+        permitido = s.archivo_permitido(ruta) if isinstance(ruta, str) else None
+        if permitido is None:
+            return {"error": "Ese archivo no se puede elegir."}
+        real, clase = permitido
+        if clase not in ("video", "imagen"):
+            return {"sin": True}
+        import base64
+        from motor import miniaturas
+        datos, origen = miniaturas.miniatura_y_origen(real, clase, self.cache)
+        if not datos:
+            return {"sin": True}
+        return {"imagen": "data:image/jpeg;base64," + base64.b64encode(datos).decode("ascii"), "origen": origen}
 
     def selector_responder(self, numero, valor=None):
         from api import base

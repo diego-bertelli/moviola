@@ -51,7 +51,7 @@ Cuatro objetivos mandan sobre todo lo demás. El detalle está en [`REQUISITOS.m
 |          |                                       |                          |
 |          v                                       v                          |
 |   API                         ---->   Motor                                 |
-|   api/: 8 clases, 134 métodos         motor/: proyecto, exportar, IA        |
+|   api/: 8 clases, 135 métodos         motor/: proyecto, exportar, IA        |
 |                                                                             |
 +-----------------------------------------------------------------------------+
            |                                       ^
@@ -69,7 +69,7 @@ La página solo conoce al servidor. El servidor comprueba cada pedido y lo pasa 
 | Arranque y ventana | `app.py` | Junta la API, levanta el servidor y abre la ventana de pywebview. Si no puede, abre un navegador en modo aplicación |
 | Línea de comandos | `moviola.py`, `motor/lotes.py` | Recetas y lotes sin ventana |
 | Servidor | `motor/servidor.py` | Sirve la página, la API, los cuadros y el medio abierto. Deja montar otra aplicación bajo un prefijo |
-| API | `api/` (8 clases que `app.API` une) | 134 métodos por tema: proyecto, edición, medios, exportar, IA, descargas, sistema y selector |
+| API | `api/` (8 clases que `app.API` une) | 135 métodos por tema: proyecto, edición, medios, exportar, IA, descargas, sistema y selector |
 | Modelo de edición | `motor/proyecto.py`, `efectos.py`, `claves.py`, `subtitulos.py` | El proyecto, sus operaciones, la validación de un `.moviola` y el historial |
 | Lectura de video | `motor/cuadros.py`, `video.py`, `video_cli.py`, `proxy.py`, `tiras.py`, `audio.py` | Cuadros exactos, la copia liviana para reproducir, miniaturas y forma de onda. `cuadros.py` elige PyAV o ffprobe y FFmpeg |
 | Exportador | `motor/exportar.py`, `sin_recodificar.py`, `gpu.py`, `capacidades.py` | Arma el filtro, elige codificador, mide lo que sabe hacer el FFmpeg instalado |

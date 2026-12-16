@@ -31,6 +31,7 @@ Moviola defiende tres cosas: que nada salga de la computadora, que ningún archi
 | Una página ajena pide cuadros o medios | `Sec-Fetch-Site`, y la llave | `prueba_auditoria_fable`, `prueba_fotos_montadas` |
 | Un dominio que apunta a `127.0.0.1` (*DNS rebinding*) | Se comprueba `Host` | `prueba_servidor`, `prueba_fuzz_api` |
 | La página carga código ajeno o manda datos afuera | Política CSP: solo el propio servidor. Además, la página no usa `innerHTML` ni `eval` | `prueba_servidor` y `prueba_app`, la política |
+| La página pide la miniatura de un archivo de afuera de las carpetas del teléfono | `selector_miniatura` usa la misma cerca que `selector_listar`: ni «..» ni un enlace simbólico la saltan. FFmpeg la arma con la lista de protocolos de siempre y un tiempo máximo; el caché no guarda el nombre del archivo | `prueba_miniaturas` |
 | La página pide la ruta de archivos que nadie eligió | `rutas_soltadas` contesta solo lo que la persona soltó en la ventana en los últimos segundos, una sola vez, y solo archivos que existen. Para leer esa ruta en Linux no se afloja la política: la anota la ventana, no un `eval` en la página | `prueba_arrastre_app` |
 | Otra página mete a Moviola en un marco | `frame-ancestors 'none'` | `prueba_fotos_montadas` |
 | Pedir un archivo fuera de `web/` | Lista de extensiones y ruta sin salir de la carpeta | `prueba_servidor` |

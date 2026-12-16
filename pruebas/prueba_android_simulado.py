@@ -89,6 +89,9 @@ try:
     lista = llamar("selector_listar", destino)
     paso("selector", [e.get("activo"), pedido.get("modo"), sorted(x["nombre"] for x in lista.get("entradas", [])), [x["nombre"] for x in lista.get("raices", [])]])
     paso("selector_afuera", ["error" in llamar("selector_listar", datos), "error" in llamar("selector_responder", pedido.get("id"), os.path.join(libs, "libffmpeg.so"))])
+    m = llamar("selector_miniatura", src)
+    paso("miniatura", [str(m.get("imagen", ""))[:27], m.get("origen"), "error" in llamar("selector_miniatura", os.path.join(libs, "libffmpeg.so")),
+                       llamar("selector_miniatura", os.path.join(destino, "voz.mp3"))])
     llamar("selector_responder", pedido.get("id"), src); h.join(20)
     paso("selector_elegido", caja.get("r"))
     r = llamar("abrir", (caja.get("r") or {}).get("ruta") or src)
@@ -198,6 +201,8 @@ def main():
     ok(ps.get("selector") == [True, "uno", ["video.mp4", "voz.mp3"], ["Videos"]], "«Abrir» deja el pedido para la página, que ve la carpeta del teléfono", str(ps.get("selector")))
     ok(ps.get("selector_afuera") == [True, True], "ni la carpeta de datos de la app ni sus programas se pueden recorrer o elegir", str(ps.get("selector_afuera")))
     ok(ps.get("selector_elegido") == {"ruta": os.path.realpath(p("Movies", "video.mp4"))}, "y «Abrir» recibe el archivo elegido (sin tkinter)", str(ps.get("selector_elegido")))
+    ok(ps.get("miniatura") == ["data:image/jpeg;base64,/9j/", "motor", True, {"sin": True}],
+       "el selector entrega la miniatura del video (sin Java, la arma el FFmpeg de la app), no la de un programa de la app, y de un audio dice que no hay", str(ps.get("miniatura")))
 
     print("=== abrir, ver, editar y exportar ===")
     ok(ps.get("abrir") == "ok", "abre un video", str(ps.get("abrir")))
