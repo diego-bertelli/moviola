@@ -4,6 +4,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+## [1.5.1] - 2026-12-15
+
 ### Arreglado
 - **Frases que quedaban en castellano** con Moviola en otro idioma: 109 que el programa muestra y la lista no tenía, entre
   ellas «Detener», los avisos de lo que le falta a FFmpeg, los de YouTube y los del modo Fotos. Varias eran datos dentro de
@@ -21,13 +23,19 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   y se avisa, en vez de abrirla en Fotos y descartar el resto en silencio.
 - Los modelos de whisper se bajan de una revisión fija del repositorio y no de «main» (cada archivo ya se comprobaba por su
   SHA-256). En el modo Fotos de Linux, los componentes ya no se llaman «Aerografo».
+- **Windows: el cartel «Soltá el video acá» se quedaba puesto** después de soltar un video (también en la 1.5.0). Ahora se esconde con el primer movimiento del mouse.
+- **Windows: soltar archivos sobre el panel «Archivos» los suma al proyecto**, como en Linux (antes salía «Desde acá no puedo leer
+  la ruta…»). Soltarlos en cualquier otro lado abre el primero, como siempre. Se suman todos los que se sueltan.
+- El instalador de Windows ya no nombra «Aerografo» (dice «modo Fotos», en los diez idiomas), y la línea de autores es la misma
+  en todos lados: «Diego Bertelli y Claude (Anthropic)». En francés, la frase de «Para transcribir…» concuerda cuando faltan dos cosas.
+- El `CHANGELOG` de la 1.5.0 ya no dice «en prueba» para Android.
 - Código sin uso sacado (`tamano_salida`, `EXT_AUDIO` de `exportar.js`, dos reglas de estilo y una clase). La prueba de
   descargas ya no abre el gestor de archivos de verdad.
 
 ## [1.5.0] - 2026-12-14
 
 ### Agregado
-- **Moviola en Android, en prueba:** un APK para Android 7 o más nuevo, de 64 bits, que acompaña a la versión. Edita video, audio
+- **Moviola en Android:** un APK para Android 7 o más nuevo, de 64 bits, que acompaña a la versión. Edita video, audio
   y fotos, subtitula sin internet y baja de YouTube. Las demás funciones de IA todavía no están, y tampoco abre HEIC ni RAW,
   convierte HDR o AV1 ni estabiliza (la lista completa está en el manual). El emulador de GitHub lo prueba en
   Android 10 y 14.
