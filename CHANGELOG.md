@@ -4,6 +4,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+## [1.5.2] - 2026-12-16
+
 ### Agregado
 - **Android: el selector de archivos muestra miniaturas.** Era una lista de nombres, y en un teléfono no había forma de saber
   cuál de los «VID_2026…» era el que se buscaba. Ahora las fotos y los videos se ven en cuadrícula, con su miniatura, el peso y
@@ -26,6 +28,13 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 - **Android: una prueba que mira la página dentro de la app.** `android/probar_webview.py` se conecta al WebView del APK de
   prueba en el emulador y, con toques, abre el selector, mira la miniatura, elige un video y lo reproduce, con capturas. La
   prueba que había habla solo con el servidor. En Actions todavía avisa sin frenar, hasta verla pasar una vez.
+
+### Arreglado
+- **Las barras de avance de transcribir, traducir, editar por texto y los presets no se llenaban:** el riel se veía vacío hasta
+  el final y el avance solo estaba en el texto (la regla de estilo existía solo para las de exportar, YouTube y Fotos). Ahora
+  vale para cualquier riel.
+- **Bajar un modelo de subtítulos y cancelar dejaba el archivo a medias en Windows**, porque se lo intentaba borrar con el
+  archivo todavía abierto. Ahora se cierra y después se borra. (Hoy solo se baja desde Android; lo notó la prueba en Windows.)
 
 ## [1.5.1] - 2026-12-15
 
