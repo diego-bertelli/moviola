@@ -73,10 +73,13 @@ class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, 
                                 conocidos=_clases((fotos_mod, 'ErrorFoto')), inicial='ninguno', **comun)
         self.tr_descarga = Trabajo('bajando', 'una descarga', 'Ya hay una descarga en curso.', 'No pude bajar el video. ',
                                    conocidos=_clases((descargas_mod, 'ErrorDescarga')), **comun)
+        self.tr_modelo = Trabajo('bajando', 'la descarga de un modelo de subtítulos', 'Ya se está bajando un modelo.', 'No pude bajar el modelo. ',
+                                 conocidos=_clases((componentes_mod, 'ErrorComponente')),
+                                 registrar=_registrar, explicar=_explicar, cancelado=_clases((componentes_mod, 'Cancelado')) + (_Cancelado,))
         # En este orden se nombran en «¿cerrar igual?»: lo que más se pierde primero.
         self.fotos_app = None         # la aplicación del modo Fotos, cuando ya se usó (la crea montar_fotos)
         self.trabajos = (self.tr_export, self.tr_lote, self.tr_transcripcion, self.tr_traduccion, self.tr_seguimiento,
-                         self.tr_fotos, self.tr_descarga)
+                         self.tr_fotos, self.tr_descarga, self.tr_modelo)
         self._ultima_descarga = None
         self._ultimo_export = None    # lo que abre «Mostrar en la carpeta» (lo escribe exportar o un preset)
         self._traductor = None        # los modelos de traducción quedan cargados entre una traducción y otra
@@ -184,7 +187,9 @@ class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, 
              'elegir_carpeta': self.elegir_carpeta, 'mostrar_en_carpeta': self.mostrar_en_carpeta,
              # el selector de archivos dentro de la página (Android: api/selector.py)
              'selector_esperar': self.selector_esperar, 'selector_listar': self.selector_listar, 'selector_responder': self.selector_responder,
-             'selector_miniatura': self.selector_miniatura, 'selector_traer': self.selector_traer}
+             'selector_miniatura': self.selector_miniatura, 'selector_traer': self.selector_traer,
+             'modelos_estado': self.modelos_estado, 'modelo_bajar': self.modelo_bajar, 'modelo_bajar_estado': self.modelo_bajar_estado,
+             'modelo_bajar_cancelar': self.modelo_bajar_cancelar, 'modelo_borrar': self.modelo_borrar}
         # Operaciones de edicion: editar_dividir, editar_borrar_rango, editar_fade...
         for nombre in OPERACIONES_EDICION:
             m['editar_' + nombre] = (lambda *a, _n=nombre: self._editar(_n, *a))

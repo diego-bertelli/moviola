@@ -735,7 +735,10 @@ en *Ajustes → Aplicaciones → Moviola → Permisos*.
 - Las fotos **HEIC** y **RAW** las decodifica el propio teléfono (hace falta Android 9 o más nuevo). De RAW abre DNG y los
   formatos que ese teléfono entienda, con el revelado del teléfono. Las HEIC no conservan los datos de la cámara (fecha, modelo).
 - Los subtítulos usan un modelo chico, así que **se equivoca más**: conviene revisarlos. En inglés u otro idioma, elegí el
-  **idioma** antes de transcribir.
+  **idioma** antes de transcribir. En **Subtítulos → Cambiar el modelo…** podés bajar uno mejor: el **Mediano** (unos 490 MB) o
+  el **Grande** (unos 570 MB, el que usa la computadora; para teléfonos con mucha memoria). Se equivocan menos y tardan más. Son
+  archivos grandes: conviene bajarlos con wifi. Si la descarga se corta, **Seguir bajando** la retoma. Se usa siempre el mejor de
+  los que tengas; con **Borrar** se vuelve al anterior.
 - Mientras transcribe o exporta, Moviola mantiene el procesador despierto aunque apagues la pantalla. Gasta más batería.
 - La placa de video no se usa: el video se codifica con el procesador, así que tarda más.
 
@@ -751,7 +754,6 @@ en *Ajustes → Aplicaciones → Moviola → Permisos*.
 - Leer videos **AV1**.
 - Estabilizar y cambiar el tono de un audio.
 - Exportar en H.265, AV1, WebM, Opus u OGG.
-- Elegir un modelo de subtítulos más grande.
 
 ---
 

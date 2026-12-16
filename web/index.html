@@ -664,6 +664,22 @@
   </form>
 </dialog>
 
+<!-- ============ los modelos de subtitulos que se bajan (solo en el telefono) ============ -->
+<dialog id="dlg-modelos" aria-labelledby="mo-titulo">
+  <form method="dialog" id="mo-form" novalidate>
+    <h2 id="mo-titulo" class="exp__titulo">Modelos de subtítulos</h2>
+    <p class="exp__nota">Moviola trae un modelo chico: es rápido y se equivoca más. Acá podés bajar uno mejor. Se usa siempre el mejor de los que tengas. Son archivos grandes: conviene bajarlos con wifi.</p>
+    <ul id="mo-lista" class="mo__lista"></ul>
+    <p id="mo-estado" class="exp__estado" role="status" hidden></p>
+    <div class="exp__riel" id="mo-riel" aria-hidden="true" hidden><span id="mo-barra"></span></div>
+    <p id="mo-error" class="exp__error" role="alert" hidden></p>
+    <div class="exp__pie">
+      <button id="mo-cancelar" class="boton" type="button" hidden>Cancelar la descarga</button>
+      <button id="mo-cerrar" class="boton boton--primario" type="button">Cerrar</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- ============ subtitulos ============ -->
 <dialog id="dlg-subtitulos" aria-labelledby="sub-titulo">
   <form method="dialog" id="sub-form" novalidate>
@@ -678,6 +694,9 @@
         <label class="campo">Letras por frase
           <input type="range" id="sub-letras" min="10" max="80" step="2" value="32"><output id="sub-letras-valor">32</output></label>
       </div>
+      <p id="sub-modelo" class="exp__nota" hidden>
+        <span id="sub-modelo-uso"></span>
+        <button id="sub-modelo-cambiar" class="boton boton--chico" type="button" title="Bajar un modelo de subtítulos que se equivoque menos">Cambiar el modelo…</button></p>
       <p id="sub-motivo" class="exp__nota" hidden></p>
       <p id="sub-progreso-texto" class="exp__estado" role="status" hidden></p>
       <div class="exp__riel" id="sub-riel" aria-hidden="true" hidden><span id="sub-barra"></span></div>
@@ -953,6 +972,7 @@
 <script src="fotos.js"></script>
 <script src="silencios.js"></script>
 <script src="subtitulos.js"></script>
+<script src="modelos.js"></script>      <!-- los modelos de subtitulos que se bajan desde la app (solo actua en Android) -->
 <script src="acerca.js"></script>
 <script src="texto.js"></script>
 <script src="linea-tiempo.js"></script>

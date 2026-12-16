@@ -100,7 +100,7 @@ al final.
 | 3 | Más carpetas, recibir archivos de otras apps, importar proyectos, pellizco, capas de imagen en Fotos | Escrita. El pellizco y «Buscar en otra app…» del lado de la página y de Python, probados en Linux; **todo el Java (carpetas, «Abrir con», el selector de Android, los `<input type="file">`), sin correr**. Falta revisar los textos de PC con el teléfono en la mano |
 | 4 | FFmpeg completo: HDR, AV1, estabilizar, tono, más formatos al exportar | |
 | 5 | Abrir HEIC (y DNG) | Escrita: `aerografo/fotos/formatos.py` le pide la foto a `Fotos.java` (el `ImageDecoder` del teléfono, Android 9+), que la pasa a PNG. El lado de Python, probado en Linux con un decodificador de mentira (`prueba_formatos`); **el Java, sin correr** (`probar_emulador.py` abre una HEIC de 64 x 48) |
-| 6 | Bajar componentes en el teléfono, y modelos de subtítulos más grandes | |
+| 6 | Bajar componentes en el teléfono, y modelos de subtítulos más grandes | Hecha para los modelos de subtítulos (`motor/componentes.py`, `web/modelos.js`): todo es Python y página, y está probado en Linux con una conexión de mentira. **Sin probar: la conexión de verdad desde un teléfono** (que llegue a Hugging Face con los certificados que trae la app). El modelo `base` sigue viajando en el APK |
 | 7 | IA con ONNX: caras, fondo, seguir y elegir objetos, borrar, separar voz y música | Sin empezar: primero, un experimento con el modelo más chico |
 | 8 | IA con programas aparte: traducir subtítulos, limpiar la voz, agrandar, cámara lenta | Sin empezar |
 | 9 | Exportar con el codificador del teléfono | Sin empezar: FFmpeg corre como programa aparte, y MediaCodec puede no andar fuera de la máquina de Java, sobre todo desde Android 15 |

@@ -30,7 +30,7 @@ La página viaja con esta política: `default-src 'none'; script-src 'self'; sty
 
 ## La API
 
-Son 136 métodos. `app.API` hereda de ocho clases de `api/` y arma el diccionario que el servidor atiende: un método que no está ahí no existe para la página.
+Son 141 métodos. `app.API` hereda de ocho clases de `api/` y arma el diccionario que el servidor atiende: un método que no está ahí no existe para la página.
 
 | Clase | Archivo | Métodos | Ejemplos |
 | --- | --- | --- | --- |
@@ -39,7 +39,7 @@ Son 136 métodos. `app.API` hereda de ocho clases de `api/` y arma el diccionari
 | Operaciones de edición | `api/base.py`, `motor/proyecto.py` | 50 | `editar_dividir`, `editar_borrar_rango`, `editar_mover_clip`, `editar_deshacer`, `editar_subtitulos_poner` |
 | `MediosAPI` | `api/medios.py` | 16 | `agregar_medio`, `elegir_medios`, `rutas_soltadas`, `fotos_iniciar`, `proxy_estado`, `cuadro_a_fotos` |
 | `ExportarAPI` | `api/exportar.py` | 11 | `exportar_opciones`, `exportar_iniciar`, `exportar_estado`, `lote_iniciar`, `mostrar_en_carpeta` |
-| `IAAPI` | `api/ia.py` | 14 | `transcribir_iniciar`, `traducir_iniciar`, `objeto_seguir_iniciar`, `caras_cuadro`, `fondo_cuadro` |
+| `IAAPI` | `api/ia.py` | 19 | `transcribir_iniciar`, `traducir_iniciar`, `objeto_seguir_iniciar`, `caras_cuadro`, `fondo_cuadro`, `modelos_estado`, `modelo_bajar` |
 | `DescargasAPI` | `api/descargas.py` | 5 | `descargar_iniciar`, `descargar_estado`, `descargar_cancelar` |
 | `SistemaAPI` | `api/sistema.py` | 10 | `acerca_de`, `gpu_estado`, `gpu_modo`, `idiomas`, `idioma_elegir`, `hay_modo_fotos` |
 | `SelectorAPI` | `api/selector.py` | 5 | `selector_esperar`, `selector_listar`, `selector_miniatura`, `selector_traer`, `selector_responder` |

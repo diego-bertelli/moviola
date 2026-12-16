@@ -406,6 +406,7 @@ async function abrirSubtitulos() {
   sb.motivo.textContent = sb.puede ? '' : r.transcripcion.motivo;
   sb.transcribir.disabled = !sb.puede;
   sb.rutaAlAbrir = S.ruta;
+  moPrepararLinea();                    // en el teléfono: qué modelo se usa y el botón para bajar uno mejor (modelos.js)
   prepararTraduccion(r.traduccion);
   construirEstilo();
   pintarFrases();

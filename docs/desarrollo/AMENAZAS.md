@@ -62,6 +62,7 @@ Moviola defiende tres cosas: que nada salga de la computadora, que ningún archi
 | Un programa con el mismo nombre en la carpeta actual | Se ejecuta por ruta completa, nunca por nombre suelto | `prueba_revision`, `prueba_auditoria_fable` |
 | Programas que quedan corriendo al cerrar | Se cierran con Moviola | `prueba_hijos` |
 | Alguien usa las variables de prueba para cambiar un programa por otro | Una copia instalada las ignora | `prueba_auditoria_fable` |
+| Android: un modelo de subtítulos cambiado en el camino, o la página pide bajar otra cosa | `motor/componentes.py` solo baja lo que está en su catálogo: la dirección (con la revisión fija del repositorio), el tamaño y la suma SHA-256 están en el programa, los mismos del instalador; la página manda solo la clave. Siempre https, también después de una redirección. Lo que llega se instala solo si el tamaño y la suma coinciden; si no, se borra | `prueba_componentes` |
 | Un zip que escribe fuera de su carpeta | Cada entrada se resuelve y se compara con la carpeta de destino | `prueba_deb` |
 | Una biblioteca que le avisa a su fabricante por su cuenta | ONNX Runtime corre con `ORT_DISABLE_TELEMETRY`, puesta antes de cargarlo. En Linux, la 1.32.0 guardaba un identificador del equipo y buscaba un servidor de Microsoft | `prueba_privacidad` |
 
@@ -72,6 +73,7 @@ Moviola defiende tres cosas: que nada salga de la computadora, que ningún archi
 | Al usar el programa | Nada |  |
 | Al tocar «Bajar de YouTube» | yt-dlp, que ejecuta con Deno el JavaScript de YouTube | YouTube |
 | Al instalar | El instalador de Windows o `moviola-componentes` en Linux | GitHub, Hugging Face, PyPI y Microsoft (WebView2) |
+| Android: al tocar «Bajar el modelo» en *Subtítulos → Cambiar el modelo…* | Moviola (`motor/componentes.py`), sin mandar ningún dato | Hugging Face (y el almacén de archivos al que redirige) |
 
 Moviola no guarda datos de uso, no tiene cuentas y no manda informes de errores. El registro `editor.log` queda en el disco.
 

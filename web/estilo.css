@@ -1789,3 +1789,18 @@ body.modo-fotos #barra .acel, body.modo-fotos #btn-presets, body.modo-fotos #met
   body.modo-fotos { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
   body.modo-fotos #modo-fotos { order: 1; flex: 1 1 auto; height: auto; }
 }
+
+/* ---------- los modelos de subtítulos que se bajan desde la app (solo en el teléfono) ---------- */
+#dlg-modelos { width: min(520px, 94vw); padding: 0; color: var(--texto-1); background: var(--panel); border: 1px solid var(--borde-fuerte); border-radius: 16px; box-shadow: 0 24px 60px rgba(4, 3, 12, .7); }
+#dlg-modelos::backdrop { background: rgba(10, 8, 20, .7); }
+#mo-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 20px 22px; box-sizing: border-box; }
+#mo-form * { box-sizing: border-box; }
+#mo-form [hidden] { display: none; }
+.mo__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.mo__fila { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--panel-alto); border: 1px solid var(--borde); border-radius: 10px; }
+.mo__texto { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 8px; }
+.mo__peso { font-size: 12px; color: var(--texto-2); }
+.mo__nota { grid-column: 1 / -1; font-size: 12.5px; line-height: 1.4; color: var(--texto-2); }
+.mo__fila .boton { flex: 0 0 auto; }
+#sub-modelo { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+#sub-modelo[hidden] { display: none; }

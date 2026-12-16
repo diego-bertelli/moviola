@@ -303,6 +303,7 @@ def buscar_modelo():
     carpetas = [os.path.expanduser(os.path.join("~", "whisper-modelos")), os.path.expanduser(os.path.join("~", "whisper.cpp", "models"))]
     if _carpeta_programas():
         carpetas.append(os.path.join(_carpeta_programas(), "whisper-modelos"))      # Linux: donde los deja moviola-componentes
+        carpetas.append(os.path.join(_carpeta_programas(), "whisper-bajados"))      # Android: los que se bajan desde la app (motor/componentes.py)
     orden = ("large-v3-turbo", "large-v3", "medium", "small", "base", "tiny")
     halladas = []
     for c in carpetas:

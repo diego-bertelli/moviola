@@ -195,6 +195,7 @@ medidores_mod = _opcional('medidores')
 capitulos_mod = _opcional('capitulos')
 escenas_mod = _opcional('escenas')
 subtitulos_mod = _opcional('subtitulos')
+componentes_mod = _opcional('componentes')    # los modelos de subtítulos que el teléfono baja desde la app
 traducir_mod = _opcional('traducir')
 lotes_mod = _opcional('lotes')
 proxy_mod = _opcional('proxy')                # sin el proxy la app anda igual: solo no suena lo que el WebView no reproduce
