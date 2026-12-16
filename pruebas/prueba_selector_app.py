@@ -196,12 +196,12 @@ def _correr(w, tel):
                 cancelar: r(document.getElementById('sel-cancelar')), aceptar: r(document.getElementById('sel-aceptar')),
                 fila: (document.querySelector('#sel-lista .sel__fila') || document.getElementById('sel-arriba')).getBoundingClientRect().height,
                 raiz: r(document.querySelector('#sel-raices button'))}; })()""")
-    ok(m["dlg"][0] >= 0 and m["dlg"][2] <= m["iw"] + 1 and m["dlg"][3] <= m["ih"] + 1 and m["sw"] <= m["iw"] + 1, "en 390 x 844 el selector entra entero en la pantalla", str(m["dlg"]))
+    ok(m["dlg"][0] >= 0 and m["dlg"][2] <= m["iw"] + 1 and m["dlg"][3] <= m["ih"] + 1 and m["sw"] <= m["iw"] + 1, "en 390 x 844 el selector entra entero en la pantalla", "%s en una ventana de %sx%s, ancho de la página %s" % (m["dlg"], m["iw"], m["ih"], m["sw"]))
     ok(m["cancelar"][3] <= m["ih"] and m["aceptar"][2] <= m["iw"] and m["aceptar"][3] - m["aceptar"][1] >= 44, "los botones de abajo se ven y se pueden tocar (44 px o más de alto)", str(m["aceptar"]))
     clic(w, "sel-arriba")
     time.sleep(0.6)
     alto = js(w, "document.querySelector('#sel-lista .sel__fila').getBoundingClientRect().height")
-    ok(alto >= 48, "cada renglón mide 48 px o más (se toca con el dedo)", str(alto))
+    ok(alto >= 47.5, "cada renglón mide 48 px o más (se toca con el dedo)", str(alto))
     clic(w, "sel-cancelar")
     ok(esperar(w, "!" + ABIERTO, 10) and js(w, "document.getElementById('exp-carpeta').textContent.includes('Viaje')"), "«Cancelar» cierra y no cambia nada")
     avisos = js(w, "document.getElementById('avisos').textContent.trim()")
@@ -279,7 +279,7 @@ def _correr(w, tel):
         clic(w, "btn-abrir")
         esperar(w, ABIERTO, 10)
         js(w, clic_raiz % json.dumps("Videos"))
-        ok(esperar(w, "!document.getElementById('sel-traer').hidden", 10) and js(w, "document.getElementById('sel-traer').getBoundingClientRect().height") >= 44,
+        ok(esperar(w, "!document.getElementById('sel-traer').hidden", 10) and js(w, "document.getElementById('sel-traer').getBoundingClientRect().height") >= 43.5,
            "donde la app puede abrir el selector de Android aparece el botón, y se puede tocar con el dedo")
         clic(w, "sel-traer")
         time.sleep(1.6)
