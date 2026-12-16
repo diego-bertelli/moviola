@@ -136,7 +136,6 @@ def bajar(clave, cancelar=None, avisar=None):
 
     def cortar():
         if cancelar is not None and cancelar.is_set():
-            _quitar(parcial)                        # cancelar es querer: no se guarda el resto
             raise Cancelado()
 
     try:
@@ -165,6 +164,7 @@ def bajar(clave, cancelar=None, avisar=None):
                     h.update(bloque)
                     avisar(min(0.99, hecho / total))
     except Cancelado:
+        _quitar(parcial)                            # cancelar es querer: no se guarda el resto (ya cerrado el archivo: en Windows no se borra abierto)
         raise
     except (OSError, ValueError) as e:              # urllib.error.URLError y los cortes de la conexión son OSError
         if isinstance(e, OSError) and getattr(e, "errno", None) == 28:

@@ -43,11 +43,12 @@ os.environ.setdefault("EDITOR_SIN_GPU", "1")
 TMP = tempfile.mkdtemp(prefix="prueba-componentes-")
 os.environ["EDITOR_AJUSTES"] = os.path.join(TMP, "ajustes.json")
 os.environ["XDG_DATA_HOME"] = os.path.join(TMP, "datos")
-os.environ["HOME"] = os.path.join(TMP, "casa")
+os.environ["HOME"] = os.environ["USERPROFILE"] = os.path.join(TMP, "casa")      # que ~/whisper-modelos no encuentre nada de esta PC
+os.environ["LOCALAPPDATA"] = os.path.join(TMP, "datos", "moviola")              # Windows: carpeta_programas() sale de acá
 os.environ.pop("WHISPER_MODEL", None)
 os.makedirs(os.environ["HOME"])
 
-from motor import componentes, subtitulos  # noqa: E402
+from motor import carpeta_programas, componentes, subtitulos  # noqa: E402
 from internet_de_mentira import Internet, Respuesta  # noqa: E402
 
 FALLAS = []
@@ -92,7 +93,7 @@ def main():
     carpeta = componentes.carpeta()
     destino = os.path.join(carpeta, "ggml-small.bin")
     parcial = destino + ".parcial"
-    ok(carpeta == os.path.join(TMP, "datos", "moviola", "programas", "whisper-bajados"), "los bajados van a su carpeta, aparte de los de la app", carpeta)
+    ok(carpeta == os.path.join(carpeta_programas(), "whisper-bajados"), "los bajados van a su carpeta, aparte de los de la app", carpeta)
 
     print("=== 2. solo se instala lo que coincide ===")
     avances = []
@@ -202,7 +203,7 @@ def main():
        and not componentes._empieza_en(Respuesta(b"", 200, "bytes 100-999/1000"), 100), "solo se sigue si el servidor confirma desde qué byte manda")
 
     print("=== 5. el modelo bajado es el que se usa ===")
-    de_la_app = os.path.join(TMP, "datos", "moviola", "programas", "whisper-modelos")
+    de_la_app = os.path.join(carpeta_programas(), "whisper-modelos")
     os.makedirs(de_la_app)
     with open(os.path.join(de_la_app, "ggml-base.bin"), "wb") as f:
         f.write(b"base")

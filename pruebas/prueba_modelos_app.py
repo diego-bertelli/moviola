@@ -30,6 +30,9 @@ os.environ.setdefault("EDITOR_SIN_GPU", "1")
 TMP = tempfile.mkdtemp(prefix="prueba-modelos-app-")
 os.environ["EDITOR_AJUSTES"] = os.path.join(TMP, "ajustes.json")
 os.environ["XDG_DATA_HOME"] = os.path.join(TMP, "datos")
+os.environ["HOME"] = os.environ["USERPROFILE"] = os.path.join(TMP, "casa")      # que ~/whisper-modelos no encuentre nada de esta PC
+os.environ["LOCALAPPDATA"] = os.path.join(TMP, "datos", "moviola")              # Windows: carpeta_programas() sale de acá
+os.makedirs(os.environ["HOME"])
 os.environ.pop("WHISPER_MODEL", None)
 
 import webview  # noqa: E402
@@ -37,7 +40,7 @@ if os.name != "nt":
     os.environ.setdefault("MOVIOLA_PRUEBA_EVAL", "1")      # Linux: evaluate_js usa eval() y la CSP lo frena
 
 import app  # noqa: E402
-from motor import componentes  # noqa: E402
+from motor import carpeta_programas, componentes  # noqa: E402
 import prueba_exportar as ex  # noqa: E402
 from internet_de_mentira import Internet  # noqa: E402
 
@@ -186,7 +189,7 @@ def main():
     de_verdad = dict(componentes.CATALOGO)
     componentes.CATALOGO.clear()
     componentes.CATALOGO.update({"small": ("ggml-small.bin", len(MODELO), SUMA), "turbo-q5": ("ggml-large-v3-turbo-q5_0.bin", len(MODELO), SUMA)})
-    de_la_app = os.path.join(TMP, "datos", "moviola", "programas", "whisper-modelos")
+    de_la_app = os.path.join(carpeta_programas(), "whisper-modelos")
     os.makedirs(de_la_app)
     with open(os.path.join(de_la_app, "ggml-base.bin"), "wb") as f:
         f.write(b"base")
