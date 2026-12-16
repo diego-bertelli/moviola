@@ -249,5 +249,8 @@
  "La máscara es demasiado grande.": "La maschera è troppo grande.",
  "La calidad es un número entero de 1 a 100.": "La qualità è un numero intero da 1 a 100.",
  "El tamaño máximo es un número entero de 16 a 100000.": "La dimensione massima è un numero intero da 16 a 100000.",
- "El recorte es demasiado chico.": "Il ritaglio è troppo piccolo."
+ "El recorte es demasiado chico.": "Il ritaglio è troppo piccolo.",
+ "El teléfono no pudo abrir esa foto HEIC.": "Il telefono non è riuscito ad aprire quella foto HEIC.",
+ "El teléfono no pudo abrir esa foto RAW.": "Il telefono non è riuscito ad aprire quella foto RAW.",
+ "Para abrir fotos HEIC falta el módulo pillow-heif (pip install pillow-heif).": "Per aprire foto HEIC manca il modulo pillow-heif (pip install pillow-heif)."
 }

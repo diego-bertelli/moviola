@@ -106,7 +106,7 @@ class Proyecto:
                 img, ex = formatos.abrir_raw(datos), formatos.exif_de(datos)   # LibRaw ya aplica el giro
                 crudo = ex.tobytes() if ex is not None else b""
             else:
-                img = formatos.abrir_imagen(io.BytesIO(datos))
+                img = formatos.abrir_foto(datos)
                 crudo = img.getexif().tobytes()
             exif = Image.Exif()                # copia: preparar() todavía necesita el giro original
             if crudo:
@@ -195,10 +195,12 @@ class Proyecto:
         if len(self.imagenes) >= MAX_IMAGENES_CAPA:
             raise ErrorProyecto("Ya hay demasiadas imágenes en capas (el máximo es %d)." % MAX_IMAGENES_CAPA)
         try:
-            img = formatos.abrir_imagen(io.BytesIO(datos))
+            img = formatos.abrir_foto(datos)
             img = imagen.preparar(img)
         except (Image.DecompressionBombError, Image.DecompressionBombWarning):
             raise ErrorProyecto("La imagen es demasiado grande.")
+        except formatos.ErrorFormato as e:
+            raise ErrorProyecto(str(e))
         except Exception as e:
             raise ErrorProyecto("No pude abrir ese archivo como imagen (%s)." % (e.__class__.__name__,))
         img = imagen.reducir(img, LADO_IMAGEN_CAPA).convert("RGBA")

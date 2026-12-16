@@ -249,5 +249,8 @@
  "La máscara es demasiado grande.": "蒙版太大。",
  "La calidad es un número entero de 1 a 100.": "质量是 1 到 100 之间的整数。",
  "El tamaño máximo es un número entero de 16 a 100000.": "最大尺寸是 16 到 100000 之间的整数。",
- "El recorte es demasiado chico.": "裁剪区域太小。"
+ "El recorte es demasiado chico.": "裁剪区域太小。",
+ "El teléfono no pudo abrir esa foto HEIC.": "手机无法打开这张 HEIC 照片。",
+ "El teléfono no pudo abrir esa foto RAW.": "手机无法打开这张 RAW 照片。",
+ "Para abrir fotos HEIC falta el módulo pillow-heif (pip install pillow-heif).": "要打开 HEIC 照片，缺少 pillow-heif 模块（pip install pillow-heif）。"
 }

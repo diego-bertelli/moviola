@@ -249,5 +249,8 @@
  "La máscara es demasiado grande.": "マスクが大きすぎます。",
  "La calidad es un número entero de 1 a 100.": "品質は 1〜100 の整数です。",
  "El tamaño máximo es un número entero de 16 a 100000.": "最大サイズは 16〜100000 の整数です。",
- "El recorte es demasiado chico.": "切り抜き範囲が小さすぎます。"
+ "El recorte es demasiado chico.": "切り抜き範囲が小さすぎます。",
+ "El teléfono no pudo abrir esa foto HEIC.": "この HEIC 写真をスマートフォンで開けませんでした。",
+ "El teléfono no pudo abrir esa foto RAW.": "この RAW 写真をスマートフォンで開けませんでした。",
+ "Para abrir fotos HEIC falta el módulo pillow-heif (pip install pillow-heif).": "HEIC 写真を開くには pillow-heif モジュールが必要です（pip install pillow-heif）。"
 }

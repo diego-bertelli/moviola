@@ -249,5 +249,8 @@
  "La máscara es demasiado grande.": "Маска слишком большая.",
  "La calidad es un número entero de 1 a 100.": "Качество — целое число от 1 до 100.",
  "El tamaño máximo es un número entero de 16 a 100000.": "Максимальный размер — целое число от 16 до 100000.",
- "El recorte es demasiado chico.": "Область обрезки слишком мала."
+ "El recorte es demasiado chico.": "Область обрезки слишком мала.",
+ "El teléfono no pudo abrir esa foto HEIC.": "Телефон не смог открыть это фото HEIC.",
+ "El teléfono no pudo abrir esa foto RAW.": "Телефон не смог открыть это фото RAW.",
+ "Para abrir fotos HEIC falta el módulo pillow-heif (pip install pillow-heif).": "Чтобы открывать фото HEIC, не хватает модуля pillow-heif (pip install pillow-heif)."
 }

@@ -16,6 +16,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   **Compartir** y **Abrir con** → Moviola abren el archivo.
 - **Android: dos dedos acercan y alejan la línea de tiempo**, y en el modo Fotos ya se puede sumar una imagen como capa o como
   fondo.
+- **Android: el modo Fotos abre HEIC y RAW.** Las decodifica el teléfono (Android 9 o más nuevo): HEIC/HEIF, DNG y los RAW que
+  ese teléfono entienda. En la computadora, una HEIC sin `pillow-heif` instalado ahora dice qué falta en vez de «no pude abrir».
 - **Android: una prueba que mira la página dentro de la app.** `android/probar_webview.py` se conecta al WebView del APK de
   prueba en el emulador y, con toques, abre el selector, mira la miniatura, elige un video y lo reproduce, con capturas. La
   prueba que había habla solo con el servidor. En Actions todavía avisa sin frenar, hasta verla pasar una vez.

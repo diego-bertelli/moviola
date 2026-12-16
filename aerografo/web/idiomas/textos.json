@@ -249,5 +249,8 @@
  "La máscara es demasiado grande.": "",
  "La calidad es un número entero de 1 a 100.": "",
  "El tamaño máximo es un número entero de 16 a 100000.": "",
- "El recorte es demasiado chico.": ""
+ "El recorte es demasiado chico.": "",
+ "El teléfono no pudo abrir esa foto HEIC.": "",
+ "El teléfono no pudo abrir esa foto RAW.": "",
+ "Para abrir fotos HEIC falta el módulo pillow-heif (pip install pillow-heif).": ""
 }

@@ -732,6 +732,8 @@ en *Ajustes → Aplicaciones → Moviola → Permisos*.
 - Desde la galería o un gestor de archivos, **Compartir** o **Abrir con** → Moviola abre ese video, audio o foto.
 - En la línea de tiempo, **dos dedos** acercan y alejan (además de los botones − y +).
 - Para ver lo que exportaste, tocá **Ver**: se abre con el reproductor o visor que tengas. También aparece en la galería.
+- Las fotos **HEIC** y **RAW** las decodifica el propio teléfono (hace falta Android 9 o más nuevo). De RAW abre DNG y los
+  formatos que ese teléfono entienda, con el revelado del teléfono. Las HEIC no conservan los datos de la cámara (fecha, modelo).
 - Los subtítulos usan un modelo chico, así que **se equivoca más**: conviene revisarlos. En inglés u otro idioma, elegí el
   **idioma** antes de transcribir.
 - Mientras transcribe o exporta, Moviola mantiene el procesador despierto aunque apagues la pantalla. Gasta más batería.
@@ -745,7 +747,6 @@ en *Ajustes → Aplicaciones → Moviola → Permisos*.
 
 **Tampoco anda todavía, aunque en la computadora sí:**
 
-- Abrir fotos **HEIC** y **RAW**. Si la cámara del teléfono guarda en HEIC, elegí JPG en sus ajustes.
 - Convertir videos **HDR**, que muchos teléfonos graban: conviene desactivar el HDR en la cámara.
 - Leer videos **AV1**.
 - Estabilizar y cambiar el tono de un audio.

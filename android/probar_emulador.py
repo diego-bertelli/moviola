@@ -12,6 +12,7 @@ con `run-as`; el de verdad no), y desde esta PC hace por HTTP, a través de `adb
 Sale con 0 si todo anduvo; si no, 1 (e imprime el registro de la app).
 """
 
+import base64
 import http.client
 import json
 import os
@@ -24,6 +25,15 @@ import time
 
 PAQUETE = "io.github.diegobertelli.moviola"
 fallas = []
+
+
+# Una foto HEIC de 64 x 48 (mitad roja, mitad verde), hecha con pillow-heif: para ver que el teléfono la decodifica para Fotos.
+HEIC = ("AAAAHGZ0eXBoZWljAAAAAG1pZjFoZWljbWlhZgAAAX1tZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAACJpbG9jAAAAAERAAAEA"
+        "AQAAAAABoQABAAAAAAAAAG4AAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABodmMxAAAAAA5waXRtAAAAAAABAAAA/WlwcnAAAADdaXBjbwAAAHZodmND"
+        "AQNwAAAAkAAAAAAAHvAA/P34+AAADwNgAAEAGEABDAH//wNwAAADAJAAAAMAAAMAHroCQGEAAQAqQgEBA3AAAAMAkAAAAwAAAwAeoCCBBZbq5Ka5uAhoMCAA"
+        "AAMDIAAAAwAhYgABAAZEAcFzwIkAAAATY29scm5jbHgAAQANAAaAAAAAFGlzcGUAAAAAAAAAQAAAAEAAAAAoY2xhcAAAAEAAAAABAAAAMAAAAAEAAAAAAAAA"
+        "Av////AAAAACAAAAEHBpeGkAAAAAAwgICAAAABhpcG1hAAAAAAAAAAEAAQWBAgMFhAAAAHZtZGF0AAAAaigBrwngOSMkv//40n//9/QeQ/YKWcE4/KFB84//"
+        "/GCnURjWLKhaUu84FrrLaCrEY73gFHbP3hKLsz8Wuz5udMoxek1Y/DDH33Ut5C/TGijde7PGSC4ve73FWAcue8Z+HzebUSOwCdcjlbc=")
 
 
 def ok(cond, nombre, detalle=""):
@@ -278,6 +288,19 @@ def main():
     ex = fotos("exportar", {"carpeta": est.get("salida"), "formato": "jpg", "calidad": 90})
     ok(ex.get("ok") is True and "Pictures/Moviola" in str(ex.get("ruta")), "exporta a «Imágenes»", "%s %s" % (ex.get("ruta"), ex.get("error") or ""))
     ok(bool(ex.get("ruta")) and adb("shell", "ls", str(ex.get("ruta"))).returncode == 0, "el JPG quedó escrito en el teléfono")
+    # HEIC: el Python de la app no la sabe abrir; la decodifica el teléfono (Fotos.java) desde Android 9
+    heic = os.path.join(tempfile.gettempdir(), "prueba.heic")
+    with open(heic, "wb") as f:
+        f.write(base64.b64decode(HEIC))
+    adb("push", heic, "/sdcard/DCIM/Camera/prueba.heic")
+    ab = fotos("abrir_ruta", {"ruta": "/sdcard/DCIM/Camera/prueba.heic"})
+    if ab.get("error") == "El teléfono no pudo abrir esa foto HEIC.":
+        # el pedido llegó a Fotos.java y volvió con «no pude»: este emulador no decodifica HEIC (o es anterior a Android 9)
+        print("  DATO  este emulador no decodifica HEIC: no se pudo ver una abierta", flush=True)
+    else:
+        p = ab.get("proyecto") or {}
+        ok(ab.get("ok") is True and [p.get("ancho"), p.get("alto")] == [64, 48], "abre una foto HEIC (la decodifica el teléfono)",
+           "%s %s" % (ab.get("error") or "", {k: p.get(k) for k in ("ancho", "alto")}))
 
     print("=== bajar de YouTube (sin salir a internet) ===")
     d = llamar("descarga_herramienta")
