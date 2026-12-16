@@ -1630,5 +1630,12 @@
  "No pude leer la ruta del archivo soltado. Usá el botón Abrir.": "Не удалось прочитать путь перетащенного файла. Используйте кнопку «Открыть».",
  "Más nuevos primero": "Сначала новые",
  "Por nombre": "По имени",
- "Cambiar el orden de los archivos": "Изменить порядок файлов"
+ "Cambiar el orden de los archivos": "Изменить порядок файлов",
+ "Buscar en otra app…": "Найти в другом приложении…",
+ "Elegir un archivo de la nube, de otra aplicación o un proyecto traído de la computadora": "Выбрать файл из облака, из другого приложения или проект, перенесённый с компьютера",
+ "No pude abrir el selector del teléfono.": "Не удалось открыть выбор файлов телефона.",
+ "No pude traer ese archivo.": "Не удалось получить этот файл.",
+ "Recibidos": "Полученные",
+ "Memoria del teléfono": "Память телефона",
+ "Tarjeta SD": "SD-карта"
 }

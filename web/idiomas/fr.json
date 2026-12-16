@@ -1630,5 +1630,12 @@
  "No pude leer la ruta del archivo soltado. Usá el botón Abrir.": "Je n'ai pas pu lire le chemin du fichier déposé. Utilisez le bouton Ouvrir.",
  "Más nuevos primero": "Les plus récents d'abord",
  "Por nombre": "Par nom",
- "Cambiar el orden de los archivos": "Changer l'ordre des fichiers"
+ "Cambiar el orden de los archivos": "Changer l'ordre des fichiers",
+ "Buscar en otra app…": "Chercher dans une autre appli…",
+ "Elegir un archivo de la nube, de otra aplicación o un proyecto traído de la computadora": "Choisir un fichier du cloud, d'une autre appli ou un projet apporté de l'ordinateur",
+ "No pude abrir el selector del teléfono.": "Je n'ai pas pu ouvrir le sélecteur du téléphone.",
+ "No pude traer ese archivo.": "Je n'ai pas pu récupérer ce fichier.",
+ "Recibidos": "Reçus",
+ "Memoria del teléfono": "Mémoire du téléphone",
+ "Tarjeta SD": "Carte SD"
 }

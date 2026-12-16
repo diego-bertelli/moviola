@@ -1630,5 +1630,12 @@
  "No pude leer la ruta del archivo soltado. Usá el botón Abrir.": "Non sono riuscito a leggere il percorso del file trascinato. Usa il pulsante Apri.",
  "Más nuevos primero": "Prima i più recenti",
  "Por nombre": "Per nome",
- "Cambiar el orden de los archivos": "Cambia l'ordine dei file"
+ "Cambiar el orden de los archivos": "Cambia l'ordine dei file",
+ "Buscar en otra app…": "Cerca in un'altra app…",
+ "Elegir un archivo de la nube, de otra aplicación o un proyecto traído de la computadora": "Scegli un file dal cloud, da un'altra app o un progetto portato dal computer",
+ "No pude abrir el selector del teléfono.": "Non sono riuscito ad aprire il selettore del telefono.",
+ "No pude traer ese archivo.": "Non sono riuscito a portare questo file.",
+ "Recibidos": "Ricevuti",
+ "Memoria del teléfono": "Memoria del telefono",
+ "Tarjeta SD": "Scheda SD"
 }

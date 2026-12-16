@@ -35,6 +35,8 @@ CLASES = {
     "imagen": frozenset(".jpg .jpeg .png .bmp .gif .tif .tiff .webp .heic .heif".split()),
 }
 NO_SE_PUEDE_ACA = "En esa carpeta el teléfono no deja guardar este tipo de archivo. Elegí otra."
+ESPERA_TRAER = 900.0             # un cuarto de hora para elegir algo en el selector de Android; después se da por cancelado
+buscar_afuera = None             # las pruebas ponen acá una función () -> bool en lugar de la que abre el selector de Android
 
 
 def clase_de(extension):
@@ -68,6 +70,8 @@ class SelectorEnPagina:
         self._n = 0
         self._cierres = 0            # cuántas veces se llamó a cancelar(): despierta a la página que esperaba un pedido
         self._ultima = None          # la última carpeta donde se eligió algo: el próximo selector abre ahí
+        self._traer = 0              # cuántas veces se pidió un archivo de afuera (traer): cada pedido espera el suyo
+        self._traido = _NADA         # lo que contestó la app para el pedido en curso
 
     # ------------------------------------------------------------ del lado del programa
 
@@ -166,6 +170,40 @@ class SelectorEnPagina:
         orden = lambda x: [int(t) if t.isdigit() else t.casefold() for t in re.split(r"(\d+)", x["nombre"])]   # noqa: E731
         arriba = self._dentro(os.path.dirname(real)) if all(real != r for _, r in self.raices) else None
         return {"carpeta": real, "arriba": arriba, "entradas": sorted(carpetas, key=orden) + sorted(archivos, key=orden), "raices": raices}
+
+    def traer(self, lanzar, espera=ESPERA_TRAER):
+        """Un archivo que las carpetas permitidas no muestran (está en la nube, en otra app, o es un proyecto traído de la PC).
+        lanzar() abre el selector del sistema y devuelve False si no pudo; la app averigua la ruta del archivo elegido —o lo
+        copia a una carpeta permitida— y la entrega con traido(). Devuelve {"ruta", "nombre", "carpeta", "clase"}, {"cancelado":
+        True} o {"error"}. Lo que llega se comprueba igual que todo: tiene que ser un archivo de las carpetas permitidas."""
+        with self._cond:
+            self._traer += 1
+            yo, cierres = self._traer, self._cierres
+            self._traido = _NADA
+        try:
+            abierto = bool(lanzar())
+        except Exception:
+            abierto = False
+        if not abierto:
+            return {"error": "No pude abrir el selector del teléfono."}
+        with self._cond:
+            self._cond.wait_for(lambda: self._traido is not _NADA or self._traer != yo or self._cierres != cierres, espera)
+            valor = self._traido if self._traer == yo else _NADA
+            if self._traer == yo:
+                self._traido = _NADA
+        if valor is _NADA or not valor:
+            return {"cancelado": True}
+        permitido = self.archivo_permitido(valor)
+        if permitido is None:
+            return {"error": "No pude traer ese archivo."}
+        real, clase = permitido
+        return {"ruta": real, "nombre": os.path.basename(real), "carpeta": os.path.dirname(real), "clase": clase}
+
+    def traido(self, ruta):
+        """Lo llama la app (android/python/arranque.py) con la ruta de lo que se eligió afuera; "" si no se eligió nada."""
+        with self._cond:
+            self._traido = str(ruta or "")
+            self._cond.notify_all()
 
     def archivo_permitido(self, ruta):
         """(ruta real, clase) si `ruta` es un archivo de las carpetas permitidas; si no, None. Es la misma cerca que listar():
@@ -278,6 +316,11 @@ def _extensiones(tipos):
     return sorted(juntas) if juntas else None
 
 
+def _buscar_en_android():
+    from java import jclass                                          # el puente con Java de Chaquopy: solo existe en el teléfono
+    return bool(jclass("io.github.diegobertelli.moviola.Recibir").buscar())
+
+
 class SelectorAPI:
     """Lo que la página puede pedir (ver app.API.metodos). Sin selector en la página (Windows, Linux), contestan que no hay."""
 
@@ -296,7 +339,18 @@ class SelectorAPI:
         r = s.listar(carpeta if isinstance(carpeta, str) else None)
         if base.es_android() and "error" not in r:
             r["telefono"] = True                                     # la página aclara el permiso que hace falta para ver archivos
+        if (base.es_android() or buscar_afuera is not None) and "error" not in r:
+            r["traer"] = True                                        # y ofrece «Buscar en otra app…» (selector_traer)
         return r
+
+    def selector_traer(self):
+        """«Buscar en otra app…»: abre el selector de Android y espera lo que se elija. Solo en el teléfono."""
+        from api import base
+        s = base.SELECTOR
+        lanzar = buscar_afuera or (_buscar_en_android if base.es_android() else None)
+        if s is None or lanzar is None:
+            return {"error": "Acá se usa el selector de archivos del sistema."}
+        return s.traer(lanzar)
 
     def selector_miniatura(self, ruta=None):
         """La miniatura de una foto o un video de los que muestra el selector: {"imagen": "data:image/jpeg;base64,…", "origen"}, o

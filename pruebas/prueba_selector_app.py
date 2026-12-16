@@ -262,8 +262,49 @@ def _correr(w, tel):
     d = [listo, js(w, "document.getElementById('sel-lista').classList.contains('sel__lista--cuadricula')"),
          js(w, "!!document.querySelector('#sel-lista .sel__mini')"), js(w, "window.__minis") == pedidas]
     ok(d == [True, False, False, True], "una carpeta sin fotos ni videos sigue siendo una lista: sin miniaturas, y no pide ninguna", str(d) + " " + str(js(w, FILAS)))
+    ok(js(w, "document.getElementById('sel-traer').hidden") is True, "en una PC no aparece «Buscar en otra app…»")
     clic(w, "sel-cancelar")
     ok(esperar(w, "!" + ABIERTO, 10), "«Cancelar» cierra")
+
+    print("=== 7. «Buscar en otra app…» (el selector de Android, acá de mentira) ===")
+    import threading
+    afuera = {"valor": ""}
+
+    def abrir_el_de_android():                       # hace de la app: un rato después «la persona eligió» lo que diga afuera["valor"]
+        threading.Timer(0.6, lambda: base.SELECTOR.traido(afuera["valor"])).start()
+        return True
+
+    selector.buscar_afuera = abrir_el_de_android
+    try:
+        clic(w, "btn-abrir")
+        esperar(w, ABIERTO, 10)
+        js(w, clic_raiz % json.dumps("Videos"))
+        ok(esperar(w, "!document.getElementById('sel-traer').hidden", 10) and js(w, "document.getElementById('sel-traer').getBoundingClientRect().height") >= 44,
+           "donde la app puede abrir el selector de Android aparece el botón, y se puede tocar con el dedo")
+        clic(w, "sel-traer")
+        time.sleep(1.6)
+        ok(js(w, ABIERTO) and js(w, "document.getElementById('sel-error').hidden"), "si allá no se elige nada, el selector sigue abierto y sin error")
+        afuera["valor"] = os.path.join(os.path.dirname(tel), "afuera.mp4")
+        clic(w, "sel-traer")
+        ok(esperar(w, "!document.getElementById('sel-error').hidden", 10) and js(w, ABIERTO), "si llega algo de afuera de las carpetas permitidas, lo dice y no lo abre",
+           js(w, "document.getElementById('sel-error').textContent"))
+        afuera["valor"] = os.path.join(movies, "Viaje", "playa.mp4")
+        clic(w, "sel-traer")
+        ok(esperar(w, "!" + ABIERTO, 15) and esperar(w, "S.ruta === %s" % json.dumps(real(os.path.join(movies, "Viaje", "playa.mp4"))), 30),
+           "lo que se elige allá se abre como si se hubiera tocado en la lista", str(js(w, "S.ruta")))
+        clic(w, "btn-agregar-videos")
+        esperar(w, ABIERTO, 10)
+        js(w, clic_raiz % json.dumps("Descargas"))        # desde otra carpeta: al traerlo se va a la del archivo
+        time.sleep(0.6)
+        afuera["valor"] = os.path.join(movies, "clip 2.mp4")
+        clic(w, "sel-traer")
+        ok(esperar(w, CUANTOS + " === '1 elegido'", 10) and filas_son(w, ["Muchas", "Viaje", "clip 10.mp4", "clip 2.mp4"])
+           and js(w, "[...document.querySelectorAll('#sel-lista .sel__fila[aria-pressed=\\\"true\\\"]')].map((b) => b.querySelector('.sel__nombre-fila').textContent)") == ["clip 2.mp4"],
+           "al elegir varios, lo traído queda marcado y se muestra su carpeta", str(js(w, CUANTOS)))
+        clic(w, "sel-cancelar")
+        ok(esperar(w, "!" + ABIERTO, 10), "«Cancelar» cierra")
+    finally:
+        selector.buscar_afuera = None
     ok(not os.path.exists(os.path.join(RAIZ, "ultimo-error.log")), "no se escribió ultimo-error.log")
 
 

@@ -100,6 +100,17 @@ def iniciar(datos, cache, programas, carpetas=(), programa=None):
         return servidor.url_inicio()
 
 
+def traido(ruta):
+    """Lo llama la app (Recibir.java) cuando la persona eligió un archivo con el selector de Android, después de «Buscar en otra
+    app…»: la ruta del archivo (el original, o la copia que hizo la app), o "" si no eligió nada. Nunca falla."""
+    try:
+        from api import base
+        if base.SELECTOR is not None:
+            base.SELECTOR.traido(str(ruta or ""))
+    except Exception:
+        pass
+
+
 def ocupada():
     """True si hay una exportación u otro trabajo largo en curso (la app no tiene que cortar el servicio)."""
     api = _estado.get("api")

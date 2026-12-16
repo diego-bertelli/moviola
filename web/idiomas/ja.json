@@ -1630,5 +1630,12 @@
  "No pude leer la ruta del archivo soltado. Usá el botón Abrir.": "ドロップされたファイルのパスを読み取れませんでした。「開く」ボタンを使ってください。",
  "Más nuevos primero": "新しい順",
  "Por nombre": "名前順",
- "Cambiar el orden de los archivos": "ファイルの並び順を変える"
+ "Cambiar el orden de los archivos": "ファイルの並び順を変える",
+ "Buscar en otra app…": "ほかのアプリで探す…",
+ "Elegir un archivo de la nube, de otra aplicación o un proyecto traído de la computadora": "クラウドやほかのアプリのファイル、またはパソコンから持ってきたプロジェクトを選ぶ",
+ "No pude abrir el selector del teléfono.": "スマートフォンのファイル選択画面を開けませんでした。",
+ "No pude traer ese archivo.": "そのファイルを取り込めませんでした。",
+ "Recibidos": "受け取ったもの",
+ "Memoria del teléfono": "本体ストレージ",
+ "Tarjeta SD": "SD カード"
 }

@@ -203,7 +203,26 @@ def main():
     s.responder(caja["pedido"]["id"], None)
     respuesta(caja)
 
-    print("=== 8. por la API ===")
+    print("=== 8. traer un archivo de afuera («Buscar en otra app…») ===")
+    def entrega(valor, espera=0.3):
+        """Hace de la app: abre «el selector de Android» y, un rato después, entrega lo que se eligió."""
+        def lanzar():
+            threading.Timer(espera, lambda: s.traido(valor)).start()
+            return True
+        return lanzar
+
+    r = s.traer(entrega(v1))
+    ok(r == {"ruta": real(v1), "nombre": "viaje 2.mp4", "carpeta": real(movies), "clase": "video"}, "lo que entrega la app llega con su ruta, su carpeta y su clase", str(r))
+    ok(s.traer(entrega("")) == {"cancelado": True}, "si no se eligió nada, «cancelado»")
+    r = [s.traer(entrega(x)) for x in (secreto, os.path.join(movies, "..", "..", "privada", "llave.mp4"), movies, os.path.join(movies, "no-esta.mp4"), "viaje 2.mp4")]
+    ok(all("error" in x and "ruta" not in x for x in r), "si la app entrega algo de afuera de las carpetas permitidas (o una carpeta, o nada que exista), error", str(r)[:120])
+    ok("error" in s.traer(lambda: False) and "error" in s.traer(lambda: 1 / 0), "si el selector de Android no se pudo abrir, error (sin quedarse esperando)")
+    t0 = time.time()
+    ok(s.traer(lambda: True, espera=0.4) == {"cancelado": True} and time.time() - t0 < 3, "si la app nunca contesta, se da por cancelado al pasar el tiempo")
+    s.traido(v1)                                     # una respuesta que llega tarde, sin nadie esperando
+    ok(s.traer(entrega("")) == {"cancelado": True}, "una respuesta que llegó tarde no se le entrega al pedido siguiente")
+
+    print("=== 9. por la API ===")
     import app
     from api import base
     api = app.API()
@@ -222,8 +241,8 @@ def main():
         return json.loads(d) if d[:1] in b"{[" else {"http": r.status}
 
     try:
-        ok(llamar("selector_esperar") == {"activo": False} and "error" in llamar("selector_listar", movies) and "error" in llamar("selector_responder", 1, v1),
-           "en una PC (sin selector de la página) contestan que no hay, enseguida")
+        ok(llamar("selector_esperar") == {"activo": False} and "error" in llamar("selector_listar", movies) and "error" in llamar("selector_responder", 1, v1)
+           and "error" in llamar("selector_traer"), "en una PC (sin selector de la página) contestan que no hay, enseguida")
         base.SELECTOR = s
         caja = {}
         h = threading.Thread(target=lambda: caja.update(r=llamar("elegir_archivo")), daemon=True)
@@ -232,6 +251,13 @@ def main():
         p = r.get("pedido") or {}
         ok(r.get("activo") is True and p.get("modo") == "uno" and str(p.get("titulo")).startswith("Abrir"), "«Abrir» deja el pedido y la página lo recibe", str(p)[:120])
         ok("viaje 2.mp4" in [x["nombre"] for x in llamar("selector_listar", movies).get("entradas", [])], "lista por la API")
+        ok("traer" not in llamar("selector_listar", movies) and "error" in llamar("selector_traer"), "en una PC no se ofrece «Buscar en otra app…», y pedirlo da error")
+        selector.buscar_afuera = entrega(v2)
+        try:
+            ok(llamar("selector_listar", movies).get("traer") is True and llamar("selector_traer").get("ruta") == real(v2),
+               "donde la app puede abrir el selector de Android se ofrece, y lo elegido llega por la API")
+        finally:
+            selector.buscar_afuera = None
         ok("error" in llamar("selector_listar", privada) and "error" in llamar("selector_responder", p.get("id"), secreto), "tampoco por la API sale de lo permitido")
         ok("error" in llamar("selector_responder", "1", v1) and "error" in llamar("selector_responder", True, v1) and "error" in llamar("selector_responder"),
            "un pedido mal armado: error claro")

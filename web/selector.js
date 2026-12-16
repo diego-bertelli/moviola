@@ -15,7 +15,7 @@
 const sel = {
   dlg: $('dlg-selector'), titulo: $('sel-titulo'), raices: $('sel-raices'), arriba: $('sel-arriba'), donde: $('sel-carpeta'),
   lista: $('sel-lista'), vacia: $('sel-vacia'), permiso: $('sel-permiso'), campo: $('sel-nombre-campo'), nombre: $('sel-nombre'), error: $('sel-error'),
-  cancelar: $('sel-cancelar'), aceptar: $('sel-aceptar'), cuantos: $('sel-cuantos'), orden: $('sel-orden'),
+  cancelar: $('sel-cancelar'), aceptar: $('sel-aceptar'), cuantos: $('sel-cuantos'), orden: $('sel-orden'), traer: $('sel-traer'),
   pedido: null, carpeta: null, subir: null, elegidos: [], reemplazar: false, alTerminar: null, ocupado: false,
   entradas: [], porFecha: true,
   // las miniaturas: se piden solo para lo que se ve, de a pocas, y lo ya pedido se recuerda mientras Moviola está abierta
@@ -45,6 +45,7 @@ function selBotones() {
   sel.aceptar.disabled = sel.ocupado || (p.modo === 'varios' ? !sel.elegidos.length
     : p.modo === 'carpeta' ? !sel.carpeta : !sel.carpeta || !sel.nombre.value.trim());
   sel.arriba.disabled = sel.ocupado || !sel.carpeta;
+  sel.traer.disabled = sel.ocupado;
   const n = p.modo === 'varios' ? sel.elegidos.length : 0;      // puede haber elegidos en carpetas que ahora no se ven
   sel.cuantos.hidden = !n;
   sel.cuantos.textContent = n === 1 ? '1 elegido' : n ? n + ' elegidos' : '';
@@ -169,6 +170,8 @@ async function selIr(carpeta) {
   selDibujar();
   // la aclaración del permiso es para cuando no se ve ningún archivo: con archivos a la vista le saca lugar a las miniaturas
   sel.permiso.hidden = !r.telefono || sel.entradas.some((e) => !e.carpeta);
+  // lo que Moviola no ve por su ruta (la nube, otra app, un proyecto traído de la PC) se busca con el selector de Android
+  sel.traer.hidden = !r.traer || !sel.pedido || (sel.pedido.modo !== 'uno' && sel.pedido.modo !== 'varios');
   selBotones();
 }
 
@@ -226,6 +229,23 @@ async function selContestar(valor) {
   if (listo) listo();
 }
 
+/* «Buscar en otra app…»: el selector de Android. Lo que se elige llega como una ruta más (el motor lo ubica o lo copia) y se
+   contesta igual que si se hubiera tocado en la lista. */
+async function selTraer() {
+  const p = sel.pedido;
+  if (!p || sel.ocupado) return;
+  let r;
+  sel.ocupado = true; selAviso(''); selBotones();
+  try { r = await llamar('selector_traer'); } catch (err) { r = { error: 'No pude traer ese archivo.' }; }
+  sel.ocupado = false;
+  if (sel.pedido !== p) return;                       // mientras tanto se cerró el selector
+  if (!r || r.error) { selAviso((r && r.error) || 'No pude traer ese archivo.'); selBotones(); return; }
+  if (r.cancelado || !r.ruta) { selBotones(); return; }
+  if (p.modo === 'uno') { selContestar(r.ruta); return; }
+  if (!sel.elegidos.includes(r.ruta)) sel.elegidos.push(r.ruta);
+  selIr(r.carpeta);                                   // se muestra dónde quedó, ya marcado
+}
+
 function selAceptar() {
   const p = sel.pedido;
   if (!p) return;
@@ -247,6 +267,7 @@ function selMostrar(pedido) {
 }
 
 sel.orden.addEventListener('click', () => { sel.porFecha = !sel.porFecha; selDibujar(); });
+sel.traer.addEventListener('click', selTraer);
 sel.arriba.addEventListener('click', () => selIr(sel.subir));         // desde una carpeta permitida vuelve al punto de partida
 sel.aceptar.addEventListener('click', selAceptar);
 sel.cancelar.addEventListener('click', () => selContestar(null));

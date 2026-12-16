@@ -1630,5 +1630,12 @@
  "No pude leer la ruta del archivo soltado. Usá el botón Abrir.": "I couldn't read the path of the dropped file. Use the Open button.",
  "Más nuevos primero": "Newest first",
  "Por nombre": "By name",
- "Cambiar el orden de los archivos": "Change the order of the files"
+ "Cambiar el orden de los archivos": "Change the order of the files",
+ "Buscar en otra app…": "Look in another app…",
+ "Elegir un archivo de la nube, de otra aplicación o un proyecto traído de la computadora": "Choose a file from the cloud, from another app, or a project brought from the computer",
+ "No pude abrir el selector del teléfono.": "I couldn't open the phone's file picker.",
+ "No pude traer ese archivo.": "I couldn't bring that file.",
+ "Recibidos": "Received",
+ "Memoria del teléfono": "Phone storage",
+ "Tarjeta SD": "SD card"
 }

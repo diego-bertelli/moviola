@@ -1630,5 +1630,12 @@
  "No pude leer la ruta del archivo soltado. Usá el botón Abrir.": "无法读取拖入文件的路径。请使用「打开」按钮。",
  "Más nuevos primero": "最新的在前",
  "Por nombre": "按名称",
- "Cambiar el orden de los archivos": "更改文件的排序"
+ "Cambiar el orden de los archivos": "更改文件的排序",
+ "Buscar en otra app…": "在其他应用中查找…",
+ "Elegir un archivo de la nube, de otra aplicación o un proyecto traído de la computadora": "选择云端、其他应用中的文件，或从电脑带来的项目",
+ "No pude abrir el selector del teléfono.": "无法打开手机的文件选择器。",
+ "No pude traer ese archivo.": "无法取得该文件。",
+ "Recibidos": "已接收",
+ "Memoria del teléfono": "手机存储",
+ "Tarjeta SD": "SD 卡"
 }

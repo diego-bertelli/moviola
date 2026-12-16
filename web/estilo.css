@@ -1736,7 +1736,8 @@ dialog[open] { max-height: 94vh; max-height: 94dvh; }
 /* con fotos o videos, en cuadrícula y con miniatura (las carpetas siguen de lado a lado, arriba) */
 .sel__carpeta { flex: 1 1 auto; }
 .sel__orden { flex: none; }
-.sel__orden[hidden] { display: none; }
+.sel__orden[hidden], .sel__traer[hidden] { display: none; }
+.sel__traer { align-self: flex-start; min-height: 44px; }
 .sel__lista--cuadricula { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; align-content: start; }
 .sel__lista--cuadricula > li { grid-column: 1 / -1; min-width: 0; }
 .sel__lista--cuadricula > li.sel__celda { grid-column: auto; }

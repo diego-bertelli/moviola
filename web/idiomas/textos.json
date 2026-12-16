@@ -1630,5 +1630,12 @@
  "No pude leer la ruta del archivo soltado. Usá el botón Abrir.": "",
  "Más nuevos primero": "",
  "Por nombre": "",
- "Cambiar el orden de los archivos": ""
+ "Cambiar el orden de los archivos": "",
+ "Buscar en otra app…": "",
+ "Elegir un archivo de la nube, de otra aplicación o un proyecto traído de la computadora": "",
+ "No pude abrir el selector del teléfono.": "",
+ "No pude traer ese archivo.": "",
+ "Recibidos": "",
+ "Memoria del teléfono": "",
+ "Tarjeta SD": ""
 }

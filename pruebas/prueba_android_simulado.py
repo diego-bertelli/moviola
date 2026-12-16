@@ -92,6 +92,9 @@ try:
     m = llamar("selector_miniatura", src)
     paso("miniatura", [str(m.get("imagen", ""))[:27], m.get("origen"), "error" in llamar("selector_miniatura", os.path.join(libs, "libffmpeg.so")),
                        llamar("selector_miniatura", os.path.join(destino, "voz.mp3"))])
+    import arranque as _arranque
+    _arranque.traido("no hay nadie esperando")                       # no tiene que fallar
+    paso("traer", [llamar("selector_listar", destino).get("traer"), llamar("selector_traer")])
     llamar("selector_responder", pedido.get("id"), src); h.join(20)
     paso("selector_elegido", caja.get("r"))
     r = llamar("abrir", (caja.get("r") or {}).get("ruta") or src)
@@ -203,6 +206,9 @@ def main():
     ok(ps.get("selector_elegido") == {"ruta": os.path.realpath(p("Movies", "video.mp4"))}, "y «Abrir» recibe el archivo elegido (sin tkinter)", str(ps.get("selector_elegido")))
     ok(ps.get("miniatura") == ["data:image/jpeg;base64,/9j/", "motor", True, {"sin": True}],
        "el selector entrega la miniatura del video (sin Java, la arma el FFmpeg de la app), no la de un programa de la app, y de un audio dice que no hay", str(ps.get("miniatura")))
+
+    ok(ps.get("traer") == [True, {"error": "No pude abrir el selector del teléfono."}],
+       "en el teléfono se ofrece «Buscar en otra app…»; acá no hay Java que abra el selector de Android, y lo dice sin quedarse esperando", str(ps.get("traer")))
 
     print("=== abrir, ver, editar y exportar ===")
     ok(ps.get("abrir") == "ok", "abre un video", str(ps.get("abrir")))
