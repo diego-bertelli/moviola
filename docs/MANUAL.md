@@ -740,8 +740,9 @@ en *Ajustes → Aplicaciones → Moviola → Permisos*.
   archivos grandes: conviene bajarlos con wifi. Si la descarga se corta, **Seguir bajando** la retoma. Se usa siempre el mejor de
   los que tengas; con **Borrar** se vuelve al anterior.
 - Mientras transcribe o exporta, Moviola mantiene el procesador despierto aunque apagues la pantalla. Gasta más batería.
-- La placa de video no se usa: el video se codifica con el procesador, así que tarda más. Exportar en **H.265**, **AV1** o
-  **WebM** tarda bastante más que en H.264.
+- La placa de video no se usa: el video se codifica con el procesador, así que tarda más. Exportar en **WebM** (o en H.265, donde
+  está) tarda bastante más que en H.264. En esta versión el teléfono todavía no exporta en **AV1**, y en los teléfonos de 64 bits
+  (casi todos) tampoco en **H.265**: la app solo ofrece los formatos que su FFmpeg trae.
 
 **Lo que todavía no anda en el teléfono** (contesta «Todavía no viene en la versión para el teléfono»):
 

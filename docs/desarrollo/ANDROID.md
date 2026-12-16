@@ -141,7 +141,7 @@ corrieron contra él 41 pruebas del motor: fallaron 22. Con lo que se agregó a 
 | zimg | videos HDR (los que graban muchos teléfonos): `zscale` | agregada con `CON_EXTRAS` (ver abajo) |
 | vid.stab | estabilizar | ídem |
 | rubberband | el efecto «Cambiar el tono» | ídem |
-| x265, SVT-AV1, libvpx, libopus, libvorbis | exportar H.265, AV1, WebM, Opus, OGG | ídem (Moviola no los ofrece si no están) |
+| x265, SVT-AV1, libvpx, libopus, libvorbis | exportar H.265, AV1, WebM, Opus, OGG | ídem (Moviola no los ofrece si no están). **En la corrida de Actions del 16/12/2026 SVT-AV1 no enlazó (los dos ABI) y x265 no armó en arm64-v8a** (el ensamblador no reconoce `armv8-a`): el APK exporta WebM, Opus y OGG, y H.265 solo en x86_64. Falta arreglar x265 en arm64 y SVT-AV1 |
 | dav1d | leer videos AV1 | ídem |
 
 **`CON_EXTRAS` (16 de diciembre de 2026).** Las nueve bibliotecas de abajo de la tabla se arman una por una, cada una por el

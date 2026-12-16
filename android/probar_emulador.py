@@ -320,8 +320,10 @@ def main():
         # el pedido llegó a Fotos.java y volvió con «no pude»: este emulador no decodifica HEIC (o es anterior a Android 9)
         print("  DATO  este emulador no decodifica HEIC: no se pudo ver una abierta", flush=True)
     else:
+        # 64 x 48 si el decodificador respeta el recorte (clap) de la imagen; 64 x 64 (lo que mide la imagen codificada) si no:
+        # el emulador de Android 14 da 64 x 64. Lo que se comprueba es que el teléfono la abrió, no el recorte.
         p = ab.get("proyecto") or {}
-        ok(ab.get("ok") is True and [p.get("ancho"), p.get("alto")] == [64, 48], "abre una foto HEIC (la decodifica el teléfono)",
+        ok(ab.get("ok") is True and [p.get("ancho"), p.get("alto")] in ([64, 48], [64, 64]), "abre una foto HEIC (la decodifica el teléfono)",
            "%s %s" % (ab.get("error") or "", {k: p.get(k) for k in ("ancho", "alto")}))
 
     print("=== bajar de YouTube (sin salir a internet) ===")
