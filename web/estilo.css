@@ -1062,6 +1062,9 @@ select { color-scheme: dark; }
 .exp__pie { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
 
 .exp__riel { height: 10px; border-radius: 5px; background: var(--filo); border: 1px solid var(--borde); overflow: hidden; }
+/* El relleno de cualquier barra de avance. Las de transcribir, traducir, editar por texto y los presets no tenían esta regla
+   (solo la tenían, por su id, las de exportar, YouTube y las fotos): se veía el riel vacío y el porcentaje solo en el texto. */
+.exp__riel > span { display: block; height: 100%; width: 0; border-radius: 5px; background: var(--coral); transition: width .25s linear; }
 #exp-barra, #yt-barra { display: block; height: 100%; width: 0; border-radius: 5px; background: var(--coral); transition: width .25s linear; }
 
 #exp-resultado-lineas { margin: 0; padding-left: 18px; font-size: 12.5px; line-height: 1.6; color: var(--texto-2); }
