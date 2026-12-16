@@ -1667,5 +1667,8 @@
  "Modelo: {}.": "模型：{}。",
  "Mediano": "中",
  "Grande": "大",
- "Instalado.": "已安装。"
+ "Instalado.": "已安装。",
+ "ONNX Runtime no pudo abrir el modelo {}: {}": "ONNX Runtime 无法打开模型 {}：{}",
+ "ONNX Runtime del teléfono: la entrada {} es de un tipo que no se puede pasar: {}": "手机上的 ONNX Runtime：输入 {} 的类型无法传递：{}",
+ "ONNX Runtime del teléfono: una salida es de un tipo que no se puede leer: {}": "手机上的 ONNX Runtime：某个输出的类型无法读取：{}"
 }

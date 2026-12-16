@@ -63,6 +63,11 @@ android {
     lint { abortOnError = false; checkReleaseBuilds = false }
 }
 
+dependencies {
+    // ONNX Runtime para Android (la IA del teléfono: Onnx.java). Lo baja android/obtener-recursos.sh, por versión y suma, a libs/.
+    implementation(files("libs/onnxruntime-android-1.32.0.aar"))
+}
+
 chaquopy {
     defaultConfig {
         version = "3.13"

@@ -142,8 +142,9 @@ jobs:
           path: |
             android/app/src/main/assets
             android/app/wheels
+            android/app/libs
           key: recursos-${{ hashFiles('android/obtener-recursos.sh') }}
-      - name: Bajar las letras y el modelo de whisper (cada archivo, comprobado por su SHA-256)
+      - name: Bajar las letras, el modelo de whisper y ONNX Runtime (cada archivo, comprobado por su suma)
         if: steps.recursos.outputs.cache-hit != 'true'
         run: bash android/obtener-recursos.sh
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
@@ -189,6 +190,13 @@ jobs:
           if "$BT/aapt2" dump badging Moviola-android.apk | grep -q "application-debuggable"; then
             echo "::error::el APK que se publica es debuggable"; exit 1
           fi
+          # Privacidad: la telemetría de ONNX Runtime (AndroidManifest.xml la saca) no puede quedar en ninguno de los dos
+          for f in Moviola-android-debug.apk Moviola-android.apk; do
+            if "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$f" | grep -qi "TelemetryInitializer\|ACCESS_NETWORK_STATE"; then
+              echo "::error::$f trae la telemetría de ONNX Runtime"; exit 1
+            fi
+            unzip -l "$f" | grep -q "lib/arm64-v8a/libonnxruntime.so" || { echo "::error::$f no trae ONNX Runtime"; exit 1; }
+          done
           # los dos tienen que salir con la misma firma (si no, no se podría pasar de uno al otro ni instalar encima de la versión anterior)
           for f in Moviola-android-debug.apk Moviola-android.apk; do "$BT/apksigner" verify --print-certs "$f" | grep "SHA-256 digest" | sed "s|^|$f: |"; done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2

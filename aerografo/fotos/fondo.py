@@ -58,11 +58,8 @@ def buscar(modelo="persona"):
 
 
 def hay_motor():
-    try:
-        import onnxruntime  # noqa: F401
-        return True
-    except Exception:
-        return False
+    from motor import onnx as _onnx         # en el teléfono, ONNX Runtime de Java (motor/onnx.py)
+    return _onnx.disponible()
 
 
 def falta(modelo="persona"):
@@ -100,7 +97,10 @@ def _verificar(modelo, ruta):
 
 
 def _sesion(ruta, gpu):
-    import onnxruntime as ort
+    from motor import onnx as _onnx
+    ort = _onnx.cargar()
+    if ort is None:
+        raise ImportError("onnxruntime")
     ort.set_default_logger_severity(3)
     opciones = ort.SessionOptions()
     opciones.enable_mem_pattern = False               # DirectML lo pide

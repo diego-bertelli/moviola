@@ -1667,5 +1667,8 @@
  "Modelo: {}.": "Modelo: {}.",
  "Mediano": "Mediano",
  "Grande": "Grande",
- "Instalado.": "Instalado."
+ "Instalado.": "Instalado.",
+ "ONNX Runtime no pudo abrir el modelo {}: {}": "ONNX Runtime no pudo abrir el modelo {}: {}",
+ "ONNX Runtime del teléfono: la entrada {} es de un tipo que no se puede pasar: {}": "ONNX Runtime del teléfono: la entrada {} es de un tipo que no se puede pasar: {}",
+ "ONNX Runtime del teléfono: una salida es de un tipo que no se puede leer: {}": "ONNX Runtime del teléfono: una salida es de un tipo que no se puede leer: {}"
 }

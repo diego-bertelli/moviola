@@ -1667,5 +1667,8 @@
  "Modelo: {}.": "モデル：{}。",
  "Mediano": "中",
  "Grande": "大",
- "Instalado.": "インストール済み。"
+ "Instalado.": "インストール済み。",
+ "ONNX Runtime no pudo abrir el modelo {}: {}": "ONNX Runtime がモデル {} を開けませんでした：{}",
+ "ONNX Runtime del teléfono: la entrada {} es de un tipo que no se puede pasar: {}": "スマートフォンの ONNX Runtime：入力 {} は渡せない型です：{}",
+ "ONNX Runtime del teléfono: una salida es de un tipo que no se puede leer: {}": "スマートフォンの ONNX Runtime：出力の一つが読めない型です：{}"
 }

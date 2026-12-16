@@ -36,11 +36,8 @@ class ErrorSeleccion(RuntimeError):
 
 
 def hay_motor():
-    try:
-        import onnxruntime  # noqa: F401
-        return True
-    except Exception:
-        return False
+    from motor import onnx as _onnx         # en el teléfono, ONNX Runtime de Java (motor/onnx.py)
+    return _onnx.disponible()
 
 
 def buscar():
@@ -165,7 +162,10 @@ class Selector:
             self._falso = mod.Selector()
             return
         try:
-            import onnxruntime as ort
+            from motor import onnx as _onnx
+            ort = _onnx.cargar()
+            if ort is None:
+                raise ImportError("onnxruntime")
         except Exception:
             raise ErrorSeleccion(falta())
         ort.set_default_logger_severity(3)

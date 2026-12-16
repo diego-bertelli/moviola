@@ -1667,5 +1667,8 @@
  "Modelo: {}.": "Модель: {}.",
  "Mediano": "Средняя",
  "Grande": "Большая",
- "Instalado.": "Установлена."
+ "Instalado.": "Установлена.",
+ "ONNX Runtime no pudo abrir el modelo {}: {}": "ONNX Runtime не смог открыть модель {}: {}",
+ "ONNX Runtime del teléfono: la entrada {} es de un tipo que no se puede pasar: {}": "ONNX Runtime на телефоне: вход {} имеет тип, который нельзя передать: {}",
+ "ONNX Runtime del teléfono: una salida es de un tipo que no se puede leer: {}": "ONNX Runtime на телефоне: один из выходов имеет тип, который нельзя прочитать: {}"
 }

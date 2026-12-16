@@ -6,6 +6,15 @@
 from api.base import *  # noqa: F401,F403
 
 
+def _version_onnx():
+    """En el teléfono, la versión de ONNX Runtime de Java (motor/onnx.py); en la computadora la da el paquete de Python."""
+    try:
+        from motor import onnx
+        return onnx.version()
+    except Exception:
+        return ''
+
+
 def _modelos_de_fotos():
     """Los modelos de IA propios del modo Fotos que estén en esta computadora, con su licencia."""
     carpeta = os.path.join(AQUI, 'aerografo')
@@ -215,7 +224,7 @@ class SistemaAPI:
                 {'nombre': 'FFmpeg', 'licencia': 'GPL v3'}, {'nombre': 'PyAV ' + v('av'), 'licencia': 'BSD'},
                 {'nombre': 'pywebview ' + v('pywebview'), 'licencia': 'BSD'}, {'nombre': 'Pillow ' + v('pillow'), 'licencia': 'MIT-CMU'},
                 {'nombre': 'NumPy ' + v('numpy'), 'licencia': 'BSD'},
-                {'nombre': 'ONNX Runtime ' + (v('onnxruntime-directml') or v('onnxruntime')), 'licencia': 'MIT'},
+                {'nombre': 'ONNX Runtime ' + (v('onnxruntime-directml') or v('onnxruntime') or _version_onnx()), 'licencia': 'MIT'},
                 {'nombre': 'CTranslate2 ' + v('ctranslate2'), 'licencia': 'MIT'}, {'nombre': 'SentencePiece ' + v('sentencepiece'), 'licencia': 'Apache-2.0'},
                 {'nombre': 'Python ' + sys.version.split()[0], 'licencia': 'PSF'}]
             + ([{'nombre': 'yt-dlp ' + yt_telefono, 'licencia': 'Unlicense'}, {'nombre': 'yt-dlp-ejs', 'licencia': 'Unlicense'},

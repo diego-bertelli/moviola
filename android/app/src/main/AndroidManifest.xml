@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Android exige este permiso para abrir cualquier socket, también el del servidor local (127.0.0.1). La app no se conecta a
          nada de afuera: res/xml/red.xml solo deja pasar 127.0.0.1. -->
@@ -17,6 +18,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Que el procesador no se duerma mientras se exporta, transcribe o baja (no se le pregunta nada a la persona) -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- ONNX Runtime para Android puede traer telemetría de Microsoft, y con ella este permiso: Moviola no lo pide (ver abajo) -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
     <!-- requestLegacyExternalStorage: solo cuenta en Android 10. Ahí, sin esto, una app no puede abrir por su ruta NINGÚN archivo
          de la memoria compartida (ni con el permiso de lectura), y Moviola le pasa rutas a FFmpeg. Desde Android 11 las rutas
@@ -63,5 +66,13 @@
             android:name=".MoviolaService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- Privacidad: ONNX Runtime para Android (desde la 1.32) puede traer telemetría de Microsoft, que arranca sola con la app
+             por este provider y manda datos de uso. Moviola no manda nada a ningún lado: se saca (si el .aar no lo trae, no pasa
+             nada). Además Onnx.java la apaga, y el flujo de Actions falla si el APK todavía la nombra. -->
+        <provider
+            android:name="ai.onnxruntime.TelemetryInitializer"
+            android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
+            tools:node="remove" />
     </application>
 </manifest>
