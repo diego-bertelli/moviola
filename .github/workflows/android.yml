@@ -108,9 +108,41 @@ jobs:
           path: salida-quickjs/
           if-no-files-found: error
 
+  deepfilter:
+    # EXPERIMENTO (etapa 8): deep-filter, el que limpia la voz. Si no sale, no frena: el APK va sin «Limpiar la voz».
+    name: deep-filter (${{ matrix.abi }}, experimento)
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, x86_64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Reusar lo ya armado
+        id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: salida-deepfilter
+          key: deepfilter-${{ matrix.abi }}-${{ hashFiles('android/ia/construir-deepfilter.sh') }}
+      - name: Instalar Rust 1.97.0 con los destinos de Android (rustup, el que trae la máquina de Actions)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          rustup toolchain install 1.97.0 --profile minimal --target aarch64-linux-android,x86_64-linux-android
+          rustup default 1.97.0
+      - name: Armar deep-filter con el NDK
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" bash android/ia/construir-deepfilter.sh ${{ matrix.abi }} salida-deepfilter
+      - run: cat salida-deepfilter/SHA256SUMS salida-deepfilter/VERSIONES.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: deepfilter-${{ matrix.abi }}
+          path: salida-deepfilter/
+          if-no-files-found: error
+
   apk:
     name: APK
-    needs: [ffmpeg, whisper, quickjs]
+    needs: [ffmpeg, whisper, quickjs, deepfilter]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -126,6 +158,11 @@ jobs:
         with:
           pattern: quickjs-*
           path: quickjs-armado
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        continue-on-error: true        # deep-filter es un experimento: puede no estar
+        with:
+          pattern: deepfilter-*
+          path: deepfilter-armado
       - name: Poner FFmpeg y whisper-cli donde los empaqueta Gradle
         run: |
           for abi in arm64-v8a x86_64; do
@@ -133,6 +170,11 @@ jobs:
             cp ffmpeg-armado/ffmpeg-$abi/libffmpeg.so ffmpeg-armado/ffmpeg-$abi/libffprobe.so android/app/src/main/jniLibs/$abi/
             cp whisper-armado/whisper-$abi/libwhisper-cli.so android/app/src/main/jniLibs/$abi/
             cp quickjs-armado/quickjs-$abi/libqjs.so android/app/src/main/jniLibs/$abi/
+            if [ -f deepfilter-armado/deepfilter-$abi/libdeep-filter.so ]; then
+              cp deepfilter-armado/deepfilter-$abi/libdeep-filter.so android/app/src/main/jniLibs/$abi/
+            else
+              echo "::warning::deep-filter ($abi) no salió: este APK va sin «Limpiar la voz»."
+            fi
           done
           find android/app/src/main/jniLibs -type f | sort
       - name: Reusar las letras y el modelo de whisper

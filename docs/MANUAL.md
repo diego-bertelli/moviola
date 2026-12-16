@@ -751,8 +751,11 @@ en *Ajustes → Aplicaciones → Moviola → Permisos*.
   internet. Corren en el procesador del teléfono: las más pesadas (separar la voz, borrar en Fotos, quitar el fondo de un video
   largo) pueden tardar mucho y calentarlo.
 
-**Lo que todavía no anda en el teléfono** (contesta «Todavía no viene en la versión para el teléfono»): limpiar la voz, traducir
-los subtítulos, y mejorar la resolución, la cámara lenta con IA y agrandar en Fotos.
+- **Limpiar la voz** viene dentro de la app (no se baja aparte), en las versiones que lo traen: si al usarla contesta «Todavía no
+  viene en la versión para el teléfono», es que esa versión no lo trae.
+
+**Lo que todavía no anda en el teléfono** (contesta «Todavía no viene en la versión para el teléfono»): traducir los subtítulos,
+y mejorar la resolución, la cámara lenta con IA y agrandar en Fotos.
 
 ---
 

@@ -110,6 +110,8 @@ public class MoviolaService extends Service {
             if (whisper.isFile()) programas.callAttr("__setitem__", "whisper-cli", whisper.getPath());
             File qjs = new File(libs, "libqjs.so");                       // QuickJS, para bajar de YouTube (si este APK lo trae)
             if (qjs.isFile()) programas.callAttr("__setitem__", "qjs", qjs.getPath());
+            File deepFilter = new File(libs, "libdeep-filter.so");         // el que limpia la voz (si este APK lo trae: android/ia/)
+            if (deepFilter.isFile()) programas.callAttr("__setitem__", "deep-filter", deepFilter.getPath());
 
             // las carpetas del teléfono donde se puede abrir y guardar, con los nombres en castellano (la página los traduce)
             // El tercer dato dice qué se puede CREAR en cada una. Desde Android 11 (API 30) el sistema solo deja crear videos en

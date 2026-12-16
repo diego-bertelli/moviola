@@ -48,7 +48,8 @@ def iniciar(datos, cache, programas, carpetas=(), programa=None):
 
     datos: carpeta privada de la app que dura (ajustes, registro, proyectos recientes, copias de recuperación).
     cache: carpeta privada que el sistema puede vaciar (copias livianas, temporales).
-    programas: {"ffmpeg": ruta, "ffprobe": ruta} y, si el APK lo trae, "whisper-cli": ruta; las rutas completas dentro de la app.
+    programas: {"ffmpeg": ruta, "ffprobe": ruta} y, si el APK los trae, "whisper-cli", "qjs" y "deep-filter"; las rutas completas
+        dentro de la app.
     carpetas: [[nombre, ruta], …] o [[nombre, ruta, clases], …] — las carpetas del teléfono donde se puede abrir y guardar
         (Videos, Cámara, Descargas…). clases: qué se puede crear ahí ("todo", o "video", "audio", "imagen"; api/selector.py).
         Con ellas los «Elegir…» muestran el selector de archivos de la página (api/selector.py), que no sale de ahí.
@@ -87,6 +88,8 @@ def iniciar(datos, cache, programas, carpetas=(), programa=None):
             motor.fijar_herramienta("qjs", str(dict(programas)["qjs"]))
         if "whisper-cli" in dict(programas):          # opcional: el que transcribe para los subtítulos
             motor.fijar_herramienta("whisper-cli", str(dict(programas)["whisper-cli"]))
+        if "deep-filter" in dict(programas):          # opcional: el que limpia la voz (DeepFilterNet), si este APK lo trae
+            motor.fijar_herramienta("deep-filter", str(dict(programas)["deep-filter"]))
 
         import app
         threading.Thread(target=app.limpiar_temporales_huerfanos, name="limpiar-temporales", daemon=True).start()

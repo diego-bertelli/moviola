@@ -23,6 +23,7 @@ import subprocess
 from motor import como_conseguir as _como_conseguir, ONNX_PIP as _ONNX_PIP
 from motor import carpeta_programas as _carpeta_programas, EXE as _EXE      # dónde y cómo se llaman los programas en este sistema
 from motor import popen as _popen
+from motor import herramienta_fijada as _herramienta_fijada
 from motor import vigilar_cancelacion as _vigilar          # atado a Moviola: si se cierra, se cierra
 import sys
 
@@ -44,6 +45,9 @@ def buscar():
     env = _gancho("MOVIOLA_DEEPFILTER")
     if env is not None:
         return env if os.path.isfile(env) else None
+    fijo = _herramienta_fijada("deep-filter")      # Android: viaja dentro de la app (libdeep-filter.so, android/ia/)
+    if fijo:
+        return fijo
     for nombre in ("deep-filter", "deep_filter"):
         ruta = shutil.which(nombre)
         if ruta and os.path.isabs(ruta):

@@ -54,7 +54,10 @@ def paso(nombre, valor):
 try:
     sys.path.insert(0, os.path.join(raiz, "android", "python"))
     import arranque
-    url = arranque.iniciar(datos, cache, {"ffmpeg": os.path.join(libs, "libffmpeg.so"), "ffprobe": os.path.join(libs, "libffprobe.so")},
+    programas = {"ffmpeg": os.path.join(libs, "libffmpeg.so"), "ffprobe": os.path.join(libs, "libffprobe.so")}
+    if os.path.isfile(os.path.join(libs, "libdeep-filter.so")):          # si en esta PC hay un deep-filter: como lo pasa la app
+        programas["deep-filter"] = os.path.join(libs, "libdeep-filter.so")
+    url = arranque.iniciar(datos, cache, programas,
                            [["Videos", destino], ["No existe", os.path.join(destino, "no")], ["Imágenes", os.path.join(destino, "Pictures")]])
     paso("url", url.startswith("http://127.0.0.1:") and url.endswith("/index.html"))
     paso("iniciar_dos_veces", arranque.iniciar(datos, cache, {}) == url)
@@ -142,6 +145,8 @@ try:
     ab = fotos("abrir_ruta", {"ruta": foto})
     inf = ab.get("proyecto") or {}
     paso("fotos", [est.get("android"), est.get("salida"), ab.get("ok"), inf.get("falta_borrar"), inf.get("falta_ampliar")])
+    from motor import limpiar_voz
+    paso("deep_filter", [limpiar_voz.buscar(), limpiar_voz.falta()])
     ex = fotos("exportar", {"carpeta": est.get("salida"), "formato": "jpg", "calidad": 90})
     paso("fotos_export", [ex.get("ok"), ex.get("error"), bool(ex.get("ruta")) and os.path.isfile(ex["ruta"])])
     paso("fotos_modulos", sorted(m for m in sys.modules if m.split(".")[0] in ("onnxruntime", "tkinter")))
@@ -174,6 +179,8 @@ def main():
     # como en el APK: los programas van con nombre de biblioteca, en una sola carpeta
     shutil.copy2(ffmpeg, p("lib", "libffmpeg.so"))
     shutil.copy2(ffprobe, p("lib", "libffprobe.so"))
+    from motor import limpiar_voz
+    deep_filter = limpiar_voz.buscar()                            # el de esta PC, si está: como si viniera en el APK
     hecho = subprocess.run([ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=640x360:r=25:d=4", "-f", "lavfi", "-i", "sine=f=440:d=4",
                             "-c:v", "libx264", "-pix_fmt", "yuv420p", "-bf", "2", "-c:a", "aac", "-shortest", p("Movies", "video.mp4")]).returncode == 0
     hecho = hecho and subprocess.run([ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "sine=f=330:d=3", "-c:a", "libmp3lame", p("Movies", "voz.mp3")]).returncode == 0
@@ -183,6 +190,8 @@ def main():
     entorno = {"PATH": p("path-vacio"), "MOVIOLA_ANDROID": "1", "EDITOR_SIN_GPU": "1", "LANG": "C.UTF-8", "HOME": p("no-es-esta")}
     if sys.platform == "win32":                                  # sin SystemRoot, Windows no puede abrir un socket (WinError 10106)
         entorno["SystemRoot"] = os.environ.get("SystemRoot", "C:\\Windows")
+    if deep_filter:
+        shutil.copy2(deep_filter, p("lib", "libdeep-filter.so"))
     r = subprocess.run([sys.executable, "-I", "-B", "-c", HIJO, RAIZ, p("app-datos"), p("app-cache"), p("lib"), p("Movies", "video.mp4"),
                         p("Movies", "voz.mp3"), p("Movies"), ",".join(PROHIBIDOS)], capture_output=True, text=True, env=entorno, timeout=600)
     try:
@@ -196,6 +205,12 @@ def main():
 
     print("=== arranca sin ventana ===")
     ok(ps.get("url") is True, "arranque.iniciar devuelve la dirección para el WebView (127.0.0.1, con la llave)")
+    if deep_filter:
+        ok(ps.get("deep_filter") == [p("lib", "libdeep-filter.so"), None], "limpiar la voz usa el deep-filter que trae la app (libdeep-filter.so)",
+           str(ps.get("deep_filter")))
+    else:
+        ok((ps.get("deep_filter") or [1])[0] is None and "Todavía no viene" in str((ps.get("deep_filter") or ["", ""])[1]),
+           "sin deep-filter en la app, limpiar la voz dice que todavía no viene", str(ps.get("deep_filter")))
     ok(ps.get("iniciar_dos_veces") is True, "llamarlo de nuevo devuelve la misma (no levanta otro servidor)")
     ok(ps.get("pagina") is True and ps.get("estaticos") == [200, 200, 200, 200], "sirve la página con su política de seguridad, y sus archivos", str(ps.get("estaticos")))
     ok(ps.get("llave_falsa") == 404 and ps.get("latido") == {"ok": True}, "sin la llave no entrega nada; con la llave, responde", str(ps.get("llave_falsa")))

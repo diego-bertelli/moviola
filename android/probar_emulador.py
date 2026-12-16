@@ -225,6 +225,14 @@ def main():
             p = subprocess.run([ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_name", "-of", "csv=p=0", local],
                                capture_output=True, text=True)
             ok(p.stdout.strip() == codec, "y el archivo es %s" % codec, p.stdout.strip() or p.stderr.strip()[-200:])
+    # deep-filter (etapa 8) es un experimento: si el APK lo trae, «Limpiar la voz» no tiene que avisar que falta
+    limpiar = [d for d in (llamar("efectos_catalogo") or {}).get("efectos", []) if d.get("requiere") == "deep-filter"]
+    aviso = (limpiar[0].get("aviso") if limpiar else "") or ""
+    if "Todavía no viene" in aviso:
+        print("  DATO  este APK no trae deep-filter (la receta de Actions no salió): «Limpiar la voz» sigue sin estar", flush=True)
+    else:
+        ok(bool(limpiar) and not aviso, "«Limpiar la voz» está: la app trae deep-filter (libdeep-filter.so)", aviso)
+
     # La IA con ONNX Runtime de Java (Onnx.java, motor/onnx.py): se baja de verdad el modelo de caras (230 KB) y se corre por el
     # puente sobre un cuadro del video abierto. Lo que tarda se anota: es la medida del puente que pedía el plan.
     e = llamar("modelos_estado") or {}

@@ -12,6 +12,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 - **Android: exportar con el codificador del teléfono.** Con *Aceleración → GPU*, el teléfono exporta en H.264 (y en H.265 si
   puede) con su codificador (MediaCodec), mucho más rápido que con el procesador. Moviola lo prueba en cada teléfono y solo lo
   usa si anda y la imagen sale bien. Hasta Android 14: desde Android 15, Android no deja que un programa aparte lo use.
+- **Android: limpiar la voz (experimento).** La app puede traer DeepFilterNet (la misma versión que la computadora, con su modelo
+  adentro), armado con el NDK. Si la receta no sale en un teléfono, esa versión va sin él y la función avisa, como hasta ahora.
 - **Android: H.265 en los teléfonos de 64 bits**, si x265 no arma con su ensamblador: la receta lo arma sin él (más lento).
 
 ## [1.5.2] - 2026-12-16
