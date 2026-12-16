@@ -252,6 +252,49 @@ def main():
         acerca = llamar("acerca_de") or {}
         ok(any("Caras" in h.get("nombre", "") and h.get("hay") for h in acerca.get("herramientas", [])), "«Acerca de» la muestra como instalada")
         ok(llamar("modelo_borrar", "caras") == {"ok": True}, "y se puede borrar")
+    # Etapa 9: cuánto tarda exportar, con el procesador y con el codificador del teléfono (MediaCodec) si en este Android anda.
+    # Diez segundos de 1080p; los números se anotan (son de un emulador: en un teléfono hay que medirlos de nuevo).
+    hd = os.path.join(tmp, "hd.mp4")
+    subprocess.run([ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=1920x1080:r=30:d=10", "-f", "lavfi", "-i", "sine=f=330:d=10",
+                    "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", hd])
+    adb("push", hd, "/sdcard/DCIM/Camera/hd.mp4")
+    t0 = time.time()
+    g = llamar("gpu_estado") or {}
+    while not g.get("listo") and time.time() - t0 < 120:
+        time.sleep(1)
+        g = llamar("gpu_estado") or {}
+    res = g.get("resumen") or {}
+    print("  DATO  codificador del teléfono: %s. %s" % (res.get("titulo"), " ".join(res.get("lineas") or [])), flush=True)
+    ok(g.get("listo") and res.get("titulo") in ("El codificador del teléfono está disponible", "Codificación por el teléfono no disponible"),
+       "la detección prueba el codificador del teléfono (MediaCodec) y dice si anda", str(res)[:200])
+
+    def exportar_hd(nombre):
+        r = llamar("abrir", "/sdcard/DCIM/Camera/hd.mp4") or {}
+        r = llamar("exportar_iniciar", {"formato": "original", "perfil": "mp4_h264", "normalizar": False, "carpeta": "/sdcard/Movies", "nombre": nombre})
+        t0 = time.time()
+        e = {"estado": "error", "error": (r or {}).get("error")}
+        while not (r or {}).get("error") and time.time() - t0 < 900:
+            e = llamar("exportar_estado") or {}
+            if e.get("estado") in ("listo", "error", "cancelado"):
+                break
+            time.sleep(1)
+        return e, time.time() - t0
+
+    llamar("gpu_modo", "cpu")
+    e, seg_cpu = exportar_hd("hd-procesador")
+    ok(e.get("estado") == "listo", "exporta 10 s de 1080p con el procesador", "%.0f s %s" % (seg_cpu, e.get("error") or ""))
+    print("  DATO  10 s de 1080p con el procesador (x264): %.0f s" % seg_cpu, flush=True)
+    if res.get("puede_codificar"):
+        llamar("gpu_modo", "gpu")
+        e, seg_tel = exportar_hd("hd-telefono")
+        ok(e.get("estado") == "listo" and e.get("usado") != "cpu", "y con el codificador del teléfono", "%.0f s %s %s" % (seg_tel, e.get("usado"), e.get("error") or ""))
+        print("  DATO  10 s de 1080p con el codificador del teléfono: %.0f s (%.1f veces más rápido)" % (seg_tel, seg_cpu / max(seg_tel, 0.1)), flush=True)
+        local = os.path.join(tmp, "hd-telefono.mp4")
+        if shutil.which("ffprobe") and adb("pull", str(e.get("archivo")), local).returncode == 0:
+            p = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_name,width,height", "-of", "csv=p=0", local],
+                               capture_output=True, text=True)
+            ok(p.stdout.strip() == "h264,1920,1080", "lo exportado por el teléfono es H.264 de 1920 x 1080", p.stdout.strip())
+        llamar("gpu_modo", "cpu")
     listado = adb("shell", "run-as", PAQUETE, "ls", "files").stdout.split()
     ok("datos" in listado, "los ajustes van a la carpeta de datos de la app (no a la del programa, que se pisa al actualizar)", str(listado))
 

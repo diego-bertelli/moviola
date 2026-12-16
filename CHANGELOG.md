@@ -9,6 +9,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   música, y en Fotos quitar el fondo, elegir un objeto y borrar. La app trae ONNX Runtime para Android (1.32.0, la misma versión
   que Linux) y cada modelo se baja aparte desde **Acerca de Moviola → Bajar funciones de IA…**, con la misma dirección, tamaño y
   suma que el instalador. La telemetría de ONNX Runtime se saca de la app y se apaga.
+- **Android: exportar con el codificador del teléfono.** Con *Aceleración → GPU*, el teléfono exporta en H.264 (y en H.265 si
+  puede) con su codificador (MediaCodec), mucho más rápido que con el procesador. Moviola lo prueba en cada teléfono y solo lo
+  usa si anda y la imagen sale bien. Hasta Android 14: desde Android 15, Android no deja que un programa aparte lo use.
+- **Android: H.265 en los teléfonos de 64 bits**, si x265 no arma con su ensamblador: la receta lo arma sin él (más lento).
 
 ## [1.5.2] - 2026-12-16
 

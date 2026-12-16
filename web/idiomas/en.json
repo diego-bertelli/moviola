@@ -1688,5 +1688,17 @@
  "En Fotos, borrar un objeto y rellenar lo que había detrás": "In Photos, erase an object and fill in what was behind it",
  "ONNX Runtime no pudo abrir el modelo {}: {}": "ONNX Runtime couldn't open the model {}: {}",
  "ONNX Runtime del teléfono: la entrada {} es de un tipo que no se puede pasar: {}": "ONNX Runtime on the phone: input {} is of a type that can't be passed: {}",
- "ONNX Runtime del teléfono: una salida es de un tipo que no se puede leer: {}": "ONNX Runtime on the phone: an output is of a type that can't be read: {}"
+ "ONNX Runtime del teléfono: una salida es de un tipo que no se puede leer: {}": "ONNX Runtime on the phone: an output is of a type that can't be read: {}",
+ "Este teléfono no lo dejó usar (desde Android 15, Android no deja que un programa aparte como el FFmpeg de la app use el codificador del teléfono).": "This phone didn't allow it (since Android 15, Android doesn't let a separate program like the app's FFmpeg use the phone's encoder).",
+ "Codificó, pero no se pudo comprobar la imagen: no se usa.": "It encoded, but the image couldn't be checked: it isn't used.",
+ "Codificó, pero la imagen salió mal ({} dB): no se usa.": "It encoded, but the image came out wrong ({} dB): it isn't used.",
+ "No se probó.": "Not tested.",
+ "El codificador del teléfono está disponible": "The phone's encoder is available",
+ "Exportar en H.264 con el codificador del teléfono: mucho más rápido que con el procesador.": "Export in H.264 with the phone's encoder: much faster than with the processor.",
+ "Exportar en H.264 y H.265 con el codificador del teléfono: mucho más rápido que con el procesador.": "Export in H.264 and H.265 with the phone's encoder: much faster than with the processor.",
+ "Este FFmpeg no lo trae.": "This FFmpeg doesn't include it.",
+ "Codificación por el teléfono no disponible": "Encoding by the phone not available",
+ "En este teléfono, Moviola codifica con el procesador.": "On this phone, Moviola encodes with the processor.",
+ "El codificador del teléfono (MediaCodec)": "The phone's encoder (MediaCodec)",
+ "El codificador del teléfono (MediaCodec, HEVC)": "The phone's encoder (MediaCodec, HEVC)"
 }

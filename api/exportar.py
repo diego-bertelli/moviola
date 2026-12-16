@@ -38,13 +38,24 @@ class ExportarAPI:
                 'disponible': exportar_mod is not None,
                 # solo los tipos de archivo que el FFmpeg de esta instalación sabe escribir (el de Android puede venir sin alguno)
                 'perfiles': ([{'clave': k, 'nombre': v['nombre'], 'nota': v['nota'], 'ext': v['ext'], 'calidad': v.get('calidad', True), 'gif': k == 'gif', 'gpu': v['gpu']}
-                              for k, v in exportar_mod.PERFILES.items() if _puede(v.get('video')) and _puede(v.get('audio'))]
+                              for k, v in exportar_mod.PERFILES.items() if (_puede(v.get('video')) or self._lo_hace_la_placa(v)) and _puede(v.get('audio'))]
                              + [self._perfil_copia(p)]) if exportar_mod else [],
                 'sin_formato': [k for k, v in exportar_mod.FORMATOS_AUDIO.items() if not _puede(v[1])] if exportar_mod else [],
                 'gif': {'ancho': list(exportar_mod.GIF_ANCHO), 'fps': list(exportar_mod.GIF_FPS), 'duracion_max': exportar_mod.GIF_DURACION_MAX} if exportar_mod else None,
                 'gpu': bool(self.modo_acel == 'gpu' and self._acel_efectiva()
                             and self._acel_efectiva()['codificar']['usa'] == 'gpu'),
             }
+
+    def _lo_hace_la_placa(self, perfil):
+        """¿Ese tipo de archivo lo codifica la placa (o el codificador del teléfono) aunque el FFmpeg no traiga su codificador por
+        procesador? Pasa en el teléfono: sin x265 (arm64), H.265 se puede exportar si el codificador del teléfono anduvo y la
+        persona eligió usarlo. Si después vuelve al procesador, exportar en H.265 dice qué falta."""
+        if gpu_mod is None or self.modo_acel != 'gpu' or perfil.get('gpu') != 'hevc':
+            return False
+        acel = self._acel_efectiva()
+        if not acel or acel['codificar']['usa'] != 'gpu':
+            return False
+        return bool(gpu_mod.codificador_hevc_disponible(self.deteccion, acel['codificar']['codificador']))
 
     @staticmethod
     def _perfil_copia(p):

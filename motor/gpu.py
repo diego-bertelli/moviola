@@ -28,7 +28,7 @@ import subprocess
 import tempfile
 import time
 
-VERSION = 2          # 2: VA-API, Vulkan y D3D12 (cualquier placa). Cambiarla hace repetir la detección guardada.
+VERSION = 3          # 2: VA-API, Vulkan y D3D12 (cualquier placa). 3: MediaCodec en el teléfono. Cambiarla hace repetir la detección guardada.
 _SIN_VENTANA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 # (codificador, nombre para mostrar, fabricante que lo trae o None si sirve para cualquier placa, sistemas donde se prueba)
@@ -53,6 +53,24 @@ _TODOS_LOS_CODIFICADORES = [
     ("hevc_vulkan", "Vulkan (HEVC)", None, _AMBOS),
 ]
 CODIFICADORES = [c for c in _TODOS_LOS_CODIFICADORES if os.name in c[3]]
+
+# En el teléfono: el codificador del teléfono (MediaCodec), por la API del NDK (el FFmpeg de la app es un programa aparte, sin
+# Java). Hasta Android 14 anda; desde Android 15 Android no deja que un programa así lo use (informe 11363 de FFmpeg). Por eso
+# se prueba en cada teléfono, y además se mira que la imagen salga bien: en algunos emuladores codifica cuadros basura sin error.
+CODIFICADORES_ANDROID = [
+    ("h264_mediacodec", "El codificador del teléfono (MediaCodec)", None, ("android",)),
+    ("hevc_mediacodec", "El codificador del teléfono (MediaCodec, HEVC)", None, ("android",)),
+]
+PSNR_MINIMO = 28.0          # dB de la prueba de MediaCodec contra el original: menos que esto es que la imagen salió mal
+
+
+def _lista():
+    """Los codificadores que se prueban en este sistema."""
+    return CODIFICADORES_ANDROID if es_android() else CODIFICADORES
+
+
+def _preferencia(prefijo):
+    return [c[0] for c in _lista() if c[0].startswith(prefijo)]
 # En este orden de preferencia: primero los de cada marca (los más probados), al final los genéricos.
 PREFERENCIA_H264 = [c[0] for c in CODIFICADORES if c[0].startswith("h264_")]
 PREFERENCIA_HEVC = [c[0] for c in CODIFICADORES if c[0].startswith("hevc_")]
@@ -69,6 +87,7 @@ _ARGS_CODIFICADOR = {
     "h264_vaapi": ["-c:v", "h264_vaapi", "-rc_mode", "CQP", "-qp", "24", "-profile:v", "high"],
     "h264_d3d12va": ["-c:v", "h264_d3d12va", "-rc_mode", "CQP", "-qp", "24", "-profile:v", "high"],
     "h264_vulkan": ["-c:v", "h264_vulkan", "-rc_mode", "cqp", "-qp", "24", "-profile:v", "high"],
+    "h264_mediacodec": ["-c:v", "h264_mediacodec", "-ndk_codec", "1", "-bitrate_mode", "vbr", "-b:v", "4M"],
 }
 
 
@@ -80,6 +99,7 @@ _ARGS_FINAL = {
     "h264_vaapi": ["-c:v", "h264_vaapi", "-rc_mode", "CQP", "-qp", "19", "-profile:v", "high"],
     "h264_d3d12va": ["-c:v", "h264_d3d12va", "-rc_mode", "CQP", "-qp", "19", "-profile:v", "high"],
     "h264_vulkan": ["-c:v", "h264_vulkan", "-rc_mode", "cqp", "-qp", "19", "-profile:v", "high"],
+    "h264_mediacodec": ["-c:v", "h264_mediacodec", "-ndk_codec", "1", "-bitrate_mode", "vbr", "-b:v", "12M"],
     # H.265 por hardware (solo para exportar un archivo final en MP4 H.265). Mismos criterios que el H.264.
     "hevc_nvenc": ["-c:v", "hevc_nvenc", "-preset", "p5", "-rc", "vbr", "-cq", "23", "-b:v", "0"],
     "hevc_qsv": ["-c:v", "hevc_qsv", "-global_quality", "23", "-preset", "medium"],
@@ -88,6 +108,7 @@ _ARGS_FINAL = {
     "hevc_vaapi": ["-c:v", "hevc_vaapi", "-rc_mode", "CQP", "-qp", "23"],
     "hevc_d3d12va": ["-c:v", "hevc_d3d12va", "-rc_mode", "CQP", "-qp", "23"],
     "hevc_vulkan": ["-c:v", "hevc_vulkan", "-rc_mode", "cqp", "-qp", "23"],
+    "hevc_mediacodec": ["-c:v", "hevc_mediacodec", "-ndk_codec", "1", "-bitrate_mode", "vbr", "-b:v", "8M", "-tag:v", "hvc1"],
 }
 
 
@@ -132,6 +153,8 @@ def entrada_codificador(nombre):
     VA-API, Vulkan y D3D12 no reciben la imagen de la memoria comun: hay que abrir la placa y subirle cada cuadro (hwupload).
     Los demas (NVENC, Quick Sync, AMF, Media Foundation) la toman tal cual: ([], "")."""
     tipo = nombre.split("_", 1)[1] if nombre and "_" in nombre else ""
+    if tipo == "mediacodec":
+        return [], "format=nv12"               # el formato que acepta todo codificador del teléfono
     if tipo == "vaapi":
         dispositivo = "vaapi=mv:" + _nodo_vaapi()
     elif tipo == "vulkan":
@@ -229,9 +252,21 @@ def _huella(equipo):
         v = "?"
     from motor import cuadros
     pyav = cuadros.VERSION_PYAV
-    base = "|".join([str(VERSION), v, pyav, equipo["procesador"]] +
+    base = "|".join([str(VERSION), v, pyav, equipo["procesador"], _version_de_android()] +
                     ["%s:%s" % (g["nombre"], g["controlador"]) for g in equipo["gpus"]])
     return hashlib.sha1(base.encode("utf-8")).hexdigest()[:16]
+
+
+def _version_de_android():
+    """En el teléfono, la versión exacta del sistema (si Android se actualiza, el codificador del teléfono puede dejar de andar
+    o empezar a andar: se vuelve a probar). En la computadora, ""."""
+    if not es_android() or not os.path.isfile("/system/bin/getprop"):
+        return ""
+    try:
+        return subprocess.run(["/system/bin/getprop", "ro.build.fingerprint"], capture_output=True, encoding="utf-8",
+                              errors="replace", timeout=10).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
 
 
 # ------------------------------------------------------------- codificacion
@@ -257,11 +292,50 @@ def _motivo_codificador(nombre, fabricante, equipo, codigo, lineas):
     return "No se pudo iniciar (%s)." % (re.sub(r"\[[^\]]*\]\s*", "", ultima)[:90] or "sin detalle")
 
 
-def _sondear_codificadores(equipo, disponibles):
+def _psnr(ruta, referencia):
+    """El PSNR promedio (dB) de un video contra la imagen de prueba que lo originó, o None si no se pudo medir."""
+    try:
+        r = subprocess.run([_ffmpeg(), "-hide_banner", "-nostdin", "-i", ruta, "-f", "lavfi", "-i", referencia,
+                            "-lavfi", "[0:v]format=yuv420p[a];[1:v]format=yuv420p[b];[a][b]psnr", "-f", "null", "-"],
+                           capture_output=True, encoding="utf-8", errors="replace", timeout=30, creationflags=_SIN_VENTANA)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    m = re.findall(r"PSNR .*average:(inf|[0-9.]+)", r.stderr or "")
+    if not m:
+        return None
+    return 99.0 if m[-1] == "inf" else float(m[-1])
+
+
+def _sondear_mediacodec(nombre, etiqueta, tmp):
+    """El codificador del teléfono: que codifique de verdad, a un archivo, y que la imagen se parezca a la original."""
+    ruta = os.path.join(tmp, nombre + ".mp4")
+    fuente = "testsrc2=s=1280x720:r=30:d=1"
+    antes, filtro = entrada_codificador(nombre)
+    codigo, lineas, seg = _correr([*antes, "-f", "lavfi", "-i", fuente, "-frames:v", "30", "-vf", filtro,
+                                   *args_codificador(nombre, "final"), ruta], timeout=30)
+    if codigo != 0 or not os.path.isfile(ruta) or os.path.getsize(ruta) == 0:
+        return {"ok": False, "etiqueta": etiqueta, "error": (lineas[-1] if lineas else "")[:200],      # el detalle, para el registro
+                "motivo": "Este teléfono no lo dejó usar (desde Android 15, Android no deja que un programa aparte como el FFmpeg "
+                          "de la app use el codificador del teléfono)."}
+    psnr = _psnr(ruta, fuente)
+    if psnr is None:
+        return {"ok": False, "etiqueta": etiqueta, "motivo": "Codificó, pero no se pudo comprobar la imagen: no se usa."}
+    if psnr < PSNR_MINIMO:
+        return {"ok": False, "etiqueta": etiqueta, "motivo": "Codificó, pero la imagen salió mal (%.0f dB): no se usa." % psnr}
+    return {"ok": True, "etiqueta": etiqueta, "motivo": "", "segundos": round(seg, 2), "psnr": round(psnr, 1)}
+
+
+def _sondear_codificadores(equipo, disponibles, tmp=None):
     resultado = {}
-    for nombre, etiqueta, fabricante, _ in CODIFICADORES:
+    for nombre, etiqueta, fabricante, _ in _lista():
         if nombre not in disponibles:
             resultado[nombre] = {"ok": False, "etiqueta": etiqueta, "motivo": "Este ffmpeg no trae ese codificador."}
+            continue
+        if nombre.endswith("_mediacodec"):
+            if tmp is None:
+                resultado[nombre] = {"ok": False, "etiqueta": etiqueta, "motivo": "No se probó."}
+            else:
+                resultado[nombre] = _sondear_mediacodec(nombre, etiqueta, tmp)
             continue
         if nombre.endswith("_vaapi") and not _nodos_vaapi():
             resultado[nombre] = {"ok": False, "etiqueta": etiqueta,
@@ -356,7 +430,7 @@ def detectar():
     disponibles = _nombres_de_codificadores()
     tmp = tempfile.mkdtemp(prefix=prefijo_temporal("gpu"))
     try:
-        codificadores = _sondear_codificadores(equipo, disponibles)
+        codificadores = _sondear_codificadores(equipo, disponibles, tmp)
         decodificadores, nota = _sondear_decodificacion(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -394,7 +468,7 @@ def codificador_disponible(det):
     """Primer codificador H.264 por hardware que paso la prueba, o None."""
     if not det:
         return None
-    for nombre in PREFERENCIA_H264:
+    for nombre in _preferencia("h264_"):
         c = det["codificadores"].get(nombre)
         if c and c["ok"]:
             return nombre
@@ -406,7 +480,7 @@ def codificador_hevc_disponible(det, h264=None):
     mismo fabricante."""
     if not det:
         return None
-    ok = [n for n in PREFERENCIA_HEVC if (det["codificadores"].get(n) or {}).get("ok")]
+    ok = [n for n in _preferencia("hevc_") if (det["codificadores"].get(n) or {}).get("ok")]
     if h264:
         pareja = "hevc_" + h264.split("_", 1)[1] if "_" in h264 else None
         if pareja in ok:
@@ -473,9 +547,17 @@ def resumen(det):
         return {"titulo": "Comprobando la aceleración por GPU…", "lineas": [], "util": False,
                 "puede_codificar": False, "puede_decodificar": False, "nivel": "info"}
     if es_android():
-        # En el teléfono la placa no se usa (el FFmpeg de la app no trae MediaCodec) y «esta PC» no tiene sentido: un aviso corto y propio.
-        return {"titulo": "Aceleración por GPU no disponible en este teléfono",
-                "lineas": ["En el teléfono, Moviola codifica con el procesador."], "util": False,
+        # En el teléfono: el codificador del teléfono (MediaCodec), si en este teléfono pasó la prueba. «Esta PC» no tiene sentido.
+        cod = codificador_disponible(det)
+        if cod:
+            hevc = codificador_hevc_disponible(det, cod)
+            return {"titulo": "El codificador del teléfono está disponible",
+                    "lineas": ["Exportar en H.264%s con el codificador del teléfono: mucho más rápido que con el procesador."
+                               % (" y H.265" if hevc else "")], "util": True,
+                    "puede_codificar": True, "puede_decodificar": False, "nivel": "ok"}
+        motivo = (det["codificadores"].get("h264_mediacodec") or {}).get("motivo") or "Este FFmpeg no lo trae."
+        return {"titulo": "Codificación por el teléfono no disponible",
+                "lineas": ["En este teléfono, Moviola codifica con el procesador.", motivo], "util": False,
                 "puede_codificar": False, "puede_decodificar": False, "nivel": "info"}
     cod = codificador_disponible(det)
     dec = acelerador_decodificacion(det)
@@ -487,13 +569,13 @@ def resumen(det):
     else:
         # Se explica el motivo de la placa que SI hay (no el de una NVIDIA que no existe).
         presentes = {g["fabricante"] for g in det["gpus"]}
-        fabricante_de = {c[0]: c[2] for c in CODIFICADORES}
+        fabricante_de = {c[0]: c[2] for c in _lista()}
         motivos = []
-        for nombre in PREFERENCIA_H264:
+        for nombre in _preferencia("h264_"):
             c = det["codificadores"].get(nombre)
             if c and c["motivo"] and fabricante_de.get(nombre) in presentes:
                 motivos.append(c["motivo"])
-        for nombre in PREFERENCIA_H264:
+        for nombre in _preferencia("h264_"):
             c = det["codificadores"].get(nombre)
             if c and c["motivo"]:
                 motivos.append(c["motivo"])

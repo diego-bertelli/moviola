@@ -1688,5 +1688,17 @@
  "En Fotos, borrar un objeto y rellenar lo que había detrás": "In Fotos ein Objekt entfernen und das Dahinterliegende auffüllen",
  "ONNX Runtime no pudo abrir el modelo {}: {}": "ONNX Runtime konnte das Modell {} nicht öffnen: {}",
  "ONNX Runtime del teléfono: la entrada {} es de un tipo que no se puede pasar: {}": "ONNX Runtime auf dem Telefon: Eingabe {} hat einen Typ, der nicht übergeben werden kann: {}",
- "ONNX Runtime del teléfono: una salida es de un tipo que no se puede leer: {}": "ONNX Runtime auf dem Telefon: Eine Ausgabe hat einen Typ, der nicht gelesen werden kann: {}"
+ "ONNX Runtime del teléfono: una salida es de un tipo que no se puede leer: {}": "ONNX Runtime auf dem Telefon: Eine Ausgabe hat einen Typ, der nicht gelesen werden kann: {}",
+ "Este teléfono no lo dejó usar (desde Android 15, Android no deja que un programa aparte como el FFmpeg de la app use el codificador del teléfono).": "Dieses Telefon hat es nicht erlaubt (seit Android 15 lässt Android ein eigenständiges Programm wie das FFmpeg der App den Encoder des Telefons nicht verwenden).",
+ "Codificó, pero no se pudo comprobar la imagen: no se usa.": "Es hat codiert, aber das Bild ließ sich nicht prüfen: Es wird nicht verwendet.",
+ "Codificó, pero la imagen salió mal ({} dB): no se usa.": "Es hat codiert, aber das Bild ist fehlerhaft ({} dB): Es wird nicht verwendet.",
+ "No se probó.": "Nicht getestet.",
+ "El codificador del teléfono está disponible": "Der Encoder des Telefons ist verfügbar",
+ "Exportar en H.264 con el codificador del teléfono: mucho más rápido que con el procesador.": "In H.264 mit dem Encoder des Telefons exportieren: viel schneller als mit dem Prozessor.",
+ "Exportar en H.264 y H.265 con el codificador del teléfono: mucho más rápido que con el procesador.": "In H.264 und H.265 mit dem Encoder des Telefons exportieren: viel schneller als mit dem Prozessor.",
+ "Este FFmpeg no lo trae.": "Dieses FFmpeg enthält ihn nicht.",
+ "Codificación por el teléfono no disponible": "Codierung durch das Telefon nicht verfügbar",
+ "En este teléfono, Moviola codifica con el procesador.": "Auf diesem Telefon codiert Moviola mit dem Prozessor.",
+ "El codificador del teléfono (MediaCodec)": "Der Encoder des Telefons (MediaCodec)",
+ "El codificador del teléfono (MediaCodec, HEVC)": "Der Encoder des Telefons (MediaCodec, HEVC)"
 }

@@ -1,6 +1,6 @@
 # Plan de pruebas de Moviola
 
-Moviola se prueba con 97 programas de prueba propios y 12 del modo Fotos, que se corren solos y terminan en `TODO BIEN` o listan lo que falló. Este plan dice qué prueba cada grupo, en qué sistema se corre, qué no cubren y cuándo alcanza para publicar. La tabla de [`../DESARROLLO.md`](../DESARROLLO.md) describe 57 de esos 91 archivos, uno por uno.
+Moviola se prueba con 98 programas de prueba propios y 12 del modo Fotos, que se corren solos y terminan en `TODO BIEN` o listan lo que falló. Este plan dice qué prueba cada grupo, en qué sistema se corre, qué no cubren y cuándo alcanza para publicar. La tabla de [`../DESARROLLO.md`](../DESARROLLO.md) describe 57 de esos 91 archivos, uno por uno.
 
 ## Cómo se corren
 
@@ -60,7 +60,7 @@ GitHub Actions no corre la suite de escritorio. Lo que pasa en Windows y en Linu
 | Trece pruebas fallan siempre en Linux | `prueba_acerca_app`, `prueba_adaptable_app`, `prueba_edicion_app`, `prueba_exportar_app`, `prueba_gpu`, `prueba_gpu_app`, `prueba_imagen`, `prueba_letras`, `prueba_navegador`, `prueba_salida`, `prueba_subtitulos`, `prueba_subtitulos_app` y `prueba_texto_app`. Varias dependen de Windows: el Bloc de notas, PowerShell, las letras del sistema |
 | Tres fallan en Windows por la prueba, no por el programa | `prueba_selector` (permiso para enlaces simbólicos), `prueba_android_simulado` (una ruta) y `prueba_descarga_android` (se saltea y cuenta como falla) |
 | Una es intermitente | `prueba_tiempo_app` |
-| La tabla de `DESARROLLO.md` está incompleta | Describe 64 de 97 archivos |
+| La tabla de `DESARROLLO.md` está incompleta | Describe 65 de 98 archivos |
 
 Una prueba que falla siempre esconde la que empieza a fallar. Cada una de estas tiene que pasar o saltearse sola, diciendo por qué.
 

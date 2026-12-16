@@ -1688,5 +1688,17 @@
  "En Fotos, borrar un objeto y rellenar lo que había detrás": "写真モードで物体を消し、その後ろを補う",
  "ONNX Runtime no pudo abrir el modelo {}: {}": "ONNX Runtime がモデル {} を開けませんでした：{}",
  "ONNX Runtime del teléfono: la entrada {} es de un tipo que no se puede pasar: {}": "スマートフォンの ONNX Runtime：入力 {} は渡せない型です：{}",
- "ONNX Runtime del teléfono: una salida es de un tipo que no se puede leer: {}": "スマートフォンの ONNX Runtime：出力の一つが読めない型です：{}"
+ "ONNX Runtime del teléfono: una salida es de un tipo que no se puede leer: {}": "スマートフォンの ONNX Runtime：出力の一つが読めない型です：{}",
+ "Este teléfono no lo dejó usar (desde Android 15, Android no deja que un programa aparte como el FFmpeg de la app use el codificador del teléfono).": "このスマートフォンでは使えませんでした（Android 15 以降、アプリの FFmpeg のような別のプログラムがスマートフォンのエンコーダーを使うことを Android が許可しません）。",
+ "Codificó, pero no se pudo comprobar la imagen: no se usa.": "エンコードはできましたが、画像を確認できませんでした：使いません。",
+ "Codificó, pero la imagen salió mal ({} dB): no se usa.": "エンコードはできましたが、画像がおかしくなりました（{} dB）：使いません。",
+ "No se probó.": "テストしていません。",
+ "El codificador del teléfono está disponible": "スマートフォンのエンコーダーが使えます",
+ "Exportar en H.264 con el codificador del teléfono: mucho más rápido que con el procesador.": "スマートフォンのエンコーダーで H.264 に書き出し：プロセッサーよりずっと速いです。",
+ "Exportar en H.264 y H.265 con el codificador del teléfono: mucho más rápido que con el procesador.": "スマートフォンのエンコーダーで H.264 と H.265 に書き出し：プロセッサーよりずっと速いです。",
+ "Este FFmpeg no lo trae.": "この FFmpeg には入っていません。",
+ "Codificación por el teléfono no disponible": "スマートフォンでのエンコードは使えません",
+ "En este teléfono, Moviola codifica con el procesador.": "このスマートフォンでは、Moviola はプロセッサーでエンコードします。",
+ "El codificador del teléfono (MediaCodec)": "スマートフォンのエンコーダー（MediaCodec）",
+ "El codificador del teléfono (MediaCodec, HEVC)": "スマートフォンのエンコーダー（MediaCodec、HEVC）"
 }

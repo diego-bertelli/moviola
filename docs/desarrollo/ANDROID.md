@@ -103,7 +103,7 @@ al final.
 | 6 | Bajar componentes en el teléfono, y modelos de subtítulos más grandes | Hecha para los modelos de subtítulos (`motor/componentes.py`, `web/modelos.js`): todo es Python y página, y está probado en Linux con una conexión de mentira. **Sin probar: la conexión de verdad desde un teléfono** (que llegue a Hugging Face con los certificados que trae la app). El modelo `base` sigue viajando en el APK |
 | 7 | IA con ONNX: caras, fondo, seguir y elegir objetos, borrar, separar voz y música | Escrita. El adaptador, probado en Linux con un `Onnx.java` de mentira que corre el onnxruntime real: un modelo con los seis tipos que cruzan, y YuNet y RobustVideoMatting por los módulos de Moviola, dan exactamente lo mismo que directo (`prueba_onnx`). Bajar los modelos, probado con una conexión de mentira. **Sin correr: `Onnx.java` y el puente de verdad**; `probar_emulador.py` baja YuNet de verdad, busca caras en un cuadro y anota cuánto tarda. **A medir en el teléfono:** la velocidad y la memoria de cada función; la que no sea usable, sacarla del catálogo |
 | 8 | IA con programas aparte: traducir subtítulos, limpiar la voz, agrandar, cámara lenta | Sin empezar |
-| 9 | Exportar con el codificador del teléfono | Sin empezar: FFmpeg corre como programa aparte, y MediaCodec puede no andar fuera de la máquina de Java, sobre todo desde Android 15 |
+| 9 | Exportar con el codificador del teléfono | Escrita, el camino más barato: FFmpeg armado con `--enable-jni --enable-mediacodec` (`CON_EXTRAS`: si no enlaza, queda afuera solo), y `h264_mediacodec`/`hevc_mediacodec` como «la GPU» del teléfono en `motor/gpu.py`, por la API del NDK (`-ndk_codec 1`). Se prueba en cada teléfono, a un archivo y con el PSNR contra el original (en algunos emuladores codifica basura); la huella lleva la versión de Android. Se usa al exportar si la persona elige *Aceleración → GPU*. Probado en Linux con codificadores en su lugar (`prueba_gpu_android`). **Desde Android 15 no anda** (informe 11363 de FFmpeg: sin máquina de Java en el proceso, MediaCodec no entrega nada). Si el teléfono de Diego tiene Android 15 o más nuevo, el paso que sigue es el 2 del plan: que la app codifique con MediaCodec desde Java. `probar_emulador.py` mide 10 s de 1080p con los dos |
 
 ## Qué anda y qué no (auditoría del 10 de diciembre de 2026)
 
@@ -150,6 +150,10 @@ queda afuera con un aviso en la corrida y el resto entra; `VERSIONES.txt` dice c
 el flujo de Actions prueba sin nada de `CON_EXTRAS` (lo de antes) y, si no, tampoco con el texto: siempre hay APK. Las de C++
 (zimg, Rubber Band, x265) llevan la biblioteca de C++ del NDK adentro del programa (`-lc++_static -lc++abi`): la app no trae
 `libc++_shared.so`, y al final se comprueba que `ffmpeg` y `ffprobe` no pidan, para arrancar, nada que no sea del sistema.
+**x265 sin ensamblador.** En la corrida de la 1.5.2, x265 no armó para arm64 con su código en ensamblador. La receta lo intenta
+primero así y, si falla, lo arma sin él (anda, más lento) y `VERSIONES.txt` lo dice. Probado forzando la falla del primer
+intento (`X265_PRUEBA_FALLA`).
+
 **Sin probar con el NDK.** Se ejecutó en Linux con el compilador de la máquina puesto en el lugar del NDK (un «NDK de
 mentira»: mismos guiones, versiones y opciones). Eso prueba las direcciones, los commits, las opciones de cada biblioteca, lo
 que cada una deja dicho para enlazarse y el `configure` de FFmpeg; no prueba el compilador del NDK, su biblioteca de C++ ni

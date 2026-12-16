@@ -21,7 +21,8 @@
 #
 # CON_EXTRAS es la lista de lo que se le suma para igualar al FFmpeg de la PC (si no se dice nada, todo):
 #   zimg (videos HDR: el filtro zscale) · dav1d (leer AV1) · opus, vorbis, vpx, x265, svtav1 (exportar Opus, OGG, WebM, H.265 y
-#   AV1) · vidstab (estabilizar) · rubberband (cambiar el tono de un audio)
+#   AV1) · vidstab (estabilizar) · rubberband (cambiar el tono de un audio) · mediacodec (codificar H.264 y H.265 con el
+#   codificador del teléfono: no se arma nada, es del sistema; Moviola lo prueba en cada teléfono antes de usarlo, motor/gpu.py)
 # Cada una se arma por separado y después se comprueba que FFmpeg la va a poder enlazar. La que falla QUEDA AFUERA con un aviso
 # y el armado sigue: siempre sale un ffmpeg, y por lo menos con lo que ya tenía. Qué deja de andar sin cada una lo explica
 # motor/capacidades.py en pantalla, y qué entró queda en VERSIONES.txt. CON_EXTRAS="" arma lo de antes y nada más.
@@ -34,7 +35,7 @@ SALIDA="$(mkdir -p "${2:?falta la carpeta de salida}" && cd "$2" && pwd)"
 NDK="${ANDROID_NDK_HOME:?falta ANDROID_NDK_HOME}"
 API=24
 CON_TEXTO="${CON_TEXTO:-1}"
-CON_EXTRAS="${CON_EXTRAS-zimg dav1d opus vorbis vidstab rubberband vpx x265 svtav1}"
+CON_EXTRAS="${CON_EXTRAS-zimg dav1d opus vorbis vidstab rubberband vpx x265 svtav1 mediacodec}"
 
 # Versiones fijas (las que se probaron). Etiqueta de FFmpeg: n9.1.
 FFMPEG_URL="https://github.com/FFmpeg/FFmpeg.git"
@@ -339,9 +340,21 @@ armar_x265() {       # exportar H.265, de 8 bits (lo que exporta Moviola)
   printf '%s\n' "repositorychangeset: ${X265_COMMIT:0:9}" "releasetagdistance: 1" "releasetag: $X265_VERSION" > "$TRABAJO/x265/x265Version.txt"
   # CMake 4 ya no acepta que le pidan el comportamiento viejo de estas dos reglas (y da error); sin pedirlo, anda con 3 y con 4
   sed -i -e '/cmake_policy(SET CMP0025 OLD)/d' -e '/cmake_policy(SET CMP0054 OLD)/d' "$TRABAJO/x265/source/CMakeLists.txt"
-  cmake -S "$TRABAJO/x265/source" -B "$TRABAJO/x265/armado" "${CMAKE_ANDROID[@]}" -DENABLE_SHARED=OFF -DENABLE_CLI=OFF -DENABLE_PIC=ON \
-        -DENABLE_LIBNUMA=OFF
-  cmake --build "$TRABAJO/x265/armado" -j"$(nproc)"
+  # Primero con su código en ensamblador (mucho más rápido). En la corrida de la 1.5.2 eso no armó para arm64 con el NDK: si
+  # falla, se arma otra vez sin ensamblador (anda igual, más lento), y VERSIONES.txt lo dice.
+  local asm
+  for asm in ON OFF; do
+    rm -rf "$TRABAJO/x265/armado"
+    if cmake -S "$TRABAJO/x265/source" -B "$TRABAJO/x265/armado" "${CMAKE_ANDROID[@]}" -DENABLE_SHARED=OFF -DENABLE_CLI=OFF \
+             -DENABLE_PIC=ON -DENABLE_LIBNUMA=OFF -DENABLE_ASSEMBLY="$asm" ${X265_PRUEBA_FALLA:+"-DCMAKE_C_FLAGS=$X265_PRUEBA_FALLA"} \
+       && cmake --build "$TRABAJO/x265/armado" -j"$(nproc)"; then
+      break
+    fi
+    [ "$asm" = ON ] || return 1
+    X265_PRUEBA_FALLA=""                      # (solo las pruebas de esta receta la usan para forzar la falla del primer intento)
+    aviso "x265 no armó con su código en ensamblador: se arma sin él (anda igual, más lento)."
+    : > "$TRABAJO/x265-sin-asm"
+  done
   cmake --install "$TRABAJO/x265/armado"
   pc_cxx "$PREFIJO/lib/pkgconfig/x265.pc" -ldl      # el suyo nombra las bibliotecas del compilador (y pthread, que en Android no existe aparte)
 }
@@ -362,6 +375,14 @@ if [ -n "$CON_EXTRAS" ]; then
   done
 fi
 
+armar_mediacodec() {   # nada que armar: MediaCodec es del sistema. Se comprueba que el NDK tenga lo que FFmpeg pide (jni.h y mediandk)
+  printf '%s\n' '#include <jni.h>' '#include <media/NdkMediaCodec.h>' '#include <media/NdkMediaFormat.h>' \
+         'int main(void) { AMediaFormat *f = AMediaFormat_new(); AMediaCodec *c = AMediaCodec_createEncoderByType("video/avc");' \
+         '  if (c) AMediaCodec_delete(c); AMediaFormat_delete(f); return 0; }' > "$TRABAJO/mediacodec.c"
+  "$CC" -fPIE -pie -o "$TRABAJO/mediacodec" "$TRABAJO/mediacodec.c" -lmediandk
+  ajenas "$TRABAJO/mediacodec"
+}
+
 EXTRAS=()   # las opciones para el configure de FFmpeg de lo que entró
 ENTRO=()    # ...y sus nombres
 FALTO=()
@@ -372,11 +393,12 @@ intentar() {   # intentar <nombre> <opción de FFmpeg> <módulo de pkg-config> <
   set +e
   ( set -e
     "armar_$nombre"
-    enlaza "$@" )
+    if [ "$#" -gt 0 ]; then enlaza "$@"; fi )
   estado=$?
   set -e
   if [ "$estado" = "0" ]; then
-    EXTRAS+=("$opcion"); ENTRO+=("$nombre")
+    # shellcheck disable=SC2206
+    EXTRAS+=($opcion); ENTRO+=("$nombre")
   else
     FALTO+=("$nombre")
     aviso "No se pudo armar «$nombre» (mirar más arriba): este FFmpeg sale sin esa parte. motor/capacidades.py explica en pantalla qué deja de andar."
@@ -393,6 +415,7 @@ for parte in $CON_EXTRAS; do
     vpx)        intentar vpx        --enable-libvpx        vpx          vpx/vp8cx.h               vpx_codec_vp9_cx ;;
     x265)       intentar x265       --enable-libx265       x265         x265.h                    x265_api_get ;;
     svtav1)     intentar svtav1     --enable-libsvtav1     SvtAv1Enc    EbSvtAv1Enc.h             svt_av1_enc_init_handle ;;
+    mediacodec) intentar mediacodec "--enable-jni --enable-mediacodec" ;;
     *) echo "CON_EXTRAS: no sé qué es «$parte»" >&2; exit 2 ;;
   esac
 done
@@ -452,6 +475,7 @@ for parte in "${ENTRO[@]}"; do      # lo de CON_EXTRAS que se dio por armado, qu
     zimg) que=ZSCALE_FILTER ;;          dav1d) que=LIBDAV1D_DECODER ;;      opus) que=LIBOPUS_ENCODER ;;
     vorbis) que=LIBVORBIS_ENCODER ;;    vidstab) que=VIDSTABTRANSFORM_FILTER ;;  rubberband) que=RUBBERBAND_FILTER ;;
     vpx) que=LIBVPX_VP9_ENCODER ;;      x265) que=LIBX265_ENCODER ;;        svtav1) que=LIBSVTAV1_ENCODER ;;
+    mediacodec) que=H264_MEDIACODEC_ENCODER ;;
   esac
   grep -qE "^#define CONFIG_$que 1" "$TRABAJO/ffmpeg/config_components.h" || { echo "FFmpeg quedó sin $parte ($que)" >&2; exit 1; }
 done
@@ -471,7 +495,9 @@ done
       vidstab) echo "con vid.stab $VIDSTAB_COMMIT (estabilizar)" ;;
       rubberband) echo "con Rubber Band $RUBBERBAND_COMMIT (cambiar el tono)" ;;
       vpx) echo "con libvpx $VPX_COMMIT (exportar WebM)" ;;
-      x265) echo "con x265 $X265_COMMIT (exportar H.265)" ;;
+      x265) if [ -e "$TRABAJO/x265-sin-asm" ]; then echo "con x265 $X265_COMMIT (exportar H.265), SIN su ensamblador: más lento"
+            else echo "con x265 $X265_COMMIT (exportar H.265)"; fi ;;
+      mediacodec) echo "con MediaCodec (h264_mediacodec y hevc_mediacodec: el codificador del teléfono, si en ese teléfono anda)" ;;
       svtav1) echo "con SVT-AV1 $SVTAV1_COMMIT (exportar AV1)" ;;
     esac
   done
