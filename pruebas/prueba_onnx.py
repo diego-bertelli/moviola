@@ -158,7 +158,20 @@ def main():
         ok(len(puente.sesiones) == n_abiertas - 1, "una sesión que se deja de usar se cierra sola")
 
         from fotos.proyecto import Proyecto, AGRANDAR_NO_EN_EL_TELEFONO
-        info = Proyecto(Image.new("RGB", (64, 48), (90, 120, 200))).info()
+        # Sin los modelos de esta PC: si ya están bajados, «falta_*» no dice nada. Solo acá; la parte 4 los usa de verdad.
+        vacia = os.path.join(TMP, "sin-modelos")
+        os.makedirs(vacia, exist_ok=True)
+        previas = {k: os.environ.get(k) for k in ("HOME", "USERPROFILE", "LOCALAPPDATA", "XDG_DATA_HOME")}
+        os.environ["HOME"] = os.environ["USERPROFILE"] = vacia
+        os.environ["LOCALAPPDATA"] = os.environ["XDG_DATA_HOME"] = os.path.join(vacia, "datos")
+        try:
+            info = Proyecto(Image.new("RGB", (64, 48), (90, 120, 200))).info()
+        finally:
+            for k, v in previas.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
         ok(all("Se baja desde la app" in str(info[k]) for k in ("falta_borrar", "falta_objeto")) and "Se baja desde la app" in str(info["falta_fondo"])
            and info["falta_ampliar"] == AGRANDAR_NO_EN_EL_TELEFONO,
            "en Fotos, cada función de IA dice que su modelo se baja desde la app; agrandar, que todavía no está",
