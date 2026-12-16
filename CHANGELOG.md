@@ -10,6 +10,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   la fecha, **los más nuevos primero** (un botón los pasa a orden por nombre). Las miniaturas se piden solo para lo que se ve
   y quedan guardadas. Desde Android 10 las arma el teléfono; si no puede, el FFmpeg de la app. En el teléfono el selector usa
   todo el alto de la pantalla, y la aclaración del permiso aparece solo cuando no se ve ningún archivo.
+- **Android: una prueba que mira la página dentro de la app.** `android/probar_webview.py` se conecta al WebView del APK de
+  prueba en el emulador y, con toques, abre el selector, mira la miniatura, elige un video y lo reproduce, con capturas. La
+  prueba que había habla solo con el servidor. En Actions todavía avisa sin frenar, hasta verla pasar una vez.
 
 ## [1.5.1] - 2026-12-15
 

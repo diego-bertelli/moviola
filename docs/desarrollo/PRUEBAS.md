@@ -36,6 +36,7 @@ La suite completa tarda unos 40 minutos en la PC de desarrollo y 45 en una máqu
 | Windows 11 | La suite completa y las de Fotos | A mano, en la PC de desarrollo | 88 de 91, y 12 de 12, con los arreglos de la auditoría. Las tres que fallan están abajo |
 | Linux (Ubuntu 24.04) | La suite sin la portátil ni el instalador, y las de Fotos | A mano, en la auditoría | 76 de 91, y 12 de 12, con el parche de las frases y del arrastre (las 15 que no pasan: 13 de siempre en Linux, la de descarga de Android que se saltea y la intermitente `prueba_tiempo_app`) |
 | Android 10 y 14 (emulador) | Armar el APK, abrir, editar, exportar, subtitular | GitHub Actions, en cada subida a `android` e `integracion` | En verde en `acc05a4` |
+| Android 10 y 14 (emulador), la página | `android/probar_webview.py`: dentro del WebView de la app, con toques: el selector con sus miniaturas, elegir un video y reproducirlo; con capturas | GitHub Actions, después de la anterior | Nueva: todavía no corrió ahí, y hasta que pase una vez avisa pero no frena |
 | Un teléfono de verdad | Prueba manual | Diego | Parcial |
 
 GitHub Actions no corre la suite de escritorio. Lo que pasa en Windows y en Linux se sabe solo cuando alguien la corre.

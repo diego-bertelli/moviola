@@ -225,4 +225,14 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: python3 android/probar_emulador.py Moviola-android-debug.apk
+          # La segunda mira la PÁGINA dentro del WebView (la primera habla solo con el servidor). Es nueva: hasta que pase una vez en
+          # los dos Android avisa pero no frena el flujo; después se le saca el «|| echo».
+          script: |
+            python3 android/probar_emulador.py Moviola-android-debug.apk
+            python3 android/probar_webview.py capturas-webview || echo "::warning::La prueba de la página dentro del WebView falló (todavía no frena el flujo): mirar el registro y las capturas"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: capturas-webview-android-${{ matrix.version }}
+          path: capturas-webview
+          if-no-files-found: ignore

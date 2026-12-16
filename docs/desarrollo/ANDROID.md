@@ -8,6 +8,9 @@ whisper-cli adentro (corrida de `0e40b27`), el emulador también **quema un subt
 prueba que el FFmpeg y el whisper de `arm64-v8a` corren. Sin probar: `drawtext` (texto suelto), otros presets y la velocidad. Más abajo, «Qué anda y qué no», con lo que se sabe de cada cosa y cómo se supo.
 Rama `android`. Nada de esto cambia cómo anda Moviola en Windows y Linux.
 
+**Al 16 de diciembre de 2026:** el APK se publica con cada versión desde la 1.5.0 (en la 1.5.1 sale de la variante `release`, sin
+`debuggable`). Lo que falta para igualar a la PC está ordenado por etapas más abajo, en «Lo que sigue».
+
 Objetivo: la misma herramienta y la misma experiencia que en la PC, hasta donde la plataforma deje. Camino elegido:
 un APK con Python adentro (Chaquopy), la interfaz `web/` en el WebView del sistema y el servidor local de siempre
 (`motor/servidor.py`) en `127.0.0.1`.
@@ -47,7 +50,7 @@ un APK con Python adentro (Chaquopy), la interfaz `web/` en el WebView del siste
          usaba eventos de puntero y anda con el dedo (tocar, arrastrar). Falta el pellizco para acercar: están los
          botones − y +.
    - [x] «Android simulado» (`pruebas/prueba_android_simulado.py`).
-2. **El APK** (se comprueba en GitHub Actions). En curso.
+2. **El APK** (se comprueba en GitHub Actions). Publicado; quedan los puntos sin marcar.
    - [x] Proyecto Gradle con Chaquopy (`android/`): `MainActivity` (WebView), `MoviolaService` (servicio en primer
          plano que llama a `arranque.iniciar`) y `Programa` (copia `app.py`, `api/`, `motor/` y `web/` a la carpeta de
          la app: el servidor lee `web/` del disco). Compila: APK de prueba de 89,6 MB.
@@ -55,7 +58,7 @@ un APK con Python adentro (Chaquopy), la interfaz `web/` en el WebView del siste
          16 KB, como `libffmpeg.so` y `libffprobe.so`.
    - [x] La prueba del emulador en verde (`android/probar_emulador.py`, Android 10 y 14, x86_64): corrida del commit `c83595d`.
          Con los cambios de la auditoría hay que repetirla.
-   - [ ] Probar en un teléfono real y con el FFmpeg de `arm64-v8a` ejecutándose (se compila, pero nunca corrió).
+   - [x] Probar en un teléfono real y con el FFmpeg de `arm64-v8a` ejecutándose (el de Diego, 11 de diciembre: ver arriba).
    - [ ] Fijar con SHA-256 lo que baja Chaquopy (numpy 1.26.2 y pillow 11.0.0 ya tienen versión fija; faltan los hashes, también de sus dependencias `chaquopy-*`).
    - [ ] Que el FFmpeg de Android tenga lo que usa Moviola: ver la tabla de «Qué anda y qué no».
    - [x] Las letras: el APK trae Liberation 2.1.5 y DejaVu 2.37 (con sus licencias; `android/obtener-recursos.sh`, cada descarga por
@@ -69,9 +72,11 @@ un APK con Python adentro (Chaquopy), la interfaz `web/` en el WebView del siste
    - [x] Una firma fija para el APK (desde el 11 de diciembre de 2026): la clave sale de los secretos de GitHub y con ella cada
          versión se instala encima de la anterior. Una compilación local, o de un fork sin los secretos, sale con la firma de
          depuración, que cambia en cada máquina. **No se probó en un teléfono instalar una versión encima de otra.**
-   - [ ] Probar la PÁGINA dentro del WebView. La prueba del emulador habla con el servidor por HTTP: no mira si el
-         WebView carga, si se ve bien ni si reproduce. El APK de prueba (`debug`) deja el WebView abierto a las herramientas de
-         Chrome (`adb forward` a `webview_devtools_remote_<pid>`): por ahí se puede.
+   - [x] Probar la PÁGINA dentro del WebView: `android/probar_webview.py`. Se conecta a las herramientas de depuración del
+         WebView del APK de prueba (`adb forward` a `webview_devtools_remote_<pid>`) y, con toques, abre el selector, entra en
+         «Cámara», mira la miniatura, elige el video y lo reproduce; saca una captura de cada pantalla, que Actions guarda. No usa
+         nada fuera de la biblioteca de Python. **El recorrido se probó en una PC contra Chrome (`--chrome <puerto>`); la parte de
+         `adb` y el WebView de verdad no corrieron todavía**: por eso en el flujo avisa pero no frena, hasta que pase una vez.
    - [ ] Un proyecto `.moviola` traído de la PC no es un archivo «de medios»: hace falta «Importar» con el selector
          de Android, que lo copie a `Documents`.
    - [ ] En Android todavía dice cosas de PC: el aviso de la GPU (ya dice «teléfono»; las traducciones nuevas, a revisar por quien hable cada idioma), «con un
@@ -81,6 +86,23 @@ un APK con Python adentro (Chaquopy), la interfaz `web/` en el WebView del siste
    - [ ] Teléfonos de 32 bits (`armeabi-v7a`): no hay FFmpeg ni Python para ellos.
 3. **Lo que falta para igualar a la PC**: subtítulos (whisper.cpp), títulos y subtítulos quemados (letras libres que
    ya trae `motor/letras.py`), IA con ONNX, bajar videos, compartir hacia y desde otras apps.
+
+## Lo que sigue (plan del 16 de diciembre de 2026)
+
+En este orden, por cuánto se nota en el teléfono y cuánto riesgo tiene. Cada etapa: Linux primero, Actions después, el teléfono
+al final.
+
+| Etapa | Qué trae | Estado |
+|---|---|---|
+| 1 | El selector con miniaturas, fecha y los más nuevos primero | Hecha (ver la etapa 1 de arriba) |
+| 2 | Probar la página dentro del WebView del emulador | Escrita; falta verla correr en Actions |
+| 3 | Más carpetas, recibir archivos de otras apps, importar proyectos, pellizco, capas de imagen en Fotos | |
+| 4 | FFmpeg completo: HDR, AV1, estabilizar, tono, más formatos al exportar | |
+| 5 | Abrir HEIC (y DNG) | |
+| 6 | Bajar componentes en el teléfono, y modelos de subtítulos más grandes | |
+| 7 | IA con ONNX: caras, fondo, seguir y elegir objetos, borrar, separar voz y música | Sin empezar: primero, un experimento con el modelo más chico |
+| 8 | IA con programas aparte: traducir subtítulos, limpiar la voz, agrandar, cámara lenta | Sin empezar |
+| 9 | Exportar con el codificador del teléfono | Sin empezar: FFmpeg corre como programa aparte, y MediaCodec puede no andar fuera de la máquina de Java, sobre todo desde Android 15 |
 
 ## Qué anda y qué no (auditoría del 10 de diciembre de 2026)
 
