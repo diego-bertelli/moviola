@@ -712,9 +712,10 @@ Si la placa falla en medio de una exportación, Moviola sigue con el procesador,
 
 ## 25. Moviola en el teléfono (Android)
 
-Anda en Android 7 o más nuevo, de 64 bits. Es una aplicación (APK) que se baja de la [página de la última
-versión](https://github.com/diego-bertelli/moviola/releases/latest) y se instala a mano: al abrirla, Android pide permiso para instalar
-desde esa fuente.
+Anda en Android 7 o más nuevo, **en teléfonos de 64 bits** (casi todos los de 2019 en adelante). Los de 32 bits no están
+soportados: si es uno de esos, Android avisa «no es compatible» al instalar y no hace falta hacer nada más. Es una aplicación
+(APK) que se baja de la [página de la última versión](https://github.com/diego-bertelli/moviola/releases/latest) y se instala a
+mano: al abrirla, Android pide permiso para instalar desde esa fuente.
 
 **El permiso, antes que nada.** La primera vez Android pregunta si Moviola puede ver tus fotos, videos, música y audio. Elegí
 **Permitir** o **Permitir todo**, **no** «Solo algunas». Si no, al buscar un archivo se ven las carpetas **vacías**. Se cambia después

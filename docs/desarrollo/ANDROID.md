@@ -84,7 +84,8 @@ un APK con Python adentro (Chaquopy), la interfaz `web/` en el WebView del siste
          clic», la ruta entera del teléfono en «Guardar en». «Mostrar en la carpeta» y los enlaces de «Acerca de»
          necesitan su versión de Android (un `Intent`). MediaCodec (la placa del teléfono) no está: todo se codifica
          con x264.
-   - [ ] Teléfonos de 32 bits (`armeabi-v7a`): no hay FFmpeg ni Python para ellos.
+   - [x] Teléfonos de 32 bits (`armeabi-v7a`): **no se hacen** (decisión del 17/12/2026). No hay FFmpeg ni Python para ellos.
+         El manual (capítulo 25) y el README piden un teléfono de 64 bits; si el APK no se instala, Android ya lo dice solo.
 3. **Lo que falta para igualar a la PC**: subtítulos (whisper.cpp), títulos y subtítulos quemados (letras libres que
    ya trae `motor/letras.py`), IA con ONNX, bajar videos, compartir hacia y desde otras apps.
 
