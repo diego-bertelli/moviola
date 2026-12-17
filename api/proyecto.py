@@ -352,6 +352,23 @@ class ProyectoAPI:
         except (OSError, ValueError, TypeError) as e:
             _registrar('no pude guardar los recientes: ' + repr(e))
 
+    def reciente_miniatura(self, ruta=None):
+        """La miniatura de un video de la lista «Abiertos hace poco»: {"imagen": "data:image/jpeg;base64,…"} o {"sin": True}. Solo de
+        archivos que están en esa lista (no sirve para mirar cualquier archivo del disco)."""
+        if gpu_mod is None or not isinstance(ruta, str):
+            return {'sin': True}
+        ajustes = gpu_mod.leer_ajustes(self.ajustes_ruta)
+        if not any(isinstance(x, dict) and x.get('ruta') == ruta for x in ajustes.get('recientes', [])):
+            return {'sin': True}                      # no está en la lista: no se mira
+        if ruta.lower().endswith(EXT_PROYECTO) or es_ruta_de_red(ruta) or not os.path.isfile(ruta):
+            return {'sin': True}
+        import base64
+        from motor import miniaturas
+        datos = miniaturas.miniatura(ruta, 'video', self.cache)
+        if not datos:
+            return {'sin': True}
+        return {'imagen': 'data:image/jpeg;base64,' + base64.b64encode(datos).decode('ascii')}
+
     def recientes(self):
         """Los ultimos proyectos y videos abiertos que todavia existen, el mas nuevo primero."""
         if gpu_mod is None:

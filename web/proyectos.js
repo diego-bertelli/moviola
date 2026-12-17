@@ -198,7 +198,32 @@ async function crearProyecto() {
 }
 
 /* ---------- pantalla de inicio: recientes y recuperacion ---------- */
+/* La miniatura de un reciente: se pide de a una, para no frenar la pantalla de inicio; si no hay, queda el cuadro liso. */
+const colaMinis = [];
+let pidiendoMini = false;
+function miniaturaReciente(caja, x) {
+  if (x.tipo === 'proyecto') return;
+  colaMinis.push({ caja, ruta: x.ruta });
+  if (!pidiendoMini) siguienteMini();
+}
+async function siguienteMini() {
+  const p = colaMinis.shift();
+  if (!p) { pidiendoMini = false; return; }
+  pidiendoMini = true;
+  try {
+    const r = await llamar('reciente_miniatura', [p.ruta]);
+    if (r && r.imagen && p.caja.isConnected) {
+      const img = document.createElement('img');
+      img.alt = '';
+      img.src = r.imagen;
+      p.caja.appendChild(img);
+    }
+  } catch (e) { /* sin miniatura: queda el cuadro liso */ }
+  siguienteMini();
+}
+
 async function cargarRecientes() {
+  colaMinis.length = 0;
   let r;
   try { r = await llamar('recientes'); } catch (e) { return; }
   if (!r) return;
@@ -212,6 +237,10 @@ async function cargarRecientes() {
     abrirBtn.type = 'button';
     abrirBtn.className = 'reciente__abrir';
     abrirBtn.dataset.ruta = x.ruta;
+    const mini = document.createElement('span');
+    mini.className = 'reciente__mini';
+    mini.setAttribute('aria-hidden', 'true');
+    miniaturaReciente(mini, x);
     const nombre = document.createElement('span');
     nombre.className = 'reciente__nombre';
     const tipo = document.createElement('span');
@@ -224,9 +253,11 @@ async function cargarRecientes() {
     nombre.appendChild(nombreTexto);
     const carpeta = document.createElement('span');
     carpeta.className = 'reciente__carpeta';
-    carpeta.textContent = x.carpeta;
-    carpeta.dataset.sinTraducir = '';
+    const amable = typeof rutaAmable === 'function' ? rutaAmable(x.carpeta) : x.carpeta;       // en el teléfono: «Cámara», no /storage/emulated/0/DCIM/Camera
+    carpeta.textContent = amable;
+    if (amable === x.carpeta) carpeta.dataset.sinTraducir = '';
     carpeta.title = x.ruta;
+    abrirBtn.appendChild(mini);
     abrirBtn.appendChild(nombre);
     abrirBtn.appendChild(carpeta);
     abrirBtn.addEventListener('click', () => pedirAbrir(x.ruta));
