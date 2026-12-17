@@ -44,7 +44,7 @@ CATALOGO = {
 _SAM2 = "https://huggingface.co/auiphc/sam2.1-tiny-video-onnx/resolve/9c0fe421b91085029b6fa896471b93c7336c8758/"
 IA = {
     "caras": ("Caras", "Tapar o difuminar caras, y seguir a la persona al recortar", "YuNet",
-              [("https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx",
+              [("https://github.com/opencv/opencv_zoo/raw/f12e12798e8314f7c074a6656816c048dcc95b7a/models/face_detection_yunet/face_detection_yunet_2023mar.onnx",
                 "face_detection_yunet_2023mar.onnx", 232589, "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4")]),
     "fondo": ("Quitar el fondo de un video", "Recortar a la persona del fondo (y en Fotos, la opción «persona»)", "RVM",
               [("https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_mobilenetv3_fp32.onnx",
