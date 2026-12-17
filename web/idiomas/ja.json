@@ -1705,5 +1705,6 @@
  "Bajar ahora ({} MB)": "今すぐダウンロード（{} MB）",
  "«Quitar el fondo (IA)» en el teléfono funciona con clips de hasta {} segundos, y este dura {}. Dividí el clip o hacelo en la computadora.": "スマートフォンでは「背景を除去 (AI)」は最大{}秒のクリップで使えます。このクリップは{}秒です。クリップを分割するか、パソコンで行ってください。",
  "En el teléfono tarda mucho: solo se puede en clips de hasta 10 segundos.": "スマートフォンでは時間がかかります：10秒までのクリップでのみ使えます。",
- "En el teléfono tarda unas 4 veces la duración del audio: un minuto se lleva unos 4 minutos.": "スマートフォンでは音声の長さの約4倍かかります：1分で約4分かかります。"
+ "En el teléfono tarda unas 4 veces la duración del audio: un minuto se lleva unos 4 minutos.": "スマートフォンでは音声の長さの約4倍かかります：1分で約4分かかります。",
+ "La IA trabajó con el procesador, y por eso tardó más.": "AI はプロセッサで処理したため、時間がかかりました。"
 }

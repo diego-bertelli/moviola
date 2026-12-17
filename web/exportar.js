@@ -77,6 +77,14 @@ const X = {
   rutaAlAbrir: null         // el archivo del que se abrio el dialogo
 };
 
+/* En el teléfono la carpeta es algo como /storage/emulated/0/DCIM/Camera: se muestra «Cámara» o «Movies › moviola-salida». */
+function rutaAmable(c) {
+  const m = /^\/storage\/emulated\/\d+\/?(.*)$/.exec(c || '');
+  if (!m) return c;
+  const r = m[1].replace(/\/+$/, '');
+  if (/^DCIM\/Camera$/i.test(r)) return 'Cámara';
+  return r ? r.split('/').join(' › ') : 'Memoria del teléfono';
+}
 function esAudio(f) { return FORMATOS_DE_AUDIO.indexOf(f) >= 0; }
 function esVideoConProporcion(f) { return f === 'vertical' || f === 'horizontal' || f === 'cuadrado'; }
 
@@ -202,7 +210,7 @@ function prepararFormulario(op) {
   if (!sirve(X.formato)) X.formato = conVideo ? 'original' : 'wav';
 
   if (!X.carpeta) X.carpeta = op.carpeta;
-  ex.carpeta.textContent = X.carpeta;
+  ex.carpeta.textContent = rutaAmable(X.carpeta);
   ex.carpeta.title = X.carpeta;
   ex.nombre.value = op.nombre;
   mostrarError('');
@@ -341,7 +349,7 @@ function mostrarResultado(e) {
   if (e.respaldo) avisos.push((e.motivo_respaldo || 'La GPU no funcionó.') + ' Se exportó con el procesador, con el mismo resultado.');
   if (e.copia && e.adelanto_max > 0.001) avisos.push('Los tramos empiezan en un cuadro clave: alguno arranca hasta ' + String(e.adelanto_max.toFixed(2)).replace('.', ',') + ' s antes de lo marcado.');
   if (e.aviso_duracion) avisos.push(e.aviso_duracion);
-  if (e.ia_cpu) avisos.push('La placa de video no pudo con la IA: se usó el procesador, por eso tardó tanto.');
+  if (e.ia_cpu) avisos.push('La IA trabajó con el procesador, y por eso tardó más.');
   if (e.sin_caras) avisos.push((e.sin_caras === 1 ? 'En un clip con «Difuminar caras» no encontré ninguna cara' : 'En ' + e.sin_caras + ' clips con «Difuminar caras» no encontré ninguna cara') + ': revisá el video antes de publicarlo.');
   if (e.pidio_normalizar && !e.normalizado) avisos.push('El volumen no se normalizó: no se encontró sonido que medir.');
   ex.resAviso.hidden = !avisos.length;
@@ -361,7 +369,7 @@ async function cambiarCarpeta() {
   if (r && r.error) { mostrarError(r.error); return; }
   if (!r || !r.ruta) return;
   X.carpeta = r.ruta;
-  ex.carpeta.textContent = r.ruta;
+  ex.carpeta.textContent = rutaAmable(r.ruta);
   ex.carpeta.title = r.ruta;
   mostrarError('');
   proponerNombre();
@@ -423,7 +431,7 @@ window.alActualizarProyecto = function () {
 /* La última carpeta de exportación es una sola para video y fotos: el modo Fotos (otra página del mismo origen) la lee y la pone por acá. */
 window.CarpetaExport = {
   leer: () => X.carpeta || "",
-  poner: (c) => { if (typeof c === "string" && c) { X.carpeta = c; ex.carpeta.textContent = c; ex.carpeta.title = c; } }
+  poner: (c) => { if (typeof c === "string" && c) { X.carpeta = c; ex.carpeta.textContent = rutaAmable(c); ex.carpeta.title = c; } }
 };
 
 // terminó de bajarse una función de IA (modelos.js): si el diálogo está abierto, el aviso de las caras se rehace

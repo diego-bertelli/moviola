@@ -1705,5 +1705,6 @@
  "Bajar ahora ({} MB)": "Скачать сейчас ({} МБ)",
  "«Quitar el fondo (IA)» en el teléfono funciona con clips de hasta {} segundos, y este dura {}. Dividí el clip o hacelo en la computadora.": "«Убрать фон (ИИ)» на телефоне работает с клипами до {} секунд, а этот длится {}. Разделите клип или сделайте это на компьютере.",
  "En el teléfono tarda mucho: solo se puede en clips de hasta 10 segundos.": "На телефоне это занимает много времени: доступно только для клипов до 10 секунд.",
- "En el teléfono tarda unas 4 veces la duración del audio: un minuto se lleva unos 4 minutos.": "На телефоне это занимает примерно в 4 раза больше времени, чем длится аудио: одна минута — около 4 минут."
+ "En el teléfono tarda unas 4 veces la duración del audio: un minuto se lleva unos 4 minutos.": "На телефоне это занимает примерно в 4 раза больше времени, чем длится аудио: одна минута — около 4 минут.",
+ "La IA trabajó con el procesador, y por eso tardó más.": "ИИ работал на процессоре, поэтому это заняло больше времени."
 }

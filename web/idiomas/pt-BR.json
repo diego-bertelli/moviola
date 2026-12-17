@@ -1705,5 +1705,6 @@
  "Bajar ahora ({} MB)": "Baixar agora ({} MB)",
  "«Quitar el fondo (IA)» en el teléfono funciona con clips de hasta {} segundos, y este dura {}. Dividí el clip o hacelo en la computadora.": "«Remover o fundo (IA)» no celular funciona com clipes de até {} segundos, e este dura {}. Divida o clipe ou faça no computador.",
  "En el teléfono tarda mucho: solo se puede en clips de hasta 10 segundos.": "No celular demora muito: só é possível em clipes de até 10 segundos.",
- "En el teléfono tarda unas 4 veces la duración del audio: un minuto se lleva unos 4 minutos.": "No celular demora cerca de 4 vezes a duração do áudio: um minuto leva cerca de 4 minutos."
+ "En el teléfono tarda unas 4 veces la duración del audio: un minuto se lleva unos 4 minutos.": "No celular demora cerca de 4 vezes a duração do áudio: um minuto leva cerca de 4 minutos.",
+ "La IA trabajó con el procesador, y por eso tardó más.": "A IA trabalhou com o processador, e por isso demorou mais."
 }

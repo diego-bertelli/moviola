@@ -1705,5 +1705,6 @@
  "Bajar ahora ({} MB)": "",
  "«Quitar el fondo (IA)» en el teléfono funciona con clips de hasta {} segundos, y este dura {}. Dividí el clip o hacelo en la computadora.": "",
  "En el teléfono tarda mucho: solo se puede en clips de hasta 10 segundos.": "",
- "En el teléfono tarda unas 4 veces la duración del audio: un minuto se lleva unos 4 minutos.": ""
+ "En el teléfono tarda unas 4 veces la duración del audio: un minuto se lleva unos 4 minutos.": "",
+ "La IA trabajó con el procesador, y por eso tardó más.": ""
 }
