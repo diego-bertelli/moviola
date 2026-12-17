@@ -4,6 +4,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+## [1.5.2] - 2026-12-16
+
 ### Agregado
 - **Android: las funciones de IA.** Tapar o difuminar caras, quitar el fondo de un video, seguir un objeto, separar la voz de la
   música, y en Fotos quitar el fondo, elegir un objeto y borrar. La app trae ONNX Runtime para Android (1.32.0, la misma versión
@@ -14,11 +16,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   usa si anda y la imagen sale bien. Hasta Android 14: desde Android 15, Android no deja que un programa aparte lo use.
 - **Android: limpiar la voz (experimento).** La app puede traer DeepFilterNet (la misma versión que la computadora, con su modelo
   adentro), armado con el NDK. Si la receta no sale en un teléfono, esa versión va sin él y la función avisa, como hasta ahora.
-- **Android: H.265 en los teléfonos de 64 bits**, si x265 no arma con su ensamblador: la receta lo arma sin él (más lento).
-
-## [1.5.2] - 2026-12-16
-
-### Agregado
+- **Android: H.265 en los teléfonos de 64 bits.** x265 no armaba con su ensamblador de ARM; ahora la receta lo arma sin él (más
+  lento), y la corrida de Actions lo comprobó.
 - **Android: el selector de archivos muestra miniaturas.** Era una lista de nombres, y en un teléfono no había forma de saber
   cuál de los «VID_2026…» era el que se buscaba. Ahora las fotos y los videos se ven en cuadrícula, con su miniatura, el peso y
   la fecha, **los más nuevos primero** (un botón los pasa a orden por nombre). Las miniaturas se piden solo para lo que se ve
@@ -32,8 +31,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   fondo.
 - **Android: el FFmpeg de la app, casi completo.** Convierte videos HDR, lee AV1, estabiliza, cambia el tono de un audio y exporta
   en WebM, Opus y OGG (zimg, dav1d, vid.stab, Rubber Band, libvpx, Opus y Vorbis). **Todavía no exporta en AV1** (SVT-AV1 no se
-  enlazó con el NDK) **ni en H.265 en los teléfonos de 64 bits**, que son casi todos (x265 no armó con el ensamblador de ARM);
-  la app solo ofrece lo que su FFmpeg trae. Sí exporta en H.265 en x86_64 (el emulador).
+  enlazó con el NDK); la app solo ofrece lo que su FFmpeg trae. Exporta en H.265 con x265 (en los teléfonos de 64 bits sin
+  su ensamblador, más lento).
 - **Android: se puede bajar un modelo de subtítulos mejor.** En *Subtítulos → Cambiar el modelo…*: el Mediano o el Grande (el de
   la computadora). Se bajan con la misma dirección fija y la misma suma SHA-256 que usa el instalador, la descarga se retoma si se
   corta, y se pueden borrar. El modelo chico sigue viniendo en la app.
