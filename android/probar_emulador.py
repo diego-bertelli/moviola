@@ -226,7 +226,9 @@ def main():
                                capture_output=True, text=True)
             ok(p.stdout.strip() == codec, "y el archivo es %s" % codec, p.stdout.strip() or p.stderr.strip()[-200:])
     # deep-filter (etapa 8) es un experimento: si el APK lo trae, «Limpiar la voz» no tiene que avisar que falta
-    limpiar = [d for d in (llamar("efectos_catalogo") or {}).get("efectos", []) if d.get("requiere") == "deep-filter"]
+    efectos = (llamar("efectos_catalogo") or {}).get("efectos") or []
+    efectos = list(efectos.values()) if isinstance(efectos, dict) else efectos      # el catálogo puede venir como lista o como dict
+    limpiar = [d for d in efectos if isinstance(d, dict) and d.get("requiere") == "deep-filter"]
     aviso = (limpiar[0].get("aviso") if limpiar else "") or ""
     if "Todavía no viene" in aviso:
         print("  DATO  este APK no trae deep-filter (la receta de Actions no salió): «Limpiar la voz» sigue sin estar", flush=True)

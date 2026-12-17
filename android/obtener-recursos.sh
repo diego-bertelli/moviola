@@ -32,7 +32,7 @@ MODELO_BYTES=147951465
 # vacía, el guion la imprime para copiarla.
 ORT_AAR_URL="https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.32.0/onnxruntime-android-1.32.0.aar"
 ORT_AAR_SHA1="e66a7eab2d1ce3118eb0cfb75ef190c2f4a83024"
-ORT_AAR_SHA256=""
+ORT_AAR_SHA256="8e8dbb412ed4939675a157702f0c1e3621b436a645af7f7244536ac20bfad628"
 ORT_AAR_BYTES=59335382
 
 TRABAJO="$(mktemp -d)"
