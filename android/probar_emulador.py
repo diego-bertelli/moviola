@@ -275,6 +275,16 @@ def main():
         g = llamar("gpu_estado") or {}
     res = g.get("resumen") or {}
     print("  DATO  codificador del teléfono: %s. %s" % (res.get("titulo"), " ".join(res.get("lineas") or [])), flush=True)
+    # El motivo dice qué pasó; el porqué está en el renglón de error de FFmpeg, que se guarda con la detección (ajustes.json de la app)
+    try:
+        det = json.loads(adb("shell", "run-as", PAQUETE, "cat", "files/datos/ajustes.json").stdout or "{}").get("deteccion") or {}
+    except ValueError:
+        det = {}
+    sdk = adb("shell", "getprop", "ro.build.version.sdk").stdout.strip()
+    for nombre in ("h264_mediacodec", "hevc_mediacodec"):
+        c = (det.get("codificadores") or {}).get(nombre) or {}
+        print("  DATO  %s (API %s): ok=%s, %s%s" % (nombre, sdk, c.get("ok"), c.get("motivo") or "", (" · FFmpeg: " + c["error"]) if c.get("error") else ""),
+              flush=True)
     ok(g.get("listo") and res.get("titulo") in ("El codificador del teléfono está disponible", "Codificación por el teléfono no disponible"),
        "la detección prueba el codificador del teléfono (MediaCodec) y dice si anda", str(res)[:200])
 
