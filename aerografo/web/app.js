@@ -294,6 +294,32 @@ function armarFondo() {
     $('#cargando').hidden = true; pintarFondo();
   };
 }
+/* «Bajar ahora» junto al aviso de que falta un modelo: Moviola (la página de arriba) sabe bajarlos; acá solo se le pide. Sin
+   Moviola arriba (o en la computadora, donde no se bajan desde la app) no aparece nada. */
+function ponerBajar(idFalta, clave, hay) {
+  const p = $('#' + idFalta);
+  let b = p.nextElementSibling;
+  if (b && !b.classList.contains('bajar-ia')) b = null;
+  let origen = null;
+  try { origen = hay && window.parent !== window && typeof window.parent.moAcceso === 'function' ? window.parent.moAcceso(clave) : null; } catch (_) { origen = null; }
+  if (!origen) { if (b) b.remove(); return; }
+  if (!b) {
+    b = document.createElement('button');
+    b.type = 'button'; b.className = 'bajar-ia';
+    b.addEventListener('click', () => { if (b._origen) b._origen.click(); });
+    p.after(b);
+  }
+  b._origen = origen;
+  const tr = window.parent && window.parent.t;                  // el texto sale traducido de Moviola: las dos listas de frases no se mezclan
+  b.textContent = typeof tr === 'function' ? tr(origen.textContent) : origen.textContent;
+}
+/* Cuando Moviola termina de bajar un modelo, se vuelve a pedir lo que el servidor sabe de la foto. */
+try {
+  if (window.parent !== window) window.parent.document.addEventListener('moviola:modelo-listo', () => {
+    api('estado').then((d) => { if (d.proyecto) ponerProyecto(d.proyecto); }).catch(() => {});
+  });
+} catch (_) { /* sin Moviola arriba */ }
+
 function pintarFondo() {
   if (!P) return;
   const f = est.fondo, hay = P.tiene_mascara, tipo = $('#f-tipo');
@@ -304,6 +330,7 @@ function pintarFondo() {
   $('#f-quitar').textContent = mismo ? 'Volver a calcular' : (hay ? 'Calcular con este modelo' : 'Quitar el fondo');
   $('#f-quitar').disabled = !!falta || tipo.value === 'objeto';
   $('#f-falta').hidden = !falta; $('#f-falta').textContent = falta || '';
+  ponerBajar('f-falta', tipo.value === 'general' ? 'u2net' : 'fondo', !!falta && tipo.value !== 'objeto');
   $('#f-ctl').hidden = !hay;
   $('#f-modo').value = f.modo; $('#f-color').value = f.color;
   $('#f-color-caja').hidden = f.modo !== 'color';
@@ -385,6 +412,7 @@ function armarBorrar() {
 function pintarBorrar() {
   if (!P) return;
   $('#b-falta').hidden = !P.falta_borrar; $('#b-falta').textContent = P.falta_borrar || '';
+  ponerBajar('b-falta', 'lama', !!P.falta_borrar);
   pintarTrazos();
 }
 
@@ -427,6 +455,7 @@ function pintarToques() {
 function pintarObjeto() {
   if (!P) return;
   $('#o-falta').hidden = !P.falta_objeto; $('#o-falta').textContent = P.falta_objeto || '';
+  ponerBajar('o-falta', 'objetos', !!P.falta_objeto);
   pintarToques();
 }
 async function calcularToques() {

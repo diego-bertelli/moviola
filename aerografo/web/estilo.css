@@ -163,3 +163,7 @@ html.android #x-mostrar { display: none; }
 }
 
 .d-descartar__botones { display: flex; gap: 8px; justify-content: flex-end; margin: 16px 0 0; padding: 0; }
+
+/* «Bajar ahora» (lo hace Moviola) junto al aviso de que falta un modelo */
+.bajar-ia { justify-self: start; margin: 2px 0 6px; padding: 7px 12px; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--texto); background: var(--panel-2); border: 1px solid var(--linea); border-radius: 8px; cursor: pointer; }
+.bajar-ia:hover { border-color: var(--acento); }
