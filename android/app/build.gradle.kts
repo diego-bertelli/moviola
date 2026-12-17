@@ -72,6 +72,9 @@ chaquopy {
     defaultConfig {
         version = "3.13"
         pip {
+            // numpy y pillow (con lo que piden) se instalan de ruedas que baja android/obtener-recursos.sh, cada una por versión y
+            // SHA-256, sin ir a internet: --no-index deja afuera también el índice de Chaquopy
+            options("--no-index", "--find-links", file("ruedas-android").absolutePath)
             install("numpy==1.26.2")
             install("pillow==11.0.0")
             // para bajar de YouTube: los baja android/obtener-recursos.sh, cada uno por versión y SHA-256

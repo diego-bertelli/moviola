@@ -59,7 +59,7 @@ un APK con Python adentro (Chaquopy), la interfaz `web/` en el WebView del siste
    - [x] La prueba del emulador en verde (`android/probar_emulador.py`, Android 10 y 14, x86_64): corrida del commit `c83595d`.
          Con los cambios de la auditoría hay que repetirla.
    - [x] Probar en un teléfono real y con el FFmpeg de `arm64-v8a` ejecutándose (el de Diego, 11 de diciembre: ver arriba).
-   - [ ] Fijar con SHA-256 lo que baja Chaquopy (numpy 1.26.2 y pillow 11.0.0 ya tienen versión fija; faltan los hashes, también de sus dependencias `chaquopy-*`).
+   - [x] Lo que baja Chaquopy (numpy 1.26.2, pillow 11.0.0 y sus `chaquopy-*`) se instala de ruedas que baja `obtener-recursos.sh`, cada una por SHA-256 (17/12/2026). **Gradle con `--no-index` no corrió todavía: lo comprueba Actions.**
    - [ ] Que el FFmpeg de Android tenga lo que usa Moviola: ver la tabla de «Qué anda y qué no».
    - [x] Las letras: el APK trae Liberation 2.1.5 y DejaVu 2.37 (con sus licencias; `android/obtener-recursos.sh`, cada descarga por
          su SHA-256) y `Programa.java` las copia a `files/datos/fonts`, donde ya buscaba `motor/letras.py`. Comprobado en el

@@ -54,6 +54,31 @@ bajar 26645e3c6ef8cf9fe1ecd99fbbc56c4e2571ee00d0e405bf042b8ceeed55659b "$RUEDAS/
 bajar 7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f "$RUEDAS/certifi-2026.11.20-py3-none-any.whl" \
   "$PYPI/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl"
 
+echo "== numpy, pillow y lo que piden (ruedas de Android del índice de Chaquopy, por versión y SHA-256)"
+# Chaquopy las bajaría solo, pero sin comprobar nada: se bajan acá, se comprueban y Gradle instala de esta carpeta, sin internet
+# (build.gradle.kts: --no-index --find-links). Son las ruedas que resolvió la compilación del 16/12/2026 para Python 3.13, en los
+# dos ABI que se arman (arm64-v8a y x86_64). El índice no publica sumas: estas las calculó quien las bajó por primera vez.
+RUEDAS_ANDROID="$(dirname "$0")/app/ruedas-android"
+mkdir -p "$RUEDAS_ANDROID"
+while read -r SUMA PAQUETE ARCHIVO; do
+  bajar "$SUMA" "$RUEDAS_ANDROID/$ARCHIVO" "https://chaquo.com/pypi-13.1/$PAQUETE/$ARCHIVO"
+done <<'RUEDAS_LISTA'
+7a8262dc69d1bbf7209b3b7576744743670bd5a8cba48c7d8f08c151943ccbc7 chaquopy-freetype chaquopy_freetype-2.9.1-2-py3-none-android_21_arm64_v8a.whl
+811547210b01eefb0fb850fd35bd27b53a00a76b9466b8c03e049b7e8175004b chaquopy-libcxx chaquopy_libcxx-180000-0-py3-none-android_24_arm64_v8a.whl
+0b4caed1147f2a19707d4ba730afea57f7b8f2d8c046d8a48cf49377741c4604 chaquopy-libgfortran chaquopy_libgfortran-4.9-0-py3-none-android_21_arm64_v8a.whl
+5555be57a2633fb5a3c0c810e89c8b705c471e3dabd95aa596fc7fdd48322728 chaquopy-libjpeg chaquopy_libjpeg-1.5.3-1-py3-none-android_21_arm64_v8a.whl
+1e8e67a4f9e2fcde384890678bafbf7ffefe7b2cb4887e5c2996ba7607f4324c chaquopy-openblas chaquopy_openblas-0.2.20-5-py3-none-android_21_arm64_v8a.whl
+05db9adc14aa49f075a5ea5c59559c361e54efd926f321eddd3b37e2fd05b721 numpy numpy-1.26.2-0-cp313-cp313-android_24_arm64_v8a.whl
+0d380685ae11d55ab6ac8152b1eb79999913c458f412fa50d7cc9157558bd174 pillow pillow-11.0.0-0-cp313-cp313-android_24_arm64_v8a.whl
+831e0fd721d132b7b04946399d714de9945acc56dffa34f3c037592cb17c8de1 chaquopy-freetype chaquopy_freetype-2.9.1-2-py3-none-android_21_x86_64.whl
+dd56e48a66d08e352a1aacb6e3e9ff50788ae1b140b30bbd33d8bbb6854390c4 chaquopy-libcxx chaquopy_libcxx-180000-0-py3-none-android_24_x86_64.whl
+375b3f8949f1826a969586fa529178f469f5e86565896be201264cf7faa35ee8 chaquopy-libgfortran chaquopy_libgfortran-4.9-0-py3-none-android_21_x86_64.whl
+0ae61fe258eb17a34e66fb6b1c233eb6c5e6a8854e0900a1806422e9f5625a86 chaquopy-libjpeg chaquopy_libjpeg-1.5.3-1-py3-none-android_21_x86_64.whl
+6b258351c0ce1229f71057808f51117ab96c291d3ef1887a92e1d5fb75d319be chaquopy-openblas chaquopy_openblas-0.2.20-5-py3-none-android_21_x86_64.whl
+5b24863b756d2a0adc0405a7c1a74f9acfd7c3aa66b920c8760daafc12a26da7 numpy numpy-1.26.2-0-cp313-cp313-android_24_x86_64.whl
+5a9a22a405d55126efa6dad46d700e118ec2ff177d9a793050336d54fc0ed55b pillow pillow-11.0.0-0-cp313-cp313-android_24_x86_64.whl
+RUEDAS_LISTA
+
 echo "== ONNX Runtime para Android (la IA del teléfono)"
 LIBS="$(dirname "$0")/app/libs"
 mkdir -p "$LIBS"

@@ -43,6 +43,7 @@ android/app/src/main/jniLibs/
 # Lo que baja android/obtener-recursos.sh (git no admite un comentario al final de un renglón: van arriba)
 # los paquetes de Python para el APK
 android/app/wheels/
+android/app/ruedas-android/
 # las letras y el modelo de whisper
 android/app/src/main/assets/
 # ONNX Runtime para Android

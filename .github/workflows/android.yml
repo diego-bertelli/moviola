@@ -184,6 +184,7 @@ jobs:
           path: |
             android/app/src/main/assets
             android/app/wheels
+            android/app/ruedas-android
             android/app/libs
           key: recursos-${{ hashFiles('android/obtener-recursos.sh') }}
       - name: Bajar las letras, el modelo de whisper y ONNX Runtime (cada archivo, comprobado por su suma)
