@@ -78,6 +78,25 @@ def _sin_ia_en_el_telefono(info):
     return info
 
 
+
+def _exif_crudo(img):
+    """Los bytes del EXIF de la foto, o b"" si no se pueden leer (el EXIF roto no debe impedir abrir la foto)."""
+    try:
+        return img.getexif().tobytes()
+    except Exception:
+        return b""
+
+
+def _donde(e):
+    """«ZeroDivisionError en imagen.py:165»: la clase del error y la línea donde ocurrió, para poder ubicarlo sin adivinar."""
+    tb = e.__traceback__
+    while tb is not None and tb.tb_next is not None:
+        tb = tb.tb_next
+    if tb is None:
+        return e.__class__.__name__
+    return "%s en %s:%d" % (e.__class__.__name__, os.path.basename(tb.tb_frame.f_code.co_filename), tb.tb_lineno)
+
+
 class Proyecto:
     def __init__(self, img, nombre="foto", metadatos=None):
         self.original = imagen.preparar(img)
@@ -112,19 +131,23 @@ class Proyecto:
                 crudo = ex.tobytes() if ex is not None else b""
             else:
                 img = formatos.abrir_foto(datos)
-                crudo = img.getexif().tobytes()
+                crudo = _exif_crudo(img)
             exif = Image.Exif()                # copia: preparar() todavía necesita el giro original
-            if crudo:
-                exif.load(crudo)
-            if 274 in exif:
-                del exif[274]                  # el giro ya está aplicado: si no, otros programas la girarían de nuevo
-            return cls(img, nombre, exif.tobytes() if len(exif) else None)
+            try:
+                if crudo:
+                    exif.load(crudo)
+                if 274 in exif:
+                    del exif[274]              # el giro ya está aplicado: si no, otros programas la girarían de nuevo
+                exif_final = exif.tobytes() if len(exif) else None
+            except Exception:                  # el EXIF de algunas cámaras viene roto (p. ej. un racional x/0): sin él la foto se abre igual
+                exif_final = None
+            return cls(img, nombre, exif_final)
         except (Image.DecompressionBombError, Image.DecompressionBombWarning):
             raise ErrorProyecto("La imagen es demasiado grande.")
         except formatos.ErrorFormato as e:
             raise ErrorProyecto(str(e))
         except Exception as e:
-            raise ErrorProyecto("No pude abrir ese archivo como imagen (%s)." % (e.__class__.__name__,))
+            raise ErrorProyecto("No pude abrir ese archivo como imagen (%s)." % (_donde(e),))
 
     # ------------------------------------------------------------------------------------------------ estado
     def sin_exportar(self):
@@ -207,7 +230,7 @@ class Proyecto:
         except formatos.ErrorFormato as e:
             raise ErrorProyecto(str(e))
         except Exception as e:
-            raise ErrorProyecto("No pude abrir ese archivo como imagen (%s)." % (e.__class__.__name__,))
+            raise ErrorProyecto("No pude abrir ese archivo como imagen (%s)." % (_donde(e),))
         img = imagen.reducir(img, LADO_IMAGEN_CAPA).convert("RGBA")
         with self.candado:
             self._sig_imagen += 1

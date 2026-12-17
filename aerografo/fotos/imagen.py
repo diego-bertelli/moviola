@@ -148,7 +148,10 @@ def normalizar(estado):
 def preparar(img):
     """Imagen recién abierta → RGB o RGBA, con el giro del EXIF aplicado (la cámara guarda el giro aparte)."""
     img.load()
-    img = ImageOps.exif_transpose(img)
+    try:
+        img = ImageOps.exif_transpose(img)
+    except Exception:                          # un EXIF roto no impide abrir la foto: se deja como está
+        pass
     if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
         return img.convert("RGBA")
     if img.mode in ("I;16", "I", "F"):
