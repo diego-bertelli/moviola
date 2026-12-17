@@ -1704,5 +1704,6 @@
  "Este teléfono no dejó usar su codificador desde el FFmpeg de la app.": "Questo telefono non ha lasciato che l'FFmpeg dell'app usasse il suo codificatore.",
  "Bajar ahora ({} MB)": "Scarica ora ({} MB)",
  "«Quitar el fondo (IA)» en el teléfono funciona con clips de hasta {} segundos, y este dura {}. Dividí el clip o hacelo en la computadora.": "«Togli lo sfondo (IA)» sul telefono funziona con clip fino a {} secondi, e questa dura {}. Dividi la clip o fallo sul computer.",
- "En el teléfono tarda mucho: solo se puede en clips de hasta 10 segundos.": "Sul telefono richiede molto tempo: solo su clip fino a 10 secondi."
+ "En el teléfono tarda mucho: solo se puede en clips de hasta 10 segundos.": "Sul telefono richiede molto tempo: solo su clip fino a 10 secondi.",
+ "En el teléfono tarda unas 4 veces la duración del audio: un minuto se lleva unos 4 minutos.": "Sul telefono richiede circa 4 volte la durata dell’audio: un minuto richiede circa 4 minuti."
 }

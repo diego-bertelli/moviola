@@ -93,6 +93,8 @@ class EdicionAPI:
                 d['aviso'] = faltan[d['requiere']]
             if es_android() and d.get('requiere') == 'fondo':
                 d['aviso_telefono'] = 'En el teléfono tarda mucho: solo se puede en clips de hasta 10 segundos.'
+            elif es_android() and d.get('requiere') == 'demucs':      # medido en un Poco X7: 1 minuto tardó unos 4 minutos y medio
+                d['aviso_telefono'] = 'En el teléfono tarda unas 4 veces la duración del audio: un minuto se lleva unos 4 minutos.'
         rife = ia_video_mod.falta('rife') if ia_video_mod else 'Falta RIFE.'
         return {'efectos': efectos, 'transiciones': efectos_mod.catalogo_transiciones(), 'falta_rife': rife or '',
                 'falta_caras': faltan['caras'] or '', 'falta_fondo': faltan['fondo'] or '', 'falta_demucs': faltan['demucs'] or '',

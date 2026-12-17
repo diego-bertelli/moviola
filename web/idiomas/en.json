@@ -1704,5 +1704,6 @@
  "Este teléfono no dejó usar su codificador desde el FFmpeg de la app.": "This phone didn't let the app's FFmpeg use its encoder.",
  "Bajar ahora ({} MB)": "Download now ({} MB)",
  "«Quitar el fondo (IA)» en el teléfono funciona con clips de hasta {} segundos, y este dura {}. Dividí el clip o hacelo en la computadora.": "“Remove the background (AI)” on the phone works with clips up to {} seconds long, and this one is {}. Split the clip or do it on the computer.",
- "En el teléfono tarda mucho: solo se puede en clips de hasta 10 segundos.": "On the phone it takes a long time: it only works on clips up to 10 seconds."
+ "En el teléfono tarda mucho: solo se puede en clips de hasta 10 segundos.": "On the phone it takes a long time: it only works on clips up to 10 seconds.",
+ "En el teléfono tarda unas 4 veces la duración del audio: un minuto se lleva unos 4 minutos.": "On the phone it takes about 4 times the length of the audio: one minute takes about 4 minutes."
 }

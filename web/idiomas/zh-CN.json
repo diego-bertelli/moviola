@@ -1704,5 +1704,6 @@
  "Este teléfono no dejó usar su codificador desde el FFmpeg de la app.": "这部手机不允许应用内的 FFmpeg 使用它的编码器。",
  "Bajar ahora ({} MB)": "立即下载（{} MB）",
  "«Quitar el fondo (IA)» en el teléfono funciona con clips de hasta {} segundos, y este dura {}. Dividí el clip o hacelo en la computadora.": "手机上的“去除背景 (AI)”只能用于最长 {} 秒的片段，而这个片段有 {} 秒。请拆分片段，或在电脑上操作。",
- "En el teléfono tarda mucho: solo se puede en clips de hasta 10 segundos.": "在手机上耗时很长：只能用于最长 10 秒的片段。"
+ "En el teléfono tarda mucho: solo se puede en clips de hasta 10 segundos.": "在手机上耗时很长：只能用于最长 10 秒的片段。",
+ "En el teléfono tarda unas 4 veces la duración del audio: un minuto se lleva unos 4 minutos.": "在手机上耗时约为音频时长的 4 倍：1 分钟大约需要 4 分钟。"
 }

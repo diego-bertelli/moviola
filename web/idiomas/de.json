@@ -1704,5 +1704,6 @@
  "Este teléfono no dejó usar su codificador desde el FFmpeg de la app.": "Dieses Telefon hat dem FFmpeg der App nicht erlaubt, seinen Encoder zu verwenden.",
  "Bajar ahora ({} MB)": "Jetzt herunterladen ({} MB)",
  "«Quitar el fondo (IA)» en el teléfono funciona con clips de hasta {} segundos, y este dura {}. Dividí el clip o hacelo en la computadora.": "„Hintergrund entfernen (KI)“ funktioniert auf dem Handy mit Clips bis zu {} Sekunden, und dieser dauert {}. Teile den Clip oder mach es am Computer.",
- "En el teléfono tarda mucho: solo se puede en clips de hasta 10 segundos.": "Auf dem Handy dauert es lange: nur bei Clips bis zu 10 Sekunden möglich."
+ "En el teléfono tarda mucho: solo se puede en clips de hasta 10 segundos.": "Auf dem Handy dauert es lange: nur bei Clips bis zu 10 Sekunden möglich.",
+ "En el teléfono tarda unas 4 veces la duración del audio: un minuto se lleva unos 4 minutos.": "Auf dem Handy dauert es etwa das Vierfache der Audiolänge: eine Minute braucht etwa 4 Minuten."
 }
