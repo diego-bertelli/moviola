@@ -423,6 +423,10 @@ function crearTarjeta(cid, e, def) {
     nota.textContent = txt;
     tarjeta.appendChild(nota);
   });
+  if (def.aviso && def.requiere && typeof moAcceso === 'function') {      // en el teléfono, «Bajar ahora» junto al «falta el modelo»
+    const acceso = moAcceso(def.requiere);
+    if (acceso) tarjeta.appendChild(acceso);
+  }
   if (e.tipo === 'difuminar_caras' && !fx.faltaCaras) tarjeta.appendChild(pruebaCaras(cid, e));
   if (e.tipo === 'quitar_fondo_ia' && !fx.faltaFondo) tarjeta.appendChild(pruebaFondo(cid, e));
   return tarjeta;

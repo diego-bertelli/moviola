@@ -1701,5 +1701,6 @@
  "En este teléfono, Moviola codifica con el procesador.": "En este teléfono, Moviola codifica con el procesador.",
  "El codificador del teléfono (MediaCodec)": "El codificador del teléfono (MediaCodec)",
  "El codificador del teléfono (MediaCodec, HEVC)": "El codificador del teléfono (MediaCodec, HEVC)",
- "Este teléfono no dejó usar su codificador desde el FFmpeg de la app.": "Este teléfono no dejó usar su codificador desde el FFmpeg de la app."
+ "Este teléfono no dejó usar su codificador desde el FFmpeg de la app.": "Este teléfono no dejó usar su codificador desde el FFmpeg de la app.",
+ "Bajar ahora ({} MB)": "Bajar ahora ({} MB)"
 }

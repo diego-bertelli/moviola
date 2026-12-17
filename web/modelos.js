@@ -172,6 +172,7 @@ async function moSondear() {
   const funcion = MO_NOMBRES[clave] ? '' : moNombre(clave);
   moMostrarAvance(null);
   await moActualizar();
+  if (e.estado === 'listo' && funcion) moRefrescarAvisos();
   if (e.estado === 'listo' && cual) avisar('Listo: desde ahora los subtítulos se hacen con el modelo «' + cual + '».', 'info');
   else if (e.estado === 'listo' && funcion) avisar('Listo: «' + funcion + '» ya se puede usar.', 'info');
   else if (e.estado === 'error') moError(e.error || 'No pude bajar el modelo.');
@@ -208,6 +209,8 @@ async function moAbrir() {
   mo.porBorrar = '';
   const r = await moActualizar();
   if (!r || !r.disponible) return;
+  try { localStorage.setItem(MO_VISTO, '1'); } catch (e) { /* sin almacenamiento: el puntito vuelve cada vez */ }
+  moPuntito();
   moMostrarAvance(r.bajando);
   moDibujar();
   mo.dlg.showModal();
@@ -230,3 +233,43 @@ $('ac-bajar').addEventListener('click', () => {                 // desde «Acerc
   moAbrir();
 });
 mo.dlg.addEventListener('close', () => { clearTimeout(mo.temporizador); mo.temporizador = 0; });
+
+/* ---------- avisos en el lugar de la función (solo en el teléfono) ----------
+   Donde una función de IA avisa «falta el modelo» (efectos, exportar, objetos) se suma un botón que lo baja ahí mismo, y un
+   puntito en «Acerca de» mientras haya funciones sin bajar, hasta que la persona abre la lista de modelos una vez. */
+const MO_VISTO = 'moviola_modelos_visto';
+
+// El botón «Bajar ahora» de la función `clave` (de componentes.IA), o null si no corresponde: en la computadora, si ese modelo ya
+// está, o si no se baja desde la app.
+function moAcceso(clave) {
+  const f = ((mo.datos && mo.datos.ia) || []).find((x) => x.clave === clave);
+  if (!f || f.instalado) return null;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'boton boton--chico fx__aca';
+  b.textContent = f.a_medias ? 'Seguir bajando' : 'Bajar ahora (' + f.megas + ' MB)';
+  b.addEventListener('click', async (ev) => {
+    ev.preventDefault();
+    await moAbrir();                              // el avance se ve en el diálogo de modelos
+    if (mo.dlg.open && !mo.bajando) moBajar(clave);
+  });
+  return b;
+}
+
+function moPuntito() {
+  const falta = !!(mo.datos && (mo.datos.ia || []).some((x) => !x.instalado));
+  let visto = false;
+  try { visto = localStorage.getItem(MO_VISTO) === '1'; } catch (e) { /* sigue en falso */ }
+  $('btn-acerca').classList.toggle('boton--punto', falta && !visto);
+}
+
+// Cuando se termina de bajar una función: los avisos «falta el modelo» de la pantalla se rehacen con lo nuevo.
+async function moRefrescarAvisos() {
+  if (typeof cargarCatalogoEfectos === 'function') await cargarCatalogoEfectos();
+  document.dispatchEvent(new Event('moviola:modelo-listo'));
+}
+
+moActualizar().then(() => {                       // en el teléfono: qué falta, para los botones y el puntito
+  moPuntito();
+  if (typeof S !== 'undefined' && S.proy && typeof pintarEfectos === 'function') pintarEfectos();
+}).catch(() => {});

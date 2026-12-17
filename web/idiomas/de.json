@@ -1701,5 +1701,6 @@
  "En este teléfono, Moviola codifica con el procesador.": "Auf diesem Telefon codiert Moviola mit dem Prozessor.",
  "El codificador del teléfono (MediaCodec)": "Der Encoder des Telefons (MediaCodec)",
  "El codificador del teléfono (MediaCodec, HEVC)": "Der Encoder des Telefons (MediaCodec, HEVC)",
- "Este teléfono no dejó usar su codificador desde el FFmpeg de la app.": "Dieses Telefon hat dem FFmpeg der App nicht erlaubt, seinen Encoder zu verwenden."
+ "Este teléfono no dejó usar su codificador desde el FFmpeg de la app.": "Dieses Telefon hat dem FFmpeg der App nicht erlaubt, seinen Encoder zu verwenden.",
+ "Bajar ahora ({} MB)": "Jetzt herunterladen ({} MB)"
 }

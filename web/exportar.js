@@ -130,6 +130,12 @@ function pintarFormato() {
   ex.seguirNota.textContent = faltaCaras
     ? 'Para «Seguir a la persona»: ' + faltaCaras
     : 'La toma se mueve suave detrás de las caras (quieta si no hace falta moverla). Cuando no aparece nadie, usa la posición de abajo. Tarda más: busca las caras antes de exportar.';
+  const viejo = ex.dlg.querySelector('#exp-seguir-bajar');          // en el teléfono, «Bajar ahora» el detector de caras
+  if (viejo) viejo.remove();
+  if (faltaCaras && typeof moAcceso === 'function') {
+    const acceso = moAcceso('caras');
+    if (acceso) { acceso.id = 'exp-seguir-bajar'; ex.seguirNota.after(acceso); }
+  }
   ex.gpu.hidden = !(X.op && X.op.gpu && !esAudio(X.formato) && pf && pf.gpu);
   // Sin recodificar: solo cortes, asi que no hay volumen nivelado ni subtitulos (se correrian con los cuadros clave)
   const copia = !!(video && pf && pf.copia);
@@ -419,3 +425,6 @@ window.CarpetaExport = {
   leer: () => X.carpeta || "",
   poner: (c) => { if (typeof c === "string" && c) { X.carpeta = c; ex.carpeta.textContent = c; ex.carpeta.title = c; } }
 };
+
+// terminó de bajarse una función de IA (modelos.js): si el diálogo está abierto, el aviso de las caras se rehace
+document.addEventListener('moviola:modelo-listo', () => { if (ex.dlg.open) pintarFormato(); });

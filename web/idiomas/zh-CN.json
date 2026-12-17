@@ -1701,5 +1701,6 @@
  "En este teléfono, Moviola codifica con el procesador.": "在这部手机上，Moviola 用处理器编码。",
  "El codificador del teléfono (MediaCodec)": "手机的编码器（MediaCodec）",
  "El codificador del teléfono (MediaCodec, HEVC)": "手机的编码器（MediaCodec，HEVC）",
- "Este teléfono no dejó usar su codificador desde el FFmpeg de la app.": "这部手机不允许应用内的 FFmpeg 使用它的编码器。"
+ "Este teléfono no dejó usar su codificador desde el FFmpeg de la app.": "这部手机不允许应用内的 FFmpeg 使用它的编码器。",
+ "Bajar ahora ({} MB)": "立即下载（{} MB）"
 }

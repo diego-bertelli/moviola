@@ -83,6 +83,7 @@ function campoObjeto(campo, cid, e, spec, valor) {
     empezarMarca(cid, (oid) => operar('cambiar_efecto', [cid, e.id, { [spec.id]: oid }]));
   });
   campo.appendChild(nuevo);
+  if (fx.faltaObjetos && typeof moAcceso === 'function') { const acceso = moAcceso('objetos'); if (acceso) campo.appendChild(acceso); }
 }
 
 /* en la tarjeta del logo: «Pegar a un objeto» (claves de lugar que lo siguen) */
@@ -128,6 +129,7 @@ function filaPegarLogo(cid, e) {
   nuevo.title = fx.faltaObjetos || (e.params.archivo ? 'Hacé clic sobre el objeto en el visor; después se sigue solo y el logo va con él' : 'Elegí antes la imagen del logo');
   nuevo.addEventListener('click', (ev) => { ev.preventDefault(); empezarMarca(cid, pegar); });
   fila.appendChild(nuevo);
+  if (fx.faltaObjetos && typeof moAcceso === 'function') { const acceso = moAcceso('objetos'); if (acceso) fila.appendChild(acceso); }
   return fila;
 }
 
