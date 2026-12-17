@@ -305,6 +305,7 @@ def main():
                                capture_output=True, text=True)
             ok(p.stdout.strip() == "h264,1920,1080", "lo exportado por el teléfono es H.264 de 1920 x 1080", p.stdout.strip())
         llamar("gpu_modo", "cpu")
+    llamar("abrir", "/sdcard/DCIM/Camera/prueba.mp4")      # las exportaciones de arriba abrieron hd.mp4: la parte de subtítulos usa el video de prueba
     listado = adb("shell", "run-as", PAQUETE, "ls", "files").stdout.split()
     ok("datos" in listado, "los ajustes van a la carpeta de datos de la app (no a la del programa, que se pisa al actualizar)", str(listado))
 
@@ -386,7 +387,7 @@ def main():
     est = fotos("estado", {})
     ab = fotos("abrir_ruta", {"ruta": "/sdcard/DCIM/Camera/pantalla.png"})
     ok(est.get("android") is True and ab.get("ok") is True, "abre una foto del teléfono", str(ab.get("error") or ""))
-    ok("teléfono" in str((ab.get("proyecto") or {}).get("falta_borrar")), "lo que necesita IA dice que todavía no está")
+    ok("Se baja desde la app" in str((ab.get("proyecto") or {}).get("falta_borrar")), "lo que necesita IA dice que todavía no está (y dónde se baja)", str((ab.get("proyecto") or {}).get("falta_borrar"))[:160])
     ex = fotos("exportar", {"carpeta": est.get("salida"), "formato": "jpg", "calidad": 90})
     ok(ex.get("ok") is True and "Pictures/Moviola" in str(ex.get("ruta")), "exporta a «Imágenes»", "%s %s" % (ex.get("ruta"), ex.get("error") or ""))
     ok(bool(ex.get("ruta")) and adb("shell", "ls", str(ex.get("ruta"))).returncode == 0, "el JPG quedó escrito en el teléfono")
