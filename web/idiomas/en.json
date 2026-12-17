@@ -1700,5 +1700,6 @@
  "Codificación por el teléfono no disponible": "Encoding by the phone not available",
  "En este teléfono, Moviola codifica con el procesador.": "On this phone, Moviola encodes with the processor.",
  "El codificador del teléfono (MediaCodec)": "The phone's encoder (MediaCodec)",
- "El codificador del teléfono (MediaCodec, HEVC)": "The phone's encoder (MediaCodec, HEVC)"
+ "El codificador del teléfono (MediaCodec, HEVC)": "The phone's encoder (MediaCodec, HEVC)",
+ "Este teléfono no dejó usar su codificador desde el FFmpeg de la app.": "This phone didn't let the app's FFmpeg use its encoder."
 }

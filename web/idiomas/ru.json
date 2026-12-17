@@ -1700,5 +1700,6 @@
  "Codificación por el teléfono no disponible": "Кодирование средствами телефона недоступно",
  "En este teléfono, Moviola codifica con el procesador.": "На этом телефоне Moviola кодирует процессором.",
  "El codificador del teléfono (MediaCodec)": "Кодировщик телефона (MediaCodec)",
- "El codificador del teléfono (MediaCodec, HEVC)": "Кодировщик телефона (MediaCodec, HEVC)"
+ "El codificador del teléfono (MediaCodec, HEVC)": "Кодировщик телефона (MediaCodec, HEVC)",
+ "Este teléfono no dejó usar su codificador desde el FFmpeg de la app.": "Этот телефон не позволил FFmpeg приложения использовать свой кодировщик."
 }

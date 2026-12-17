@@ -1700,5 +1700,6 @@
  "Codificación por el teléfono no disponible": "スマートフォンでのエンコードは使えません",
  "En este teléfono, Moviola codifica con el procesador.": "このスマートフォンでは、Moviola はプロセッサーでエンコードします。",
  "El codificador del teléfono (MediaCodec)": "スマートフォンのエンコーダー（MediaCodec）",
- "El codificador del teléfono (MediaCodec, HEVC)": "スマートフォンのエンコーダー（MediaCodec、HEVC）"
+ "El codificador del teléfono (MediaCodec, HEVC)": "スマートフォンのエンコーダー（MediaCodec、HEVC）",
+ "Este teléfono no dejó usar su codificador desde el FFmpeg de la app.": "このスマートフォンでは、アプリの FFmpeg がエンコーダーを使うことができませんでした。"
 }
