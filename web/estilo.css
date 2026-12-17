@@ -931,6 +931,13 @@ select { color-scheme: dark; }
   box-shadow: var(--sombra);
 }
 #panel-acel[hidden] { display: none; }
+/* En un teléfono el botón queda a la izquierda y el panel, anclado a su derecha, se salía de la pantalla: va como hoja de abajo */
+@media (max-width: 700px) {
+  #panel-acel {
+    position: fixed; left: 10px; right: 10px; bottom: 10px; top: auto;
+    width: auto; max-height: 80vh; overflow-y: auto; box-sizing: border-box;
+  }
+}
 #panel-acel .rotulo { margin: 0; }
 
 .acel__opciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
