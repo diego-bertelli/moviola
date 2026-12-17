@@ -1806,3 +1806,16 @@ body.modo-fotos #barra .acel, body.modo-fotos #btn-presets, body.modo-fotos #met
 .mo__fila .boton { flex: 0 0 auto; }
 #sub-modelo { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 #sub-modelo[hidden] { display: none; }
+
+/* ---- la franja en el teléfono: cada botón con su nombre bajo el ícono, y una flecha cuando la franja sigue hacia la derecha ---- */
+@media (pointer: coarse) and (max-width: 700px) {
+  #edicion { display: flex; }
+  .herr, .herr.herr--solo-icono { flex-direction: column; justify-content: center; gap: 2px; padding: 4px 6px; min-width: 58px; font-size: 11px; font-weight: 500; text-align: center; }
+  .herr--solo-icono .herr__txt { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  #edicion[data-mas="1"]::after {
+    content: '\203A'; flex: 0 0 auto; position: sticky; right: 0; align-self: stretch; width: 30px; margin-left: -30px;
+    display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; box-sizing: border-box;
+    font-size: 26px; line-height: 1; color: var(--texto-2); pointer-events: none;
+    background: linear-gradient(to right, transparent, var(--panel) 70%);
+  }
+}

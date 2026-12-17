@@ -46,6 +46,14 @@ function ajustarFranja() {
   plegarFranja(0);
   while (sobraEnFranja() > 1 && nivel < franja.tandas.length) plegarFranja(++nivel);
   franja.nivel = nivel;
+  marcarMasEnFranja();
+}
+
+// ¿La franja sigue hacia la derecha? Con el dedo se desliza, y la flecha del borde (estilo.css) avisa mientras queda más
+function marcarMasEnFranja() {
+  if (!franja.caja) return;
+  const mas = franja.caja.scrollLeft + franja.caja.clientWidth < franja.caja.scrollWidth - 2;
+  franja.caja.dataset.mas = mas ? '1' : '0';
 }
 
 function pedirAjusteFranja() {
@@ -56,6 +64,7 @@ if (franja.mesa && franja.caja) {
   // la mesa cambia de tamaño con la ventana, y de alto cuando la franja aparece (al abrir un proyecto)
   if (typeof ResizeObserver === 'function') new ResizeObserver(pedirAjusteFranja).observe(franja.mesa);
   window.addEventListener('resize', pedirAjusteFranja);
+  franja.caja.addEventListener('scroll', marcarMasEnFranja, { passive: true });
   // un rótulo que cambia (Borrar → Borrar tramo) puede hacer que deje de entrar
   new MutationObserver(pedirAjusteFranja).observe(franja.botones, { subtree: true, characterData: true, childList: true });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(pedirAjusteFranja);
