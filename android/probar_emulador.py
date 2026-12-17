@@ -275,9 +275,9 @@ def main():
         g = llamar("gpu_estado") or {}
     res = g.get("resumen") or {}
     print("  DATO  codificador del teléfono: %s. %s" % (res.get("titulo"), " ".join(res.get("lineas") or [])), flush=True)
-    # El motivo dice qué pasó; el porqué está en el renglón de error de FFmpeg, que se guarda con la detección (ajustes.json de la app)
+    # El motivo dice qué pasó; el porqué está en el renglón de error de FFmpeg, que se guarda con la detección (files/datos/moviola/ajustes.json de la app)
     try:
-        det = json.loads(adb("shell", "run-as", PAQUETE, "cat", "files/datos/ajustes.json").stdout or "{}").get("deteccion") or {}
+        det = json.loads(adb("shell", "run-as", PAQUETE, "cat", "files/datos/moviola/ajustes.json").stdout or "{}").get("deteccion") or {}
     except ValueError:
         det = {}
     sdk = adb("shell", "getprop", "ro.build.version.sdk").stdout.strip()
