@@ -305,7 +305,10 @@ def main():
                                capture_output=True, text=True)
             ok(p.stdout.strip() == "h264,1920,1080", "lo exportado por el teléfono es H.264 de 1920 x 1080", p.stdout.strip())
         llamar("gpu_modo", "cpu")
-    llamar("abrir", "/sdcard/DCIM/Camera/prueba.mp4")      # las exportaciones de arriba abrieron hd.mp4: la parte de subtítulos usa el video de prueba
+    # las exportaciones de arriba abrieron hd.mp4: la parte de subtítulos vuelve al video de prueba, con el mismo segundo borrado
+    # que tenía cuando se exportó «exportado.mp4» (contra ese archivo se compara el cuadro)
+    llamar("abrir", "/sdcard/DCIM/Camera/prueba.mp4")
+    llamar("editar_borrar_rango", 1.0, 2.0)
     listado = adb("shell", "run-as", PAQUETE, "ls", "files").stdout.split()
     ok("datos" in listado, "los ajustes van a la carpeta de datos de la app (no a la del programa, que se pisa al actualizar)", str(listado))
 
