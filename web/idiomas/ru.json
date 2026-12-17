@@ -1702,5 +1702,7 @@
  "El codificador del teléfono (MediaCodec)": "Кодировщик телефона (MediaCodec)",
  "El codificador del teléfono (MediaCodec, HEVC)": "Кодировщик телефона (MediaCodec, HEVC)",
  "Este teléfono no dejó usar su codificador desde el FFmpeg de la app.": "Этот телефон не позволил FFmpeg приложения использовать свой кодировщик.",
- "Bajar ahora ({} MB)": "Скачать сейчас ({} МБ)"
+ "Bajar ahora ({} MB)": "Скачать сейчас ({} МБ)",
+ "«Quitar el fondo (IA)» en el teléfono funciona con clips de hasta {} segundos, y este dura {}. Dividí el clip o hacelo en la computadora.": "«Убрать фон (ИИ)» на телефоне работает с клипами до {} секунд, а этот длится {}. Разделите клип или сделайте это на компьютере.",
+ "En el teléfono tarda mucho: solo se puede en clips de hasta 10 segundos.": "На телефоне это занимает много времени: доступно только для клипов до 10 секунд."
 }

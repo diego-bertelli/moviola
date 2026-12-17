@@ -416,6 +416,7 @@ function crearTarjeta(cid, e, def) {
   tarjeta.appendChild(cuerpo);
   const notas = [];
   if (def.aviso) notas.push(def.aviso);
+  if (def.aviso_telefono) notas.push(def.aviso_telefono);
   if (def.categoria === 'video' && !def.vista_previa) notas.push('Se ve al exportar: la vista previa todavía no lo muestra.');
   notas.forEach((txt) => {
     const nota = document.createElement('p');

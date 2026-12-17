@@ -31,6 +31,7 @@ import os
 import re
 import shutil
 import subprocess
+from motor import es_android as _es_android
 from motor import prefijo_temporal
 from motor import opcion_grafo_en_archivo      # «-/filter_complex» (FFmpeg 7) o «-filter_complex_script» (FFmpeg 6)
 from motor import popen as _popen          # atado a Moviola: si se cierra, se cierra
@@ -102,6 +103,11 @@ GIF_DURACION_MAX = 120.0
 FPS_PARA_VFR = (24, 25, 30)
 
 Cancelado = _proxy.Cancelado
+
+
+# «Quitar el fondo» corre en el procesador del teléfono, cuadro por cuadro: en un Poco X7 un clip de 17 s tardó 4 o 5 minutos.
+# Por eso en el teléfono se limita el largo del clip (Diego, 17/12/2026).
+LIMITE_FONDO_TELEFONO = 10.0
 
 
 class ExportError(RuntimeError):
@@ -431,6 +437,9 @@ class _Plan:
         a, b = c["desde"] + f["off"] - ext_ini * vel, c["hasta"] + f["off"] + ext_fin * vel
         largo = (c["hasta"] - c["desde"]) / vel + ext_ini + ext_fin
         efectos_activos = [e for e in c.get("efectos", []) if e.get("activo", True) and _fx.categoria(e["tipo"]) == "video"]
+        if _es_android() and largo > LIMITE_FONDO_TELEFONO + 0.05 and any(e["tipo"] == "quitar_fondo_ia" for e in efectos_activos):
+            raise ExportError("«Quitar el fondo (IA)» en el teléfono funciona con clips de hasta %d segundos, y este dura %d. "
+                              "Dividí el clip o hacelo en la computadora." % (LIMITE_FONDO_TELEFONO, round(largo)))
         # lo que deja la imagen «cruda» lista: sin entrelazado y con pixeles cuadrados
         base = []
         if f["info"]["entrelazado"]:

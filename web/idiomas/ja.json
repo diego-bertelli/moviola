@@ -1702,5 +1702,7 @@
  "El codificador del teléfono (MediaCodec)": "スマートフォンのエンコーダー（MediaCodec）",
  "El codificador del teléfono (MediaCodec, HEVC)": "スマートフォンのエンコーダー（MediaCodec、HEVC）",
  "Este teléfono no dejó usar su codificador desde el FFmpeg de la app.": "このスマートフォンでは、アプリの FFmpeg がエンコーダーを使うことができませんでした。",
- "Bajar ahora ({} MB)": "今すぐダウンロード（{} MB）"
+ "Bajar ahora ({} MB)": "今すぐダウンロード（{} MB）",
+ "«Quitar el fondo (IA)» en el teléfono funciona con clips de hasta {} segundos, y este dura {}. Dividí el clip o hacelo en la computadora.": "スマートフォンでは「背景を除去 (AI)」は最大{}秒のクリップで使えます。このクリップは{}秒です。クリップを分割するか、パソコンで行ってください。",
+ "En el teléfono tarda mucho: solo se puede en clips de hasta 10 segundos.": "スマートフォンでは時間がかかります：10秒までのクリップでのみ使えます。"
 }

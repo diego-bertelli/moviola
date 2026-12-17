@@ -91,6 +91,8 @@ class EdicionAPI:
         for d in (efectos if isinstance(efectos, list) else efectos.values()):
             if faltan.get(d.get('requiere')):
                 d['aviso'] = faltan[d['requiere']]
+            if es_android() and d.get('requiere') == 'fondo':
+                d['aviso_telefono'] = 'En el teléfono tarda mucho: solo se puede en clips de hasta 10 segundos.'
         rife = ia_video_mod.falta('rife') if ia_video_mod else 'Falta RIFE.'
         return {'efectos': efectos, 'transiciones': efectos_mod.catalogo_transiciones(), 'falta_rife': rife or '',
                 'falta_caras': faltan['caras'] or '', 'falta_fondo': faltan['fondo'] or '', 'falta_demucs': faltan['demucs'] or '',

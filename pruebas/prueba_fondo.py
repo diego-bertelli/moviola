@@ -187,6 +187,22 @@ def main():
         ok("RobustVideoMatting" in str(e), "sin el modelo, exportar falla con un mensaje", str(e)[:70])
     os.environ[fondo.ENV] = FALSO
 
+    # En el teléfono el efecto se limita a 10 s de clip (en un Poco X7, 17 s tardaron 4 o 5 minutos): se avisa antes de empezar
+    largo = crear(os.path.join(ex.TMP, "fondo-largo.mp4"), dur=12)
+    os.environ["MOVIOLA_ANDROID"] = "1"
+    try:
+        try:
+            exportar(proyecto(largo, fondo="negro"), "telefono-largo")
+            ok(False, "en el teléfono, un clip de 12 s con «Quitar el fondo» no se exporta")
+        except exp.ExportError as e:
+            ok("hasta 10 segundos" in str(e) and "dura 12" in str(e), "en el teléfono, un clip de 12 s con «Quitar el fondo» no se exporta", str(e)[:90])
+        cs = cuadros(exportar(proyecto(fuente, fondo="negro"), "telefono-corto")["archivo"])
+        ok(len(cs) > 0, "y uno de 3 s sí")
+    finally:
+        del os.environ["MOVIOLA_ANDROID"]
+    exportar(proyecto(largo, fondo="negro"), "pc-largo")
+    ok(True, "en la computadora, el mismo clip de 12 s sí se exporta")
+
     print("=== 5. el modelo de verdad (en el procesador) ===")
     if not REAL or not fondo.hay_motor():
         print("  (no están ONNX Runtime o el modelo RVM: se saltea)")

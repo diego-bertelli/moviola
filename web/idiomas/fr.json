@@ -1702,5 +1702,7 @@
  "El codificador del teléfono (MediaCodec)": "L'encodeur du téléphone (MediaCodec)",
  "El codificador del teléfono (MediaCodec, HEVC)": "L'encodeur du téléphone (MediaCodec, HEVC)",
  "Este teléfono no dejó usar su codificador desde el FFmpeg de la app.": "Ce téléphone n'a pas laissé le FFmpeg de l'app utiliser son encodeur.",
- "Bajar ahora ({} MB)": "Télécharger maintenant ({} Mo)"
+ "Bajar ahora ({} MB)": "Télécharger maintenant ({} Mo)",
+ "«Quitar el fondo (IA)» en el teléfono funciona con clips de hasta {} segundos, y este dura {}. Dividí el clip o hacelo en la computadora.": "« Retirer le fond (IA) » sur le téléphone fonctionne avec des clips de {} secondes maximum, et celui-ci dure {}. Divise le clip ou fais-le sur l’ordinateur.",
+ "En el teléfono tarda mucho: solo se puede en clips de hasta 10 segundos.": "Sur le téléphone, c’est long : possible seulement avec des clips de 10 secondes maximum."
 }
