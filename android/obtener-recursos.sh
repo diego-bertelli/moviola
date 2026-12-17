@@ -107,6 +107,22 @@ for f in DejaVuSans DejaVuSans-Bold DejaVuSansCondensed-Bold DejaVuSerif DejaVuS
 done
 cp "$TRABAJO/liberation/LICENSE" "$ASSETS/letras/LICENCIA-Liberation.txt"
 cp "$TRABAJO/dejavu/LICENSE" "$ASSETS/letras/LICENCIA-DejaVu.txt"
+# Las que Windows trae y Linux no: motor/letras.py las busca después de las de Windows y de las Liberation (que ya están). Arial y
+# Times se resuelven con las Liberation antes de llegar a Arimo y Tinos, por eso esas dos no se traen. Todas con licencia OFL 1.1,
+# de un commit fijo de cada repositorio. Las sumas las calculó quien las bajó por primera vez (17/12/2026).
+RAW_NOTO="https://raw.githubusercontent.com/googlefonts/noto-fonts/ffebf8c1ee449e544955a7e813c54f9b73848eac"
+RAW_GELASIO="https://raw.githubusercontent.com/SorkinType/Gelasio/7ab20e7e5c42791e603b9ee3201a0b49849cfdb2"
+RAW_ANTON="https://raw.githubusercontent.com/google/fonts/ff5f6bca9517e1875f133deba6cc680c1212a936/ofl/anton"
+RAW_OSWALD="https://raw.githubusercontent.com/googlefonts/OswaldFont/89795261ac9eeb9aa8cd99f43982c4e4b0e53261"
+bajar b85c38ecea8a7cfb39c24e395a4007474fa5a4fc864f6ee33309eb4948d232d5 "$ASSETS/letras/NotoSans-Regular.ttf" "$RAW_NOTO/hinted/ttf/NotoSans/NotoSans-Regular.ttf"
+bajar c976e4b1b99edc88775377fcc21692ca4bfa46b6d6ca6522bfda505b28ff9d6a "$ASSETS/letras/NotoSans-Bold.ttf" "$RAW_NOTO/hinted/ttf/NotoSans/NotoSans-Bold.ttf"
+bajar 48c797fbe0e07c48a18cb962e7bdfa23f19618327dddf54093265328dc9eb39d "$ASSETS/letras/Gelasio-Regular.ttf" "$RAW_GELASIO/fonts/ttf/Gelasio-Regular.ttf"
+bajar a4ba3a92350ebb031da0cb47630ac49eb265082ca1bc0450442f4a83ab947cab "$ASSETS/letras/Anton-Regular.ttf" "$RAW_ANTON/Anton-Regular.ttf"
+bajar eb7d46f856dd57f18a8c03d033c57802692bf127f01dbd95ba8984338e6b5135 "$ASSETS/letras/Oswald-Bold.ttf" "$RAW_OSWALD/fonts/ttf/Oswald-Bold.ttf"
+bajar 0dab92d0544f7b233403f14b84a663bdbfa746982eda629e7f4f9ffe1b036feb "$ASSETS/letras/LICENCIA-NotoSans.txt" "$RAW_NOTO/LICENSE"
+bajar b393cb01867c919b44381512120dc3e4c954c7b47e2035c405f3a324799a4d29 "$ASSETS/letras/LICENCIA-Gelasio.txt" "$RAW_GELASIO/OFL.txt"
+bajar ee67e6ee22790b7929f1a3769ca2801d565c64b5a9096942c1adf5596de9c9e4 "$ASSETS/letras/LICENCIA-Anton.txt" "$RAW_ANTON/OFL.txt"
+bajar 0fd731a904b729a4e02eaf5e8ebd06783edd9abe400e8882760160230675b652 "$ASSETS/letras/LICENCIA-Oswald.txt" "$RAW_OSWALD/OFL.txt"
 ls -l "$ASSETS/letras"
 
 echo "== modelo de whisper"

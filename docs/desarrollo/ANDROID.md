@@ -63,8 +63,8 @@ un APK con Python adentro (Chaquopy), la interfaz `web/` en el WebView del siste
    - [ ] Que el FFmpeg de Android tenga lo que usa Moviola: ver la tabla de «Qué anda y qué no».
    - [x] Las letras: el APK trae Liberation 2.1.5 y DejaVu 2.37 (con sus licencias; `android/obtener-recursos.sh`, cada descarga por
          su SHA-256) y `Programa.java` las copia a `files/datos/fonts`, donde ya buscaba `motor/letras.py`. Comprobado en el
-         emulador (Android 10 y 14): un subtítulo quemado se ve en el video. Quedan sin traer Noto Sans, Arimo, Tinos, Gelasio,
-         Anton y Oswald (las que usan los diseños de texto con esas letras): en su lugar sale la equivalente libre.
+         emulador (Android 10 y 14): un subtítulo quemado se ve en el video. Desde el 17/12/2026 también trae Noto Sans, Gelasio,
+         Anton y Oswald (commit fijo y SHA-256 cada una). Arimo y Tinos no: Arial y Times se resuelven con las Liberation antes.
    - [x] Transcribir (whisper.cpp b5454, el mismo commit que Windows y Linux, armado con el NDK: `android/whisper/construir.sh`) y el
          modelo `ggml-base.bin` (142 MB, el más liviano; el APK pasa de 90 a unos 240 MB) dentro del APK. Comprobado en el emulador
          con voz sintética en inglés (espeak-ng): salió «hello world. this is a test on the some titles on the phone» en 34 a 38 s. **No se probó
