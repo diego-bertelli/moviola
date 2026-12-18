@@ -1720,5 +1720,6 @@
  "Eso sube el volumen por encima del máximo (400 %): probá con menos.": "这会使音量超过最大值（400 %）：请降低数值。",
  "Ese tramo ya tiene el volumen animado con claves: sacalas antes para hacer el fundido.": "该区段的音量已用关键帧做了动画：请先删除关键帧，再做淡变。",
  "No pude medir ese tramo.": "无法测量该区段。",
- "Ese tramo es casi silencio: no hay nada que subir.": "该区段几乎是静音：没有可提高的内容。"
+ "Ese tramo es casi silencio: no hay nada que subir.": "该区段几乎是静音：没有可提高的内容。",
+ "Falta el archivo": "找不到该文件"
 }

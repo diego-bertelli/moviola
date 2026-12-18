@@ -1720,5 +1720,6 @@
  "Eso sube el volumen por encima del máximo (400 %): probá con menos.": "Così il volume supera il massimo (400 %): prova con meno.",
  "Ese tramo ya tiene el volumen animado con claves: sacalas antes para hacer el fundido.": "Quel tratto ha già il volume animato con i fotogrammi chiave: toglili prima di fare la dissolvenza.",
  "No pude medir ese tramo.": "Non sono riuscito a misurare quel tratto.",
- "Ese tramo es casi silencio: no hay nada que subir.": "Quel tratto è quasi silenzio: non c'è nulla da alzare."
+ "Ese tramo es casi silencio: no hay nada que subir.": "Quel tratto è quasi silenzio: non c'è nulla da alzare.",
+ "Falta el archivo": "Il file non c'è più"
 }

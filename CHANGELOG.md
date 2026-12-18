@@ -15,8 +15,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   Un audio estéreo se dibuja en dos carriles (izquierdo arriba, derecho abajo).
   Una regla de tiempo arriba (de horas a milésimas, según el zoom) y una barrita debajo, que muestra qué parte se ve y sirve para
   moverse. Al reproducir, la onda sigue al cursor.
-- **«Abiertos hace poco» con miniaturas.** Cada video de la lista de la pantalla de inicio muestra un cuadro (los proyectos, un
-  cuadro liso), y en el teléfono la carpeta se lee simple («Cámara» en vez de `/storage/emulated/0/DCIM/Camera`). Solo se arma
+- **«Abiertos hace poco» con miniaturas.** Cada video de la lista de la pantalla de inicio muestra un cuadro, cada proyecto el cuadro donde
+  empieza su primer clip, y cada audio su tapa (o, si no trae, el dibujo de su onda). Si el video de un proyecto ya no está, la
+  miniatura lo marca con un «?». En el teléfono la carpeta se lee simple («Cámara» en vez de `/storage/emulated/0/DCIM/Camera`). Solo se arma
   la miniatura de un archivo que está en esa lista.
 - **Android: «Bajar ahora» donde falta un modelo de IA.** Donde una función avisa que le falta su modelo (efectos, exportar,
   marcar un objeto, y en Fotos quitar el fondo, elegir un objeto y borrar) hay un botón que lo baja ahí mismo, con su peso. Un

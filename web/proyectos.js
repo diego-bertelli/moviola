@@ -202,7 +202,6 @@ async function crearProyecto() {
 const colaMinis = [];
 let pidiendoMini = false;
 function miniaturaReciente(caja, x) {
-  if (x.tipo === 'proyecto') return;
   colaMinis.push({ caja, ruta: x.ruta });
   if (!pidiendoMini) siguienteMini();
 }
@@ -217,6 +216,11 @@ async function siguienteMini() {
       img.alt = '';
       img.src = r.imagen;
       p.caja.appendChild(img);
+    } else if (r && r.falta && p.caja.isConnected) {
+      /* el archivo (o el video de un proyecto) ya no está: se ve en la lista, y se puede sacar con la ✕ */
+      p.caja.classList.add('reciente__mini--falta');
+      p.caja.textContent = '?';
+      p.caja.title = t('Falta el archivo');
     }
   } catch (e) { /* sin miniatura: queda el cuadro liso */ }
   siguienteMini();
@@ -245,7 +249,7 @@ async function cargarRecientes() {
     nombre.className = 'reciente__nombre';
     const tipo = document.createElement('span');
     tipo.className = 'reciente__tipo';
-    tipo.textContent = x.tipo === 'proyecto' ? 'Proyecto' : 'Video';
+    tipo.textContent = x.tipo === 'proyecto' ? 'Proyecto' : x.tipo === 'audio' ? 'Audio' : 'Video';
     nombre.appendChild(tipo);
     const nombreTexto = document.createElement('span');
     nombreTexto.textContent = x.nombre;

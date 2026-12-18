@@ -1720,5 +1720,6 @@
  "Eso sube el volumen por encima del máximo (400 %): probá con menos.": "Cela dépasse le volume maximal (400 %) : essayez moins.",
  "Ese tramo ya tiene el volumen animado con claves: sacalas antes para hacer el fundido.": "Cette plage a déjà un volume animé par images clés : supprimez-les d'abord pour faire le fondu.",
  "No pude medir ese tramo.": "Je n'ai pas pu mesurer cette plage.",
- "Ese tramo es casi silencio: no hay nada que subir.": "Cette plage est presque silencieuse : il n'y a rien à monter."
+ "Ese tramo es casi silencio: no hay nada que subir.": "Cette plage est presque silencieuse : il n'y a rien à monter.",
+ "Falta el archivo": "Le fichier est introuvable"
 }

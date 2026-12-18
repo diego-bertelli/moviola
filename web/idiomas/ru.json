@@ -1720,5 +1720,6 @@
  "Eso sube el volumen por encima del máximo (400 %): probá con menos.": "Громкость превысит максимум (400 %): попробуйте меньше.",
  "Ese tramo ya tiene el volumen animado con claves: sacalas antes para hacer el fundido.": "В этом фрагменте уже есть анимированная громкость с ключами: сначала удалите их, чтобы сделать затухание.",
  "No pude medir ese tramo.": "Не удалось измерить этот фрагмент.",
- "Ese tramo es casi silencio: no hay nada que subir.": "Этот фрагмент почти беззвучный: повышать нечего."
+ "Ese tramo es casi silencio: no hay nada que subir.": "Этот фрагмент почти беззвучный: повышать нечего.",
+ "Falta el archivo": "Файл не найден"
 }

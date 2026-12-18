@@ -1720,5 +1720,6 @@
  "Eso sube el volumen por encima del máximo (400 %): probá con menos.": "音量が最大値（400 %）を超えます。もう少し小さい値にしてください。",
  "Ese tramo ya tiene el volumen animado con claves: sacalas antes para hacer el fundido.": "その範囲にはすでにキーフレームによる音量のアニメーションがあります。フェードを付けるには、先にキーフレームを削除してください。",
  "No pude medir ese tramo.": "その範囲を測定できませんでした。",
- "Ese tramo es casi silencio: no hay nada que subir.": "その範囲はほぼ無音です。上げるものがありません。"
+ "Ese tramo es casi silencio: no hay nada que subir.": "その範囲はほぼ無音です。上げるものがありません。",
+ "Falta el archivo": "ファイルが見つかりません"
 }
