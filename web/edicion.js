@@ -611,6 +611,8 @@ function moverCursorOndaGrande(sinSeguir) {
 (function () {
   const caja = $('onda-grande');
   let arrastrando = false;
+  const dedos = new Map();                               // los dedos apoyados: pointerId -> x. Con dos, se pellizca (zoom y desplazamiento)
+  let pellizco = null;                                   // {d0, z0, t, cuadro}: distancia y zoom al empezar, y el instante que estaba entre los dedos
   let seleccion = null;                                  // con Mayús, arrastrar marca el tramo (Entrada y Salida) en vez de mover el cursor
   const tiempoEn = (e) => {
     const r = caja.getBoundingClientRect();
@@ -632,18 +634,52 @@ function moverCursorOndaGrande(sinSeguir) {
     const v = ventanaOnda();
     irA(cuadroDe(Math.min(S.duracion, v.ini + f * v.largo)), ANCHO_LIVIANO);
   };
+  const entreDedos = () => {
+    const xs = Array.from(dedos.values());
+    const r = caja.getBoundingClientRect();
+    return { d: Math.max(1, Math.abs(xs[0] - xs[1])), fx: ((xs[0] + xs[1]) / 2 - r.left) / Math.max(r.width, 1) };
+  };
+  // Con dos dedos: separarlos acerca, juntarlos aleja, y moverlos juntos desplaza. El instante que estaba entre los dedos
+  // sigue entre los dedos, así que no hace falta ningún otro control en el teléfono.
+  const pellizcar = () => {
+    if (!pellizco || dedos.size < 2) return;
+    const { d, fx } = entreDedos();
+    const zoom = Math.min(Math.max(pellizco.z0 * d / pellizco.d0, 1), ondaZoomMaximo());
+    ondaVista.zoom = zoom;
+    ondaVista.ini = pellizco.t - Math.min(1, Math.max(0, fx)) * (S.duracion / zoom);
+    if (!pellizco.cuadro) pellizco.cuadro = requestAnimationFrame(() => { if (pellizco) pellizco.cuadro = 0; renderizarOndaGrande(); });
+  };
   caja.addEventListener('pointerdown', (e) => {
     if (!S.info || e.button !== 0) return;
     e.preventDefault();
-    arrastrando = true;
+    dedos.set(e.pointerId, e.clientX);
     try { caja.setPointerCapture(e.pointerId); } catch (err) { /* sin captura, igual anda */ }
     ondaVista.arrastrando = true;                        // mientras se arrastra el cursor, la ventana no se mueve sola
+    if (dedos.size === 2) {                              // el segundo dedo: deja de ser «ir a un lugar» y pasa a ser pellizco
+      arrastrando = false;
+      seleccion = null;
+      const { d, fx } = entreDedos();
+      const v = ventanaOnda();
+      pellizco = { d0: d, z0: v.zoom, t: v.ini + Math.min(1, Math.max(0, fx)) * v.largo, cuadro: 0 };
+      return;
+    }
+    if (dedos.size > 2) return;
+    arrastrando = true;
     if (e.shiftKey) { seleccion = tiempoEn(e); seleccionar(e); return; }
     seleccion = null;
     ir(e);
   });
-  caja.addEventListener('pointermove', (e) => { if (arrastrando) { if (seleccion != null) seleccionar(e); else ir(e); } });
-  ['pointerup', 'pointercancel'].forEach((n) => caja.addEventListener(n, () => { arrastrando = false; ondaVista.arrastrando = false; }));
+  caja.addEventListener('pointermove', (e) => {
+    if (dedos.has(e.pointerId)) dedos.set(e.pointerId, e.clientX);
+    if (pellizco) { pellizcar(); return; }
+    if (arrastrando) { if (seleccion != null) seleccionar(e); else ir(e); }
+  });
+  ['pointerup', 'pointercancel'].forEach((n) => caja.addEventListener(n, (e) => {
+    dedos.delete(e.pointerId);
+    if (dedos.size < 2) pellizco = null;                 // el dedo que queda no mueve el cursor: hay que volver a tocar
+    arrastrando = false;
+    if (!dedos.size) ondaVista.arrastrando = false;
+  }));
   if (typeof ResizeObserver === 'function') new ResizeObserver(() => requestAnimationFrame(renderizarOndaGrande)).observe(caja);
 })();
 

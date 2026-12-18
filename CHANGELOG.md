@@ -11,7 +11,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 - **Solo audio: zoom real en la forma de onda.** Con **+** y **−**, la rueda del mouse (con Mayús se desplaza) o las teclas **+**, **−**
   y **0**, la onda grande se acerca hasta ver la forma de cada ciclo. Antes se dibujaba con 2000 picos de todo el archivo (en un audio de
   una hora, cada columna resumía casi 2 segundos) y acercar no mostraba nada nuevo. Ahora, al acercarte, el programa calcula la onda
-  solo de ese tramo. Una regla de tiempo arriba (de horas a milésimas, según el zoom) y una barrita debajo, que muestra qué parte se ve y sirve para
+  solo de ese tramo. Con dos dedos se pellizca la onda: acerca, aleja y desplaza, y el instante que estaba entre los dedos sigue entre los dedos.
+  Una regla de tiempo arriba (de horas a milésimas, según el zoom) y una barrita debajo, que muestra qué parte se ve y sirve para
   moverse. Al reproducir, la onda sigue al cursor.
 - **«Abiertos hace poco» con miniaturas.** Cada video de la lista de la pantalla de inicio muestra un cuadro (los proyectos, un
   cuadro liso), y en el teléfono la carpeta se lee simple («Cámara» en vez de `/storage/emulated/0/DCIM/Camera`). Solo se arma

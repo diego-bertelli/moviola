@@ -7,7 +7,7 @@
 Un audio de 120 s con un tono de 100 Hz. Sin acercarse, los 2000 picos de siempre dibujan un bloque liso (cada columna resume 60 ms,
 seis ciclos enteros); acercado a 50 ms, la onda tiene que verse de verdad (sube y baja), y eso solo puede salir de los picos del tramo
 (API picos_rango). Comprueba además los botones, la rueda, la barrita de resumen, el cursor y el clic para ir a un lugar con la
-ventana movida, y que la tecla 0 la vuelve a ajustar.
+ventana movida, el pellizco con dos dedos (zoom y desplazamiento), y que la tecla 0 la vuelve a ajustar.
 
 Uso:  python -I pruebas/prueba_zoom_onda_app.py
 """
@@ -158,6 +158,33 @@ def _correr(w):
     ok(r["paso"] <= 0.01 and 4 <= r["n"] <= 60 and all(__import__("re").match(r"^0:5[9]|^1:00", e) for e in r["etiquetas"]), "a 50 ms: marcas de milésimas alrededor de 1:00", str(r))
     ok(js(w, "(() => { const c = document.getElementById('onda-regla'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++; return n; })()") > 50,
        "y la regla está dibujada en pantalla")
+    print("=== 7. dos dedos (pellizco) ===")
+    w.evaluate_js("ondaAplicarZoom(1)")
+    ok(esperar(w, "ventanaOnda().zoom === 1", 5), "(todo el audio de nuevo)")
+
+    def dedos(eventos):
+        # eventos: [(tipo, id, fraccion del ancho)]
+        w.evaluate_js("""(() => { const c = document.getElementById('onda-grande'); const b = c.getBoundingClientRect();
+            %s.forEach(([tipo, id, f]) => c.dispatchEvent(new PointerEvent(tipo, {clientX: b.left + b.width * f, clientY: b.top + 40, button: 0,
+              pointerId: id, pointerType: 'touch', isPrimary: id === 31, bubbles: true}))); })()""" % json.dumps(eventos))
+
+    dedos([("pointerdown", 31, 0.40), ("pointerdown", 32, 0.60)])
+    dedos([("pointermove", 31, 0.30), ("pointermove", 32, 0.70)])         # la distancia entre los dedos se duplica
+    ok(esperar(w, "Math.abs(ventanaOnda().zoom - 2) < 0.05", 5), "separar los dedos al doble acerca al doble", str(js(w, "ventanaOnda()")))
+    ok(js(w, "Math.abs(ventanaOnda().ini + 0.5 * ventanaOnda().largo - 60) < 0.6"), "y el instante que estaba entre los dedos (60 s) sigue entre los dedos")
+    dedos([("pointermove", 31, 0.40), ("pointermove", 32, 0.80)])         # los dos dedos 10 % a la derecha, misma distancia
+    ok(esperar(w, "Math.abs(ventanaOnda().ini - 24) < 1.5", 5), "moverlos juntos desplaza la ventana (el contenido va con los dedos)", str(js(w, "ventanaOnda()")))
+    ok(js(w, "Math.abs(ventanaOnda().zoom - 2) < 0.05"), "sin cambiar el zoom")
+    dedos([("pointermove", 31, 0.45), ("pointermove", 32, 0.55)])         # juntarlos: aleja
+    ok(esperar(w, "ventanaOnda().zoom < 1.2", 5), "juntar los dedos aleja", str(js(w, "ventanaOnda().zoom")))
+    antes = js(w, "S.cuadro")
+    dedos([("pointerup", 32, 0.55), ("pointermove", 31, 0.90), ("pointerup", 31, 0.90)])
+    time.sleep(0.4)
+    ok(js(w, "S.cuadro") == antes, "al levantar un dedo, el que queda no mueve el cursor", "%s -> %s" % (antes, js(w, "S.cuadro")))
+    ok(js(w, "ondaVista.arrastrando") is False, "y al levantar los dos, todo queda suelto")
+    # y un dedo solo sigue siendo «ir a un lugar»
+    dedos([("pointerdown", 33, 0.50), ("pointerup", 33, 0.50)])
+    ok(esperar(w, "Math.abs(tiempoDe(S.cuadro) - (ventanaOnda().ini + ventanaOnda().largo / 2)) < 0.3", 5), "un dedo solo sigue llevando el cursor al lugar tocado")
     w.evaluate_js("ondaAplicarZoom(1)")
     ok(not os.path.exists(os.path.join(RAIZ, "ultimo-error.log")), "no se escribió ultimo-error.log")
 
