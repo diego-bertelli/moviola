@@ -55,8 +55,9 @@ _TODOS_LOS_CODIFICADORES = [
 CODIFICADORES = [c for c in _TODOS_LOS_CODIFICADORES if os.name in c[3]]
 
 # En el teléfono: el codificador del teléfono (MediaCodec), por la API del NDK (el FFmpeg de la app es un programa aparte, sin
-# Java). Hasta Android 14 anda; desde Android 15 Android no deja que un programa así lo use (informe 11363 de FFmpeg). Por eso
-# se prueba en cada teléfono, y además se mira que la imagen salga bien: en algunos emuladores codifica cuadros basura sin error.
+# Java). Que ande depende del teléfono: en un Poco X7 con Android 16 anda (1 minuto en 1080p, en menos de 20 s), y en los
+# emuladores de Actions (Android 10 y 14) no. Por eso se prueba en cada teléfono, y además se mira que la imagen salga bien: en
+# algunos emuladores codifica cuadros basura sin error.
 CODIFICADORES_ANDROID = [
     ("h264_mediacodec", "El codificador del teléfono (MediaCodec)", None, ("android",)),
     ("hevc_mediacodec", "El codificador del teléfono (MediaCodec, HEVC)", None, ("android",)),
@@ -269,17 +270,6 @@ def _version_de_android():
         return ""
 
 
-def _sdk_de_android():
-    """El número de versión de la API de Android (35 = Android 15), o 0 si no se sabe (o si no es un teléfono)."""
-    if not es_android() or not os.path.isfile("/system/bin/getprop"):
-        return 0
-    try:
-        return int(subprocess.run(["/system/bin/getprop", "ro.build.version.sdk"], capture_output=True, encoding="utf-8",
-                                  errors="replace", timeout=10).stdout.strip() or 0)
-    except (OSError, ValueError, subprocess.SubprocessError):
-        return 0
-
-
 # ------------------------------------------------------------- codificacion
 
 def _motivo_codificador(nombre, fabricante, equipo, codigo, lineas):
@@ -326,9 +316,7 @@ def _sondear_mediacodec(nombre, etiqueta, tmp):
                                    *args_codificador(nombre, "final"), ruta], timeout=30)
     if codigo != 0 or not os.path.isfile(ruta) or os.path.getsize(ruta) == 0:
         return {"ok": False, "etiqueta": etiqueta, "error": (lineas[-1] if lineas else "")[:200],      # el detalle, para el registro
-                "motivo": ("Este teléfono no lo dejó usar (desde Android 15, Android no deja que un programa aparte como el FFmpeg "
-                           "de la app use el codificador del teléfono)." if _sdk_de_android() >= 35 else
-                           "Este teléfono no dejó usar su codificador desde el FFmpeg de la app.")}
+                "motivo": "Este teléfono no dejó usar su codificador desde el FFmpeg de la app."}
     psnr = _psnr(ruta, fuente)
     if psnr is None:
         return {"ok": False, "etiqueta": etiqueta, "motivo": "Codificó, pero no se pudo comprobar la imagen: no se usa."}

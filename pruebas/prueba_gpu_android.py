@@ -8,7 +8,7 @@ Uso:  python -I pruebas/prueba_gpu_android.py
 
 En esta máquina no hay MediaCodec. En su lugar se ponen, con el mismo nombre, codificadores de verdad del FFmpeg de la máquina:
 uno que codifica bien (x264), uno que entrega imagen basura (x264 con ruido a fondo, como algunos emuladores) y uno que no
-existe (como Android 15, que no deja usarlo). Se comprueba:
+existe (como un teléfono que no deja usarlo). Se comprueba:
 
   1. en la computadora, la lista de codificadores es la de siempre; en el teléfono, solo h264_mediacodec y hevc_mediacodec,
      con sus opciones (la API del NDK, formato nv12);
@@ -81,17 +81,11 @@ def main():
         ok(gpu.codificador_disponible(det) == "h264_mediacodec" and gpu.codificador_hevc_disponible(det, "h264_mediacodec") is None,
            "se usa el de H.264 y no el de H.265")
         gpu._ARGS_FINAL["h264_mediacodec"] = NO_EXISTE
-        gpu._sdk_de_android = lambda: 35                                       # Android 15: el motivo es el de Android
         det_no = gpu.detectar()
-        ok(not det_no["codificadores"]["h264_mediacodec"]["ok"] and "Android 15" in det_no["codificadores"]["h264_mediacodec"]["motivo"],
-           "el que el teléfono no deja usar: no, y explica lo de Android 15", det_no["codificadores"]["h264_mediacodec"]["motivo"][:120])
+        mv = det_no["codificadores"]["h264_mediacodec"]["motivo"]
+        ok(not det_no["codificadores"]["h264_mediacodec"]["ok"] and "no dejó usar su codificador" in mv and "Android 1" not in mv,
+           "el que el teléfono no deja usar: no, lo dice, y no culpa a una versión de Android (en un Poco X7 con Android 16 anda)", mv)
         ok(gpu.codificador_disponible(det_no) is None, "y sin él, se codifica con el procesador")
-        gpu._sdk_de_android = lambda: 29                                       # Android 10: no se culpa a Android 15
-        det_viejo = gpu.detectar()
-        mv = det_viejo["codificadores"]["h264_mediacodec"]["motivo"]
-        ok(not det_viejo["codificadores"]["h264_mediacodec"]["ok"] and "Android 15" not in mv and "no dejó usar su codificador" in mv,
-           "en un Android anterior al 15 no menciona Android 15", mv)
-        gpu._sdk_de_android = lambda: 35
 
         print("=== 3. lo que ve la persona ===")
         r = gpu.resumen(det)
@@ -102,7 +96,7 @@ def main():
         det_dos = gpu.detectar()
         ok("y H.265" in gpu.resumen(det_dos)["lineas"][0], "con los dos: lo dice")
         r = gpu.resumen(det_no)
-        ok(not r["util"] and r["titulo"] == "Codificación por el teléfono no disponible" and any("Android 15" in x for x in r["lineas"])
+        ok(not r["util"] and r["titulo"] == "Codificación por el teléfono no disponible" and any("no dejó usar su codificador" in x for x in r["lineas"])
            and not any("PC" in x or "placa" in x for x in r["lineas"]), "sin él: no disponible, por qué, y sin hablar de «esta PC»", r["lineas"])
         res = gpu.resolver(det_dos, "gpu")
         ok(res["codificar"]["usa"] == "gpu" and res["codificar"]["codificador"] == "h264_mediacodec", "eligiendo la GPU, se exporta con él")

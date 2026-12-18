@@ -1689,7 +1689,6 @@
  "ONNX Runtime no pudo abrir el modelo {}: {}": "",
  "ONNX Runtime del teléfono: la entrada {} es de un tipo que no se puede pasar: {}": "",
  "ONNX Runtime del teléfono: una salida es de un tipo que no se puede leer: {}": "",
- "Este teléfono no lo dejó usar (desde Android 15, Android no deja que un programa aparte como el FFmpeg de la app use el codificador del teléfono).": "",
  "Codificó, pero no se pudo comprobar la imagen: no se usa.": "",
  "Codificó, pero la imagen salió mal ({} dB): no se usa.": "",
  "No se probó.": "",
