@@ -8,7 +8,7 @@ archivar.
 Este manual está ordenado **por lo que querés hacer**. No hace falta saber nada de edición: cada palabra técnica se explica la
 primera vez que aparece, y al final hay un [glosario](#palabras-raras-explicadas).
 
-> **Versión:** 1.5.2 · **Licencia:** GNU GPL v3 o posterior (software libre) · **Código:** https://github.com/diego-bertelli/moviola
+> **Versión:** 1.5.3 · **Licencia:** GNU GPL v3 o posterior (software libre) · **Código:** https://github.com/diego-bertelli/moviola
 
 ---
 

@@ -4,6 +4,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+## [1.5.3] - 2026-12-18
+
 ### Agregado
 - **Solo audio: efectos sobre un tramo.** Se marca un tramo (con Entrada y Salida, o con Mayús + arrastrar sobre la onda) y se le aplica
   Silencio, Fundido de entrada o de salida, Normalizar (el pico queda en −1 dB, medido a la frecuencia original), Invertir, o subirle o
