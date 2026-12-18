@@ -4,6 +4,36 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+### Agregado
+- **«Abiertos hace poco» con miniaturas.** Cada video de la lista de la pantalla de inicio muestra un cuadro (los proyectos, un
+  cuadro liso), y en el teléfono la carpeta se lee simple («Cámara» en vez de `/storage/emulated/0/DCIM/Camera`). Solo se arma
+  la miniatura de un archivo que está en esa lista.
+- **Android: «Bajar ahora» donde falta un modelo de IA.** Donde una función avisa que le falta su modelo (efectos, exportar,
+  marcar un objeto, y en Fotos quitar el fondo, elegir un objeto y borrar) hay un botón que lo baja ahí mismo, con su peso. Un
+  puntito en **Acerca de** avisa que hay funciones sin bajar, hasta que se abre la lista una vez.
+- **Android: las letras de los diseños de texto.** La app trae Noto Sans, Gelasio, Anton y Oswald, con versión y suma fijas:
+  los títulos con esas letras salen igual que en la computadora.
+
+### Cambiado
+- **Android: «Quitar el fondo (IA)» solo en clips de hasta 10 segundos.** En un teléfono, un clip de 17 s tardó 4 o 5 minutos;
+  uno más largo se rechaza antes de empezar, con el motivo y qué hacer. En la computadora no cambia nada.
+- **Android: «Separar voz y música» avisa cuánto tarda** (en un teléfono, unas 4 veces la duración del audio).
+- **Android: la barra de herramientas muestra el nombre de cada botón**, y una flecha en el borde avisa que sigue hacia la
+  derecha (Subtítulos, Silencios y Por texto quedaban fuera de la vista sin que se supiera).
+- **Android: el panel de Aceleración y el diálogo de Exportar entran en la pantalla** del teléfono parado, y la carpeta de
+  salida se lee simple. El aviso de la IA al exportar dice «La IA trabajó con el procesador, y por eso tardó más».
+- **Los teléfonos de 32 bits quedan afuera**, dicho en el manual (Android ya avisa al instalar que no es compatible).
+- **Las descargas del APK, todas con suma:** numpy, pillow y sus dependencias se instalan de ruedas comprobadas por SHA-256, sin
+  ir a internet, y el modelo de caras se baja de un commit fijo (ya no de la rama `main`).
+- **Los autores dicen «Claude (Anthropic)»**, sin el nombre de un modelo: trabajaron varios.
+
+### Corregido
+- **El codificador del teléfono no depende de la versión de Android.** La 1.5.2 decía que desde Android 15 no anda; en un Poco X7
+  con Android 16 anda (un minuto en 1080p, en menos de 20 s). El aviso, cuando un teléfono no lo deja usar, ya no culpa a
+  Android 15.
+- **Fotos: una foto con el EXIF roto se abre igual**, sin esos datos (una foto de la cámara de un teléfono daba
+  «ZeroDivisionError»). Si una foto no se puede abrir, el aviso dice dónde falló.
+
 ## [1.5.2] - 2026-12-16
 
 ### Agregado
