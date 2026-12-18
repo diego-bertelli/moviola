@@ -741,9 +741,10 @@ en *Ajustes → Aplicaciones → Moviola → Permisos*.
   archivos grandes: conviene bajarlos con wifi. Si la descarga se corta, **Seguir bajando** la retoma. Se usa siempre el mejor de
   los que tengas; con **Borrar** se vuelve al anterior.
 - Mientras transcribe o exporta, Moviola mantiene el procesador despierto aunque apagues la pantalla. Gasta más batería.
-- Exportar usa el procesador, salvo que elijas **Aceleración → GPU**: en los teléfonos donde Android lo permite (hasta Android
-  14), Moviola exporta en H.264 (y en H.265, si el teléfono puede) con el **codificador del teléfono**, mucho más rápido. Al
-  arrancar lo prueba, y el panel *Aceleración* dice si anda. Desde Android 15, Android no lo deja usar. Exportar en **WebM**
+- Exportar usa el procesador, salvo que elijas **Aceleración → GPU**: en los teléfonos que lo permiten, Moviola exporta en
+  H.264 (y en H.265, si el teléfono puede) con el **codificador del teléfono**, mucho más rápido (en un Poco X7, un minuto en
+  menos de 20 segundos, contra unos 40 con el procesador). Al arrancar lo prueba, y el panel *Aceleración* dice si anda en el
+  tuyo. Exportar en **WebM**
   tarda bastante más que en H.264, y el teléfono todavía no exporta en **AV1**: la app solo ofrece los formatos que puede hacer.
 
 - **Las funciones de IA se bajan aparte**, una por una, desde **Acerca de Moviola → Bajar funciones de IA…** (o tocando el

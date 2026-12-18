@@ -1,6 +1,6 @@
 # Plan de pruebas de Moviola
 
-Moviola se prueba con 99 programas de prueba propios y 12 del modo Fotos, que se corren solos y terminan en `TODO BIEN` o listan lo que falló. Este plan dice qué prueba cada grupo, en qué sistema se corre, qué no cubren y cuándo alcanza para publicar. La tabla de [`../DESARROLLO.md`](../DESARROLLO.md) describe 57 de esos 91 archivos, uno por uno.
+Moviola se prueba con 100 programas de prueba propios y 12 del modo Fotos, que se corren solos y terminan en `TODO BIEN` o listan lo que falló. Este plan dice qué prueba cada grupo, en qué sistema se corre, qué no cubren y cuándo alcanza para publicar. La tabla de [`../DESARROLLO.md`](../DESARROLLO.md) describe 57 de esos 91 archivos, uno por uno.
 
 ## Cómo se corren
 
@@ -20,7 +20,7 @@ La suite completa tarda unos 40 minutos en la PC de desarrollo y 45 en una máqu
 | El modelo de edición | Casos concretos y propiedades al azar: 4.000 secuencias, 62.000 operaciones | `prueba_proyecto`, `prueba_historial`, `prueba_claves`, `prueba_parcial`, `prueba_guardado` |
 | Lo exportado, medido | Lee un código de barras en cada cuadro del archivo que sale, y mide frecuencia y nivel del audio | `prueba_exportar`, `prueba_audio`, `prueba_imagen`, `prueba_sin_recodificar`, `prueba_composicion` |
 | Lectura de archivos | Formatos, cuadros por segundo variables, rotación, archivos truncados | `prueba_video`, `prueba_formatos`, `prueba_proxy`, `prueba_medios`, `prueba_rutas_raras` |
-| La API por HTTP | Llama al servidor como lo hace la página: errores, concurrencia, un trabajo a la vez | `prueba_edicion_api`, `prueba_exportar_api`, `prueba_concurrencia`, `prueba_trabajos` |
+| La API por HTTP | Llama al servidor como lo hace la página: errores, concurrencia, un trabajo a la vez | `prueba_edicion_api`, `prueba_exportar_api`, `prueba_concurrencia`, `prueba_trabajos`, `prueba_recientes_mini` |
 | La ventana real | Abre la interfaz y la maneja con clics y teclas. Son 29 archivos `*_app` | `prueba_app`, `prueba_edicion_app`, `prueba_exportar_app`, `prueba_fotos_app`, `prueba_arrastre_app` y otros |
 | Seguridad | Ataca al servidor y a la API con datos hostiles | `prueba_servidor`, `prueba_fuzz_api`, `prueba_auditoria`, `prueba_auditoria_fable`, `prueba_revision`, `prueba_privacidad`, `prueba_imagenes` |
 | Funciones con IA | Con modelos y programas de mentira, cambiados por variables de entorno | `prueba_caras`, `prueba_fondo`, `prueba_objetos`, `prueba_separar`, `prueba_limpiar_voz`, `prueba_ia_imagen`, `prueba_traducir` |
@@ -37,7 +37,7 @@ La suite completa tarda unos 40 minutos en la PC de desarrollo y 45 en una máqu
 | Linux (Ubuntu 24.04) | La suite sin la portátil ni el instalador, y las de Fotos | A mano, en la auditoría | 76 de 91, y 12 de 12, con el parche de las frases y del arrastre (las 15 que no pasan: 13 de siempre en Linux, la de descarga de Android que se saltea y la intermitente `prueba_tiempo_app`) |
 | Android 10 y 14 (emulador) | Armar el APK, abrir, editar, exportar, subtitular | GitHub Actions, en cada subida a `android` e `integracion` | En verde en `acc05a4` |
 | Android 10 y 14 (emulador), la página | `android/probar_webview.py`: dentro del WebView de la app, con toques: el selector con sus miniaturas, elegir un video y reproducirlo; con capturas | GitHub Actions, después de la anterior | Nueva: todavía no corrió ahí, y hasta que pase una vez avisa pero no frena |
-| Un teléfono de verdad | Prueba manual | Diego | Parcial |
+| Un teléfono de verdad | Prueba manual con la lista del plan | Diego, en un Poco X7 (Android 16) | Parcial: ver `ANDROID.md` |
 
 GitHub Actions no corre la suite de escritorio. Lo que pasa en Windows y en Linux se sabe solo cuando alguien la corre.
 
@@ -60,7 +60,7 @@ GitHub Actions no corre la suite de escritorio. Lo que pasa en Windows y en Linu
 | Trece pruebas fallan siempre en Linux | `prueba_acerca_app`, `prueba_adaptable_app`, `prueba_edicion_app`, `prueba_exportar_app`, `prueba_gpu`, `prueba_gpu_app`, `prueba_imagen`, `prueba_letras`, `prueba_navegador`, `prueba_salida`, `prueba_subtitulos`, `prueba_subtitulos_app` y `prueba_texto_app`. Varias dependen de Windows: el Bloc de notas, PowerShell, las letras del sistema |
 | Tres fallan en Windows por la prueba, no por el programa | `prueba_selector` (permiso para enlaces simbólicos), `prueba_android_simulado` (una ruta) y `prueba_descarga_android` (se saltea y cuenta como falla) |
 | Una es intermitente | `prueba_tiempo_app` |
-| La tabla de `DESARROLLO.md` está incompleta | Describe 65 de 99 archivos |
+| La tabla de `DESARROLLO.md` está incompleta | Describe 66 de 100 archivos |
 
 Una prueba que falla siempre esconde la que empieza a fallar. Cada una de estas tiene que pasar o saltearse sola, diciendo por qué.
 

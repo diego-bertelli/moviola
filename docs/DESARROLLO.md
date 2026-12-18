@@ -211,6 +211,7 @@ Para aislarse usan dos variables de entorno: `EDITOR_AJUSTES` (otro archivo de a
 | `prueba_descargas_app.py` | el dialogo de YouTube en la **ventana real** (confirmar el derecho, errores, editar, sumar al proyecto, audio, cancelar) |
 | `prueba_guardado.py` | guardar y abrir proyectos: ida y vuelta **exportando** (el archivo sale igual), archivos que faltan o se movieron, errores, recientes |
 | `prueba_proyectos_app.py` | guardar, abrir, recientes, recuperación y el aviso de cambios sin guardar en la **ventana real** |
+| `prueba_recientes_mini.py` | las miniaturas de «Abiertos hace poco»: que la página pueda pedirlas (`metodos()`) y que solo se arme la de un video **de esa lista** (ni otro archivo, ni un proyecto, ni uno borrado, ni una ruta con «..») |
 | `prueba_medios.py` | **tres videos distintos** en un proyecto: exportado medido (cada cuadro de su archivo, en orden, y el sonido), cuadros que pide el visor, reordenar, quitar, guardar/abrir, copia de reproducción de un MPEG-2 |
 | `prueba_medios_app.py` | el panel de medios en la **ventana real**: el visor muestra el cuadro que corresponde de cada archivo (se lee el código de barras de lo que está en pantalla), la reproducción salta de un archivo a otro, las miniaturas, Orden |
 | `prueba_salida.py` | los 7 tipos de archivo abiertos con ffprobe (contenedor, codec, pixel, sonido, 90 cuadros en orden), calidad medida con VMAF, GIF (tamano, cuadros, duracion), Opus y OGG |
