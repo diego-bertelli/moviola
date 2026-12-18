@@ -343,7 +343,8 @@ def _hay_webview2():
     return False
 
 
-SELECTOR = None                   # Android: el selector de archivos dentro de la pagina (api/selector.py); lo pone el arranque
+SELECTOR = None                   # el selector de archivos dentro de la pagina (api/selector.py): en Android y, desde la 1.5.3, tambien en la PC; lo pone el arranque
+PREFIERE_EL_DEL_SISTEMA = False   # en la PC: la persona dejo fijo el selector del sistema (ajuste «selector», api/selector.py selector_preferencia)
 _COLA_PRINCIPAL = None            # en modo navegador: los dialogos se piden por aca y los atiende el hilo principal
 _LOCK_TK = threading.Lock()
 
@@ -400,16 +401,21 @@ def _tipo_para_pywebview(tipo):
 
 
 def _elegir(ventana, modo, titulo, tipos=(), carpeta=None, nombre=None, extension=None):
-    """El selector de archivos del sistema, el mismo para todos los «Elegir…». Con la ventana de Moviola, el de pywebview; en
-    modo navegador (ventana None), el de tkinter, con los mismos tipos de archivo. En Android no hay ninguno de los dos: lo
-    dibuja la pagina (SELECTOR, api/selector.py).
+    """El selector de archivos, el mismo para todos los «Elegir…». Por defecto el de Moviola, que dibuja la pagina (SELECTOR,
+    api/selector.py: con miniaturas, en Android, Windows y Linux). El del sistema, con la ventana de Moviola el de pywebview y en
+    modo navegador (ventana None) el de tkinter, con los mismos tipos de archivo, se usa si la persona lo dejo fijo, si pidio
+    «Usar el del sistema…» o si no hay selector de Moviola.
     modo: 'uno', 'varios', 'carpeta' o 'guardar' (con carpeta, nombre y extension de partida).
     Devuelve la ruta ('' si se canceló), o con 'varios' la lista (vacía si se canceló). Si el selector falla, la excepción sube:
     cada «Elegir…» avisa a su manera."""
     titulo = idiomas_mod.tr(titulo)
     tipos = tuple(_tipo_traducido(t) for t in tipos)
-    if ventana is None and SELECTOR is not None:
-        return SELECTOR.pedir(modo, titulo, tipos, carpeta, nombre, extension)      # Android: lo dibuja la pagina
+    if SELECTOR is not None and (es_android() or not PREFIERE_EL_DEL_SISTEMA):
+        from api.selector import UsarElDelSistema
+        try:
+            return SELECTOR.pedir(modo, titulo, tipos, carpeta, nombre, extension)      # lo dibuja la pagina
+        except UsarElDelSistema:
+            pass                                                                         # sigue con el mismo pedido, en el del sistema
     if ventana is not None:
         import webview
         tipos = tuple(_tipo_para_pywebview(t) for t in tipos)

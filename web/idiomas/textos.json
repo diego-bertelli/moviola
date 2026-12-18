@@ -1721,5 +1721,20 @@
  "Ese tramo ya tiene el volumen animado con claves: sacalas antes para hacer el fundido.": "",
  "No pude medir ese tramo.": "",
  "Ese tramo es casi silencio: no hay nada que subir.": "",
- "Falta el archivo": "Pantalla de inicio: lo que se ve sobre un reciente cuyo archivo (o el video de su proyecto) ya no está"
+ "Falta el archivo": "Pantalla de inicio: lo que se ve sobre un reciente cuyo archivo (o el video de su proyecto) ya no está",
+ "Usar el selector del sistema…": "Botón del selector de archivos de Moviola en la PC",
+ "Abre el selector de archivos del sistema en lugar de este": "Ayuda del botón «Usar el selector del sistema…»",
+ "Usar siempre el selector de archivos del sistema": "Casilla de «Acerca de» (solo PC)",
+ "Esta carpeta tiene muchísimos archivos: se muestran solo los primeros.": "Selector de archivos: carpeta con más de 20.000 entradas",
+ "No se puede abrir esta carpeta.": "Selector de archivos: carpeta sin permiso",
+ "Windows no deja usar «{}» como nombre. Probá con otro.": "el dato es CON, PRN, AUX, NUL, COM1…",
+ "La ruta queda demasiado larga para Windows (más de 259 letras). Probá con un nombre más corto o una carpeta más cerca de la raíz.": "Guardar con nombre",
+ "Carpeta del proyecto": "Selector de archivos: acceso a la carpeta del proyecto abierto",
+ "Carpeta personal": "Selector de archivos (Linux): la carpeta personal, /home/usuario",
+ "Escritorio": "Selector de archivos: la carpeta del escritorio",
+ "Acá se usa el selector de archivos de Moviola.": "Selector de archivos de la PC",
+ "Ese ajuste no es válido.": "Selector de archivos de la PC",
+ "No pude guardar el ajuste. {}": "Selector de archivos de la PC",
+ "No pude guardar el ajuste.": "Selector de archivos de la PC",
+ "No pude abrir el selector del sistema.": "Selector de archivos de la PC"
 }

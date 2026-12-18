@@ -20,6 +20,7 @@ from api.ia import IAAPI
 from api.descargas import DescargasAPI
 from api.sistema import SistemaAPI
 from api.selector import SelectorAPI
+from api import selector as selector_mod
 
 
 class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, SistemaAPI, SelectorAPI):
@@ -188,6 +189,7 @@ class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, 
              # el selector de archivos dentro de la página (Android: api/selector.py)
              'selector_esperar': self.selector_esperar, 'selector_listar': self.selector_listar, 'selector_responder': self.selector_responder,
              'selector_miniatura': self.selector_miniatura, 'selector_traer': self.selector_traer,
+             'selector_del_sistema': self.selector_del_sistema, 'selector_preferencia': self.selector_preferencia,
              'modelos_estado': self.modelos_estado, 'modelo_bajar': self.modelo_bajar, 'modelo_bajar_estado': self.modelo_bajar_estado,
              'modelo_bajar_cancelar': self.modelo_bajar_cancelar, 'modelo_borrar': self.modelo_borrar}
         # Operaciones de edicion: editar_dividir, editar_borrar_rango, editar_fade...
@@ -636,6 +638,17 @@ def _navegador(api, servidor):
         borrar_arranque()
 
 
+def _selector_de_la_pc(api):
+    """Windows y Linux: el selector de archivos de Moviola (el del teléfono, con miniaturas) y su preferencia. Si algo falla al armarlo,
+    se sigue con el selector del sistema, como siempre."""
+    try:
+        _base.PREFIERE_EL_DEL_SISTEMA = api._ajustes_leidos().get('selector') == 'sistema'
+        _base.SELECTOR = selector_mod.selector_de_la_pc(api)
+    except Exception as e:
+        _registrar('no pude armar el selector de archivos de Moviola, uso el del sistema: ' + repr(e))
+        _base.SELECTOR = None
+
+
 def main():
     try:
         os.remove(AQUI_LOG)          # un error viejo no tiene que parecer de esta vez
@@ -645,6 +658,7 @@ def main():
     threading.Thread(target=limpiar_temporales_huerfanos, name='limpiar-temporales', daemon=True).start()
     api = API()
     servidor = crear_servidor(api)
+    _selector_de_la_pc(api)
     argumentos = [a for a in sys.argv[1:] if not a.startswith('--')]
     api.archivo_inicial = os.path.abspath(argumentos[0]) if argumentos else None
     depurar = '--debug' in sys.argv
@@ -662,6 +676,8 @@ def main():
         if usar_navegador:
             _navegador(api, servidor)
     finally:
+        if _base.SELECTOR is not None:
+            _base.SELECTOR.cancelar()               # quien esperaba un selector recibe «cancelado»
         api.cerrar()
 
 

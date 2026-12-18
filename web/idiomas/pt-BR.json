@@ -1721,5 +1721,20 @@
  "Ese tramo ya tiene el volumen animado con claves: sacalas antes para hacer el fundido.": "Esse trecho já tem o volume animado com quadros-chave: remova-os antes de fazer o fade.",
  "No pude medir ese tramo.": "Não consegui medir esse trecho.",
  "Ese tramo es casi silencio: no hay nada que subir.": "Esse trecho está quase em silêncio: não há nada para aumentar.",
- "Falta el archivo": "O arquivo não está mais lá"
+ "Falta el archivo": "O arquivo não está mais lá",
+ "Usar el selector del sistema…": "Usar o seletor do sistema…",
+ "Abre el selector de archivos del sistema en lugar de este": "Abre o seletor de arquivos do sistema no lugar deste",
+ "Usar siempre el selector de archivos del sistema": "Sempre usar o seletor de arquivos do sistema",
+ "Esta carpeta tiene muchísimos archivos: se muestran solo los primeros.": "Esta pasta tem arquivos demais: só os primeiros são mostrados.",
+ "No se puede abrir esta carpeta.": "Não é possível abrir esta pasta.",
+ "Windows no deja usar «{}» como nombre. Probá con otro.": "O Windows não permite «{}» como nome. Tente outro.",
+ "La ruta queda demasiado larga para Windows (más de 259 letras). Probá con un nombre más corto o una carpeta más cerca de la raíz.": "O caminho ficaria longo demais para o Windows (mais de 259 caracteres). Tente um nome mais curto ou uma pasta mais perto da raiz.",
+ "Carpeta del proyecto": "Pasta do projeto",
+ "Carpeta personal": "Pasta pessoal",
+ "Escritorio": "Área de trabalho",
+ "Acá se usa el selector de archivos de Moviola.": "Aqui se usa o seletor de arquivos do Moviola.",
+ "Ese ajuste no es válido.": "Essa configuração não é válida.",
+ "No pude guardar el ajuste. {}": "Não consegui salvar a configuração. {}",
+ "No pude guardar el ajuste.": "Não consegui salvar a configuração.",
+ "No pude abrir el selector del sistema.": "Não consegui abrir o seletor do sistema."
 }

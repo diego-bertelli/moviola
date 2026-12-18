@@ -1721,5 +1721,20 @@
  "Ese tramo ya tiene el volumen animado con claves: sacalas antes para hacer el fundido.": "Cette plage a déjà un volume animé par images clés : supprimez-les d'abord pour faire le fondu.",
  "No pude medir ese tramo.": "Je n'ai pas pu mesurer cette plage.",
  "Ese tramo es casi silencio: no hay nada que subir.": "Cette plage est presque silencieuse : il n'y a rien à monter.",
- "Falta el archivo": "Le fichier est introuvable"
+ "Falta el archivo": "Le fichier est introuvable",
+ "Usar el selector del sistema…": "Utiliser le sélecteur du système…",
+ "Abre el selector de archivos del sistema en lugar de este": "Ouvre le sélecteur de fichiers du système à la place de celui-ci",
+ "Usar siempre el selector de archivos del sistema": "Toujours utiliser le sélecteur de fichiers du système",
+ "Esta carpeta tiene muchísimos archivos: se muestran solo los primeros.": "Ce dossier contient énormément de fichiers : seuls les premiers sont affichés.",
+ "No se puede abrir esta carpeta.": "Impossible d'ouvrir ce dossier.",
+ "Windows no deja usar «{}» como nombre. Probá con otro.": "Windows n'autorise pas « {} » comme nom. Essaie un autre.",
+ "La ruta queda demasiado larga para Windows (más de 259 letras). Probá con un nombre más corto o una carpeta más cerca de la raíz.": "Le chemin serait trop long pour Windows (plus de 259 caractères). Essaie un nom plus court ou un dossier plus proche de la racine.",
+ "Carpeta del proyecto": "Dossier du projet",
+ "Carpeta personal": "Dossier personnel",
+ "Escritorio": "Bureau",
+ "Acá se usa el selector de archivos de Moviola.": "Ici, on utilise le sélecteur de fichiers de Moviola.",
+ "Ese ajuste no es válido.": "Ce réglage n'est pas valide.",
+ "No pude guardar el ajuste. {}": "Je n'ai pas pu enregistrer le réglage. {}",
+ "No pude guardar el ajuste.": "Je n'ai pas pu enregistrer le réglage.",
+ "No pude abrir el selector del sistema.": "Je n'ai pas pu ouvrir le sélecteur du système."
 }

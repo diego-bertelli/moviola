@@ -63,9 +63,118 @@ def pedir_en_hilo(s, *args, **kw):
     return caja
 
 
+def enlazar(destino, enlace):
+    """Un enlace a `destino`. En Windows crear un enlace simbólico pide un privilegio que casi nadie tiene: una carpeta se enlaza con
+    una unión (mklink /J, que no lo pide y es lo que Windows usa de verdad); un archivo, si no se puede, no se enlaza."""
+    try:
+        os.symlink(destino, enlace)
+        return True
+    except OSError:
+        if os.name == "nt" and os.path.isdir(destino):
+            import subprocess
+            return subprocess.run(["cmd", "/c", "mklink", "/J", enlace, destino], capture_output=True).returncode == 0
+        return False
+
+
 def respuesta(caja):
     caja["hilo"].join(5)
     return caja.get("valor", "SIGUE ESPERANDO")
+
+
+def seccion_pc():
+    print("=== 10. el selector en la PC (Windows y Linux) ===")
+    base = os.path.join(TMP, "pc")
+    pelis, otra = os.path.join(base, "Videos"), os.path.join(base, "Otra")
+    os.makedirs(pelis)
+    os.makedirs(otra)
+    uno = tocar("pc", "Videos", "uno.mp4")
+    afuera = tocar("pc", "Fuera", "dos.mp4")
+    s = selector.SelectorEnPagina([("Videos", pelis)], windows=True)
+    if os.name == "nt":
+        r = s.listar(pelis.upper())
+        ok("error" not in r and [x["nombre"] for x in r["entradas"]] == ["uno.mp4"], "en Windows las mayúsculas no importan (C:\\VIDEOS es C:\\Videos)", str(r)[:100])
+        r = s.listar(os.path.dirname(pelis).upper())
+        ok("error" in r, "…pero la carpeta de al lado sigue afuera aunque se escriba distinto")
+        ok(s._dentro(afuera.swapcase()) is None, "y un archivo de afuera con otras mayúsculas tampoco entra")
+        con_union = os.path.join(pelis, "union")
+        if enlazar(os.path.dirname(afuera), con_union):
+            nombres = [x["nombre"] for x in s.listar(pelis)["entradas"]]
+            ok("union" not in nombres and "error" in s.listar(con_union), "una unión de carpetas que lleva afuera no se lista ni se recorre", str(nombres))
+        oculto = tocar("pc", "Videos", "escondido.mp4")
+        import subprocess
+        subprocess.run(["attrib", "+h", oculto], capture_output=True)
+        ok("escondido.mp4" not in [x["nombre"] for x in s.listar(pelis)["entradas"]], "un archivo marcado como oculto en Windows no se muestra")
+        ok(s._dentro("\\\\servidor\\recurso\\x.mp4") is None, "una ruta de red no entra")
+    print("  (las pruebas de mayúsculas, uniones y ocultos solo corren en Windows)" if os.name != "nt" else "", end="")
+    # nombres al guardar
+    for nombre, bien in (("CON", False), ("con.moviola", False), ("Aux.txt", False), ("COM1", False), ("LPT9.mp4", False), ("nul", False), ("COM", True),
+                         ("sin espacio ", True), ("termina.", True), ("a" * 40 + ".moviola", True), ("normal", True)):
+        caja = pedir_en_hilo(s, "guardar", "Guardar", (), pelis, "x", ".moviola")
+        r = s.responder(caja["pedido"]["id"], {"carpeta": pelis, "nombre": nombre})
+        s.responder(caja["pedido"]["id"], None) if "error" in r else None
+        ok(("error" not in r) == bien, "guardar «%s»: %s" % (nombre, "se acepta" if bien else "Windows no lo deja"), str(r)[:90])
+    caja = pedir_en_hilo(s, "guardar", "Guardar", (), pelis, "x", ".moviola")
+    tope, selector.MAX_RUTA_WINDOWS = selector.MAX_RUTA_WINDOWS, len(os.path.realpath(pelis)) + 20          # el tope de verdad (259) no se alcanza con un nombre de 180 letras
+    try:
+        r = s.responder(caja["pedido"]["id"], {"carpeta": pelis, "nombre": "n" * 40})
+    finally:
+        selector.MAX_RUTA_WINDOWS = tope
+    ok("error" in r and "larga" in r["error"], "una ruta que pasa el tope de Windows se avisa", str(r)[:80])
+    s.responder(caja["pedido"]["id"], None)
+    # el del sistema
+    resultado = {}
+
+    def pedir():
+        try:
+            resultado["v"] = s.pedir("uno", "Abrir", TIPOS)
+        except selector.UsarElDelSistema:
+            resultado["v"] = "SISTEMA"
+    h = threading.Thread(target=pedir, daemon=True)
+    h.start()
+    p = None
+    for _ in range(100):
+        p = s.esperar(0.05)
+        if p:
+            break
+    ok(s.usar_el_del_sistema(p["id"]) == {"ok": True}, "«Usar el selector del sistema…» contesta el pedido en curso")
+    h.join(5)
+    ok(resultado.get("v") == "SISTEMA", "y quien lo pidió se entera para abrir el del sistema", str(resultado))
+    ok("error" in s.usar_el_del_sistema(p["id"]), "con el pedido ya cerrado no hace nada")
+    # volver a preguntar las carpetas en cada pedido (un pendrive que se enchufa)
+    lista = [("Videos", pelis)]
+    s2 = selector.SelectorEnPagina(lista, rearmar=lambda: list(lista))
+    lista.append(("Pendrive", otra))
+    caja = pedir_en_hilo(s2, "uno", "Abrir", TIPOS)
+    ok([n for n, _ in s2.raices] == ["Videos", "Pendrive"], "las carpetas de partida se vuelven a preguntar en cada pedido", str(s2.raices))
+    s2.responder(caja["pedido"]["id"], None)
+    # una carpeta enorme
+    enorme = os.path.join(base, "Videos", "enorme")
+    os.makedirs(enorme)
+    for i in range(8):
+        tocar("pc", "Videos", "enorme", "v%d.mp4" % i)
+    antes = selector.MAX_ENTRADAS
+    selector.MAX_ENTRADAS = 5
+    try:
+        r = s.listar(enorme)
+    finally:
+        selector.MAX_ENTRADAS = antes
+    ok(r.get("truncada") is True and len(r["entradas"]) == 5, "una carpeta con demasiados archivos se corta y lo dice", str((r.get("truncada"), len(r["entradas"]))))
+    ok(s.listar(enorme).get("truncada") is False, "una normal no se marca")
+    ok(uno in [os.path.join(os.path.realpath(pelis), x["nombre"]) for x in s.listar(pelis)["entradas"]], "y lo de siempre sigue andando")
+    # cómo lo arma el arranque (app.main): las carpetas del sistema, la preferencia leída de los ajustes
+    import app
+    from api import base
+    try:
+        with open(os.environ["EDITOR_AJUSTES"], "w", encoding="utf-8") as f:
+            json.dump({"selector": "sistema"}, f)
+        app._selector_de_la_pc(app.API())
+        ok(isinstance(base.SELECTOR, selector.SelectorEnPagina) and len(base.SELECTOR.raices) >= 1, "el arranque arma el selector de la PC con las carpetas del sistema",
+           str([n for n, _ in base.SELECTOR.raices]) if base.SELECTOR else "no hay")
+        ok(base.PREFIERE_EL_DEL_SISTEMA is True, "y lee del ajuste que se dejó fijo el del sistema")
+    finally:
+        base.SELECTOR = None
+        base.PREFIERE_EL_DEL_SISTEMA = False
+        os.remove(os.environ["EDITOR_AJUSTES"])
 
 
 def main():
@@ -75,8 +184,8 @@ def main():
     tocar("tel", "Download", "tema.mp3"); proy = tocar("tel", "Download", "corto.moviola")
     os.makedirs(os.path.join(descargas, "carpeta.moviola"))
     secreto = tocar("privada", "llave.mp4")
-    os.symlink(privada, os.path.join(movies, "atajo"))
-    os.symlink(secreto, os.path.join(movies, "atajo.mp4"))
+    enlazar(privada, os.path.join(movies, "atajo"))
+    enlazar(secreto, os.path.join(movies, "atajo.mp4"))
     s = selector.SelectorEnPagina([("Videos", movies), ("Descargas", descargas), ("No existe", os.path.join(TMP, "nada")), ("Repetida", movies)])
     real = os.path.realpath
 
@@ -283,6 +392,8 @@ def main():
         base.SELECTOR = None
         s.cancelar()
         api.cerrar()
+
+    seccion_pc()
 
     print()
     if FALLAS:

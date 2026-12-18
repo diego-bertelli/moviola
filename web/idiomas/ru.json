@@ -1721,5 +1721,20 @@
  "Ese tramo ya tiene el volumen animado con claves: sacalas antes para hacer el fundido.": "В этом фрагменте уже есть анимированная громкость с ключами: сначала удалите их, чтобы сделать затухание.",
  "No pude medir ese tramo.": "Не удалось измерить этот фрагмент.",
  "Ese tramo es casi silencio: no hay nada que subir.": "Этот фрагмент почти беззвучный: повышать нечего.",
- "Falta el archivo": "Файл не найден"
+ "Falta el archivo": "Файл не найден",
+ "Usar el selector del sistema…": "Использовать системный выбор файлов…",
+ "Abre el selector de archivos del sistema en lugar de este": "Открывает системный выбор файлов вместо этого",
+ "Usar siempre el selector de archivos del sistema": "Всегда использовать системный выбор файлов",
+ "Esta carpeta tiene muchísimos archivos: se muestran solo los primeros.": "В этой папке очень много файлов: показаны только первые.",
+ "No se puede abrir esta carpeta.": "Не удаётся открыть эту папку.",
+ "Windows no deja usar «{}» como nombre. Probá con otro.": "Windows не разрешает использовать «{}» в качестве имени. Выберите другое.",
+ "La ruta queda demasiado larga para Windows (más de 259 letras). Probá con un nombre más corto o una carpeta más cerca de la raíz.": "Путь слишком длинный для Windows (больше 259 символов). Выберите более короткое имя или папку ближе к корню.",
+ "Carpeta del proyecto": "Папка проекта",
+ "Carpeta personal": "Домашняя папка",
+ "Escritorio": "Рабочий стол",
+ "Acá se usa el selector de archivos de Moviola.": "Здесь используется собственный выбор файлов Moviola.",
+ "Ese ajuste no es válido.": "Недопустимая настройка.",
+ "No pude guardar el ajuste. {}": "Не удалось сохранить настройку. {}",
+ "No pude guardar el ajuste.": "Не удалось сохранить настройку.",
+ "No pude abrir el selector del sistema.": "Не удалось открыть системный выбор файлов."
 }

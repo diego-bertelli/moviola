@@ -1721,5 +1721,20 @@
  "Ese tramo ya tiene el volumen animado con claves: sacalas antes para hacer el fundido.": "その範囲にはすでにキーフレームによる音量のアニメーションがあります。フェードを付けるには、先にキーフレームを削除してください。",
  "No pude medir ese tramo.": "その範囲を測定できませんでした。",
  "Ese tramo es casi silencio: no hay nada que subir.": "その範囲はほぼ無音です。上げるものがありません。",
- "Falta el archivo": "ファイルが見つかりません"
+ "Falta el archivo": "ファイルが見つかりません",
+ "Usar el selector del sistema…": "システムのファイル選択を使う…",
+ "Abre el selector de archivos del sistema en lugar de este": "この画面の代わりにシステムのファイル選択を開きます",
+ "Usar siempre el selector de archivos del sistema": "常にシステムのファイル選択を使う",
+ "Esta carpeta tiene muchísimos archivos: se muestran solo los primeros.": "このフォルダーにはファイルが非常に多いため、最初の一部だけを表示しています。",
+ "No se puede abrir esta carpeta.": "このフォルダーを開けません。",
+ "Windows no deja usar «{}» como nombre. Probá con otro.": "Windows では「{}」を名前に使えません。別の名前にしてください。",
+ "La ruta queda demasiado larga para Windows (más de 259 letras). Probá con un nombre más corto o una carpeta más cerca de la raíz.": "パスが Windows には長すぎます（259 文字を超えています）。名前を短くするか、ルートに近いフォルダーを選んでください。",
+ "Carpeta del proyecto": "プロジェクトのフォルダー",
+ "Carpeta personal": "ホームフォルダー",
+ "Escritorio": "デスクトップ",
+ "Acá se usa el selector de archivos de Moviola.": "ここでは Moviola のファイル選択を使います。",
+ "Ese ajuste no es válido.": "この設定は無効です。",
+ "No pude guardar el ajuste. {}": "設定を保存できませんでした。{}",
+ "No pude guardar el ajuste.": "設定を保存できませんでした。",
+ "No pude abrir el selector del sistema.": "システムのファイル選択を開けませんでした。"
 }

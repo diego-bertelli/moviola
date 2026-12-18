@@ -4,12 +4,15 @@
 # Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
 """El selector de archivos dentro de la página, para donde no hay uno del sistema que entregue rutas (Android).
 
-En Windows y Linux los «Elegir…» abren el selector del sistema (pywebview o tkinter: api.base._elegir). En Android no hay
-ninguno de los dos, y el selector de Android entrega direcciones content:// que FFmpeg no puede abrir. Entonces la página
-dibuja el suyo (web/selector.js) y esto le contesta qué hay en cada carpeta.
+En Android no hay un selector del sistema que entregue rutas (entrega direcciones content:// que FFmpeg no puede abrir):
+la página dibuja el suyo (web/selector.js) y esto le contesta qué hay en cada carpeta. En Windows y Linux se usa el mismo,
+con las carpetas de partida que arma motor/carpetas.py; el selector del sistema (pywebview o tkinter: api.base._elegir) queda
+para quien lo pida con el botón «Usar el del sistema…», o como salida si este falla.
 
-Solo se pueden recorrer las carpetas que se le dieron al crearlo (las de videos, cámara, descargas… del teléfono): ni lo
-que se lista ni lo que se devuelve puede quedar afuera, tampoco a través de un enlace simbólico o de «..».
+Solo se pueden recorrer las carpetas que se le dieron al crearlo (en el teléfono, las de videos, cámara, descargas…; en la PC,
+las de partida y los discos): ni lo que se lista ni lo que se devuelve puede quedar afuera, tampoco a través de un enlace
+simbólico, una unión de carpetas de Windows o «..». En Windows las rutas se comparan sin distinguir mayúsculas, y nada que
+resuelva a una ruta de red (\\servidor\recurso) se recorre: Moviola no abre archivos por la red.
 
 Cómo funciona: _elegir llama a pedir(), que deja el pedido y espera. La página, que tiene siempre un selector_esperar()
 pendiente, lo recibe, muestra el selector, recorre con selector_listar() y contesta con selector_responder(); ahí pedir()
@@ -22,12 +25,18 @@ import os
 import re
 import threading
 
+from motor.proyecto import es_ruta_de_red
+
 ESPERA_PAGINA = 20.0             # segundos que selector_esperar() se queda esperando un pedido antes de contestar «nada»
 ESPERA_PERSONA = 3600.0          # una hora sin elegir nada: se da por cancelado
-MAX_ENTRADAS = 3000
+MAX_ENTRADAS = 20000            # lo que se lee de una carpeta; la página dibuja de a poco (selector.js)
 MAX_VARIOS = 500
 _NADA = object()
 _PROHIBIDOS = re.compile(r'[\x00-\x1f/\\:*?"<>|]')
+_RESERVADOS_WINDOWS = frozenset(["CON", "PRN", "AUX", "NUL"] + ["COM%d" % i for i in range(1, 10)] + ["LPT%d" % i for i in range(1, 10)])
+MAX_RUTA_WINDOWS = 259           # lo que Windows acepta sin rutas largas: 260 con el \0 del final
+SISTEMA = object()               # la respuesta de «Usar el del sistema…»: pedir() lo avisa con UsarElDelSistema
+
 # Qué clase de archivo es cada extensión, para las carpetas que solo aceptan una clase (ver SelectorEnPagina)
 CLASES = {
     "video": frozenset(".mp4 .mov .m4v .mkv .avi .webm .mpg .mpeg .ts .mts .m2ts .wmv .flv .3gp .mxf .ogv .vob .asf .divx".split()),
@@ -48,23 +57,39 @@ def clase_de(extension):
     return "otro"
 
 
+class UsarElDelSistema(Exception):
+    """La persona pidió el selector del sistema en lugar de este (api.base._elegir lo abre con el mismo pedido)."""
+
+
+def nombre_para_windows(nombre):
+    """Un texto que explica por qué Windows no deja ese nombre de archivo, o None si sirve."""
+    base = nombre.split(".")[0].rstrip(" ").upper()
+    if base in _RESERVADOS_WINDOWS:
+        return "Windows no deja usar «%s» como nombre. Probá con otro." % nombre.split(".")[0]
+    return None
+
+
+def oculto_en_windows(entrada):
+    """True si el archivo o la carpeta está marcado como oculto o de sistema ($RECYCLE.BIN, System Volume Information…)."""
+    try:
+        return bool(entrada.stat(follow_symlinks=False).st_file_attributes & 0x6)
+    except (OSError, AttributeError):
+        return False
+
+
 class SelectorEnPagina:
-    def __init__(self, carpetas):
+    def __init__(self, carpetas, windows=None, rearmar=None):
         """carpetas: [(nombre, ruta)] o [(nombre, ruta, clases)] — lo único que se puede recorrer. Las que no existen se saltean.
 
         clases dice qué se puede CREAR en esa carpeta: nada o "todo" = cualquier archivo; si no, palabras entre "video", "audio"
         e "imagen" (juntas, separadas por espacios). Hace falta en Android 11 o más nuevo: ahí Movies solo acepta videos, Music
         solo audio, DCIM y Pictures fotos y videos, y solo Download y Documents aceptan cualquier cosa (un proyecto .moviola,
         por ejemplo). Abrir no tiene esa restricción: esto solo se mira al GUARDAR."""
+        self.windows = (os.name == "nt") if windows is None else bool(windows)       # reglas de nombres y de ocultos de Windows
+        self._rearmar = rearmar      # () -> carpetas: en la PC se vuelve a preguntar en cada pedido (un pendrive que se enchufó)
         self.raices = []
         self._crea = {}              # carpeta real -> None (cualquier archivo) o el conjunto de clases que acepta
-        for carpeta in carpetas:
-            nombre, ruta = carpeta[0], carpeta[1]
-            clases = str(carpeta[2]).split() if len(carpeta) > 2 and carpeta[2] else []
-            real = os.path.realpath(str(ruta))
-            if os.path.isdir(real) and all(real != r for _, r in self.raices):
-                self.raices.append((str(nombre), real))
-                self._crea[real] = None if not clases or "todo" in clases else frozenset(clases)
+        self._poner_raices(carpetas)
         self._cond = threading.Condition()
         self._pedido = None
         self._n = 0
@@ -73,12 +98,29 @@ class SelectorEnPagina:
         self._traer = 0              # cuántas veces se pidió un archivo de afuera (traer): cada pedido espera el suyo
         self._traido = _NADA         # lo que contestó la app para el pedido en curso
 
+    def _poner_raices(self, carpetas):
+        raices, crea = [], {}
+        for carpeta in carpetas:
+            nombre, ruta = carpeta[0], carpeta[1]
+            clases = str(carpeta[2]).split() if len(carpeta) > 2 and carpeta[2] else []
+            real = os.path.realpath(str(ruta))
+            if os.path.isdir(real) and all(real != r for _, r in raices):
+                raices.append((str(nombre), real))
+                crea[real] = None if not clases or "todo" in clases else frozenset(clases)
+        self._crea = crea            # primero esto: quien lea self.raices a mitad de camino no encuentra una raíz sin su entrada
+        self.raices = raices
+
     # ------------------------------------------------------------ del lado del programa
 
     def pedir(self, modo, titulo, tipos=(), carpeta=None, nombre=None, extension=None):
         """Lo mismo que el selector del sistema: la ruta ('' si se canceló) o, con modo 'varios', la lista."""
         if modo not in ("uno", "varios", "carpeta", "guardar"):
             raise ValueError("modo de selector desconocido")
+        if self._rearmar is not None:
+            try:
+                self._poner_raices(self._rearmar())
+            except Exception:
+                pass                                       # si no se puede volver a preguntar, quedan las de antes
         with self._cond:
             if self._pedido is not None:
                 self._pedido["respuesta"] = None           # uno a la vez: el anterior queda cancelado
@@ -103,9 +145,21 @@ class SelectorEnPagina:
             if self._pedido is pedido:
                 self._pedido = None
             r = pedido["respuesta"]
+        if r is SISTEMA:
+            raise UsarElDelSistema()
         if r is _NADA or r is None:
             return [] if modo == "varios" else ""
         return r
+
+    def usar_el_del_sistema(self, numero):
+        """«Usar el del sistema…»: el pedido en curso se contesta con SISTEMA y quien lo pidió abre el selector del sistema."""
+        with self._cond:
+            p = self._pedido
+            if p is None or p["id"] != numero or p["respuesta"] is not _NADA:
+                return {"error": "Ese selector ya se cerró."}
+            p["respuesta"] = SISTEMA
+            self._cond.notify_all()
+            return {"ok": True}
 
     def cancelar(self):
         """Al cerrar Moviola: quien estuviera esperando un selector recibe «cancelado», y el esperar() de la página vuelve
@@ -146,10 +200,11 @@ class SelectorEnPagina:
         if real is None or not os.path.isdir(real):
             return {"error": "No pude leer esa carpeta."}
         carpetas, archivos = [], []
+        truncada = False
         try:
             with os.scandir(real) as it:
                 for e in it:
-                    if e.name.startswith("."):
+                    if e.name.startswith(".") or (self.windows and oculto_en_windows(e)):
                         continue
                     try:
                         if e.is_dir():
@@ -164,12 +219,16 @@ class SelectorEnPagina:
                     except OSError:
                         continue
                     if len(carpetas) + len(archivos) >= MAX_ENTRADAS:
+                        truncada = True
                         break
+        except PermissionError:
+            return {"error": "No se puede abrir esta carpeta."}
         except OSError:
             return {"error": "No pude leer esa carpeta."}
         orden = lambda x: [int(t) if t.isdigit() else t.casefold() for t in re.split(r"(\d+)", x["nombre"])]   # noqa: E731
         arriba = self._dentro(os.path.dirname(real)) if all(real != r for _, r in self.raices) else None
-        return {"carpeta": real, "arriba": arriba, "entradas": sorted(carpetas, key=orden) + sorted(archivos, key=orden), "raices": raices}
+        return {"carpeta": real, "arriba": arriba, "entradas": sorted(carpetas, key=orden) + sorted(archivos, key=orden), "raices": raices,
+                "truncada": truncada}
 
     def traer(self, lanzar, espera=ESPERA_TRAER):
         """Un archivo que las carpetas permitidas no muestran (está en la nube, en otra app, o es un proyecto traído de la PC).
@@ -243,15 +302,19 @@ class SelectorEnPagina:
         if not isinstance(ruta, str) or not ruta or "\x00" in ruta or not os.path.isabs(ruta):
             return None
         real = os.path.realpath(ruta)
+        if es_ruta_de_red(real):
+            return None                                      # un enlace o una unidad de red que resuelve a \\servidor\recurso
+        comparable = os.path.normcase(real)                  # en Windows, «C:\Videos» y «c:\videos» son la misma carpeta
         for _, raiz in self.raices:
-            if real == raiz or real.startswith(raiz.rstrip(os.sep) + os.sep):
+            r = os.path.normcase(raiz)
+            if comparable == r or comparable.startswith(r.rstrip(os.sep) + os.sep):
                 return real
         return None
 
     def _acepta(self, carpeta, extension):
         """¿Se puede crear un archivo con esa extensión en esa carpeta (o en la carpeta permitida que la contiene)?"""
         for _, raiz in self.raices:
-            if carpeta == raiz or carpeta.startswith(raiz.rstrip(os.sep) + os.sep):
+            if os.path.normcase(carpeta) == os.path.normcase(raiz) or os.path.normcase(carpeta).startswith(os.path.normcase(raiz).rstrip(os.sep) + os.sep):
                 clases = self._crea.get(raiz)
                 return clases is None or clase_de(extension) in clases
         return False
@@ -289,11 +352,17 @@ class SelectorEnPagina:
         nombre = nombre.strip().rstrip(".")
         if not nombre or len(nombre) > 180 or nombre.startswith(".") or _PROHIBIDOS.search(nombre):
             raise ValueError("Ese nombre no sirve: probá sin signos como / \\ : * ? \" < > |")
+        if self.windows:
+            malo = nombre_para_windows(nombre)
+            if malo:
+                raise ValueError(malo)
         if p["extension"] and not nombre.lower().endswith(p["extension"].lower()):
             nombre += p["extension"]
         if not self._acepta(carpeta, os.path.splitext(nombre)[1]):
             raise ValueError(NO_SE_PUEDE_ACA)
         destino = os.path.join(carpeta, nombre)
+        if self.windows and len(destino) > MAX_RUTA_WINDOWS:
+            raise ValueError("La ruta queda demasiado larga para Windows (más de 259 letras). Probá con un nombre más corto o una carpeta más cerca de la raíz.")
         if os.path.isdir(destino) or self._dentro(destino) is None:
             raise ValueError("Ese nombre no sirve.")
         if os.path.lexists(destino) and valor.get("reemplazar") is not True:
@@ -321,6 +390,22 @@ def _buscar_en_android():
     return bool(jclass("io.github.diegobertelli.moviola.Recibir").buscar())
 
 
+def selector_de_la_pc(api):
+    """El selector de la PC: las carpetas de partida del sistema (motor/carpetas.py) más la del proyecto abierto, vueltas a preguntar
+    en cada pedido (un pendrive que se enchufó después de abrir Moviola)."""
+    from motor import carpetas
+
+    def partida():
+        extra = []
+        for ruta in (getattr(api, "ruta_proyecto", None), getattr(api, "ruta", None)):
+            if isinstance(ruta, str) and ruta:
+                extra.append(("Carpeta del proyecto", os.path.dirname(os.path.abspath(ruta))))
+                break
+        return carpetas.de_partida(extra)
+
+    return SelectorEnPagina(partida(), rearmar=partida)
+
+
 class SelectorAPI:
     """Lo que la página puede pedir (ver app.API.metodos). Sin selector en la página (Windows, Linux), contestan que no hay."""
 
@@ -341,7 +426,19 @@ class SelectorAPI:
             r["telefono"] = True                                     # la página aclara el permiso que hace falta para ver archivos
         if (base.es_android() or buscar_afuera is not None) and "error" not in r:
             r["traer"] = True                                        # y ofrece «Buscar en otra app…» (selector_traer)
+        if not base.es_android() and "error" not in r:
+            r["pc"] = True                                           # en la PC ofrece «Usar el del sistema…» (selector_del_sistema)
         return r
+
+    def selector_del_sistema(self, numero=None):
+        """«Usar el del sistema…»: cierra el selector de Moviola y el pedido sigue con el del sistema (api.base._elegir)."""
+        from api import base
+        s = base.SELECTOR
+        if s is None or base.es_android():
+            return {"error": "Acá se usa el selector de archivos de Moviola."}
+        if not isinstance(numero, int) or isinstance(numero, bool):
+            return {"error": "Ese pedido no es válido."}
+        return s.usar_el_del_sistema(numero)
 
     def selector_traer(self):
         """«Buscar en otra app…»: abre el selector de Android y espera lo que se elija. Solo en el teléfono."""
@@ -372,6 +469,20 @@ class SelectorAPI:
         if not datos:
             return {"sin": True}
         return {"imagen": "data:image/jpeg;base64," + base64.b64encode(datos).decode("ascii"), "origen": origen}
+
+    def selector_preferencia(self, sistema=None):
+        """Con `sistema` (True o False): deja fijo el selector del sistema (True) o el de Moviola (False). Sin argumento, solo
+        contesta cuál está: {"sistema": bool, "hay": bool} (hay = si este programa tiene el selector de Moviola)."""
+        from api import base
+        if sistema is not None:
+            if not isinstance(sistema, bool):
+                return {"error": "Ese ajuste no es válido."}
+            base.PREFIERE_EL_DEL_SISTEMA = sistema
+            try:
+                self._cambiar_ajustes(lambda a: a.__setitem__("selector", "sistema" if sistema else "moviola"))
+            except OSError as e:
+                return {"error": "No pude guardar el ajuste. " + str(e)}
+        return {"sistema": base.PREFIERE_EL_DEL_SISTEMA, "hay": base.SELECTOR is not None and not base.es_android()}
 
     def selector_responder(self, numero, valor=None):
         from api import base

@@ -1721,5 +1721,20 @@
  "Ese tramo ya tiene el volumen animado con claves: sacalas antes para hacer el fundido.": "That range already has animated volume keyframes: remove them first to make the fade.",
  "No pude medir ese tramo.": "I couldn't measure that range.",
  "Ese tramo es casi silencio: no hay nada que subir.": "That range is almost silent: there is nothing to raise.",
- "Falta el archivo": "The file is missing"
+ "Falta el archivo": "The file is missing",
+ "Usar el selector del sistema…": "Use the system file picker…",
+ "Abre el selector de archivos del sistema en lugar de este": "Opens the system file picker instead of this one",
+ "Usar siempre el selector de archivos del sistema": "Always use the system file picker",
+ "Esta carpeta tiene muchísimos archivos: se muestran solo los primeros.": "This folder has a huge number of files: only the first ones are shown.",
+ "No se puede abrir esta carpeta.": "This folder can't be opened.",
+ "Windows no deja usar «{}» como nombre. Probá con otro.": "Windows doesn't allow “{}” as a name. Try another one.",
+ "La ruta queda demasiado larga para Windows (más de 259 letras). Probá con un nombre más corto o una carpeta más cerca de la raíz.": "The path would be too long for Windows (over 259 characters). Try a shorter name or a folder closer to the root.",
+ "Carpeta del proyecto": "Project folder",
+ "Carpeta personal": "Home folder",
+ "Escritorio": "Desktop",
+ "Acá se usa el selector de archivos de Moviola.": "Moviola's own file picker is used here.",
+ "Ese ajuste no es válido.": "That setting isn't valid.",
+ "No pude guardar el ajuste. {}": "I couldn't save the setting. {}",
+ "No pude guardar el ajuste.": "I couldn't save the setting.",
+ "No pude abrir el selector del sistema.": "I couldn't open the system file picker."
 }
