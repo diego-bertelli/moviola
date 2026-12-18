@@ -1705,5 +1705,20 @@
  "«Quitar el fondo (IA)» en el teléfono funciona con clips de hasta {} segundos, y este dura {}. Dividí el clip o hacelo en la computadora.": "«Togli lo sfondo (IA)» sul telefono funziona con clip fino a {} secondi, e questa dura {}. Dividi la clip o fallo sul computer.",
  "En el teléfono tarda mucho: solo se puede en clips de hasta 10 segundos.": "Sul telefono richiede molto tempo: solo su clip fino a 10 secondi.",
  "En el teléfono tarda unas 4 veces la duración del audio: un minuto se lleva unos 4 minutos.": "Sul telefono richiede circa 4 volte la durata dell’audio: un minuto richiede circa 4 minuti.",
- "La IA trabajó con el procesador, y por eso tardó más.": "L’IA ha lavorato con il processore, per questo ha richiesto più tempo."
+ "La IA trabajó con el procesador, y por eso tardó más.": "L’IA ha lavorato con il processore, per questo ha richiesto più tempo.",
+ "Tramo marcado": "Tratto segnato",
+ "Marcá un tramo con Entrada y Salida, o arrastrá sobre la onda con Mayús.": "Segna un tratto con Entrata e Uscita, oppure trascina sull'onda tenendo premuto Maiusc.",
+ "Silencio": "Silenzio",
+ "Fundido de entrada": "Dissolvenza in entrata",
+ "Fundido de salida": "Dissolvenza in uscita",
+ "Normalizar": "Normalizza",
+ "Invertir": "Inverti",
+ "Subir o bajar (dB)": "Alza o abbassa (dB)",
+ "Aplicar": "Applica",
+ "Poné un número de dB entre -40 y 12.": "Inserisci un numero di dB tra -40 e 12.",
+ "En ese tramo no hay audio.": "In quel tratto non c'è audio.",
+ "Eso sube el volumen por encima del máximo (400 %): probá con menos.": "Così il volume supera il massimo (400 %): prova con meno.",
+ "Ese tramo ya tiene el volumen animado con claves: sacalas antes para hacer el fundido.": "Quel tratto ha già il volume animato con i fotogrammi chiave: toglili prima di fare la dissolvenza.",
+ "No pude medir ese tramo.": "Non sono riuscito a misurare quel tratto.",
+ "Ese tramo es casi silencio: no hay nada que subir.": "Quel tratto è quasi silenzio: non c'è nulla da alzare."
 }

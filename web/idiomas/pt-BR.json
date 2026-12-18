@@ -1705,5 +1705,20 @@
  "«Quitar el fondo (IA)» en el teléfono funciona con clips de hasta {} segundos, y este dura {}. Dividí el clip o hacelo en la computadora.": "«Remover o fundo (IA)» no celular funciona com clipes de até {} segundos, e este dura {}. Divida o clipe ou faça no computador.",
  "En el teléfono tarda mucho: solo se puede en clips de hasta 10 segundos.": "No celular demora muito: só é possível em clipes de até 10 segundos.",
  "En el teléfono tarda unas 4 veces la duración del audio: un minuto se lleva unos 4 minutos.": "No celular demora cerca de 4 vezes a duração do áudio: um minuto leva cerca de 4 minutos.",
- "La IA trabajó con el procesador, y por eso tardó más.": "A IA trabalhou com o processador, e por isso demorou mais."
+ "La IA trabajó con el procesador, y por eso tardó más.": "A IA trabalhou com o processador, e por isso demorou mais.",
+ "Tramo marcado": "Trecho marcado",
+ "Marcá un tramo con Entrada y Salida, o arrastrá sobre la onda con Mayús.": "Marque um trecho com Entrada e Saída, ou arraste sobre a onda segurando Shift.",
+ "Silencio": "Silêncio",
+ "Fundido de entrada": "Fade de entrada",
+ "Fundido de salida": "Fade de saída",
+ "Normalizar": "Normalizar",
+ "Invertir": "Inverter",
+ "Subir o bajar (dB)": "Aumentar ou diminuir (dB)",
+ "Aplicar": "Aplicar",
+ "Poné un número de dB entre -40 y 12.": "Digite um número de dB entre -40 e 12.",
+ "En ese tramo no hay audio.": "Não há áudio nesse trecho.",
+ "Eso sube el volumen por encima del máximo (400 %): probá con menos.": "Isso passa do volume máximo (400 %): tente menos.",
+ "Ese tramo ya tiene el volumen animado con claves: sacalas antes para hacer el fundido.": "Esse trecho já tem o volume animado com quadros-chave: remova-os antes de fazer o fade.",
+ "No pude medir ese tramo.": "Não consegui medir esse trecho.",
+ "Ese tramo es casi silencio: no hay nada que subir.": "Esse trecho está quase em silêncio: não há nada para aumentar."
 }

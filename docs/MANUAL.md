@@ -544,6 +544,10 @@ En lugar del visor vas a ver la **forma de onda** grande y el reloj. Desde ahí:
   desplaza hacia los lados) o con las teclas **+**, **−** y **0** (ajustar). Cuando te acercás, Moviola vuelve a calcular la onda
   de ese tramo, así que en un audio de horas podés llegar hasta ver la forma de cada ciclo. Una barrita debajo de la onda muestra
   qué parte estás viendo: tocarla o arrastrarla te lleva a otro lugar. Al reproducir, la onda te sigue sola.
+- **Efectos sobre un tramo.** Marcá un tramo con **Entrada** y **Salida** (o arrastrá sobre la onda con **Mayús**) y, en
+  **Tramo marcado**, aplicale **Silencio**, un **Fundido de entrada** o de **salida** (en todo el tramo), **Normalizar** (sube o baja
+  el tramo hasta que su pico llegue a −1 dB), **Invertir** (suena de atrás para adelante) o **Subir o bajar (dB)**. Cada uno parte
+  el audio en los bordes del tramo, cambia solo lo de adentro y se deshace de un solo paso. El volumen no pasa de 400 %.
 - **Cortar y ordenar** igual que un video: **Dividir**, **Borrar**, marcas de **Entrada** y **Salida**, **Deshacer**
   ([capítulo 5](#5-cortar-y-ordenar)).
 - **Sacar los silencios** ([capítulo 7](#7-sacar-los-silencios-de-una-vez)).

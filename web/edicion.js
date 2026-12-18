@@ -552,6 +552,21 @@ function moverCursorOndaGrande(sinSeguir) {
 (function () {
   const caja = $('onda-grande');
   let arrastrando = false;
+  let seleccion = null;                                  // con Mayús, arrastrar marca el tramo (Entrada y Salida) en vez de mover el cursor
+  const tiempoEn = (e) => {
+    const r = caja.getBoundingClientRect();
+    const f = Math.min(1, Math.max(0, (e.clientX - r.left) / Math.max(r.width, 1)));
+    const v = ventanaOnda();
+    return Math.min(S.duracion, v.ini + f * v.largo);
+  };
+  const seleccionar = (e) => {
+    const t = tiempoEn(e);
+    if (Math.abs(t - seleccion) < 1e-3) return;
+    S.marcaIn = Math.min(seleccion, t);
+    S.marcaOut = Math.max(seleccion, t);
+    pintarMarcas();
+    actualizarHerramientas();
+  };
   const ir = (e) => {
     const r = caja.getBoundingClientRect();
     const f = Math.min(1, Math.max(0, (e.clientX - r.left) / Math.max(r.width, 1)));
@@ -564,9 +579,11 @@ function moverCursorOndaGrande(sinSeguir) {
     arrastrando = true;
     try { caja.setPointerCapture(e.pointerId); } catch (err) { /* sin captura, igual anda */ }
     ondaVista.arrastrando = true;                        // mientras se arrastra el cursor, la ventana no se mueve sola
+    if (e.shiftKey) { seleccion = tiempoEn(e); seleccionar(e); return; }
+    seleccion = null;
     ir(e);
   });
-  caja.addEventListener('pointermove', (e) => { if (arrastrando) ir(e); });
+  caja.addEventListener('pointermove', (e) => { if (arrastrando) { if (seleccion != null) seleccionar(e); else ir(e); } });
   ['pointerup', 'pointercancel'].forEach((n) => caja.addEventListener(n, () => { arrastrando = false; ondaVista.arrastrando = false; }));
   if (typeof ResizeObserver === 'function') new ResizeObserver(() => requestAnimationFrame(renderizarOndaGrande)).observe(caja);
 })();
@@ -784,7 +801,51 @@ function actualizarHerramientas() {
   ed.btnAudio.disabled = !hay;
   const txt = $('btn-borrar-txt');          // el boton lleva un icono: solo cambia la etiqueta
   if (txt) txt.textContent = rango ? 'Borrar tramo' : 'Borrar';
+  pintarTramo(rango);
 }
+
+/* ============================================================
+   efectos sobre el tramo marcado (solo audio): silencio, volumen, fundidos, normalizar, invertir
+   ============================================================ */
+function pintarTramo(rango) {
+  const caja = $('tramo-audio');
+  if (!caja) return;
+  caja.querySelectorAll('button').forEach((b) => { b.disabled = !rango; });
+  $('tramo-aviso').hidden = !!rango;
+}
+
+/** Aplica una acción al tramo entre las marcas. Cambia el proyecto como cualquier edición (un solo «Deshacer»). */
+async function accionTramo(accion, valor) {
+  if (!S.proy || S.marcaIn == null || S.marcaOut == null) return;
+  const a = Math.min(S.marcaIn, S.marcaOut);
+  const b = Math.max(S.marcaIn, S.marcaOut);
+  if (accion === 'normalizar') {
+    await enCola(async () => {
+      let r;
+      try {
+        r = await llamar('tramo_normalizar', [a, b, -1]);
+      } catch (e) {
+        avisar('No pude hacer ese cambio: ' + mensajeDe(e), 'ojo');
+        return;
+      }
+      if (r.proyecto) aplicarProyecto(r.proyecto);
+      if (r.error) avisar(r.error, 'ojo');
+    });
+    return;
+  }
+  await operar('aplicar_a_tramo', [a, b, accion, valor === undefined ? null : valor]);
+}
+
+(function () {
+  const acciones = [['tr-silencio', 'silencio'], ['tr-fade-in', 'fundido_entrada'], ['tr-fade-out', 'fundido_salida'], ['tr-normalizar', 'normalizar'], ['tr-invertir', 'invertir']];
+  acciones.forEach(([id, accion]) => $(id).addEventListener('click', (e) => { accionTramo(accion); e.currentTarget.blur(); }));
+  $('tr-aplicar').addEventListener('click', (e) => {
+    const db = parseFloat(String($('tr-db').value).replace(',', '.'));
+    if (!Number.isFinite(db) || db < -40 || db > 12) { avisar('Poné un número de dB entre -40 y 12.', 'ojo'); return; }
+    accionTramo('ganancia', Math.pow(10, db / 20));
+    e.currentTarget.blur();
+  });
+})();
 
 /* ============================================================
    inspector: fundidos y volumen del clip elegido

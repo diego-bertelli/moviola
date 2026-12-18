@@ -1705,5 +1705,20 @@
  "«Quitar el fondo (IA)» en el teléfono funciona con clips de hasta {} segundos, y este dura {}. Dividí el clip o hacelo en la computadora.": "“Remove the background (AI)” on the phone works with clips up to {} seconds long, and this one is {}. Split the clip or do it on the computer.",
  "En el teléfono tarda mucho: solo se puede en clips de hasta 10 segundos.": "On the phone it takes a long time: it only works on clips up to 10 seconds.",
  "En el teléfono tarda unas 4 veces la duración del audio: un minuto se lleva unos 4 minutos.": "On the phone it takes about 4 times the length of the audio: one minute takes about 4 minutes.",
- "La IA trabajó con el procesador, y por eso tardó más.": "The AI ran on the processor, which is why it took longer."
+ "La IA trabajó con el procesador, y por eso tardó más.": "The AI ran on the processor, which is why it took longer.",
+ "Tramo marcado": "Marked range",
+ "Marcá un tramo con Entrada y Salida, o arrastrá sobre la onda con Mayús.": "Mark a range with In and Out, or drag over the waveform while holding Shift.",
+ "Silencio": "Silence",
+ "Fundido de entrada": "Fade in",
+ "Fundido de salida": "Fade out",
+ "Normalizar": "Normalize",
+ "Invertir": "Reverse",
+ "Subir o bajar (dB)": "Raise or lower (dB)",
+ "Aplicar": "Apply",
+ "Poné un número de dB entre -40 y 12.": "Enter a number of dB between -40 and 12.",
+ "En ese tramo no hay audio.": "There is no audio in that range.",
+ "Eso sube el volumen por encima del máximo (400 %): probá con menos.": "That raises the volume above the maximum (400 %): try less.",
+ "Ese tramo ya tiene el volumen animado con claves: sacalas antes para hacer el fundido.": "That range already has animated volume keyframes: remove them first to make the fade.",
+ "No pude medir ese tramo.": "I couldn't measure that range.",
+ "Ese tramo es casi silencio: no hay nada que subir.": "That range is almost silent: there is nothing to raise."
 }

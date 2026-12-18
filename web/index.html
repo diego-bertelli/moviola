@@ -135,6 +135,22 @@
             <output id="ov-zoom" class="lt__zoom" aria-live="polite">Ajustado</output>
             <button id="ov-mas" class="boton boton--chico" type="button" title="Acercar (+)" aria-label="Acercar">+</button>
           </div>
+          <div id="tramo-audio">
+            <p class="rotulo">Tramo marcado</p>
+            <p id="tramo-aviso" class="fx__nota">Marcá un tramo con Entrada y Salida, o arrastrá sobre la onda con Mayús.</p>
+            <div class="tramo__botones">
+              <button id="tr-silencio" class="herr" type="button" disabled>Silencio</button>
+              <button id="tr-fade-in" class="herr" type="button" disabled>Fundido de entrada</button>
+              <button id="tr-fade-out" class="herr" type="button" disabled>Fundido de salida</button>
+              <button id="tr-normalizar" class="herr" type="button" disabled>Normalizar</button>
+              <button id="tr-invertir" class="herr" type="button" disabled>Invertir</button>
+            </div>
+            <div class="tramo__db">
+              <label for="tr-db">Subir o bajar (dB)</label>
+              <input type="number" id="tr-db" min="-40" max="12" step="0.5" value="3">
+              <button id="tr-aplicar" class="herr" type="button" disabled>Aplicar</button>
+            </div>
+          </div>
         </div>
       </div>
 

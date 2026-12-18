@@ -5,6 +5,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 ## [Sin publicar]
 
 ### Agregado
+- **Solo audio: efectos sobre un tramo.** Se marca un tramo (con Entrada y Salida, o con Mayús + arrastrar sobre la onda) y se le aplica
+  Silencio, Fundido de entrada o de salida, Normalizar (el pico queda en −1 dB, medido a la frecuencia original), Invertir, o subirle o
+  bajarle los dB. Cada efecto parte el audio en los bordes del tramo, cambia solo lo de adentro y se deshace de un solo paso.
 - **Solo audio: zoom real en la forma de onda.** Con **+** y **−**, la rueda del mouse (con Mayús se desplaza) o las teclas **+**, **−**
   y **0**, la onda grande se acerca hasta ver la forma de cada ciclo. Antes se dibujaba con 2000 picos de todo el archivo (en un audio de
   una hora, cada columna resumía casi 2 segundos) y acercar no mostraba nada nuevo. Ahora, al acercarte, el programa calcula la onda

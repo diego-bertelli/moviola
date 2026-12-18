@@ -1705,5 +1705,20 @@
  "«Quitar el fondo (IA)» en el teléfono funciona con clips de hasta {} segundos, y este dura {}. Dividí el clip o hacelo en la computadora.": "„Hintergrund entfernen (KI)“ funktioniert auf dem Handy mit Clips bis zu {} Sekunden, und dieser dauert {}. Teile den Clip oder mach es am Computer.",
  "En el teléfono tarda mucho: solo se puede en clips de hasta 10 segundos.": "Auf dem Handy dauert es lange: nur bei Clips bis zu 10 Sekunden möglich.",
  "En el teléfono tarda unas 4 veces la duración del audio: un minuto se lleva unos 4 minutos.": "Auf dem Handy dauert es etwa das Vierfache der Audiolänge: eine Minute braucht etwa 4 Minuten.",
- "La IA trabajó con el procesador, y por eso tardó más.": "Die KI lief auf dem Prozessor, deshalb hat es länger gedauert."
+ "La IA trabajó con el procesador, y por eso tardó más.": "Die KI lief auf dem Prozessor, deshalb hat es länger gedauert.",
+ "Tramo marcado": "Markierter Bereich",
+ "Marcá un tramo con Entrada y Salida, o arrastrá sobre la onda con Mayús.": "Markieren Sie einen Bereich mit Eingang und Ausgang oder ziehen Sie mit gedrückter Umschalttaste über die Wellenform.",
+ "Silencio": "Stille",
+ "Fundido de entrada": "Einblenden",
+ "Fundido de salida": "Ausblenden",
+ "Normalizar": "Normalisieren",
+ "Invertir": "Umkehren",
+ "Subir o bajar (dB)": "Anheben oder absenken (dB)",
+ "Aplicar": "Anwenden",
+ "Poné un número de dB entre -40 y 12.": "Geben Sie eine Zahl in dB zwischen -40 und 12 ein.",
+ "En ese tramo no hay audio.": "In diesem Bereich gibt es kein Audio.",
+ "Eso sube el volumen por encima del máximo (400 %): probá con menos.": "Damit läge die Lautstärke über dem Maximum (400 %): versuchen Sie weniger.",
+ "Ese tramo ya tiene el volumen animado con claves: sacalas antes para hacer el fundido.": "Dieser Bereich hat schon eine animierte Lautstärke mit Keyframes: Entfernen Sie sie zuerst, um die Blende zu machen.",
+ "No pude medir ese tramo.": "Ich konnte diesen Bereich nicht messen.",
+ "Ese tramo es casi silencio: no hay nada que subir.": "Dieser Bereich ist fast still: Es gibt nichts anzuheben."
 }

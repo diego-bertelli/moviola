@@ -1705,5 +1705,20 @@
  "«Quitar el fondo (IA)» en el teléfono funciona con clips de hasta {} segundos, y este dura {}. Dividí el clip o hacelo en la computadora.": "",
  "En el teléfono tarda mucho: solo se puede en clips de hasta 10 segundos.": "",
  "En el teléfono tarda unas 4 veces la duración del audio: un minuto se lleva unos 4 minutos.": "",
- "La IA trabajó con el procesador, y por eso tardó más.": ""
+ "La IA trabajó con el procesador, y por eso tardó más.": "",
+ "Tramo marcado": "",
+ "Marcá un tramo con Entrada y Salida, o arrastrá sobre la onda con Mayús.": "",
+ "Silencio": "",
+ "Fundido de entrada": "",
+ "Fundido de salida": "",
+ "Normalizar": "",
+ "Invertir": "",
+ "Subir o bajar (dB)": "",
+ "Aplicar": "",
+ "Poné un número de dB entre -40 y 12.": "",
+ "En ese tramo no hay audio.": "",
+ "Eso sube el volumen por encima del máximo (400 %): probá con menos.": "",
+ "Ese tramo ya tiene el volumen animado con claves: sacalas antes para hacer el fundido.": "",
+ "No pude medir ese tramo.": "",
+ "Ese tramo es casi silencio: no hay nada que subir.": ""
 }

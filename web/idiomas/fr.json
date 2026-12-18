@@ -1705,5 +1705,20 @@
  "«Quitar el fondo (IA)» en el teléfono funciona con clips de hasta {} segundos, y este dura {}. Dividí el clip o hacelo en la computadora.": "« Retirer le fond (IA) » sur le téléphone fonctionne avec des clips de {} secondes maximum, et celui-ci dure {}. Divise le clip ou fais-le sur l’ordinateur.",
  "En el teléfono tarda mucho: solo se puede en clips de hasta 10 segundos.": "Sur le téléphone, c’est long : possible seulement avec des clips de 10 secondes maximum.",
  "En el teléfono tarda unas 4 veces la duración del audio: un minuto se lleva unos 4 minutos.": "Sur le téléphone, cela prend environ 4 fois la durée de l’audio : une minute prend environ 4 minutes.",
- "La IA trabajó con el procesador, y por eso tardó más.": "L’IA a travaillé avec le processeur, ce qui explique pourquoi cela a pris plus de temps."
+ "La IA trabajó con el procesador, y por eso tardó más.": "L’IA a travaillé avec le processeur, ce qui explique pourquoi cela a pris plus de temps.",
+ "Tramo marcado": "Plage marquée",
+ "Marcá un tramo con Entrada y Salida, o arrastrá sobre la onda con Mayús.": "Marquez une plage avec Entrée et Sortie, ou faites glisser sur l'onde en maintenant Maj.",
+ "Silencio": "Silence",
+ "Fundido de entrada": "Fondu en entrée",
+ "Fundido de salida": "Fondu en sortie",
+ "Normalizar": "Normaliser",
+ "Invertir": "Inverser",
+ "Subir o bajar (dB)": "Monter ou baisser (dB)",
+ "Aplicar": "Appliquer",
+ "Poné un número de dB entre -40 y 12.": "Saisissez un nombre de dB entre -40 et 12.",
+ "En ese tramo no hay audio.": "Il n'y a pas d'audio dans cette plage.",
+ "Eso sube el volumen por encima del máximo (400 %): probá con menos.": "Cela dépasse le volume maximal (400 %) : essayez moins.",
+ "Ese tramo ya tiene el volumen animado con claves: sacalas antes para hacer el fundido.": "Cette plage a déjà un volume animé par images clés : supprimez-les d'abord pour faire le fondu.",
+ "No pude medir ese tramo.": "Je n'ai pas pu mesurer cette plage.",
+ "Ese tramo es casi silencio: no hay nada que subir.": "Cette plage est presque silencieuse : il n'y a rien à monter."
 }

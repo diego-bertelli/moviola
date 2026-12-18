@@ -431,6 +431,13 @@ body {
 #onda-resumen { position: relative; height: 12px; margin-top: 6px; background: var(--onda-fondo); border-radius: 6px; overflow: hidden; cursor: pointer; touch-action: none; }
 #onda-resumen[hidden] { display: none; }
 #onda-resumen-ventana { position: absolute; top: 0; bottom: 0; background: var(--coral); opacity: .55; border-radius: 6px; pointer-events: none; }
+/* los efectos sobre el tramo marcado (Entrada y Salida, o Mayús + arrastrar sobre la onda) */
+#tramo-audio { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--borde); display: flex; flex-direction: column; gap: 8px; align-items: center; }
+#tramo-audio .rotulo { margin: 0; }
+#tramo-audio .fx__nota { text-align: center; max-width: 52ch; }
+.tramo__botones { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.tramo__db { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--texto-2); }
+.tramo__db input { width: 64px; }
 #onda-grande-cursor { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; margin-left: -1px; background: var(--coral); pointer-events: none; }
 .panel-audio__tiempo {
   margin: 0;
