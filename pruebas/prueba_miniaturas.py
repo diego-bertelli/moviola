@@ -99,7 +99,12 @@ def main():
     ok(f and f[0] == "JPEG" and f[1] == (256, 144), "un video 16:9: un cuadro de 256 x 144", f)
     j = miniaturas.miniatura(corto, "video", cache)
     ok(bool(j) and medidas(j)[1] == (256, 144), "un video de un segundo, sin cuadro clave después del comienzo: su primer cuadro")
-    ok(miniaturas.miniatura(audio, "audio", cache) is None and miniaturas.miniatura(foto, "otro", cache) is None, "de un audio o de otra clase de archivo, nada")
+    a = miniaturas.miniatura(audio, "audio", cache)
+    ok(bool(a) and medidas(a)[0] == "JPEG", "un audio (clase «audio», la de «Abiertos hace poco»): el dibujo de su onda, si no trae tapa")
+    ok(miniaturas.miniatura(foto, "otro", cache) is None, "de otra clase de archivo, nada")
+    v1 = miniaturas.miniatura(video, "video", cache, desde=0.2)
+    v2 = miniaturas.miniatura(video, "video", cache, desde=0.8)
+    ok(bool(v1) and bool(v2), "un video en un segundo dado: se arma (y se guarda aparte de la miniatura de siempre)")
     ok(miniaturas.miniatura(roto, "video", cache) is None and miniaturas.miniatura(falsa, "imagen", cache) is None, "de un video roto o de una foto falsa, nada (sin error)")
     ok(miniaturas.miniatura(os.path.join(camara, "no-esta.mp4"), "video", cache) is None, "de un archivo que no existe, nada")
     ok(len(miniaturas.miniatura(foto, "imagen", cache, lado=64)) < len(miniaturas.miniatura(foto, "imagen", cache)) and

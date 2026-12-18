@@ -194,6 +194,9 @@ def _correr(w):
     time.sleep(1.0)
     e = js(w, "({visible: !document.getElementById('recientes').hidden, items: [...document.querySelectorAll('#recientes-lista .reciente__nombre')].map(x => x.textContent)})")
     ok(e["visible"] and any("uno.moviola" in x for x in e["items"]) and any(x.startswith("Proyecto") for x in e["items"]) and any(x.startswith("Video") for x in e["items"]), "la pantalla de inicio los lista con su tipo", str(e))
+    # la imagen de cada reciente (el cuadro del video y el del primer clip del proyecto) llega a la pantalla y se decodifica
+    vistas = "[...document.querySelectorAll('#recientes-lista .reciente')].map(li => ({nombre: li.querySelector('.reciente__nombre').textContent, ancho: (li.querySelector('.reciente__mini img') || {}).naturalWidth || 0}))"
+    ok(esperar(w, "(%s).filter(x => x.ancho > 0).length >= 2" % vistas, 20), "cada reciente muestra su imagen en la pantalla de inicio (proyecto y video)", str(js(w, vistas)))
     w.evaluate_js("document.querySelector('#recientes-lista .reciente__olvidar').click()")
     time.sleep(1.0)
     ok(js(w, "document.querySelectorAll('#recientes-lista .reciente').length") == len(e["items"]) - 1, "la ✕ saca uno de la lista (sin borrar el archivo)")

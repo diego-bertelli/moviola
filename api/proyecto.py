@@ -353,21 +353,71 @@ class ProyectoAPI:
             _registrar('no pude guardar los recientes: ' + repr(e))
 
     def reciente_miniatura(self, ruta=None):
-        """La miniatura de un video de la lista «Abiertos hace poco»: {"imagen": "data:image/jpeg;base64,…"} o {"sin": True}. Solo de
-        archivos que están en esa lista (no sirve para mirar cualquier archivo del disco)."""
+        """La miniatura de un reciente: {"imagen": "data:image/jpeg;base64,…"} o {"sin": True}; con "falta": True si el archivo (o el
+        medio de un proyecto) ya no está. Solo de archivos que están en la lista «Abiertos hace poco» (no sirve para mirar cualquier
+        archivo del disco). Un video: un cuadro; un audio: su tapa o el dibujo de su onda; un proyecto: el cuadro donde empieza su
+        primer clip."""
         if gpu_mod is None or not isinstance(ruta, str):
             return {'sin': True}
         ajustes = gpu_mod.leer_ajustes(self.ajustes_ruta)
         if not any(isinstance(x, dict) and x.get('ruta') == ruta for x in ajustes.get('recientes', [])):
             return {'sin': True}                      # no está en la lista: no se mira
-        if ruta.lower().endswith(EXT_PROYECTO) or es_ruta_de_red(ruta) or not os.path.isfile(ruta):
+        if es_ruta_de_red(ruta):
             return {'sin': True}
+        if not os.path.isfile(ruta):
+            return {'sin': True, 'falta': True}
+        if ruta.lower().endswith(EXT_PROYECTO):
+            medio = self._medio_de_proyecto(ruta)
+            if medio is None:
+                return {'sin': True}
+            if not medio:
+                return {'sin': True, 'falta': True}
+            ruta_medio, clase, desde = medio
+        else:
+            ruta_medio, clase, desde = ruta, ('audio' if ruta.lower().endswith(tuple('.' + e for e in _base._EXT_AUDIO.split(';'))) else 'video'), None
         import base64
         from motor import miniaturas
-        datos = miniaturas.miniatura(ruta, 'video', self.cache)
+        datos = miniaturas.miniatura(ruta_medio, clase, self.cache, desde=desde)
         if not datos:
             return {'sin': True}
         return {'imagen': 'data:image/jpeg;base64,' + base64.b64encode(datos).decode('ascii')}
+
+    def _medio_de_proyecto(self, ruta):
+        """Qué mostrar de un proyecto guardado: (ruta del archivo, clase, segundo) del medio de su primer clip, con las mismas
+        reglas que al abrirlo (forma revisada, nada de rutas de red, el medio se busca donde estaba o junto al proyecto). None si el
+        archivo no se puede leer como proyecto; () si el medio no está."""
+        try:
+            if os.path.getsize(ruta) > 64 * 1024 * 1024:
+                return None
+            with open(ruta, encoding='utf-8') as f:
+                datos = json.load(f, parse_constant=_no_constante)
+        except (OSError, ValueError, RecursionError):
+            return None
+        if revisar_datos(datos):
+            return None
+        fuentes = datos['fuentes']
+        primera = None
+        for pista in datos['pistas']:
+            for c in (pista.get('clips') or []) if isinstance(pista, dict) else []:
+                if isinstance(c, dict) and c.get('fuente') in fuentes and isinstance(fuentes[c['fuente']], dict):
+                    primera = c
+                    break
+            if primera:
+                break
+        fid = primera['fuente'] if primera else next((k for k, f in fuentes.items() if f.get('tipo') == 'video'), next(iter(fuentes)))
+        f = fuentes[fid]
+        desde = primera.get('desde') if primera and primera['fuente'] == fid else None
+        if isinstance(desde, bool) or not isinstance(desde, (int, float)):
+            desde = None
+        hallado = buscar_archivo(f, ruta)
+        if hallado:
+            return hallado, ('audio' if f.get('tipo') == 'audio' else 'video'), desde
+        foto = f.get('foto')
+        if isinstance(foto, dict) and isinstance(foto.get('ruta'), str):
+            hallada = buscar_archivo({'ruta': foto['ruta']}, ruta)
+            if hallada:
+                return hallada, 'imagen', None
+        return ()
 
     def recientes(self):
         """Los ultimos proyectos y videos abiertos que todavia existen, el mas nuevo primero."""
@@ -378,7 +428,8 @@ class ProyectoAPI:
         for x in ajustes.get('recientes', []):
             if isinstance(x, dict) and isinstance(x.get('ruta'), str) and not es_ruta_de_red(x['ruta']) and os.path.isfile(x['ruta']):
                 out.append({'ruta': x['ruta'], 'nombre': os.path.basename(x['ruta']), 'carpeta': os.path.dirname(x['ruta']),
-                            'tipo': 'proyecto' if x['ruta'].lower().endswith(EXT_PROYECTO) else 'video', 'fecha': x.get('fecha', '')})
+                            'tipo': ('proyecto' if x['ruta'].lower().endswith(EXT_PROYECTO) else
+                                         'audio' if x['ruta'].lower().endswith(tuple('.' + e for e in _base._EXT_AUDIO.split(';'))) else 'video'), 'fecha': x.get('fecha', '')})
         recup = None
         self._recup_ofrecida = None
         for ruta_r in self._recuperaciones_ajenas():

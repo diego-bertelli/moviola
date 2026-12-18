@@ -37,6 +37,7 @@ LADO = 256                    # píxeles del lado más largo
 CALIDAD = 72
 ESPERA_FFMPEG = 12.0          # segundos: un video que no entrega un cuadro en ese tiempo queda sin miniatura
 MAX_PIXELES = 200_000_000     # una «foto» más grande que esto es casi seguro una bomba de descompresión
+MAX_AUDIO_ONDA = 400_000_000  # un audio más grande que esto (unos 40 min de WAV) no se dibuja para la miniatura
 MAX_GUARDADAS = 3000          # miniaturas en disco; al pasarse se borran las más viejas
 _A_LA_VEZ = threading.BoundedSemaphore(2)
 _candado_cache = threading.Lock()
@@ -44,22 +45,27 @@ _escritas = [0]
 nativa = None                 # las pruebas ponen acá una función (ruta, lado, es_video) -> texto en base64 | None, en lugar de la del teléfono
 
 
-def miniatura(ruta, clase, cache, lado=LADO):
-    """El JPEG (bytes) de la miniatura de `ruta`, o None. clase: "imagen" o "video" (otra cosa: None)."""
-    return miniatura_y_origen(ruta, clase, cache, lado)[0]
+def miniatura(ruta, clase, cache, lado=LADO, desde=None):
+    """El JPEG (bytes) de la miniatura de `ruta`, o None. clase: "imagen", "video" o "audio" (otra cosa: None).
+    `desde`: el segundo del video del que sale el cuadro (un proyecto muestra donde empieza su primer clip); sin él, el primer cuadro
+    clave después del segundo 1. «audio»: la tapa del archivo si trae una, y si no, un dibujo de su onda."""
+    return miniatura_y_origen(ruta, clase, cache, lado, desde)[0]
 
 
-def miniatura_y_origen(ruta, clase, cache, lado=LADO):
+def miniatura_y_origen(ruta, clase, cache, lado=LADO, desde=None):
     """(JPEG o None, de dónde salió): "guardada" (del disco), "telefono" (la armó Android) o "motor" (FFmpeg o Pillow). El
     origen es para las pruebas: en el emulador es la única forma de saber si el camino del teléfono anda o se cayó al otro."""
-    if clase not in ("imagen", "video"):
+    if clase not in ("imagen", "video", "audio"):
         return None, ""
+    if isinstance(desde, bool) or not isinstance(desde, (int, float)) or desde != desde or desde < 0 or desde > 1e7:
+        desde = None
     try:
         e = os.stat(ruta)
     except OSError:
         return None, ""
     lado = max(32, min(int(lado), 1024))
-    clave = hashlib.sha256(("%s\0%d\0%d\0%d" % (os.path.realpath(ruta), e.st_size, e.st_mtime_ns, lado)).encode("utf-8", "surrogatepass")).hexdigest()
+    variante = ("\0" + clase if clase == "audio" else "") + ("\0%.3f" % desde if desde is not None else "")     # la misma ruta da otra imagen
+    clave = hashlib.sha256(("%s\0%d\0%d\0%d%s" % (os.path.realpath(ruta), e.st_size, e.st_mtime_ns, lado, variante)).encode("utf-8", "surrogatepass")).hexdigest()
     guardada = os.path.join(cache, "miniaturas", clave[:2], clave + ".jpg")
     try:
         with open(guardada, "rb") as f:
@@ -68,11 +74,16 @@ def miniatura_y_origen(ruta, clase, cache, lado=LADO):
     except OSError:
         pass
     with _A_LA_VEZ:
-        datos, origen = _del_telefono(ruta, lado, clase == "video"), "telefono"
+        datos, origen = (_del_telefono(ruta, lado, clase == "video") if clase != "audio" and desde is None else None), "telefono"
         if not datos:
             origen = "motor"
             try:
-                datos = _de_foto(ruta, lado) if clase == "imagen" else _de_video(ruta, lado)
+                if clase == "imagen":
+                    datos = _de_foto(ruta, lado)
+                elif clase == "audio":
+                    datos = _de_audio(ruta, lado)
+                else:
+                    datos = _de_video(ruta, lado, desde)
             except Exception:
                 datos = None
     _guardar(cache, guardada, datos or b"")
@@ -123,14 +134,19 @@ def _de_foto(ruta, lado):
     return salida.getvalue()
 
 
-def _de_video(ruta, lado):
+def _de_video(ruta, lado, en=None):
     filtro = "scale=w=%d:h=%d:force_original_aspect_ratio=decrease:flags=fast_bilinear" % (lado, lado)
-    # Primero, el primer cuadro clave que haya después del segundo 1 (el comienzo suele ser negro o movido), mirando como mucho
-    # medio minuto. Si no hay ninguno ahí (un video corto, o con un solo cuadro clave), el primero del video.
-    for desde in ("1", None):
-        orden = [herramienta("ffmpeg"), "-v", "error", "-nostdin"] + SOLO_ARCHIVOS + ["-skip_frame", "nokey"]
-        if desde:
-            orden += ["-ss", desde, "-t", "30"]
+    # Con `en` (un segundo): el cuadro de ese instante; si no da, se sigue como sin él. Sin `en`, primero el primer cuadro clave que
+    # haya después del segundo 1 (el comienzo suele ser negro o movido), mirando como mucho medio minuto. Si no hay ninguno ahí (un
+    # video corto, o con un solo cuadro clave), el primero del video.
+    for desde in (("en", "1", None) if en is not None else ("1", None)):
+        orden = [herramienta("ffmpeg"), "-v", "error", "-nostdin"] + SOLO_ARCHIVOS
+        if desde == "en":
+            orden += ["-ss", "%.3f" % en]                                  # sin «nokey»: el cuadro exacto, no el clave más cercano
+        else:
+            orden += ["-skip_frame", "nokey"]
+            if desde:
+                orden += ["-ss", desde, "-t", "30"]
         orden += ["-i", ruta, "-map", "0:v:0", "-frames:v", "1", "-an", "-sn", "-dn", "-vf", filtro, "-q:v", "5", "-f", "mjpeg", "pipe:1"]
         proc = popen(orden, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                      creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -143,6 +159,39 @@ def _de_video(ruta, lado):
         if _es_jpeg(datos):
             return datos
     return None
+
+
+def _de_audio(ruta, lado):
+    """La tapa del audio (MP3 y M4A suelen traerla como un cuadro; FFmpeg la saca igual que un cuadro de video) y, si no tiene, un
+    dibujo de su onda con los picos del motor. Un archivo enorme se queda sin dibujo: no vale decodificarlo entero por una miniatura."""
+    tapa = _de_video(ruta, lado)
+    if tapa:
+        return tapa
+    try:
+        if os.path.getsize(ruta) > MAX_AUDIO_ONDA:
+            return None
+        from motor import audio
+        pares = audio.picos(ruta, 128).get("picos") or []
+    except Exception:
+        return None
+    if not pares:
+        return None
+    from PIL import Image, ImageDraw
+    ancho, alto = lado, max(32, lado * 9 // 16)
+    im = Image.new("RGB", (ancho, alto), (36, 32, 56))
+    d = ImageDraw.Draw(im)
+    medio = alto // 2
+    d.line([(0, medio), (ancho, medio)], fill=(70, 64, 100))
+    paso = ancho / len(pares)
+    for i, (lo, hi) in enumerate(pares):
+        x0 = int(i * paso)
+        x1 = max(x0, int((i + 1) * paso) - 2)
+        arriba = medio - int(max(0.0, min(1.0, hi)) * (medio - 4))
+        abajo = medio - int(max(-1.0, min(0.0, lo)) * (medio - 4))
+        d.rectangle([x0, min(arriba, medio - 1), x1, max(abajo, medio + 1)], fill=(255, 109, 90))
+    salida = io.BytesIO()
+    im.save(salida, "JPEG", quality=CALIDAD)
+    return salida.getvalue()
 
 
 def _guardar(cache, destino, datos):
