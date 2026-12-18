@@ -1,6 +1,6 @@
 # Plan de pruebas de Moviola
 
-Moviola se prueba con 101 programas de prueba propios y 12 del modo Fotos, que se corren solos y terminan en `TODO BIEN` o listan lo que falló. Este plan dice qué prueba cada grupo, en qué sistema se corre, qué no cubren y cuándo alcanza para publicar. La tabla de [`../DESARROLLO.md`](../DESARROLLO.md) describe 58 de esos 92 archivos, uno por uno.
+Moviola se prueba con 103 programas de prueba propios y 12 del modo Fotos, que se corren solos y terminan en `TODO BIEN` o listan lo que falló. Este plan dice qué prueba cada grupo, en qué sistema se corre, qué no cubren y cuándo alcanza para publicar. La tabla de [`../DESARROLLO.md`](../DESARROLLO.md) describe 60 de esos 94 archivos, uno por uno.
 
 ## Cómo se corren
 
@@ -21,7 +21,7 @@ La suite completa tarda unos 40 minutos en la PC de desarrollo y 45 en una máqu
 | Lo exportado, medido | Lee un código de barras en cada cuadro del archivo que sale, y mide frecuencia y nivel del audio | `prueba_exportar`, `prueba_audio`, `prueba_imagen`, `prueba_sin_recodificar`, `prueba_composicion` |
 | Lectura de archivos | Formatos, cuadros por segundo variables, rotación, archivos truncados | `prueba_video`, `prueba_formatos`, `prueba_proxy`, `prueba_medios`, `prueba_rutas_raras` |
 | La API por HTTP | Llama al servidor como lo hace la página: errores, concurrencia, un trabajo a la vez | `prueba_edicion_api`, `prueba_exportar_api`, `prueba_concurrencia`, `prueba_trabajos`, `prueba_recientes_mini`, `prueba_llamadas_pagina` |
-| La ventana real | Abre la interfaz y la maneja con clics y teclas. Son 29 archivos `*_app` | `prueba_app`, `prueba_edicion_app`, `prueba_exportar_app`, `prueba_fotos_app`, `prueba_arrastre_app` y otros |
+| La ventana real | Abre la interfaz y la maneja con clics y teclas. Son 32 archivos `*_app` | `prueba_app`, `prueba_edicion_app`, `prueba_exportar_app`, `prueba_fotos_app`, `prueba_arrastre_app` y otros |
 | Seguridad | Ataca al servidor y a la API con datos hostiles | `prueba_servidor`, `prueba_fuzz_api`, `prueba_auditoria`, `prueba_auditoria_123`, `prueba_revision`, `prueba_privacidad`, `prueba_imagenes` |
 | Funciones con IA | Con modelos y programas de mentira, cambiados por variables de entorno | `prueba_caras`, `prueba_fondo`, `prueba_objetos`, `prueba_separar`, `prueba_limpiar_voz`, `prueba_ia_imagen`, `prueba_traducir` |
 | Empaquetado | Arma el paquete y lo hace trabajar en un entorno hostil | `prueba_portatil`, `prueba_instalador`, `prueba_deb` |

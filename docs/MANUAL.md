@@ -540,6 +540,10 @@ arriba). Abre MP3, WAV, FLAC, M4A, AAC, OGG, Opus y otros.
 
 En lugar del visor vas a ver la **forma de onda** grande y el reloj. Desde ahí:
 
+- **Acercar la onda** para ver el detalle: con **+** y **−** (debajo de la onda), con la rueda del mouse (con **Mayús** se
+  desplaza hacia los lados) o con las teclas **+**, **−** y **0** (ajustar). Cuando te acercás, Moviola vuelve a calcular la onda
+  de ese tramo, así que en un audio de horas podés llegar hasta ver la forma de cada ciclo. Una barrita debajo de la onda muestra
+  qué parte estás viendo: tocarla o arrastrarla te lleva a otro lugar. Al reproducir, la onda te sigue sola.
 - **Cortar y ordenar** igual que un video: **Dividir**, **Borrar**, marcas de **Entrada** y **Salida**, **Deshacer**
   ([capítulo 5](#5-cortar-y-ordenar)).
 - **Sacar los silencios** ([capítulo 7](#7-sacar-los-silencios-de-una-vez)).

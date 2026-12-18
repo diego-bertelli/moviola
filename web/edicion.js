@@ -266,7 +266,7 @@ async function cargarPicos(fid) {
   renderizarAudios();
 }
 
-function dibujarPistaAudio(lienzo, pista) {
+function dibujarPistaAudio(lienzo, pista, vista) {
   const caja = lienzo.getBoundingClientRect();
   const w = Math.max(1, Math.floor(caja.width));
   const h = Math.max(1, Math.floor(caja.height));
@@ -283,6 +283,8 @@ function dibujarPistaAudio(lienzo, pista) {
   ctx.fillRect(0, Math.round(h / 2), w, 1);
 
   const dur = Math.max(S.duracion, 1e-6);
+  const v0 = vista ? vista.ini : 0;                              // sin ventana, todo el proyecto a lo ancho; con ella (la onda grande con zoom), solo ese tramo
+  const esc = w / (vista ? vista.largo : dur);
   const amp = (h / 2) - 2;
   const grad = ctx.createLinearGradient(0, 0, 0, h);
   const alta = colorCss('--onda-alta', '#AABDA2');
@@ -294,25 +296,26 @@ function dibujarPistaAudio(lienzo, pista) {
   const lampara = colorCss('--coral', '#FF6D5A');
 
   pista.clips.forEach((c) => {
-    const picos = picosDe(c.fuente);
     const f = S.proy.fuentes[c.fuente];
-    const x0 = c.inicio / dur * w;
-    const x1 = finClip(c) / dur * w;
+    const x0 = (c.inicio - v0) * esc;
+    const x1 = (finClip(c) - v0) * esc;
+    if (x1 < 0 || x0 > w) return;                                // fuera de la ventana
+    const bloque = vista ? bloqueDeOnda(c, f, vista, w) : { picos: picosDe(c.fuente), s0: 0, span: f ? Math.max(f.duracion, 1e-6) : 1 };
+    const picos = bloque.picos;
     const sel = !!(S.sel && (S.sel.grupo === c.grupo || S.sel.clip === c.id));
 
     if (picos && picos.length && f) {
       const P = picos.length;
-      const durF = Math.max(f.duracion, 1e-6);
       const largo = largoFuente(c);
       const ancho = Math.max(x1 - x0, 1e-6);
       ctx.globalAlpha = pista.silenciada ? 0.25 : 1;
       ctx.fillStyle = grad;
-      for (let x = Math.floor(x0); x < Math.ceil(x1) && x < w; x++) {
+      for (let x = Math.max(0, Math.floor(x0)); x < Math.ceil(x1) && x < w; x++) {
         let f0 = clamp01((x - x0) / ancho);
         let f1 = clamp01((x + 1 - x0) / ancho);
         if (c.reversa) { const g0 = 1 - f1; f1 = 1 - f0; f0 = g0; }        // al revés, el espectro se lee de atras para adelante
-        let i0 = Math.floor((c.desde + f0 * largo) / durF * P);
-        let i1 = Math.ceil((c.desde + f1 * largo) / durF * P);
+        let i0 = Math.floor((c.desde + f0 * largo - bloque.s0) / bloque.span * P);
+        let i1 = Math.ceil((c.desde + f1 * largo - bloque.s0) / bloque.span * P);
         if (i1 <= i0) i1 = i0 + 1;
         if (i0 < 0) i0 = 0;
         if (i1 > P) i1 = P;
@@ -351,6 +354,161 @@ function dibujarPistaAudio(lienzo, pista) {
   });
 }
 
+/* ============================================================
+   zoom real de la onda grande (solo audio)
+   La onda del carril trae 2000 picos de todo el archivo: en un audio largo cada columna resume segundos y acercar no muestra nada nuevo.
+   Acá la onda grande tiene su propia ventana de tiempo (ini, largo) y, cuando se acerca, pide al motor los picos de ESE tramo
+   (picos_rango: decodifica solo eso, con la frecuencia que haga falta). Mientras llegan, se dibuja con los picos de siempre.
+   ============================================================ */
+const ondaVista = { zoom: 1, ini: 0, arrastrando: false, cache: [], cola: new Map(), temporizador: null };
+const ONDA_VENTANA_MIN = 0.02;             // segundos: a 48 kHz, unas mil muestras en pantalla
+
+function ondaZoomMaximo() { return Math.max(1, S.duracion / ONDA_VENTANA_MIN); }
+
+/** El tramo del proyecto que muestra la onda grande, siempre dentro de [0, duración]. */
+function ventanaOnda() {
+  const dur = Math.max(S.duracion, 1e-6);
+  const zoom = Math.min(Math.max(ondaVista.zoom, 1), ondaZoomMaximo());
+  const largo = dur / zoom;
+  const ini = Math.min(Math.max(ondaVista.ini, 0), Math.max(0, dur - largo));
+  return { ini, largo, fin: ini + largo, zoom };
+}
+
+function ondaReiniciar() {
+  ondaVista.zoom = 1;
+  ondaVista.ini = 0;
+  ondaVista.cache = [];
+  ondaVista.cola.clear();
+}
+
+/** Cambia el zoom dejando quieto el instante `t` en la fracción `fx` (0 a 1) del ancho. */
+function ondaAplicarZoom(nuevo, t, fx) {
+  if (!S.proy || !S.soloAudio) return;
+  const v = ventanaOnda();
+  if (t === undefined) { t = tiempoDe(S.cuadro); fx = (t - v.ini) / v.largo; if (fx < 0 || fx > 1) { t = v.ini + v.largo / 2; fx = 0.5; } }
+  nuevo = Math.min(Math.max(nuevo, 1), ondaZoomMaximo());
+  ondaVista.zoom = nuevo;
+  ondaVista.ini = t - fx * (S.duracion / nuevo);
+  renderizarOndaGrande();
+}
+
+function ondaDesplazar(fraccionDeVentana) {
+  const v = ventanaOnda();
+  ondaVista.ini = v.ini + fraccionDeVentana * v.largo;
+  renderizarOndaGrande();
+}
+
+function pintarControlesOnda(v) {
+  const txt = $('ov-zoom');
+  if (!txt) return;
+  const z = v.zoom;
+  txt.textContent = z <= 1.001 ? 'Ajustado' : (z < 10 ? z.toFixed(1).replace('.', ',') : String(Math.round(z))) + '×';
+  $('ov-menos').disabled = z <= 1.001;
+  $('ov-mas').disabled = z >= ondaZoomMaximo() - 0.001;
+  const res = $('onda-resumen');
+  res.hidden = z <= 1.001;
+  if (z > 1.001) {
+    const dur = Math.max(S.duracion, 1e-6);
+    const ven = $('onda-resumen-ventana');
+    ven.style.left = (v.ini / dur * 100) + '%';
+    ven.style.width = Math.max(0.6, v.largo / dur * 100) + '%';
+  }
+}
+
+/** Los picos que sirven para dibujar este clip en la ventana: los del tramo si ya llegaron, y si no, los de siempre. */
+function bloqueDeOnda(c, f, vista, w) {
+  const base = { picos: picosDe(c.fuente), s0: 0, span: f ? Math.max(f.duracion, 1e-6) : 1 };
+  if (!base.picos || !f || vista.zoom < 1.5) return base;             // sin acercarse, los 2000 picos alcanzan
+  const vel = c.velocidad || 1;
+  const t0 = Math.max(c.inicio, vista.ini);
+  const t1 = Math.min(finClip(c), vista.fin);
+  if (t1 <= t0) return base;
+  const largo = largoFuente(c);
+  const fa = (t0 - c.inicio) / largoClip(c);
+  const fb = (t1 - c.inicio) / largoClip(c);
+  // el tramo de la fuente que se ve (al revés, se lee de atrás para adelante)
+  const a = c.desde + (c.reversa ? 1 - fb : fa) * largo;
+  const b = c.desde + (c.reversa ? 1 - fa : fb) * largo;
+  const densidad = w / (vista.largo * vel);                            // columnas por segundo de la fuente
+  const hit = ondaVista.cache.find((k) => k.fid === c.fuente && k.s0 <= a + 1e-6 && k.s1 >= b - 1e-6 && k.cubre >= densidad * 0.7);
+  if (hit) return hit.picos.length ? { picos: hit.picos, s0: hit.s0, span: hit.s1 - hit.s0 } : base;
+  pedirPicosOnda(c.fuente, a, b, densidad, f.duracion);
+  return base;
+}
+
+function pedirPicosOnda(fid, a, b, densidad, durF) {
+  const margen = (b - a) * 0.5;                                          // un poco de más a cada lado: mover la ventana no pide de nuevo
+  const s0 = Math.max(0, a - margen);
+  const s1 = Math.min(durF, b + margen);
+  if (s1 <= s0) return;
+  const n = Math.min(8000, Math.max(50, Math.round(densidad * (s1 - s0))));
+  ondaVista.cola.set(fid + '|' + s0.toFixed(3) + '|' + s1.toFixed(3) + '|' + n, { fid, s0, s1, n, cubre: densidad });
+  clearTimeout(ondaVista.temporizador);
+  ondaVista.temporizador = setTimeout(vaciarColaOnda, 120);              // mientras se gira la rueda, se pide solo lo último
+}
+
+async function vaciarColaOnda() {
+  const pedidos = Array.from(ondaVista.cola.values());
+  ondaVista.cola.clear();
+  if (!S.soloAudio || !pedidos.length) return;
+  await Promise.all(pedidos.map(async (p) => {
+    let picos = [];
+    let s0 = p.s0;
+    let s1 = p.s1;
+    try {
+      const r = await llamar('picos_rango', [p.fid, p.s0, p.s1, p.n]);
+      if (r && Array.isArray(r.picos)) { picos = r.picos; s0 = r.desde; s1 = r.hasta; }
+    } catch (e) { /* queda con los picos de siempre */ }
+    // si falló o vino vacío igual se anota (con picos vacíos): así no se pide una y otra vez lo mismo
+    ondaVista.cache = ondaVista.cache.filter((k) => !(k.fid === p.fid && k.s0 === s0 && k.s1 === s1));
+    ondaVista.cache.push({ fid: p.fid, s0, s1, picos, cubre: p.cubre });
+    if (ondaVista.cache.length > 12) ondaVista.cache.shift();
+  }));
+  renderizarOndaGrande();
+}
+
+/** Teclas de la onda grande: + y = acercan, − aleja, 0 ajusta. Devuelve true si la tecla era suya. */
+function ondaTecla(e) {
+  if (!S.soloAudio || !S.proy) return false;
+  if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') { ondaAplicarZoom(ventanaOnda().zoom * 1.5); return true; }
+  if (e.key === '-' || e.code === 'NumpadSubtract') { ondaAplicarZoom(ventanaOnda().zoom / 1.5); return true; }
+  if (e.key === '0' || e.code === 'Numpad0') { ondaAplicarZoom(1); return true; }
+  return false;
+}
+
+(function () {
+  const caja = $('onda-grande');
+  $('ov-menos').addEventListener('click', (e) => { ondaAplicarZoom(ventanaOnda().zoom / 1.5); e.currentTarget.blur(); });
+  $('ov-mas').addEventListener('click', (e) => { ondaAplicarZoom(ventanaOnda().zoom * 1.5); e.currentTarget.blur(); });
+  caja.addEventListener('wheel', (e) => {
+    if (!S.soloAudio || !S.proy) return;
+    e.preventDefault();
+    const r = caja.getBoundingClientRect();
+    const fx = Math.min(1, Math.max(0, (e.clientX - r.left) / Math.max(r.width, 1)));
+    const v = ventanaOnda();
+    if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) ondaDesplazar((e.deltaX || e.deltaY) > 0 ? 0.2 : -0.2);
+    else ondaAplicarZoom(v.zoom * (e.deltaY < 0 ? 1.25 : 0.8), v.ini + fx * v.largo, fx);
+  }, { passive: false });
+  // el resumen de abajo: tocar o arrastrar lleva la ventana a ese lugar (su centro, donde se toca)
+  const res = $('onda-resumen');
+  let moviendo = false;
+  const centrar = (e) => {
+    const r = res.getBoundingClientRect();
+    const f = Math.min(1, Math.max(0, (e.clientX - r.left) / Math.max(r.width, 1)));
+    ondaVista.ini = f * S.duracion - ventanaOnda().largo / 2;
+    renderizarOndaGrande();
+  };
+  res.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    moviendo = true;
+    try { res.setPointerCapture(e.pointerId); } catch (err) { /* sin captura, igual anda */ }
+    centrar(e);
+  });
+  res.addEventListener('pointermove', (e) => { if (moviendo) centrar(e); });
+  ['pointerup', 'pointercancel'].forEach((n) => res.addEventListener(n, () => { moviendo = false; }));
+})();
+
 /* solo audio: la onda grande del visor. Es el carril A1 dibujado en grande (mismos cortes, volumen, fundidos y selección),
    más las marcas de entrada y salida; el cursor es un elemento aparte, así reproducir no redibuja la onda */
 function renderizarOndaGrande() {
@@ -358,23 +516,37 @@ function renderizarOndaGrande() {
   el.panelAudioDatos.textContent = formatoTiempo(S.duracion);       // con cortes, lo que dura es lo editado
   const lienzo = $('onda-grande-lienzo');
   const a1 = pistaDe('A1');
-  dibujarPistaAudio(lienzo, a1 && S.picos.length ? a1 : { clips: [] });
+  const vista = ventanaOnda();
+  dibujarPistaAudio(lienzo, a1 && S.picos.length ? a1 : { clips: [] }, vista);
+  pintarControlesOnda(vista);
+  moverCursorOndaGrande(true);
   const a = S.marcaIn;
   const b = S.marcaOut;
   const ctx = lienzo.getContext('2d');
   if (!ctx || (a == null && b == null)) return;
   const w = lienzo.clientWidth;
   const h = lienzo.clientHeight;
-  const dur = Math.max(S.duracion, 1e-6);
-  const x = (t) => t / dur * w;
+  const x = (t) => (t - vista.ini) / vista.largo * w;
   ctx.fillStyle = 'rgba(183, 171, 255, 0.18)';
   if (a != null && b != null) ctx.fillRect(x(Math.min(a, b)), 0, Math.abs(x(b) - x(a)), h);
   ctx.fillStyle = colorCss('--onda-alta', '#B7ABFF');
-  [a, b].forEach((t) => { if (t != null) ctx.fillRect(Math.round(x(t)) - 1, 0, 2, h); });
+  [a, b].forEach((t) => { if (t != null && t >= vista.ini && t <= vista.fin) ctx.fillRect(Math.round(x(t)) - 1, 0, 2, h); });
 }
 
-function moverCursorOndaGrande() {
-  if (S.soloAudio) $('onda-grande-cursor').style.left = (Math.min(1, tiempoDe(S.cuadro) / Math.max(S.duracion, 1e-6)) * 100) + '%';
+function moverCursorOndaGrande(sinSeguir) {
+  if (!S.soloAudio) return;
+  const t = tiempoDe(S.cuadro);
+  let v = ventanaOnda();
+  if (!sinSeguir && ondaVista.zoom > 1.001 && (t < v.ini || t > v.fin) && !ondaVista.arrastrando) {
+    // con zoom el cursor no se pierde de vista: al reproducir se pasa de «pagina»; al saltar, se lo trae al medio
+    ondaVista.ini = S.reproduciendo ? t - v.largo * 0.08 : t - v.largo / 2;
+    requestAnimationFrame(renderizarOndaGrande);
+    v = ventanaOnda();
+  }
+  const cur = $('onda-grande-cursor');
+  const f = (t - v.ini) / v.largo;
+  cur.hidden = f < -0.001 || f > 1.001;
+  cur.style.left = (Math.min(1, Math.max(0, f)) * 100) + '%';
 }
 
 (function () {
@@ -383,17 +555,19 @@ function moverCursorOndaGrande() {
   const ir = (e) => {
     const r = caja.getBoundingClientRect();
     const f = Math.min(1, Math.max(0, (e.clientX - r.left) / Math.max(r.width, 1)));
-    irA(cuadroDe(f * S.duracion), ANCHO_LIVIANO);
+    const v = ventanaOnda();
+    irA(cuadroDe(Math.min(S.duracion, v.ini + f * v.largo)), ANCHO_LIVIANO);
   };
   caja.addEventListener('pointerdown', (e) => {
     if (!S.info || e.button !== 0) return;
     e.preventDefault();
     arrastrando = true;
     try { caja.setPointerCapture(e.pointerId); } catch (err) { /* sin captura, igual anda */ }
+    ondaVista.arrastrando = true;                        // mientras se arrastra el cursor, la ventana no se mueve sola
     ir(e);
   });
   caja.addEventListener('pointermove', (e) => { if (arrastrando) ir(e); });
-  ['pointerup', 'pointercancel'].forEach((n) => caja.addEventListener(n, () => { arrastrando = false; }));
+  ['pointerup', 'pointercancel'].forEach((n) => caja.addEventListener(n, () => { arrastrando = false; ondaVista.arrastrando = false; }));
   if (typeof ResizeObserver === 'function') new ResizeObserver(() => requestAnimationFrame(renderizarOndaGrande)).observe(caja);
 })();
 

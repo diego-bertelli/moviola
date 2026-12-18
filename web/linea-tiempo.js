@@ -112,6 +112,7 @@ window.addEventListener('keydown', (e) => {
   if (foco && /^(INPUT|TEXTAREA|SELECT)$/.test(foco.tagName || '')) return;
   if (foco && foco.isContentEditable) return;
   if (lt.drag && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); cancelarArrastre(); return; }
+  if (S.soloAudio && ondaTecla(e)) { e.preventDefault(); return; }       // en solo audio, + − 0 son de la onda grande
   if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') { zoomPasos(1.5); e.preventDefault(); }
   else if (e.key === '-' || e.code === 'NumpadSubtract') { zoomPasos(1 / 1.5); e.preventDefault(); }
   else if (e.key === '0' || e.code === 'Numpad0') { aplicarZoom(1); e.preventDefault(); }

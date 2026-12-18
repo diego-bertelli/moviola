@@ -684,6 +684,7 @@ el.btnAcelRecomprobar.addEventListener('click', async () => {
 /** Solo audio: sin visor, sin cuadros, sin miniaturas. */
 function modoSoloAudio(si) {
   S.soloAudio = si;
+  if (si && typeof ondaReiniciar === 'function') ondaReiniciar();      // el zoom de la onda grande empieza ajustado en cada audio
   const campoCuadro = el.cuadroActual.closest('.contador__campo');
   if (campoCuadro) campoCuadro.hidden = si;
   el.tira.hidden = si;
