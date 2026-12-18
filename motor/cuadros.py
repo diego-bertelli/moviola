@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import time
 
 from motor import OPCIONES_SOLO_ARCHIVOS, SOLO_ARCHIVOS, gancho_de_prueba, herramienta
 
@@ -38,6 +39,28 @@ else:
     ERRORES_DE_LECTURA = (OSError, RuntimeError)
 
 _ESPERA = 600
+
+
+def aceleradores_de_decodificacion():
+    """Los aceleradores de decodificación que PyAV ve en esta PC (nombres, como «cuda» o «d3d11va»). Solo con PyAV."""
+    from av.codec.hwaccel import hwdevices_available
+    return set(hwdevices_available())
+
+
+def decodificar_y_contar(ruta, tipo=None):
+    """Decodifica todo el video con el acelerador `tipo` (None = procesador) y devuelve (cuadros, segundos). Es lo que mide la
+    sonda de la aceleración (motor/gpu.py); sin acelerador por software, nunca cae al procesador a escondidas."""
+    from av.codec.hwaccel import HWAccel
+    t0 = time.perf_counter()
+    if tipo is None:
+        cont = _av.open(ruta, options=dict(OPCIONES_SOLO_ARCHIVOS))
+    else:
+        cont = _av.open(ruta, options=dict(OPCIONES_SOLO_ARCHIVOS), hwaccel=HWAccel(device_type=tipo, allow_software_fallback=False))
+    flujo = cont.streams.video[0]
+    flujo.thread_type = "AUTO"
+    n = sum(1 for _ in cont.decode(flujo))
+    cont.close()
+    return n, time.perf_counter() - t0
 
 
 class SinAudio(ValueError):

@@ -18,7 +18,7 @@ Dos cuidados que salieron de medir en la PC de desarrollo:
     la velocidad y "Automatico" solo usa la GPU donde gana.
 """
 
-from motor import herramienta as _herramienta, programa_de_windows, OPCIONES_SOLO_ARCHIVOS, prefijo_temporal, es_android
+from motor import herramienta as _herramienta, programa_de_windows, prefijo_temporal, es_android
 import hashlib
 import json
 import os
@@ -72,7 +72,8 @@ def _lista():
 
 def _preferencia(prefijo):
     return [c[0] for c in _lista() if c[0].startswith(prefijo)]
-# En este orden de preferencia: primero los de cada marca (los más probados), al final los genéricos.
+# Solo para las pruebas (el código usa _preferencia(), que mira también la lista de Android). Orden: primero los de cada marca
+# (los más probados), al final los genéricos.
 PREFERENCIA_H264 = [c[0] for c in CODIFICADORES if c[0].startswith("h264_")]
 PREFERENCIA_HEVC = [c[0] for c in CODIFICADORES if c[0].startswith("hevc_")]
 
@@ -372,9 +373,7 @@ def _sondear_decodificacion(tmp):
     if not cuadros.HAY_PYAV:
         return {}, ""                  # sin PyAV (Android) los cuadros los decodifica ffmpeg: no hay nada que probar acá
     try:
-        import av
-        from av.codec.hwaccel import HWAccel, hwdevices_available
-        vistos = set(hwdevices_available())
+        vistos = cuadros.aceleradores_de_decodificacion()
     except Exception as e:
         return {}, "PyAV no pudo consultar los aceleradores: %s" % e
 
@@ -387,16 +386,7 @@ def _sondear_decodificacion(tmp):
             clips[codec] = ruta
 
     def decodificar(ruta, tipo):
-        t0 = time.perf_counter()
-        if tipo is None:
-            cont = av.open(ruta, options=OPCIONES_SOLO_ARCHIVOS)
-        else:
-            cont = av.open(ruta, options=OPCIONES_SOLO_ARCHIVOS, hwaccel=HWAccel(device_type=tipo, allow_software_fallback=False))
-        flujo = cont.streams.video[0]
-        flujo.thread_type = "AUTO"
-        n = sum(1 for _ in cont.decode(flujo))
-        cont.close()
-        return n, time.perf_counter() - t0
+        return cuadros.decodificar_y_contar(ruta, tipo)
 
     # Referencia por software, lo mejor de dos corridas.
     base = {}
