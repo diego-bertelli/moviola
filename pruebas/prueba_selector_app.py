@@ -156,7 +156,11 @@ def _correr(w, tel):
     w.evaluate_js("(() => { const i = document.getElementById('sel-nombre'); i.value = 'mi corto'; i.dispatchEvent(new Event('input', {bubbles: true})); })()")
     clic(w, "sel-aceptar")
     proyecto = os.path.join(descargas, "mi corto.moviola")
-    ok(esperar(w, "!" + ABIERTO, 10) and os.path.isfile(proyecto), "guarda mi corto.moviola en la carpeta elegida", str(os.listdir(descargas)))
+    cerrado = esperar(w, "!" + ABIERTO, 10)
+    hasta = time.time() + 20                       # el selector se cierra antes de que el guardado termine (se escribe un .tmp y se renombra)
+    while not os.path.isfile(proyecto) and time.time() < hasta:
+        time.sleep(0.2)
+    ok(cerrado and os.path.isfile(proyecto), "guarda mi corto.moviola en la carpeta elegida", str(os.listdir(descargas)))
     clic(w, "btn-guardar-como")
     esperar(w, ABIERTO, 10)
     ok(filas_son(w, ["mi corto.moviola"]), "al guardar de nuevo se ven los proyectos que ya hay ahí", str(js(w, FILAS)))

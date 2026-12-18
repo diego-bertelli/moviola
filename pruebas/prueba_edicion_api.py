@@ -156,10 +156,23 @@ def main():
         fh.write(b"no es audio" * 100)
     s, r3 = c.llamar("agregar_audio", basura, 0)
     ok("error" in r3 and "proyecto" in r3, "un archivo que no es audio: error claro y el proyecto intacto", r3["error"][:70])
-    # borrar un tramo del video recorta y corre el audio extra
-    n_antes = len(c.llamar("proyecto_estado")[1]["proyecto"]["pistas"][2]["clips"])
+    # borrar un tramo del video recorta y corre el audio extra: la música (8 s, desde el segundo 2) queda partida en el 3, y el resto
+    # se corre 2 s para cerrar el hueco
+    def a2():
+        return next(x for x in c.llamar("proyecto_estado")[1]["proyecto"]["pistas"] if x["id"] == "A2")["clips"]
+
+    def largo(clips):
+        return sum((x["hasta"] - x["desde"]) / x.get("velocidad", 1.0) for x in clips)
+    clips_antes = a2()
     s, r = c.llamar("editar_borrar_rango", 3.0, 5.0)
     ok("error" not in r, "borrar un tramo con audio extra encima")
+    clips_despues = sorted(a2(), key=lambda x: x["inicio"])
+    ok(len(clips_despues) == len(clips_antes) + 1 and abs(largo(clips_antes) - largo(clips_despues) - 2.0) < 0.05,
+       "el audio extra se recorta: queda partido en dos y 2 s más corto",
+       "%d clips, %.2f s → %d clips, %.2f s" % (len(clips_antes), largo(clips_antes), len(clips_despues), largo(clips_despues)))
+    ok(abs(clips_despues[0]["inicio"] - 2.0) < 0.05 and abs(clips_despues[1]["inicio"] - 3.0) < 0.05
+       and abs(clips_despues[1]["desde"] - clips_despues[0]["hasta"] - 2.0) < 0.05,
+       "y lo que seguía se corre al segundo 3, sin los 2 s borrados", str([(x["inicio"], x["desde"], x["hasta"]) for x in clips_despues]))
 
     print("=== 5. concurrencia: 8 hilos editando a la vez ===")
     c.llamar("abrir", video)
