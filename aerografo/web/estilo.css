@@ -1,3 +1,8 @@
+/* Moviola
+ * Copyright (C) 2026 Diego Bertelli y Claude (Anthropic)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
+ */
 /* Modo Fotos de Moviola: mismo aspecto que Moviola (violeta de noche y coral). Estos valores son los de web/estilo.css de Moviola;
    pruebas/prueba_fotos_montadas.py comprueba que sigan siendo iguales. */
 :root {

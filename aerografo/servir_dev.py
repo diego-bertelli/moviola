@@ -1,3 +1,7 @@
+# Moviola
+# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic)
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
 # Solo para desarrollo: servidor con puerto y token fijos, para mirar la interfaz en un navegador.
 # Uso: python servir_dev.py [foto]   (con una foto, la deja abierta de entrada)
 import os

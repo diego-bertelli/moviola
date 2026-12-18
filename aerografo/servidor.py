@@ -154,7 +154,6 @@ class _Logica:
         except (ValueError, KeyError, ErrorProyecto, imagen.ErrorImagen, TypeError):
             return self._error("Pedido de vista inválido.")
         if img.mode == "RGBA":
-            from PIL import Image
             img = sobre_tablero(img)
         salida = io.BytesIO()
         img.save(salida, "JPEG", quality=88)
@@ -164,7 +163,6 @@ class _Logica:
     def _post(self, segs):
         self._leido = False
         if len(segs) != 2 or segs[0] != "api":
-            return self._error("No encontrado.", 404)
             return self._error("No encontrado.", 404)
         op = segs[1]
         tipo = self.headers.get("Content-Type", "").split(";")[0].strip().lower()

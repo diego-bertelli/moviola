@@ -20,7 +20,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
-from motor import como_conseguir as _como_conseguir, ONNX_PIP as _ONNX_PIP
+from motor import como_conseguir as _como_conseguir
 from motor import carpeta_programas as _carpeta_programas, EXE as _EXE      # dónde y cómo se llaman los programas en este sistema
 from motor import popen as _popen
 from motor import herramienta_fijada as _herramienta_fijada

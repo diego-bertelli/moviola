@@ -1,3 +1,7 @@
+# Moviola
+# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic)
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
 """Trabajos largos en segundo plano (exportar, presets, transcribir, traducir, seguir un objeto, fotos, bajar un video).
 
 Antes cada uno repetía a mano lo mismo: un diccionario de estado, un candado, un evento para cancelar, un hilo y tres funciones.

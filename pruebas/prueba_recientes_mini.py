@@ -11,6 +11,7 @@ Uso:  python -I pruebas/prueba_recientes_mini.py
 """
 
 import os
+import shutil
 import sys
 import tempfile
 
@@ -67,7 +68,7 @@ def main():
 try:
     main()
 finally:
-    pass
+    shutil.rmtree(TMP, ignore_errors=True)
 print()
 print("TODO BIEN" if not fallos else "FALLARON: " + ", ".join(fallos))
 sys.exit(1 if fallos else 0)

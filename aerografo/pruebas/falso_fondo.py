@@ -1,3 +1,6 @@
+# Aerografo (nombre provisorio)
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
 # Modelo de mentira para las pruebas: «la persona» es todo lo que sea bastante rojo.
 import numpy as np
 

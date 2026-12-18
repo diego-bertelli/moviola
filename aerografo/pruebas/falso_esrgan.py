@@ -1,3 +1,6 @@
+# Aerografo (nombre provisorio)
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
 # Real-ESRGAN de mentira para las pruebas: agranda ×4 por vecino más cercano e imprime el avance como el de verdad.
 import sys
 from PIL import Image

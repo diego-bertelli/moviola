@@ -26,7 +26,7 @@ from PIL import Image, ImageFilter
 
 from motor.fotos import abrir_imagen
 from motor import como_conseguir as _como_conseguir, ONNX_PIP as _ONNX_PIP
-from motor import carpeta_programas as _carpeta_programas, EXE as _EXE      # dónde y cómo se llaman los programas en este sistema
+from motor import carpeta_programas as _carpeta_programas       # dónde y cómo se llaman los programas en este sistema
 from motor import gancho_de_prueba as _gancho      # las variables de las pruebas no valen en una copia repartida
 
 MODELO = "rvm_mobilenetv3_fp32.onnx"

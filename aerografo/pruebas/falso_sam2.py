@@ -1,3 +1,6 @@
+# Aerografo (nombre provisorio)
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
 # Modelo de mentira para las pruebas: elige un círculo de radio 0.2 (del ancho) alrededor de cada toque positivo y saca los negativos.
 import numpy as np
 

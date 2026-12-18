@@ -418,7 +418,7 @@ class _Plan:
         if quemar:
             # los subtitulos se quemaban sobre el video YA armado: sus tiempos son los de la linea de tiempo
             est = self.subs["estilo"]
-            letra = self._fuente_letra(est["fuente"])          # la letra viaja a la carpeta de trabajo: libass la busca ahi (fontsdir)
+            self._fuente_letra(est["fuente"])          # la letra viaja a la carpeta de trabajo: libass la busca ahi (fontsdir)
             with io.open(os.path.join(self.trabajo, "subs.ass"), "w", encoding="utf-8", newline="\n") as fh:
                 fh.write(_sub.a_ass(self.subs["frases"], est, self.ancho, self.alto, self.duracion, self.subs.get("palabras"),
                                     familia=self._familias.get(est["fuente"])))
