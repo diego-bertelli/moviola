@@ -142,7 +142,7 @@ corrieron contra él 41 pruebas del motor: fallaron 22. Con lo que se agregó a 
 | zimg | videos HDR (los que graban muchos teléfonos): `zscale` | agregada con `CON_EXTRAS` (ver abajo) |
 | vid.stab | estabilizar | ídem |
 | rubberband | el efecto «Cambiar el tono» | ídem |
-| x265, SVT-AV1, libvpx, libopus, libvorbis | exportar H.265, AV1, WebM, Opus, OGG | ídem (Moviola no los ofrece si no están). **En la corrida de Actions del 16/12/2026 SVT-AV1 no enlazó (los dos ABI) y x265 no armó con su ensamblador en arm64-v8a** (no reconoce `armv8-a`): ahí entró sin ensamblador (más lento). El APK exporta H.265, WebM, Opus y OGG; AV1 no. Falta arreglar SVT-AV1 |
+| x265, SVT-AV1, libvpx, libopus, libvorbis | exportar H.265, AV1, WebM, Opus, OGG | ídem (Moviola no los ofrece si no están). **En la corrida de Actions del 16/12/2026 SVT-AV1 no enlazó (los dos ABI) y x265 no armó con su ensamblador en arm64-v8a** (no reconoce `armv8-a`): ahí entró sin ensamblador (más lento). El APK exporta H.265, WebM, Opus y OGG; AV1 no. **Causa de SVT-AV1** (registro de la corrida `49897647690`): al enlazar `libSvtAv1Enc.a`, «Error running link command: no such file or directory». El CMake de SVT-AV1, con Clang, busca `llvm-ar` y `llvm-ranlib` y guarda el nombre solo, no la ruta; sin las herramientas del NDK en el `PATH`, el enlace no las encuentra. **Arreglo escrito** (`armar_svtav1` pone `$TC` en el `PATH`, solo dentro de esa función): sin ejecutar el armado todavía (necesita el NDK; solo se corre en Actions). Hasta que una corrida lo confirme, la app no ofrece AV1 |
 | dav1d | leer videos AV1 | ídem |
 
 **`CON_EXTRAS` (16 de diciembre de 2026).** Las nueve bibliotecas de abajo de la tabla se arman una por una, cada una por el

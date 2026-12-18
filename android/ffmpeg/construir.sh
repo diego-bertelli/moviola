@@ -361,6 +361,10 @@ armar_x265() {       # exportar H.265, de 8 bits (lo que exporta Moviola)
 
 armar_svtav1() {     # exportar AV1
   traer "$SVTAV1_URL" "$SVTAV1_COMMIT" "$TRABAJO/svtav1"
+  # Con Clang, el CMake de SVT-AV1 busca «llvm-ar» y «llvm-ranlib» y se queda con el NOMBRE SOLO (no la ruta). Sin las herramientas del
+  # NDK en el PATH, enlazar libSvtAv1Enc.a fallaba con «Error running link command: no such file or directory» (Actions, 16/12/2026,
+  # los dos ABI). Va dentro de esta función, que corre en su propio proceso: el PATH no cambia para el resto.
+  export PATH="$TC:$PATH"
   cmake -S "$TRABAJO/svtav1" -B "$TRABAJO/svtav1/armado" "${CMAKE_ANDROID[@]}" -DBUILD_APPS=OFF -DBUILD_TESTING=OFF -DSVT_AV1_LTO=OFF
   cmake --build "$TRABAJO/svtav1/armado" -j"$(nproc)"
   cmake --install "$TRABAJO/svtav1/armado"
