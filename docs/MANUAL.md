@@ -187,6 +187,30 @@ Con un proyecto abierto, el botón **Inicio** de la barra de arriba vuelve a est
 Moviola abre casi cualquier formato: MP4, MOV, MKV, AVI, WebM, MPG y muchos más; audios como MP3, WAV, FLAC u OGG; y fotos
 (JPG, PNG, WebP y otras).
 
+### El selector de archivos
+
+![El selector de archivos de Moviola](manual/12-selector.png)
+
+Cada vez que Moviola te pide un archivo (**Abrir…**, **Agregar videos…**, **Guardar como…**, la carpeta de la exportación) aparece
+este selector, el mismo en Windows, Linux y el teléfono. Los videos, las fotos (también HEIC y las RAW de cámara) y los audios se
+ven con su miniatura; un audio sin tapa muestra una nota y cuánto dura.
+
+- **Dónde empieza.** Arriba están los botones de las carpetas de siempre (Escritorio, Documentos, Videos, Imágenes, Música,
+  Descargas), los discos de la computadora y, si hay un proyecto abierto, su carpeta. Un pendrive que enchufes después aparece la
+  próxima vez que abras el selector. Las unidades de red no se muestran.
+- **Elegir.** Un clic marca el archivo y **Abrir** (o doble clic, o Enter) lo abre. Una carpeta se entra con un clic. Para sumar
+  varios, tocá cada uno, o **Mayús + clic** para un tramo de la lista, o **Ctrl + A** para todos los de la carpeta.
+- **La ruta.** El campo de arriba muestra dónde estás: podés escribir o pegar otra carpeta y apretar Enter.
+- **Ordenar y ver.** El botón del orden pasa de *Más nuevos primero* a *Por nombre* y a *Más grandes primero*; el otro cambia entre
+  cuadrícula con miniaturas y lista.
+- **Teclado.** Las flechas, **Inicio** y **Fin** recorren la lista; **Retroceso** (o **Alt + ↑**) sube una carpeta; escribir las
+  primeras letras de un nombre salta a ese archivo; **Esc** cancela.
+- **Soltar.** Si arrastrás un archivo sobre el selector, te lleva a su carpeta y lo deja marcado.
+- **Si preferís el de Windows o Linux.** **Usar el selector del sistema…** sigue el mismo pedido con el cuadro del sistema, y en
+  **Acerca de** podés dejarlo fijo.
+
+Moviola solo muestra lo que es del usuario y no está oculto ni es del sistema, y no sale de esas carpetas.
+
 ### La pantalla de edición
 
 ![La pantalla de edición](manual/02-edicion.png)
@@ -791,6 +815,8 @@ y mejorar la resolución, la cámara lenta con IA y agrandar en Fotos.
 | Ctrl + rueda, + / − / 0 | Zoom de la línea de tiempo |
 | Alt (arrastrando) | Apagar el imán por un momento |
 | F1 | Acerca de Moviola |
+
+En el **selector de archivos**: flechas, Inicio y Fin para recorrer; Enter abre; Retroceso o Alt + ↑ suben una carpeta; escribir las primeras letras salta a un nombre; Ctrl + A elige todos los archivos; Esc cancela.
 
 ---
 
