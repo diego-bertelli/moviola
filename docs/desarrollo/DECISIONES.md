@@ -667,6 +667,17 @@ de cada decisión para que Diego pueda revisarla y revertirla.
   el nombre podía achicarse con «…». El mínimo va con `#barra .barra__archivo` porque `#barra > * { min-width: 0 }` lo pisa.
   Lo encontró una captura del manual; `prueba_adaptable_app.py` lo cubre a 1360x768 y 1280x720.
 
+## El selector de archivos propio en la PC (1.5.3, decisiones de Diego del 18/12/2026)
+
+- **El selector de Moviola es el de siempre en Windows y Linux; el del sistema queda detrás de un botón.** Una sola experiencia en
+  todos lados y con miniaturas aun de lo que Windows no muestra (HEIC, RAW, MKV). «Usar el selector del sistema…» sigue el mismo
+  pedido con el del sistema, y una casilla en **Acerca de** lo deja fijo. Si el de Moviola no se puede armar, se usa el del sistema.
+- **Las unidades de red no se ven.** Se mantiene la regla de `es_ruta_de_red`: Moviola no abre archivos por la red. Quien las necesite
+  usa el botón del sistema, y ahí Moviola avisa como hoy.
+- **Qué se puede recorrer:** las carpetas del usuario que da el sistema (no armadas a mano: con OneDrive, «Documentos» puede estar en
+  otro lado), los discos locales y extraíbles, lo montado en Linux y la carpeta del proyecto. Se vuelve a preguntar en cada pedido (un
+  pendrive que se enchufa después de abrir Moviola). Todo lo que resuelva afuera, o a una ruta de red, queda afuera.
+
 ## Linux y Deno (después de la 1.3.0, decisiones de Diego)
 
 - **Los componentes se instalan solos, sin preguntar.** El `.deb` avisa cuánto va a bajar y baja todo: quien instala quiere que

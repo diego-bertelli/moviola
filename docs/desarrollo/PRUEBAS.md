@@ -1,6 +1,6 @@
 # Plan de pruebas de Moviola
 
-Moviola se prueba con 105 programas de prueba propios y 12 del modo Fotos, que se corren solos y terminan en `TODO BIEN` o listan lo que falló. Este plan dice qué prueba cada grupo, en qué sistema se corre, qué no cubren y cuándo alcanza para publicar. La tabla de [`../DESARROLLO.md`](../DESARROLLO.md) describe 62 de esos 96 archivos, uno por uno.
+Moviola se prueba con 106 programas de prueba propios y 12 del modo Fotos, que se corren solos y terminan en `TODO BIEN` o listan lo que falló. Este plan dice qué prueba cada grupo, en qué sistema se corre, qué no cubren y cuándo alcanza para publicar. La tabla de [`../DESARROLLO.md`](../DESARROLLO.md) describe 62 de esos 96 archivos, uno por uno.
 
 ## Cómo se corren
 

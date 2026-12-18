@@ -1682,6 +1682,7 @@ dialog[open] { max-height: 94vh; max-height: 94dvh; }
 .ac__idioma label { display: inline-flex; align-items: center; gap: 7px; color: var(--texto-2); }
 .ac__idioma svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; }
 .ac__idioma select { min-width: 13em; }
+.ac__selector { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--texto-2); cursor: pointer; }
 .ac__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .ac__item { display: grid; grid-template-columns: 18px auto minmax(0, 1fr); align-items: baseline; gap: 4px 8px; padding: 7px 10px; font-size: 12.5px; background: var(--panel-alto); border-radius: 8px; border-left: 3px solid var(--menta); }
 .ac__item--no { border-left-color: var(--borde-fuerte); }

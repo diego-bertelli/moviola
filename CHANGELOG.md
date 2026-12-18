@@ -15,6 +15,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   Un audio estéreo se dibuja en dos carriles (izquierdo arriba, derecho abajo).
   Una regla de tiempo arriba (de horas a milésimas, según el zoom) y una barrita debajo, que muestra qué parte se ve y sirve para
   moverse. Al reproducir, la onda sigue al cursor.
+- **Windows y Linux: el selector de archivos de Moviola.** Cada «Elegir…» (abrir, varios archivos, carpeta, guardar, exportar) abre
+  el mismo selector que el teléfono, con miniaturas, en lugar del cuadro del sistema. Empieza en las carpetas de siempre (Escritorio,
+  Documentos, Videos, Imágenes, Música y Descargas, con la ruta que da Windows, o las de `user-dirs.dirs` en Linux), en los discos con
+  su letra y su nombre y en lo que esté montado, más la carpeta del proyecto abierto. **Usar el selector del sistema…** pasa el mismo
+  pedido al del sistema, y **Acerca de** tiene una casilla para dejarlo fijo. No recorre unidades de red, ni lo oculto o de sistema, ni
+  nada que se salga de esas carpetas (en Windows se comparan sin distinguir mayúsculas y se resuelven las uniones de carpetas). Avisa
+  los nombres que Windows no acepta (`CON`, `NUL`, `COM1`…) y las rutas de más de 259 letras. Una carpeta con miles de archivos se
+  dibuja de a tandas. Faltan todavía el mouse y el teclado (doble clic, flechas, ruta escrita) y las miniaturas de HEIC y RAW.
 - **«Abiertos hace poco» con miniaturas.** Cada video de la lista de la pantalla de inicio muestra un cuadro, cada proyecto el cuadro donde
   empieza su primer clip, y cada audio su tapa (o, si no trae, el dibujo de su onda). Si el video de un proyecto ya no está, la
   miniatura lo marca con un «?». En el teléfono la carpeta se lee simple («Cámara» en vez de `/storage/emulated/0/DCIM/Camera`). Solo se arma

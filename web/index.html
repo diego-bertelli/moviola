@@ -523,6 +523,7 @@
       <!-- cada idioma con su nombre en ese idioma: quien no entiende el que está puesto encuentra el suyo -->
       <select id="ac-idioma" data-sin-traducir></select>
     </div>
+    <label id="ac-selector-fila" class="ac__selector" hidden><input id="ac-selector" type="checkbox"> Usar siempre el selector de archivos del sistema</label>      <!-- solo en la PC: el selector de Moviola es el de siempre -->
     <div>
       <p class="rotulo">En esta computadora</p>
       <ul id="ac-herramientas" class="ac__lista"></ul>
@@ -978,7 +979,9 @@
     <ul id="sel-lista" class="sel__lista"></ul>
     <p id="sel-vacia" class="exp__nota" hidden>Esta carpeta está vacía.</p>
     <p id="sel-cuantos" class="exp__nota" role="status" hidden></p>
+    <p id="sel-truncada" class="exp__nota" hidden>Esta carpeta tiene muchísimos archivos: se muestran solo los primeros.</p>
     <button id="sel-traer" class="boton boton--chico sel__traer" type="button" title="Elegir un archivo de la nube, de otra aplicación o un proyecto traído de la computadora" hidden>Buscar en otra app…</button>
+    <button id="sel-sistema" class="boton boton--chico sel__traer" type="button" title="Abre el selector de archivos del sistema en lugar de este" hidden>Usar el selector del sistema…</button>
     <label id="sel-nombre-campo" class="sel__campo" hidden><span>Nombre del archivo</span>
       <input id="sel-nombre" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="180"></label>
     <p id="sel-error" class="exp__error" hidden></p>

@@ -61,6 +61,7 @@ async function abrirAcerca() {
   });
   ac.componentes.textContent = d.componentes.map((c) => window.t(c.nombre) + ' (' + window.t(c.licencia) + ')').join(' · ');
   llenarIdiomas();
+  pintarSelector();
   errorAc('');
   // en el teléfono: el botón para bajar las funciones de IA (modelos.js). En la computadora las instala el instalador.
   const bajar = $('ac-bajar');
@@ -108,6 +109,24 @@ async function cambiarIdioma() {
 }
 
 ac.idioma.addEventListener('change', cambiarIdioma);
+
+/* el selector de archivos (solo en la PC): el de Moviola, con miniaturas, o siempre el del sistema */
+async function pintarSelector() {
+  const fila = $('ac-selector-fila');
+  fila.hidden = true;
+  try {
+    const r = await llamar('selector_preferencia');
+    if (!r || !r.hay) return;
+    $('ac-selector').checked = !!r.sistema;
+    fila.hidden = false;
+  } catch (e) { /* sin ese dato: la casilla no se muestra */ }
+}
+
+$('ac-selector').addEventListener('change', async (ev) => {
+  let r;
+  try { r = await llamar('selector_preferencia', [ev.target.checked]); } catch (e) { r = { error: 'No pude guardar el ajuste.' }; }
+  if (r && r.error) { errorAc(r.error); ev.target.checked = !ev.target.checked; }
+});
 
 [ac.abrirBarra, ac.abrirInicio].forEach((b) => b.addEventListener('click', () => { abrirAcerca(); b.blur(); }));
 ac.cerrar.addEventListener('click', cerrarAcerca);

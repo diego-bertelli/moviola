@@ -16,8 +16,9 @@ const sel = {
   dlg: $('dlg-selector'), titulo: $('sel-titulo'), raices: $('sel-raices'), arriba: $('sel-arriba'), donde: $('sel-carpeta'),
   lista: $('sel-lista'), vacia: $('sel-vacia'), permiso: $('sel-permiso'), campo: $('sel-nombre-campo'), nombre: $('sel-nombre'), error: $('sel-error'),
   cancelar: $('sel-cancelar'), aceptar: $('sel-aceptar'), cuantos: $('sel-cuantos'), orden: $('sel-orden'), traer: $('sel-traer'),
+  sistema: $('sel-sistema'), truncada: $('sel-truncada'),
   pedido: null, carpeta: null, subir: null, elegidos: [], reemplazar: false, alTerminar: null, ocupado: false,
-  entradas: [], porFecha: true,
+  entradas: [], porFecha: true, pendientes: [], dibujadas: 0,
   // las miniaturas: se piden solo para lo que se ve, de a pocas, y lo ya pedido se recuerda mientras Moviola está abierta
   minis: new Map(), cola: [], pidiendo: 0, tanda: 0, mirador: null
 };
@@ -46,6 +47,7 @@ function selBotones() {
     : p.modo === 'carpeta' ? !sel.carpeta : !sel.carpeta || !sel.nombre.value.trim());
   sel.arriba.disabled = sel.ocupado || !sel.carpeta;
   sel.traer.disabled = sel.ocupado;
+  sel.sistema.disabled = sel.ocupado;
   const n = p.modo === 'varios' ? sel.elegidos.length : 0;      // puede haber elegidos en carpetas que ahora no se ven
   sel.cuantos.hidden = !n;
   sel.cuantos.textContent = n === 1 ? '1 elegido' : n ? n + ' elegidos' : '';
@@ -170,6 +172,8 @@ async function selIr(carpeta) {
   selDibujar();
   // la aclaración del permiso es para cuando no se ve ningún archivo: con archivos a la vista le saca lugar a las miniaturas
   sel.permiso.hidden = !r.telefono || sel.entradas.some((e) => !e.carpeta);
+  sel.truncada.hidden = !r.truncada;
+  sel.sistema.hidden = !r.pc;                          // en la PC siempre se puede pasar al selector del sistema
   // lo que Moviola no ve por su ruta (la nube, otra app, un proyecto traído de la PC) se busca con el selector de Android
   sel.traer.hidden = !r.traer || !sel.pedido || (sel.pedido.modo !== 'uno' && sel.pedido.modo !== 'varios');
   selBotones();
@@ -186,12 +190,23 @@ function selDibujar() {
   if (sel.porFecha) archivos = archivos.slice().sort((a, b) => (b.fecha || 0) - (a.fecha || 0));      // el motor ya los manda por nombre
   sel.lista.textContent = '';
   sel.lista.classList.toggle('sel__lista--cuadricula', archivos.some(selConMiniatura));
-  carpetas.concat(archivos).forEach((e) => sel.lista.appendChild(selFila(e)));
+  sel.pendientes = carpetas.concat(archivos);          // una carpeta con miles de archivos se dibuja de a tandas, mientras se baja
+  sel.dibujadas = 0;
+  selMasFilas();
   sel.vacia.hidden = sel.entradas.length > 0;
   sel.orden.hidden = archivos.length < 2;
   sel.orden.textContent = sel.porFecha ? 'Más nuevos primero' : 'Por nombre';
   sel.lista.scrollTop = 0;
 }
+
+const SEL_TANDA = 300;
+function selMasFilas() {
+  const hasta = Math.min(sel.pendientes.length, sel.dibujadas + SEL_TANDA);
+  for (; sel.dibujadas < hasta; sel.dibujadas++) sel.lista.appendChild(selFila(sel.pendientes[sel.dibujadas]));
+}
+sel.lista.addEventListener('scroll', () => {
+  if (sel.dibujadas < sel.pendientes.length && sel.lista.scrollTop + sel.lista.clientHeight > sel.lista.scrollHeight - 600) selMasFilas();
+});
 
 // ¿esta carpeta es la base o está adentro de ella? (las rutas del teléfono llevan «/»; las de Windows, «\»)
 function selDentro(carpeta, base) {
@@ -246,6 +261,23 @@ async function selTraer() {
   selIr(r.carpeta);                                   // se muestra dónde quedó, ya marcado
 }
 
+/* «Usar el selector del sistema…» (solo en la PC): el pedido sigue, pero con el selector del sistema. El motor lo abre y contesta
+   por su cuenta; acá solo se cierra este. */
+async function selDelSistema() {
+  const p = sel.pedido;
+  if (!p || sel.ocupado) return;
+  sel.ocupado = true; selBotones();
+  let r;
+  try { r = await llamar('selector_del_sistema', [p.id]); } catch (err) { r = { error: 'No pude abrir el selector del sistema.' }; }
+  sel.ocupado = false;
+  if (r && r.error) { selAviso(r.error); selBotones(); return; }
+  sel.pedido = null;
+  if (sel.dlg.open) sel.dlg.close();
+  const listo = sel.alTerminar;
+  sel.alTerminar = null;
+  if (listo) listo();
+}
+
 function selAceptar() {
   const p = sel.pedido;
   if (!p) return;
@@ -268,6 +300,7 @@ function selMostrar(pedido) {
 
 sel.orden.addEventListener('click', () => { sel.porFecha = !sel.porFecha; selDibujar(); });
 sel.traer.addEventListener('click', selTraer);
+sel.sistema.addEventListener('click', selDelSistema);
 sel.arriba.addEventListener('click', () => selIr(sel.subir));         // desde una carpeta permitida vuelve al punto de partida
 sel.aceptar.addEventListener('click', selAceptar);
 sel.cancelar.addEventListener('click', () => selContestar(null));

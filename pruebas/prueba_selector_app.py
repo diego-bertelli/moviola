@@ -36,6 +36,7 @@ from api import base, selector  # noqa: E402
 import prueba_exportar as ex  # noqa: E402
 
 fallos = []
+api_en_prueba = []            # la API que corre la ventana, para tocar el ajuste del selector desde acá
 
 
 def ok(cond, etiqueta, extra=""):
@@ -83,7 +84,7 @@ def filas_son(w, esperadas, tiempo=10):
 
 def correr(w, tel):
     try:
-        _correr(w, tel)
+        _correr(w, tel, api_en_prueba[0])
     except Exception as e:
         import traceback
         traceback.print_exc()
@@ -92,7 +93,7 @@ def correr(w, tel):
         w.destroy()
 
 
-def _correr(w, tel):
+def _correr(w, tel, api):
     movies, descargas = os.path.join(tel, "Movies"), os.path.join(tel, "Download")
     real = os.path.realpath
     ok(esperar(w, "typeof sel === 'object' && !!document.getElementById('btn-abrir')", 30), "carga la página con el selector")
@@ -309,6 +310,41 @@ def _correr(w, tel):
         ok(esperar(w, "!" + ABIERTO, 10), "«Cancelar» cierra")
     finally:
         selector.buscar_afuera = None
+
+    print("=== 8. en la PC: «Usar el selector del sistema…» y el ajuste para dejarlo fijo ===")
+    del_sistema = []
+    elegido = os.path.join(movies, "clip 10.mp4")
+    original = base._con_tk                          # el selector del sistema (tkinter, en modo navegador): acá contesta lo que diga `elegido`
+    base._con_tk = lambda dialogo: (del_sistema.append(1), elegido)[1]
+    try:
+        clic(w, "btn-abrir")
+        ok(esperar(w, ABIERTO, 10), "«Abrir» muestra el selector de Moviola")
+        ok(esperar(w, "!document.getElementById('sel-sistema').hidden", 10) and js(w, "document.getElementById('sel-sistema').getBoundingClientRect().height") >= 43.5,
+           "con el botón «Usar el selector del sistema…» a la vista")
+        clic(w, "sel-sistema")
+        ok(esperar(w, "!" + ABIERTO, 10) and esperar(w, "S.ruta === %s" % json.dumps(real(elegido)), 30) and del_sistema == [1],
+           "el botón cierra el de Moviola y sigue el mismo pedido con el del sistema", str((js(w, "S.ruta"), del_sistema)))
+        r = api.selector_preferencia(True)
+        ok(r == {"sistema": True, "hay": True} and base.PREFIERE_EL_DEL_SISTEMA is True, "el ajuste deja fijo el selector del sistema", str(r))
+        ok(json.load(open(os.environ["EDITOR_AJUSTES"], encoding="utf-8")).get("selector") == "sistema", "y queda guardado en los ajustes")
+        del_sistema.clear()
+        clic(w, "btn-abrir")
+        time.sleep(2.5)
+        ok(js(w, ABIERTO) is False and del_sistema == [1], "con el ajuste, «Abrir» va directo al del sistema y no muestra el de Moviola", str(del_sistema))
+        w.evaluate_js("abrirAcerca()")
+        ok(esperar(w, "document.getElementById('dlg-acerca').open && !document.getElementById('ac-selector-fila').hidden", 10)
+           and js(w, "document.getElementById('ac-selector').checked") is True, "«Acerca de» muestra la casilla, tildada")
+        clic(w, "ac-selector")
+        ok(esperar(w, "true", 1) and any(time.sleep(0.3) or base.PREFIERE_EL_DEL_SISTEMA is False for _ in range(20)), "destildarla vuelve al selector de Moviola")
+        w.evaluate_js("cerrarAcerca()")
+        ok("error" in api.selector_preferencia("si"), "un valor que no es sí o no se rechaza")
+        clic(w, "btn-abrir")
+        ok(esperar(w, ABIERTO, 10), "y «Abrir» muestra otra vez el de Moviola")
+        clic(w, "sel-cancelar")
+        esperar(w, "!" + ABIERTO, 10)
+    finally:
+        base._con_tk = original
+        base.PREFIERE_EL_DEL_SISTEMA = False
     ok(not os.path.exists(os.path.join(RAIZ, "ultimo-error.log")), "no se escribió ultimo-error.log")
 
 
@@ -327,6 +363,7 @@ def main():
     api = app.API()
     api.cache = os.path.join(TMP, "cache")
     srv = app.crear_servidor(api)
+    api_en_prueba.append(api)
     base.SELECTOR = selector.SelectorEnPagina([("Videos", os.path.join(tel, "Movies")), ("Descargas", os.path.join(tel, "Download"))])
     try:
         webview.create_window("prueba", srv.url_inicio(), width=1280, height=800)

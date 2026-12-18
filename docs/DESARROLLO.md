@@ -248,7 +248,8 @@ Para aislarse usan dos variables de entorno: `EDITOR_AJUSTES` (otro archivo de a
 | `prueba_imagenes.py` | Que un archivo disfrazado de foto no llegue a otro lector (Ghostscript) y que las HEIC y RAW vayan al modo Fotos |
 | `prueba_privacidad.py` | Que cargar `motor` apague la telemetría de ONNX Runtime y que usar una sesión no deje ningún archivo en la carpeta personal |
 | `prueba_capacidades.py` | Android: Moviola con un FFmpeg al que le faltan partes: no ofrece lo que no puede escribir, lo rechaza si llega igual y dice qué falta con palabras |
-| `prueba_selector.py`, `prueba_selector_app.py` | Android: el selector de archivos de la página: que no salga de las carpetas permitidas, los cuatro modos, y en la **ventana real** (también en tamaño de celular) |
+| `prueba_selector.py`, `prueba_selector_app.py` | El selector de archivos de la página (Android y PC): que no salga de las carpetas permitidas (en Windows, con otras mayúsculas, uniones, ocultos y rutas de red), los cuatro modos, los nombres que Windows no acepta, «Usar el selector del sistema…» y su ajuste, y en la **ventana real** (también en tamaño de celular) |
+| `prueba_carpetas.py` | Las carpetas de partida del selector en la PC (`motor/carpetas.py`): las del usuario que da Windows, los discos sin unidades de red, y en Linux el `user-dirs.dirs` en castellano |
 
 Las que usan dos videos reales del autor los buscan en la carpeta de la variable `MOVIOLA_VIDEOS_REALES` y, si no está, saltean esa parte. Con los dos reales
 (un VFR de 15 min y un MPEG-2 entrelazado de 654 MB) se encontraron bugs que los clips
