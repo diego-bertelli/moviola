@@ -41,7 +41,9 @@ SISTEMA = object()               # la respuesta de «Usar el del sistema…»: p
 CLASES = {
     "video": frozenset(".mp4 .mov .m4v .mkv .avi .webm .mpg .mpeg .ts .mts .m2ts .wmv .flv .3gp .mxf .ogv .vob .asf .divx".split()),
     "audio": frozenset(".mp3 .wav .flac .m4a .aac .ogg .oga .opus .wma .aiff .aif .ac3 .amr .mka".split()),
-    "imagen": frozenset(".jpg .jpeg .png .bmp .gif .tif .tiff .webp .heic .heif".split()),
+    # además de las de siempre: HEIC y las fotos RAW de cámara (las que el modo Fotos abre en la PC; la miniatura sale de su imagen interna)
+    "imagen": frozenset(".jpg .jpeg .png .bmp .gif .tif .tiff .webp .heic .heif .cr2 .cr3 .nef .nrw .arw .srf .sr2 .dng .raf .orf .rw2 .pef .srw .x3f "
+                        ".3fr .erf .kdc .mrw .raw .rwl .iiq".split()),
 }
 NO_SE_PUEDE_ACA = "En esa carpeta el teléfono no deja guardar este tipo de archivo. Elegí otra."
 ESPERA_TRAER = 900.0             # un cuarto de hora para elegir algo en el selector de Android; después se da por cancelado
@@ -207,10 +209,13 @@ class SelectorEnPagina:
                     if e.name.startswith(".") or (self.windows and oculto_en_windows(e)):
                         continue
                     try:
+                        # `real` ya está adentro: solo lo que puede llevar a otro lado (un enlace, una unión) se resuelve. Hacerlo con cada
+                        # archivo de una carpeta de miles era lo que más tardaba.
+                        enlace = e.is_symlink() or bool(getattr(e, "is_junction", lambda: False)())
                         if e.is_dir():
-                            if self._dentro(e.path):
+                            if not enlace or self._dentro(e.path):
                                 carpetas.append({"nombre": e.name, "ruta": os.path.join(real, e.name), "carpeta": True})
-                        elif e.is_file() and modo != "carpeta" and self._dentro(e.path):
+                        elif e.is_file() and modo != "carpeta" and (not enlace or self._dentro(e.path)):
                             extension = os.path.splitext(e.name)[1].lower()
                             if extensiones is None or extension in extensiones:
                                 datos = e.stat()
@@ -450,9 +455,10 @@ class SelectorAPI:
         return s.traer(lanzar)
 
     def selector_miniatura(self, ruta=None):
-        """La miniatura de una foto o un video de los que muestra el selector: {"imagen": "data:image/jpeg;base64,…", "origen"}, o
-        {"sin": True} si de ese archivo no hay imagen (un audio, un video roto). Solo de lo que está en las carpetas permitidas.
-        origen dice quién la armó («telefono», «motor» o «guardada»): lo mira la prueba del emulador."""
+        """La miniatura de una foto, un video o un audio de los que muestra el selector: {"imagen": "data:image/jpeg;base64,…",
+        "origen"}, o {"sin": True} si de ese archivo no hay imagen (un video roto, un audio sin tapa). Un audio además dice cuánto
+        dura ("duracion", en segundos): la página dibuja un ícono con ese tiempo cuando no hay tapa. Solo de lo que está en las
+        carpetas permitidas. origen dice quién la armó («telefono», «motor» o «guardada»): lo mira la prueba del emulador."""
         from api import base
         s = base.SELECTOR
         if s is None:
@@ -461,14 +467,21 @@ class SelectorAPI:
         if permitido is None:
             return {"error": "Ese archivo no se puede elegir."}
         real, clase = permitido
-        if clase not in ("video", "imagen"):
+        if clase not in ("video", "imagen", "audio"):
             return {"sin": True}
         import base64
         from motor import miniaturas
-        datos, origen = miniaturas.miniatura_y_origen(real, clase, self.cache)
+        extra = {}
+        if clase == "audio":
+            try:
+                from motor import cuadros
+                extra["duracion"] = round(float(cuadros.datos_audio(real).get("duracion") or 0), 1)
+            except Exception:
+                pass                                                 # sin duración: queda el ícono solo
+        datos, origen = miniaturas.miniatura_y_origen(real, "tapa" if clase == "audio" else clase, self.cache)
         if not datos:
-            return {"sin": True}
-        return {"imagen": "data:image/jpeg;base64," + base64.b64encode(datos).decode("ascii"), "origen": origen}
+            return dict(extra, sin=True)
+        return dict(extra, imagen="data:image/jpeg;base64," + base64.b64encode(datos).decode("ascii"), origen=origen)
 
     def selector_preferencia(self, sistema=None):
         """Con `sistema` (True o False): deja fijo el selector del sistema (True) o el de Moviola (False). Sin argumento, solo

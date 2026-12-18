@@ -74,6 +74,18 @@ def main():
     im.save(con_alfa)
     audio = os.path.join(camara, "voz.mp3")
     ex.ffmpeg("-f", "lavfi", "-i", "sine=f=440", "-t", "1", audio)
+    tapa = os.path.join(camara, "tapa.png")
+    Image.new("RGB", (200, 200), (20, 30, 220)).save(tapa)
+    con_tapa = os.path.join(camara, "con-tapa.mp3")
+    ex.ffmpeg("-f", "lavfi", "-i", "sine=f=440:d=2", "-i", tapa, "-map", "0:a", "-map", "1:v", "-c:a", "libmp3lame", "-c:v", "mjpeg",
+              "-id3v2_version", "3", "-disposition:v", "attached_pic", con_tapa)
+    heic = os.path.join(camara, "IMG_2.heic")
+    try:
+        import pillow_heif
+        pillow_heif.register_heif_opener()
+        Image.new("RGB", (800, 600), (210, 30, 30)).save(heic)
+    except Exception:
+        heic = None                                          # sin pillow-heif en esta PC no hay con qué armar la prueba
     roto = os.path.join(camara, "roto.mp4")
     with open(roto, "wb") as f:
         f.write(b"esto no es un video")
@@ -84,6 +96,72 @@ def main():
     Image.new("RGB", (64, 64), (1, 2, 3)).save(secreto)
 
     print("=== 1. de una foto y de un video ===")
+    if heic:
+        j = miniaturas.miniatura(heic, "imagen", cache)
+        f = medidas(j) if j else None
+        ok(f and f[0] == "JPEG" and f[1] == (256, 192) and f[2][0] > 150 > f[2][1], "una foto HEIC: su miniatura (rojo), como cualquier otra", f)
+    else:
+        print("  (sin pillow-heif: la HEIC no se prueba)")
+    falso_raw = os.path.join(camara, "rota.dng")
+    with open(falso_raw, "wb") as f:
+        f.write(b"esto no es un RAW")
+    ok(miniaturas.miniatura(falso_raw, "imagen", cache) is None, "un RAW roto (o que no es RAW): sin miniatura, sin romper")
+    import io
+    import types
+
+    class _Miniatura:
+        def __init__(self, formato, datos):
+            self.format, self.data = formato, datos
+
+    jpg = io.BytesIO()
+    Image.new("RGB", (160, 120), (30, 210, 30)).save(jpg, "JPEG")
+    falso = types.ModuleType("rawpy")
+    falso.ThumbFormat = types.SimpleNamespace(JPEG=1, BITMAP=2)
+    falso.LibRawNoThumbnailError = type("LibRawNoThumbnailError", (Exception,), {})
+    falso.LibRawUnsupportedThumbnailError = type("LibRawUnsupportedThumbnailError", (Exception,), {})
+    modo = {"v": "jpeg"}
+
+    class _Raw:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def extract_thumb(self):
+            if modo["v"] == "jpeg":
+                return _Miniatura(1, jpg.getvalue())
+            raise falso.LibRawNoThumbnailError()
+
+        def postprocess(self, **kw):
+            import numpy
+            return numpy.full((90, 120, 3), (210, 30, 210), dtype="uint8")
+
+    falso.imread = lambda ruta: _Raw()
+    import sys as _sys
+    verdadero = _sys.modules.get("rawpy")
+    _sys.modules["rawpy"] = falso
+    try:
+        dng = os.path.join(camara, "IMG_3.dng")
+        with open(dng, "wb") as f:
+            f.write(b"II*\x00")
+        j = miniaturas.miniatura(dng, "imagen", cache)
+        f = medidas(j) if j else None
+        ok(f and f[1] == (160, 120) and f[2][1] > 150, "un RAW: la imagen que trae adentro (verde), sin revelarlo", f)
+        modo["v"] = "sin"
+        j = miniaturas.miniatura(os.path.join(camara, "IMG_4.nef"), "imagen", cache)
+        ok(j is None, "un RAW que no existe: nada")
+        nef = os.path.join(camara, "IMG_4.nef")
+        with open(nef, "wb") as f:
+            f.write(b"II*\x00")
+        j = miniaturas.miniatura(nef, "imagen", cache)
+        f = medidas(j) if j else None
+        ok(f and f[1] == (120, 90) and f[2][0] > 150 and f[2][2] > 150, "un RAW sin imagen adentro: se revela a media resolución (violeta)", f)
+    finally:
+        if verdadero is not None:
+            _sys.modules["rawpy"] = verdadero
+        else:
+            del _sys.modules["rawpy"]
     j = miniaturas.miniatura(foto, "imagen", cache)
     f = medidas(j) if j else None
     ok(f and f[0] == "JPEG" and max(f[1]) == miniaturas.LADO and f[1] == (256, 192) and f[2][0] > 150 > f[2][1], "una foto de 12 megapíxeles: un JPEG de 256 de lado", f)
@@ -99,6 +177,10 @@ def main():
     ok(f and f[0] == "JPEG" and f[1] == (256, 144), "un video 16:9: un cuadro de 256 x 144", f)
     j = miniaturas.miniatura(corto, "video", cache)
     ok(bool(j) and medidas(j)[1] == (256, 144), "un video de un segundo, sin cuadro clave después del comienzo: su primer cuadro")
+    j = miniaturas.miniatura(con_tapa, "tapa", cache)
+    f = medidas(j) if j else None
+    ok(f and f[2][2] > 150 > f[2][0], "un audio con tapa: su tapa (azul)", f)
+    ok(miniaturas.miniatura(audio, "tapa", cache) is None, "uno sin tapa: nada (el selector pone un ícono)")
     a = miniaturas.miniatura(audio, "audio", cache)
     ok(bool(a) and medidas(a)[0] == "JPEG", "un audio (clase «audio», la de «Abiertos hace poco»): el dibujo de su onda, si no trae tapa")
     ok(miniaturas.miniatura(foto, "otro", cache) is None, "de otra clase de archivo, nada")
@@ -231,7 +313,13 @@ def main():
         r = llamar("selector_miniatura", video)
         ok(r.get("imagen", "").startswith("data:image/jpeg;base64,/9j/") and r.get("origen") == "motor" and llamar("selector_miniatura", video).get("origen") == "guardada",
            "la de un video también, con su origen (en una PC, el motor; la segunda vez, guardada)", r.get("origen"))
-        ok(llamar("selector_miniatura", audio) == {"sin": True} and llamar("selector_miniatura", roto) == {"sin": True}, "de un audio o de un video roto: «sin» imagen, sin error")
+        r = llamar("selector_miniatura", audio)
+        ok(r.get("sin") is True and 0.9 <= r.get("duracion", 0) <= 1.2 and "imagen" not in r, "de un audio sin tapa: sin imagen, pero con lo que dura", str(r))
+        r = llamar("selector_miniatura", con_tapa)
+        ok(r.get("imagen", "").startswith("data:image/jpeg;base64,") and 1.9 <= r.get("duracion", 0) <= 2.2, "de uno con tapa: su tapa y lo que dura", str(r)[:90])
+        ok(llamar("selector_miniatura", roto) == {"sin": True}, "de un video roto: «sin» imagen, sin error")
+        if heic:
+            ok(llamar("selector_miniatura", heic).get("imagen", "").startswith("data:image/jpeg;base64,"), "de una foto HEIC: su miniatura")
         enlace = os.path.join(camara, "enlace.jpg")
         try:
             os.symlink(secreto, enlace)

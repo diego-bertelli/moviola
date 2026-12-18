@@ -1788,6 +1788,9 @@ dialog[open] { max-height: 94vh; max-height: 94dvh; }
 .sel__mini { position: relative; display: block; flex: none; width: 44px; aspect-ratio: 4 / 3; overflow: hidden; background: var(--panel-alto); border-radius: 6px; }
 .sel__lista--cuadricula .sel__mini { width: 100%; }
 .sel__mini img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sel__mini--audio { background: linear-gradient(135deg, #2D2947, #1B1829); }
+.sel__nota { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 28px; color: var(--coral); }
+.sel__duracion { position: absolute; right: 4px; bottom: 3px; padding: 0 5px; font-size: 11px; line-height: 16px; color: #fff; background: rgba(10, 8, 20, .72); border-radius: 4px; }
 .sel__mini--video::after { content: ''; position: absolute; left: 6px; bottom: 6px; border-style: solid; border-width: 5px 0 5px 9px; border-color: transparent transparent transparent #fff; filter: drop-shadow(0 0 2px rgba(0, 0, 0, .8)); }
 .sel__lista--cuadricula .sel__fila--mini .sel__nombre-fila { flex: none; font-size: 12px; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .sel__lista--cuadricula .sel__fila--mini .sel__peso { font-size: 11px; }

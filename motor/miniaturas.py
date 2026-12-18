@@ -37,6 +37,7 @@ LADO = 256                    # píxeles del lado más largo
 CALIDAD = 72
 ESPERA_FFMPEG = 12.0          # segundos: un video que no entrega un cuadro en ese tiempo queda sin miniatura
 MAX_PIXELES = 200_000_000     # una «foto» más grande que esto es casi seguro una bomba de descompresión
+EXT_RAW = frozenset("." + e for e in "cr2 cr3 nef nrw arw srf sr2 dng raf orf rw2 pef srw x3f 3fr erf kdc mrw raw rwl iiq".split())      # motor/fotos.SOLO_EN_FOTOS sin HEIC
 MAX_AUDIO_ONDA = 400_000_000  # un audio más grande que esto (unos 40 min de WAV) no se dibuja para la miniatura
 MAX_GUARDADAS = 3000          # miniaturas en disco; al pasarse se borran las más viejas
 _A_LA_VEZ = threading.BoundedSemaphore(2)
@@ -55,7 +56,7 @@ def miniatura(ruta, clase, cache, lado=LADO, desde=None):
 def miniatura_y_origen(ruta, clase, cache, lado=LADO, desde=None):
     """(JPEG o None, de dónde salió): "guardada" (del disco), "telefono" (la armó Android) o "motor" (FFmpeg o Pillow). El
     origen es para las pruebas: en el emulador es la única forma de saber si el camino del teléfono anda o se cayó al otro."""
-    if clase not in ("imagen", "video", "audio"):
+    if clase not in ("imagen", "video", "audio", "tapa"):
         return None, ""
     if isinstance(desde, bool) or not isinstance(desde, (int, float)) or desde != desde or desde < 0 or desde > 1e7:
         desde = None
@@ -64,7 +65,7 @@ def miniatura_y_origen(ruta, clase, cache, lado=LADO, desde=None):
     except OSError:
         return None, ""
     lado = max(32, min(int(lado), 1024))
-    variante = ("\0" + clase if clase == "audio" else "") + ("\0%.3f" % desde if desde is not None else "")     # la misma ruta da otra imagen
+    variante = ("\0" + clase if clase in ("audio", "tapa") else "") + ("\0%.3f" % desde if desde is not None else "")     # la misma ruta da otra imagen
     clave = hashlib.sha256(("%s\0%d\0%d\0%d%s" % (os.path.realpath(ruta), e.st_size, e.st_mtime_ns, lado, variante)).encode("utf-8", "surrogatepass")).hexdigest()
     guardada = os.path.join(cache, "miniaturas", clave[:2], clave + ".jpg")
     try:
@@ -74,7 +75,7 @@ def miniatura_y_origen(ruta, clase, cache, lado=LADO, desde=None):
     except OSError:
         pass
     with _A_LA_VEZ:
-        datos, origen = (_del_telefono(ruta, lado, clase == "video") if clase != "audio" and desde is None else None), "telefono"
+        datos, origen = (_del_telefono(ruta, lado, clase == "video") if clase in ("imagen", "video") and desde is None else None), "telefono"
         if not datos:
             origen = "motor"
             try:
@@ -82,6 +83,8 @@ def miniatura_y_origen(ruta, clase, cache, lado=LADO, desde=None):
                     datos = _de_foto(ruta, lado)
                 elif clase == "audio":
                     datos = _de_audio(ruta, lado)
+                elif clase == "tapa":
+                    datos = _de_video(ruta, lado)                    # solo la tapa del audio: sin ella no hay imagen (el selector pone un ícono)
                 else:
                     datos = _de_video(ruta, lado, desde)
             except Exception:
@@ -115,23 +118,57 @@ def _del_telefono(ruta, lado, es_video):
 
 
 def _de_foto(ruta, lado):
-    from PIL import Image, ImageOps
+    from PIL import Image
+    extension = os.path.splitext(ruta)[1].lower()
+    if extension in EXT_RAW:
+        return _de_raw(ruta, lado)
+    if extension in (".heic", ".heif"):
+        try:
+            import pillow_heif
+            pillow_heif.register_heif_opener()               # sin pillow-heif (no hay para el teléfono) esa foto queda sin miniatura
+        except Exception:
+            return None
     with Image.open(ruta) as im:
         if im.width * im.height > MAX_PIXELES:
             return None
-        im.draft("RGB", (lado, lado))                        # un JPEG se decodifica ya reducido: de 12 megapíxeles, en milisegundos
-        im = ImageOps.exif_transpose(im)
-        im.thumbnail((lado, lado))
-        if im.mode in ("RGBA", "LA", "PA") or (im.mode == "P" and "transparency" in im.info):
-            con_alfa = im.convert("RGBA")
-            fondo = Image.new("RGB", con_alfa.size, (38, 36, 48))      # lo transparente, sobre el color del selector
-            fondo.paste(con_alfa, mask=con_alfa.split()[3])
-            im = fondo
-        else:
-            im = im.convert("RGB")
-        salida = io.BytesIO()
-        im.save(salida, "JPEG", quality=CALIDAD)
+        return _jpeg_de(im, lado)
+
+
+def _jpeg_de(im, lado):
+    """El JPEG de `lado` píxeles de una imagen de Pillow abierta: enderezada según su EXIF, y lo transparente sobre el color del selector."""
+    from PIL import Image, ImageOps
+    im.draft("RGB", (lado, lado))                            # un JPEG se decodifica ya reducido: de 12 megapíxeles, en milisegundos
+    im = ImageOps.exif_transpose(im)
+    im.thumbnail((lado, lado))
+    if im.mode in ("RGBA", "LA", "PA") or (im.mode == "P" and "transparency" in im.info):
+        con_alfa = im.convert("RGBA")
+        fondo = Image.new("RGB", con_alfa.size, (38, 36, 48))
+        fondo.paste(con_alfa, mask=con_alfa.split()[3])
+        im = fondo
+    else:
+        im = im.convert("RGB")
+    salida = io.BytesIO()
+    im.save(salida, "JPEG", quality=CALIDAD)
     return salida.getvalue()
+
+
+def _de_raw(ruta, lado):
+    """Una foto RAW de cámara (rawpy): casi todas traen adentro una imagen chica ya revelada, que sale al instante. Si no la traen, se
+    revela a media resolución (unos segundos: se guarda, así que pasa una vez)."""
+    import rawpy
+    from PIL import Image
+    with rawpy.imread(ruta) as raw:
+        try:
+            chica = raw.extract_thumb()
+            if chica.format == rawpy.ThumbFormat.JPEG:
+                with Image.open(io.BytesIO(chica.data)) as im:
+                    return _jpeg_de(im, lado)
+            if chica.format == rawpy.ThumbFormat.BITMAP:
+                return _jpeg_de(Image.fromarray(chica.data), lado)
+        except (rawpy.LibRawNoThumbnailError, rawpy.LibRawUnsupportedThumbnailError):
+            pass
+        rgb = raw.postprocess(half_size=True, use_camera_wb=True, output_bps=8)
+    return _jpeg_de(Image.fromarray(rgb), lado)
 
 
 def _de_video(ruta, lado, en=None):

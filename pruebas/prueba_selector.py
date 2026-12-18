@@ -160,6 +160,15 @@ def seccion_pc():
         selector.MAX_ENTRADAS = antes
     ok(r.get("truncada") is True and len(r["entradas"]) == 5, "una carpeta con demasiados archivos se corta y lo dice", str((r.get("truncada"), len(r["entradas"]))))
     ok(s.listar(enorme).get("truncada") is False, "una normal no se marca")
+    miles = os.path.join(base, "Videos", "miles")
+    os.makedirs(miles)
+    for i in range(5000):
+        with open(os.path.join(miles, "f%05d.mp4" % i), "wb") as f:
+            f.write(b"x")
+    t0 = time.time()
+    r = s.listar(miles)
+    demora = time.time() - t0
+    ok(len(r["entradas"]) == 5000 and r["truncada"] is False and demora < 1.0, "una carpeta con 5.000 archivos se lista en menos de un segundo", "%.2f s" % demora)
     ok(uno in [os.path.join(os.path.realpath(pelis), x["nombre"]) for x in s.listar(pelis)["entradas"]], "y lo de siempre sigue andando")
     # cómo lo arma el arranque (app.main): las carpetas del sistema, la preferencia leída de los ajustes
     import app

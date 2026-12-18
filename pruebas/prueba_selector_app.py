@@ -264,9 +264,12 @@ def _correr(w, tel, api):
     time.sleep(0.8)                                  # lo que estaba en viaje de la carpeta anterior termina de llegar
     pedidas = js(w, "window.__minis")
     time.sleep(1.5)
+    esperar(w, "!!document.querySelector('#sel-lista .sel__mini--audio .sel__duracion')", 15)
     d = [listo, js(w, "document.getElementById('sel-lista').classList.contains('sel__lista--cuadricula')"),
-         js(w, "!!document.querySelector('#sel-lista .sel__mini')"), js(w, "window.__minis") == pedidas]
-    ok(d == [True, False, False, True], "una carpeta sin fotos ni videos sigue siendo una lista: sin miniaturas, y no pide ninguna", str(d) + " " + str(js(w, FILAS)))
+         js(w, "[...document.querySelectorAll('#sel-lista .sel__mini')].map((m) => m.className.replace('sel__mini ', ''))"),
+         js(w, "(document.querySelector('#sel-lista .sel__mini--audio .sel__nota') || {}).textContent"),
+         js(w, "(document.querySelector('#sel-lista .sel__mini--audio .sel__duracion') || {}).textContent")]
+    ok(d == [True, True, ["sel__mini--audio"], "♪", "0:03"], "un audio sin tapa va en la cuadrícula con un ícono de nota y lo que dura (el proyecto, no)", str(d) + " " + str(js(w, FILAS)))
     ok(js(w, "document.getElementById('sel-traer').hidden") is True, "en una PC no aparece «Buscar en otra app…»")
     clic(w, "sel-cancelar")
     ok(esperar(w, "!" + ABIERTO, 10), "«Cancelar» cierra")

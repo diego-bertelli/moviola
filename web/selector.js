@@ -61,19 +61,42 @@ function selFecha(segundos) {
 }
 
 function selConMiniatura(e) {
-  return !e.carpeta && (e.clase === 'video' || e.clase === 'imagen');
+  return !e.carpeta && (e.clase === 'video' || e.clase === 'imagen' || e.clase === 'audio');
 }
 
 /* Una miniatura: la clave lleva el tamaño y la fecha, así que si el archivo cambia se pide de nuevo. null = no hay imagen. */
 function selClaveMini(e) { return e.ruta + '|' + e.tamano + '|' + e.fecha; }
 
-function selPonerMini(caja, direccion) {
-  if (!direccion || caja.firstChild) return;
-  const img = document.createElement('img');
-  img.alt = '';
-  img.decoding = 'async';
-  img.src = direccion;
-  caja.appendChild(img);
+/* datos: {direccion, duracion}. Un audio sin tapa lleva un ícono de nota y cuánto dura; con tapa, su imagen. */
+function selTiempo(segundos) {
+  const s = Math.round(segundos);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(r).padStart(2, '0');
+}
+
+function selPonerMini(caja, datos) {
+  if (!datos || caja.firstChild) return;
+  const audio = caja.classList.contains('sel__mini--audio');
+  if (datos.direccion) {
+    const img = document.createElement('img');
+    img.alt = '';
+    img.decoding = 'async';
+    img.src = datos.direccion;
+    caja.appendChild(img);
+  } else if (audio) {
+    const nota = document.createElement('span');
+    nota.className = 'sel__nota';
+    nota.textContent = '♪';
+    nota.setAttribute('aria-hidden', 'true');
+    caja.appendChild(nota);
+  }
+  if (audio && datos.duracion > 0) {
+    const tiempo = document.createElement('span');
+    tiempo.className = 'sel__duracion';
+    tiempo.setAttribute('data-sin-traducir', '');
+    tiempo.textContent = selTiempo(datos.duracion);
+    caja.appendChild(tiempo);
+  }
 }
 
 function selPedirMinis() {
@@ -83,7 +106,7 @@ function selPedirMinis() {
     const clave = selClaveMini(p.e);
     if (sel.minis.has(clave)) { selPonerMini(p.caja, sel.minis.get(clave)); continue; }
     sel.pidiendo++;
-    llamar('selector_miniatura', [p.e.ruta]).then((r) => (r && r.imagen) || null, () => undefined).then((direccion) => {
+    llamar('selector_miniatura', [p.e.ruta]).then((r) => (r && !r.error ? { direccion: r.imagen || null, duracion: r.duracion || 0 } : null), () => undefined).then((direccion) => {
       sel.pidiendo--;
       if (direccion !== undefined) {                 // undefined: falló el pedido (no el archivo); se puede volver a intentar
         if (sel.minis.size >= SEL_MAX_RECORDADAS) sel.minis.delete(sel.minis.keys().next().value);
