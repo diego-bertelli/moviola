@@ -29,6 +29,46 @@ class EdicionAPI:
             cambiaron = [k for k in PARTES_PARCIALES if antes.get(k) != despues.get(k)]
             return {'proyecto': self._proyecto_dict(cambiaron), 'resultado': resultado}
 
+    def tramo_normalizar(self, t0, t1, objetivo=-1.0):
+        """Normaliza el tramo [t0, t1] de la linea de tiempo: mide su pico (a la frecuencia original, sin tocar nada) y lo sube o lo
+        baja hasta que llegue a `objetivo` dB (0 es el maximo; -1 deja un margen). Es la accion «ganancia» del tramo con la cuenta hecha."""
+        for v in (t0, t1, objetivo):
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+                return {'error': 'Ese valor no es válido.'}
+        if not -30.0 <= objetivo <= 0.0:
+            return {'error': 'El nivel va de -30 a 0 dB.'}
+        a, b = sorted((float(t0), float(t1)))
+        medir = []
+        with self._lock_proyecto:
+            if self.proyecto is None:
+                return {'error': 'No hay nada abierto para editar.'}
+            p = self.proyecto
+            for pista in p.pistas:
+                if pista['tipo'] != 'audio':
+                    continue
+                for c in pista['clips']:
+                    x0, x1 = max(c['inicio'], a), min(p.fin(c), b)
+                    f = p.fuentes.get(c['fuente'])
+                    if x1 - x0 <= 1e-4 or not f or c['volumen'] <= 0:
+                        continue
+                    s0, s1 = sorted((p.a_fuente(c, x0), p.a_fuente(c, x1)))
+                    medir.append((f['ruta'], s0, s1, c['volumen']))
+        if not medir:
+            return {'error': 'En ese tramo no hay audio.'}
+        maximo = None
+        try:
+            for ruta, s0, s1, vol in medir:                       # sin el candado del proyecto: medir un tramo largo tarda
+                pico = pico_de_tramo(ruta, s0, s1)
+                if pico is not None and pico != float('-inf'):
+                    pico += 20.0 * math.log10(vol)
+                    maximo = pico if maximo is None else max(maximo, pico)
+        except Exception as e:
+            _registrar('normalizar el tramo fallo: %r' % (e,))
+            return {'error': 'No pude medir ese tramo.'}
+        if maximo is None or maximo < -80.0:
+            return {'error': 'Ese tramo es casi silencio: no hay nada que subir.'}
+        return self._editar('aplicar_a_tramo', a, b, 'ganancia', 10.0 ** ((objetivo - maximo) / 20.0))
+
     def agregar_audio(self, ruta, inicio=0.0):
         """Pone un audio (otro archivo, musica, locucion) en la linea de tiempo, en una pista extra."""
         # leer el archivo y su espectro (un audio de tres horas tarda) va SIN el candado del proyecto: mientras tanto se puede

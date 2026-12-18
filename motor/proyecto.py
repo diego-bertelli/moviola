@@ -36,6 +36,7 @@ from motor import claves as _cl
 from motor import efectos as _fx
 from motor import subtitulos as _sub
 
+ACCIONES_TRAMO = ("silencio", "ganancia", "fundido_entrada", "fundido_salida", "invertir")
 TOL = 1e-4            # dos tiempos que difieren menos que esto son "el mismo"
 HISTORIAL_MAX = 200
 HISTORIAL_BYTES = 300 * 1024 * 1024      # además de los 200 pasos: si el historial ocupa más que esto, se borran los pasos más viejos
@@ -578,6 +579,68 @@ class Proyecto:
             if not 0.0 <= valor <= 4.0:
                 raise ErrorEdicion("El volumen va de 0 a 400 %.")
             c["volumen"] = round(valor, 4)
+
+    def aplicar_a_tramo(self, t0, t1, accion, valor=None):
+        """Aplica una acción de audio solo al tramo [t0, t1] de la línea de tiempo (las marcas de entrada y salida): parte los clips en
+        los dos bordes y cambia los que quedan adentro, en un solo paso de «Deshacer». Acciones:
+          silencio          el tramo queda mudo;
+          ganancia          sube o baja el volumen del tramo `valor` veces (hasta el máximo de 400 %);
+          fundido_entrada   del silencio al volumen del tramo, en línea recta, en todo el tramo;
+          fundido_salida    al revés;
+          invertir          el tramo suena de atrás para adelante.
+        Solo toca audio. Devuelve {"desde", "hasta", "clips"}."""
+        with self._transaccion():
+            for v in (t0, t1):
+                if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+                    raise ErrorEdicion("El tramo tiene que ser dos números.")
+            if accion not in ACCIONES_TRAMO:
+                raise ErrorEdicion("Esa acción no se puede aplicar a un tramo.")
+            if accion == "ganancia" and (isinstance(valor, bool) or not isinstance(valor, (int, float)) or not math.isfinite(valor) or not 0.0 < valor <= 1000.0):
+                raise ErrorEdicion("La ganancia tiene que ser un número mayor que cero.")
+            a, b = sorted((float(t0), float(t1)))
+            a, b = max(a, 0.0), min(b, self.duracion())
+            a, b = self.ajustar(a), self.ajustar(b)
+            if b - a < TOL:
+                raise ErrorEdicion("Elegí un tramo con duración.")
+            self._dividir_en(a)
+            self._dividir_en(b)
+            clips = [c for p in self.pistas if p["tipo"] == "audio" for c in p["clips"] if c["inicio"] >= a - TOL and self.fin(c) <= b + TOL]
+            if not clips:
+                raise ErrorEdicion("En ese tramo no hay audio.")
+            if accion == "silencio":
+                for c in clips:
+                    c["volumen"] = 0.0
+                    self._sin_claves_de_volumen(c)
+            elif accion == "ganancia":
+                for c in clips:
+                    nuevo = c["volumen"] * valor
+                    claves = (c.get("claves") or {}).get("volumen")
+                    if nuevo > 4.0 + 1e-9 or (claves and max(v for _, v in claves) * valor > 4.0 + 1e-9):
+                        raise ErrorEdicion("Eso sube el volumen por encima del máximo (400 %): probá con menos.")
+                    c["volumen"] = round(nuevo, 4)
+                    if claves:
+                        c["claves"]["volumen"] = [[s, round(v * valor, 4)] for s, v in claves]
+            elif accion in ("fundido_entrada", "fundido_salida"):
+                for c in clips:
+                    if (c.get("claves") or {}).get("volumen"):
+                        raise ErrorEdicion("Ese tramo ya tiene el volumen animado con claves: sacalas antes para hacer el fundido.")
+                for c in clips:
+                    base = c["volumen"]
+                    for t in (c["inicio"], self.fin(c)):
+                        f = (min(max(t, a), b) - a) / (b - a)
+                        self.clave_poner(c["id"], None, "volumen", t, round(base * (f if accion == "fundido_entrada" else 1.0 - f), 4))
+            else:                                                     # invertir
+                for g in sorted({c["grupo"] for c in clips}):
+                    self.reversa(g, True)
+            return {"desde": a, "hasta": b, "clips": len(clips)}
+
+    @staticmethod
+    def _sin_claves_de_volumen(c):
+        claves = c.get("claves")
+        if claves:
+            claves.pop("volumen", None)
+            if not claves:
+                c.pop("claves", None)
 
     def silenciar(self, pid, si=True):
         with self._transaccion():

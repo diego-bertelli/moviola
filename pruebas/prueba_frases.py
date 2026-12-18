@@ -68,6 +68,10 @@ PEDAZOS = {
 NO_VAN_A_LA_LISTA = {
     # El zoom de la onda grande pide los picos de un tramo (picos_rango) y, si falla, la página no muestra el error: sigue dibujando
     # la onda con los 2000 picos de siempre. Nadie lee estos dos textos.
+    # Los efectos sobre un tramo se piden desde botones que mandan siempre un tramo con dos números, una acción de la lista y un nivel
+    # dentro de lo permitido (la página revisa los dB antes de mandarlos). Estos salen solo si alguien le habla al servidor a mano.
+    "efectos sobre un tramo (pedidos mal armados)": ("El nivel va de -30 a 0 dB.", "El tramo tiene que ser dos números.",
+                                                     "Esa acción no se puede aplicar a un tramo.", "La ganancia tiene que ser un número mayor que cero."),
     "zoom de la onda (la página los ignora)": ("Esa fuente no está en el proyecto.", "No se pudo leer ese tramo del audio."),
     # Respuestas a un pedido que la página no hace nunca con sus controles: salen si el programa tiene un error o si alguien le
     # habla al servidor a mano. Lo que sí puede provocar una persona (un archivo enorme, demasiadas capas) está en la lista.

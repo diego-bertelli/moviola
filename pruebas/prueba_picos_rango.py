@@ -82,6 +82,17 @@ def main():
     g = audio.picos_rango(os.path.join(TMP, "tres.wav"), -3.0, 1.0, 100)
     ok(g["desde"] == 0.0 and len(g["picos"]) > 0, "uno que empieza antes de cero arranca en cero")
 
+    # el pico exacto de un tramo (lo que usa «Normalizar»): 0,1 son -20 dB, 0,8 son -1,94 dB, 0,3 son -10,46 dB
+    p1, p2, p3 = (audio.pico_de_tramo(os.path.join(TMP, "tres.wav"), a_, b_) for a_, b_ in ((0.2, 2.8), (3.2, 5.8), (6.2, 9.8)))
+    ok(abs(p1 + 20.0) < 0.6 and abs(p2 + 1.94) < 0.6 and abs(p3 + 10.46) < 0.6, "pico_de_tramo mide cada tramo en dB (0,1 / 0,8 / 0,3)", "%s / %s / %s" % (p1, p2, p3))
+    ok(audio.pico_de_tramo(os.path.join(TMP, "tres.wav"), 30.0, 31.0) is None, "y un tramo pasado el final no tiene pico")
+    try:
+        audio.pico_de_tramo(os.path.join(TMP, "tres.wav"), 5.0, 2.0)
+        al_reves = False
+    except ValueError:
+        al_reves = True
+    ok(al_reves, "un tramo al revés se rechaza")
+
     # lo que se rechaza
     def falla(*args):
         try:

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import array
 import os
+import re
 import subprocess
 import sys
 from motor import SOLO_ARCHIVOS, herramienta            # FFmpeg solo abre archivos; los programas, con ruta completa
@@ -142,6 +143,27 @@ def picos_rango(ruta: str, desde: float, hasta: float, n: int) -> dict:
     resultado["hasta"] = min(hasta, desde + util)
     resultado["picos"] = _agrupar(muestras, max(1, min(n, round(n * util / (hasta - desde)))))
     return resultado
+
+
+def pico_de_tramo(ruta: str, desde: float, hasta: float) -> float | None:
+    """El pico (el valor más alto de una muestra, en dB; 0 es el máximo posible) de [desde, hasta] segundos del audio, medido con
+    la frecuencia original del archivo (picos_rango baja la frecuencia y podría subestimarlo). None si el tramo no tiene audio.
+    Es lo que hace falta para normalizar: cuánto se puede subir sin que se corte."""
+    if not isinstance(desde, (int, float)) or not isinstance(hasta, (int, float)) or hasta <= desde or desde < 0 or hasta - desde > MAX_TRAMO_S:
+        raise ValueError("el tramo no es válido")
+    if not os.path.isfile(ruta):
+        raise FileNotFoundError(ruta)
+    orden = [
+        herramienta("ffmpeg"), "-nostdin", "-hide_banner", "-v", "info",
+        *SOLO_ARCHIVOS, "-ss", "%.6f" % desde, "-t", "%.6f" % (hasta - desde), "-i", ruta,
+        "-vn", "-sn", "-dn", "-af", "volumedetect", "-f", "null", "-",
+    ]
+    proceso = subprocess.run(orden, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=_BANDERAS)
+    texto = proceso.stderr.decode("utf-8", "replace")
+    m = re.search(r"max_volume:\s*(-?[0-9.]+|-inf)\s*dB", texto)
+    if not m:
+        return None
+    return float("-inf") if m.group(1) == "-inf" else float(m.group(1))
 
 
 def _sin_pista_audio(ruta: str) -> bool:
