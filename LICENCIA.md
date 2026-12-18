@@ -27,7 +27,7 @@ documento es una explicación en castellano, no un reemplazo. Cada archivo de c�
 | Autor | Aporte |
 |---|---|
 | **Diego Bertelli** | Autor humano del proyecto: concibió el producto, definió qué hace y cómo se ve, tomó las decisiones y dirigió el trabajo. |
-| **Claude** (Anthropic), modelo **Claude Sonnet 5.5** (`claude-sonnet-5-5`) | Escribió la mayor parte del código y la documentación, y lo probó, bajo la dirección de Diego. Otras versiones de Claude participaron en etapas anteriores del desarrollo. |
+| **Claude** (Anthropic) | Escribió la mayor parte del código y la documentación, y lo probó, bajo la dirección de Diego. Trabajaron en él varios modelos de Claude. |
 
 ### Aclaración sobre la autoría (importante)
 
