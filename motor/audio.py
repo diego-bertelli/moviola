@@ -64,6 +64,11 @@ def picos(ruta: str, n: int = 2000) -> dict:
     if sys.byteorder == "big":
         muestras.byteswap()  # el PCM de ffmpeg viene little-endian
 
+    return {"picos": _agrupar(muestras, n), "sin_audio": False}
+
+
+def _agrupar(muestras, n):
+    """[[min, max], …] de `n` tramos iguales (o uno por muestra si hay menos muestras que tramos)."""
     total = len(muestras)
     tramos = min(n, total)
     salida = []
@@ -73,8 +78,70 @@ def picos(ruta: str, n: int = 2000) -> dict:
         fin = total * (i + 1) // tramos
         trozo = muestras[ini:fin]
         salida.append([min(trozo) / ESCALA, max(trozo) / ESCALA])
+    return salida
 
-    return {"picos": salida, "sin_audio": False}
+
+# Para el zoom: la frecuencia sube cuanto más se acerca (a 8 kHz, un tramo de un segundo tiene 8000 muestras, no alcanza para ver
+# la forma de la onda), y baja, con un piso, cuando se mira mucho (decodificar horas a 48 kHz no vale la pena para 2000 columnas).
+FRECUENCIA_MIN = 2000
+FRECUENCIA_MAX = 48000
+MUESTRAS_POR_COLUMNA = 8
+MAX_COLUMNAS = 20000
+MAX_TRAMO_S = 6 * 3600
+
+
+def frecuencia_para(segundos: float, columnas: int) -> int:
+    """La frecuencia con la que se decodifica un tramo de `segundos` para dibujarlo en `columnas` columnas."""
+    quiero = columnas * MUESTRAS_POR_COLUMNA / max(segundos, 1e-6)
+    return int(min(FRECUENCIA_MAX, max(FRECUENCIA_MIN, quiero)))
+
+
+def picos_rango(ruta: str, desde: float, hasta: float, n: int) -> dict:
+    """Los picos de un tramo del audio: {"picos": [[min, max], …], "desde", "hasta", "frecuencia"}.
+
+    Es el zoom real: `picos()` reparte todo el archivo en 2000 tramos (en un audio de una hora, 1,8 s por columna), y esto reparte
+    solo [desde, hasta] segundos en `n` columnas, decodificando ese tramo con la frecuencia que haga falta. Lo que cae fuera del
+    archivo se recorta; si no queda nada, "picos" va vacío.
+    """
+    for v in (desde, hasta):
+        if not isinstance(v, (int, float)) or isinstance(v, bool) or v != v or v in (float("inf"), float("-inf")):
+            raise ValueError("el tramo tiene que ser dos números")
+    if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= MAX_COLUMNAS:
+        raise ValueError("las columnas van de 1 a %d" % MAX_COLUMNAS)
+    desde = max(0.0, float(desde))
+    hasta = float(hasta)
+    if hasta <= desde:
+        raise ValueError("el tramo termina antes de empezar")
+    if hasta - desde > MAX_TRAMO_S:
+        raise ValueError("el tramo es demasiado largo")
+    if not os.path.isfile(ruta):
+        raise FileNotFoundError(ruta)
+
+    frec = frecuencia_para(hasta - desde, n)
+    orden = [
+        herramienta("ffmpeg"), "-nostdin", "-hide_banner", "-v", "error",
+        *SOLO_ARCHIVOS, "-ss", "%.6f" % desde, "-t", "%.6f" % (hasta - desde), "-i", ruta,
+        "-vn", "-sn", "-dn",
+        "-ac", "1", "-ar", str(frec),
+        "-f", "s16le", "-",
+    ]
+    proceso = subprocess.run(orden, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                             creationflags=_BANDERAS)
+    crudo = proceso.stdout
+    resultado = {"picos": [], "desde": desde, "hasta": hasta, "frecuencia": frec}
+    if not crudo:
+        if proceso.returncode != 0:
+            raise RuntimeError("ffmpeg no devolvió audio de %s: %s" % (ruta, proceso.stderr.decode("utf-8", "replace").strip()[-400:]))
+        return resultado                                    # el tramo cae pasado el final del archivo
+    muestras = array.array("h")
+    muestras.frombytes(crudo[: len(crudo) - len(crudo) % 2])
+    if sys.byteorder == "big":
+        muestras.byteswap()
+    # si el archivo termina antes de `hasta`, las columnas son solo del trozo que existe
+    util = len(muestras) / float(frec)
+    resultado["hasta"] = min(hasta, desde + util)
+    resultado["picos"] = _agrupar(muestras, max(1, min(n, round(n * util / (hasta - desde)))))
+    return resultado
 
 
 def _sin_pista_audio(ruta: str) -> bool:

@@ -66,6 +66,9 @@ PEDAZOS = {
 
 # Textos que el código arma y que no van a la lista de frases. Cada grupo, con su porqué.
 NO_VAN_A_LA_LISTA = {
+    # El zoom de la onda grande pide los picos de un tramo (picos_rango) y, si falla, la página no muestra el error: sigue dibujando
+    # la onda con los 2000 picos de siempre. Nadie lee estos dos textos.
+    "zoom de la onda (la página los ignora)": ("Esa fuente no está en el proyecto.", "No se pudo leer ese tramo del audio."),
     # Respuestas a un pedido que la página no hace nunca con sus controles: salen si el programa tiene un error o si alguien le
     # habla al servidor a mano. Lo que sí puede provocar una persona (un archivo enorme, demasiadas capas) está en la lista.
     "pedidos mal armados": (

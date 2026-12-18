@@ -74,6 +74,22 @@ class MediosAPI:
             self.picos_fuentes[fid] = calculados
         return {'picos': calculados}
 
+    def picos_rango(self, fid, desde, hasta, n):
+        """El zoom real de la onda: los picos de [desde, hasta] segundos de una fuente, en `n` columnas, decodificando solo ese tramo
+        (motor.audio.picos_rango). Los segundos son los de la fuente, no los de la linea de tiempo."""
+        with self._lock_proyecto:
+            f = self.proyecto.fuentes.get(fid) if self.proyecto is not None and isinstance(fid, str) else None
+            ruta = f['ruta'] if f else None
+        if ruta is None:
+            return {'error': 'Esa fuente no está en el proyecto.'}
+        try:
+            return picos_en_rango(ruta, desde, hasta, n)
+        except (ValueError, TypeError) as e:
+            return {'error': str(e)}
+        except Exception as e:
+            _registrar('picos de un tramo de %s fallaron: %r' % (fid, e))
+            return {'error': 'No se pudo leer ese tramo del audio.'}
+
     # --- proxy de reproduccion ---
 
     def _limpiar_cache(self):

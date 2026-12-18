@@ -154,7 +154,7 @@ def _explicar(e):
 
 from motor import cuadros                       # con qué se leen los archivos: PyAV si está, o ffprobe y ffmpeg (Android)
 from motor.cuadros import Video, SinVideo
-from motor.audio import picos
+from motor.audio import picos, picos_rango as picos_en_rango
 from motor.tiras import tira
 from motor.servidor import ServidorLocal
 
