@@ -398,7 +398,66 @@ function ondaDesplazar(fraccionDeVentana) {
   renderizarOndaGrande();
 }
 
+/* la regla de tiempo de la onda grande: de milésimas (cuando se mira una fracción de segundo) a horas */
+const PASOS_REGLA_ONDA = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600, 7200];
+
+/** «m:ss», con décimas, centésimas o milésimas según el paso (y horas, si el audio las tiene). */
+function etiquetaReglaOnda(t, paso) {
+  const dec = paso >= 1 ? 0 : (paso >= 0.1 ? 1 : (paso >= 0.01 ? 2 : 3));
+  const mil = Math.round(t * 1000);
+  const entero = Math.floor(mil / 1000);
+  const h = Math.floor(entero / 3600);
+  const m = Math.floor((entero % 3600) / 60);
+  const s = entero % 60;
+  let fin = String(s).padStart(2, '0');
+  if (dec) fin += ',' + String(mil % 1000).padStart(3, '0').slice(0, dec);
+  return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + fin;
+}
+
+/** Las marcas de la regla para una ventana y un ancho en píxeles: {paso, marcas: [{t, x, mayor, etiqueta}]}. */
+function marcasReglaOnda(v, w) {
+  const pxSeg = w / Math.max(v.largo, 1e-9);
+  const paso = PASOS_REGLA_ONDA.find((p) => p * pxSeg >= 80) || PASOS_REGLA_ONDA[PASOS_REGLA_ONDA.length - 1];
+  const sub = paso >= 5 ? 5 : (paso >= 1 ? 4 : 5);
+  const chico = paso / sub;
+  const marcas = [];
+  for (let k = Math.ceil(v.ini / chico - 1e-9); k * chico <= v.fin + 1e-9 && marcas.length < 2000; k++) {
+    const t = k * chico;
+    const mayor = Math.abs(t / paso - Math.round(t / paso)) < 1e-6;
+    marcas.push({ t, x: (t - v.ini) / v.largo * w, mayor, etiqueta: mayor ? etiquetaReglaOnda(t, paso) : '' });
+  }
+  return { paso, marcas };
+}
+
+function dibujarReglaOnda(v) {
+  const c = $('onda-regla');
+  if (!c) return;
+  const w = Math.max(1, c.clientWidth), h = 18;
+  const dpr = window.devicePixelRatio || 1;
+  c.width = Math.round(w * dpr);
+  c.height = Math.round(h * dpr);
+  const ctx = c.getContext('2d');
+  if (!ctx) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = colorCss('--texto-3', '#7A7599');
+  ctx.strokeStyle = colorCss('--borde-fuerte', '#4A4470');
+  ctx.font = '10px "Cascadia Mono", "Consolas", monospace';
+  ctx.textBaseline = 'top';
+  ctx.lineWidth = 1;
+  const { marcas } = marcasReglaOnda(v, w);
+  ctx.beginPath();
+  marcas.forEach((m) => {
+    const x = Math.round(m.x) + 0.5;
+    ctx.moveTo(x, h);
+    ctx.lineTo(x, m.mayor ? h - 9 : h - 4);
+  });
+  ctx.stroke();
+  marcas.forEach((m) => { if (m.mayor) ctx.fillText(m.etiqueta, Math.min(Math.round(m.x) + 3, w - 52), 0); });
+}
+
 function pintarControlesOnda(v) {
+  dibujarReglaOnda(v);
   const txt = $('ov-zoom');
   if (!txt) return;
   const z = v.zoom;

@@ -145,6 +145,20 @@ def _correr(w):
     w.evaluate_js("window.dispatchEvent(new KeyboardEvent('keydown', {key: '+', bubbles: true, cancelable: true}))")
     ok(esperar(w, "Math.abs(ventanaOnda().zoom - 1.5) < 1e-6", 5), "la tecla + acerca la onda (en solo audio no mueve el zoom de la línea de tiempo)")
     ok(js(w, "lt.zoom") == 1, "el zoom de la línea de tiempo quedó como estaba")
+    print("=== 6. la regla de tiempo ===")
+    ok(js(w, "etiquetaReglaOnda(3725.5, 1)") == "1:02:05" and js(w, "etiquetaReglaOnda(75.25, 0.01)") == "1:15,25" and js(w, "etiquetaReglaOnda(0, 10)") == "0:00",
+       "las etiquetas: horas, minutos, segundos y fracciones según el paso", str([js(w, "etiquetaReglaOnda(3725.5, 1)"), js(w, "etiquetaReglaOnda(75.25, 0.01)")]))
+    w.evaluate_js("ondaAplicarZoom(1)")
+    ok(esperar(w, "ventanaOnda().zoom === 1", 5), "(todo el audio de nuevo)")
+    r = js(w, "(() => { const m = marcasReglaOnda(ventanaOnda(), 800); return {paso: m.paso, n: m.marcas.length, mayores: m.marcas.filter((x) => x.mayor).length, primera: m.marcas[0].etiqueta}; })()")
+    ok(r["paso"] >= 10 and r["primera"] == "0:00" and 5 <= r["mayores"] <= 12, "los 120 s en 800 px: marcas cada 10 s o más, empieza en 0:00", str(r))
+    w.evaluate_js("ondaAplicarZoom(2400, 60, 0.5)")
+    ok(esperar(w, "Math.abs(ventanaOnda().largo - 0.05) < 0.001", 5), "(a 50 ms)")
+    r = js(w, "(() => { const m = marcasReglaOnda(ventanaOnda(), 800); return {paso: m.paso, n: m.marcas.length, etiquetas: m.marcas.filter((x) => x.mayor).map((x) => x.etiqueta)}; })()")
+    ok(r["paso"] <= 0.01 and 4 <= r["n"] <= 60 and all(__import__("re").match(r"^0:5[9]|^1:00", e) for e in r["etiquetas"]), "a 50 ms: marcas de milésimas alrededor de 1:00", str(r))
+    ok(js(w, "(() => { const c = document.getElementById('onda-regla'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++; return n; })()") > 50,
+       "y la regla está dibujada en pantalla")
+    w.evaluate_js("ondaAplicarZoom(1)")
     ok(not os.path.exists(os.path.join(RAIZ, "ultimo-error.log")), "no se escribió ultimo-error.log")
 
 

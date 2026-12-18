@@ -542,7 +542,8 @@ En lugar del visor vas a ver la **forma de onda** grande y el reloj. Desde ahí:
 
 - **Acercar la onda** para ver el detalle: con **+** y **−** (debajo de la onda), con la rueda del mouse (con **Mayús** se
   desplaza hacia los lados) o con las teclas **+**, **−** y **0** (ajustar). Cuando te acercás, Moviola vuelve a calcular la onda
-  de ese tramo, así que en un audio de horas podés llegar hasta ver la forma de cada ciclo. Una barrita debajo de la onda muestra
+  de ese tramo, así que en un audio de horas podés llegar hasta ver la forma de cada ciclo. Arriba de la onda hay una regla de
+  tiempo que cambia con el zoom (minutos y segundos; milésimas cuando te acercás mucho). Una barrita debajo de la onda muestra
   qué parte estás viendo: tocarla o arrastrarla te lleva a otro lugar. Al reproducir, la onda te sigue sola.
 - **Efectos sobre un tramo.** Marcá un tramo con **Entrada** y **Salida** (o arrastrá sobre la onda con **Mayús**) y, en
   **Tramo marcado**, aplicale **Silencio**, un **Fundido de entrada** o de **salida** (en todo el tramo), **Normalizar** (sube o baja

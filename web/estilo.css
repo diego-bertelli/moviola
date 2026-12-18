@@ -438,6 +438,8 @@ body {
 .tramo__botones { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .tramo__db { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--texto-2); }
 .tramo__db input { width: 64px; }
+#onda-regla { display: block; flex: 0 0 auto; width: 100%; height: 18px; margin-top: 10px; }
+#onda-regla + #onda-grande { margin-top: 2px; }
 #onda-grande-cursor { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; margin-left: -1px; background: var(--coral); pointer-events: none; }
 .panel-audio__tiempo {
   margin: 0;
