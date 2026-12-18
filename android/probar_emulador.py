@@ -131,6 +131,11 @@ def main():
     r = llamar("abrir", "/sdcard/DCIM/Camera/prueba.mp4")
     info = r.get("info") or r
     ok(not r.get("error") and info.get("ancho") == 640 and info.get("alto") == 360, "abre el video (FFmpeg de la app lo lee por la ruta)", str(r)[:200])
+    rec = llamar("recientes") or {}
+    ruta_rec = next((x.get("ruta") for x in rec.get("recientes", []) if str(x.get("ruta", "")).endswith("prueba.mp4")), None)
+    ok(ruta_rec is not None, "«Abiertos hace poco» lista el video que se abrió", str(rec)[:200])
+    mr = llamar("reciente_miniatura", ruta_rec or "/sdcard/DCIM/Camera/prueba.mp4") or {}
+    ok(str(mr.get("imagen", "")).startswith("data:image/jpeg;base64,/9j/"), "y le da miniatura (lo que ve la pantalla de inicio)", str(mr)[:200])
     s, _, d = pedir("GET", "frame?n=10&w=320")
     ok(s == 200 and d[:3] == b"\xff\xd8\xff" and len(d) > 1500, "entrega un cuadro (JPEG)", "HTTP %d, %d bytes" % (s, len(d)))
     ok(not llamar("editar_borrar_rango", 1.0, 2.0).get("error"), "borra un segundo")
