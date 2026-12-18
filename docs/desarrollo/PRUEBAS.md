@@ -22,7 +22,7 @@ La suite completa tarda unos 40 minutos en la PC de desarrollo y 45 en una máqu
 | Lectura de archivos | Formatos, cuadros por segundo variables, rotación, archivos truncados | `prueba_video`, `prueba_formatos`, `prueba_proxy`, `prueba_medios`, `prueba_rutas_raras` |
 | La API por HTTP | Llama al servidor como lo hace la página: errores, concurrencia, un trabajo a la vez | `prueba_edicion_api`, `prueba_exportar_api`, `prueba_concurrencia`, `prueba_trabajos`, `prueba_recientes_mini` |
 | La ventana real | Abre la interfaz y la maneja con clics y teclas. Son 29 archivos `*_app` | `prueba_app`, `prueba_edicion_app`, `prueba_exportar_app`, `prueba_fotos_app`, `prueba_arrastre_app` y otros |
-| Seguridad | Ataca al servidor y a la API con datos hostiles | `prueba_servidor`, `prueba_fuzz_api`, `prueba_auditoria`, `prueba_auditoria_fable`, `prueba_revision`, `prueba_privacidad`, `prueba_imagenes` |
+| Seguridad | Ataca al servidor y a la API con datos hostiles | `prueba_servidor`, `prueba_fuzz_api`, `prueba_auditoria`, `prueba_auditoria_123`, `prueba_revision`, `prueba_privacidad`, `prueba_imagenes` |
 | Funciones con IA | Con modelos y programas de mentira, cambiados por variables de entorno | `prueba_caras`, `prueba_fondo`, `prueba_objetos`, `prueba_separar`, `prueba_limpiar_voz`, `prueba_ia_imagen`, `prueba_traducir` |
 | Empaquetado | Arma el paquete y lo hace trabajar en un entorno hostil | `prueba_portatil`, `prueba_instalador`, `prueba_deb` |
 | Android, en una PC | El motor sin PyAV comparado contra PyAV, y Moviola arrancada como en el teléfono | `prueba_video_cli`, `prueba_cuadros`, `prueba_android_simulado`, `prueba_selector`, `prueba_capacidades` |

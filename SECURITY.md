@@ -17,7 +17,7 @@ Moviola es un proyecto personal sin garantía: se responde cuando se puede.
 - **FFmpeg solo lee archivos.** Sus entradas llevan `-protocol_whitelist file`. Esa lista NO alcanza a los filtros (un filtro como
   `amovie` podría abrir una dirección de red), así que la otra mitad de la regla es que **ningún texto del usuario ni del proyecto
   se escribe dentro del filtro**: los textos y archivos van a una carpeta de trabajo con nombres fijos, y cada valor de un proyecto
-  que se usa para armar el filtro se revisa contra su lista de valores. `pruebas/prueba_auditoria_fable.py` pone texto hostil en
+  que se usa para armar el filtro se revisa contra su lista de valores. `pruebas/prueba_auditoria_123.py` pone texto hostil en
   cada campo de texto de un proyecto y comprueba que no llega nunca al filtro.
 - **Variables de las pruebas.** Las pruebas cambian modelos y programas por otros de mentira con variables de entorno
   (`MOVIOLA_SEPARAR`, `MOVIOLA_DEEPFILTER`…). En la copia instalada y en la portátil esas variables se ignoran.
@@ -49,4 +49,4 @@ Moviola es un proyecto personal sin garantía: se responde cuando se puede.
 El modelo de amenazas, con cada defensa y la prueba que la comprueba, está en [`docs/desarrollo/AMENAZAS.md`](docs/desarrollo/AMENAZAS.md).
 
 Lo que se revisó y cómo está en [`docs/desarrollo/AUDITORIA-F8.md`](docs/desarrollo/AUDITORIA-F8.md) y en [`docs/desarrollo/DECISIONES.md`](docs/desarrollo/DECISIONES.md); las pruebas de regresión, en `pruebas/prueba_auditoria.py`,
-`pruebas/prueba_auditoria_fable.py`, `pruebas/prueba_fuzz_api.py`, `pruebas/prueba_servidor.py` y `pruebas/prueba_revision.py`.
+`pruebas/prueba_auditoria_123.py`, `pruebas/prueba_fuzz_api.py`, `pruebas/prueba_servidor.py` y `pruebas/prueba_revision.py`.

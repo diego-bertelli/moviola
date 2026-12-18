@@ -549,7 +549,7 @@ de cada decisión para que Diego pueda revisarla y revertirla.
   poco distinto se guarda con aviso; solo falla bajo la mitad de lo esperado (borrar un archivo bueno era peor que avisar).
   (5) Guardar con temporal + fsync + `os.replace` y `.bak` del anterior. (6) Quedaron afuera los arreglos grandes de forma
   (una clase de trabajo común, historial de deshacer más liviano, respuestas parciales, partir `app.py`) y fijar la versión
-  de yt-dlp, que pide bajar algo. · Prueba: `pruebas/prueba_auditoria_fable.py`. · Revertir: por hallazgo, cada uno es local.
+  de yt-dlp, que pide bajar algo. · Prueba: `pruebas/prueba_auditoria_123.py`. · Revertir: por hallazgo, cada uno es local.
 - 2026-12-04 · **Segunda pasada de la auditoría, aplicada.** Confirmó por ejecución S1, T2–T5 y C1 y sumó 18 hallazgos (N, W, B).
   (1) Ganchos de prueba (N7): no se sacaron del código (las pruebas los necesitan); `motor.gancho_de_prueba` los ignora cuando la
   carpeta tiene la marca del paquete portátil o de la instalación. (2) «Separar voz y música» (N2): el audio va a un archivo y se
@@ -558,7 +558,7 @@ de cada decisión para que Diego pueda revisarla y revertirla.
   existen; las «s» de medios y de frases de subtítulos van por separado. (4) FFmpeg 7 como mínimo (N4): se avisa, no se bloquea
   el programa entero (sin exportar igual se puede mirar y editar). (5) W1: `retomar` devuelve lo que devolvió la última apertura
   con el proyecto de ahora; no se rehace la apertura. (6) Copias de reproducción de a dos (N9): solo las de los otros videos; la
-  del principal no espera. · Prueba: `pruebas/prueba_auditoria_fable.py` (secciones S1 en cada campo, N4–N7, W1).
+  del principal no espera. · Prueba: `pruebas/prueba_auditoria_123.py` (secciones S1 en cada campo, N4–N7, W1).
 - 2026-12-04 · **yt-dlp con versión fija (mejora 20).** Diego pidió bajarlo y fijarlo. Se bajó 2026.11.23 (23,6 MB) a una carpeta
   aparte, se comprobó su SHA-256 contra el `SHA2-256SUMS` de esa versión y contra el que informa GitHub, y que responde
   `--version`. El instalador la baja de su dirección fija y la verifica con la suma escrita en el script. Se dejó `-YtdlpUltima`

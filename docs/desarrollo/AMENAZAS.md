@@ -28,7 +28,7 @@ Moviola defiende tres cosas: que nada salga de la computadora, que ningún archi
 | Amenaza | Defensa | Se comprueba en |
 | --- | --- | --- |
 | Una página ajena llama a la API | Llave al azar en la ruta. `Origin` y `Content-Type` en cada `POST` | `prueba_servidor` |
-| Una página ajena pide cuadros o medios | `Sec-Fetch-Site`, y la llave | `prueba_auditoria_fable`, `prueba_fotos_montadas` |
+| Una página ajena pide cuadros o medios | `Sec-Fetch-Site`, y la llave | `prueba_auditoria_123`, `prueba_fotos_montadas` |
 | Un dominio que apunta a `127.0.0.1` (*DNS rebinding*) | Se comprueba `Host` | `prueba_servidor`, `prueba_fuzz_api` |
 | La página carga código ajeno o manda datos afuera | Política CSP: solo el propio servidor. Además, la página no usa `innerHTML` ni `eval` | `prueba_servidor` y `prueba_app`, la política |
 | La página pide la miniatura de un archivo de afuera de las carpetas del teléfono | `selector_miniatura` usa la misma cerca que `selector_listar`: ni «..» ni un enlace simbólico la saltan. FFmpeg la arma con la lista de protocolos de siempre y un tiempo máximo; el caché no guarda el nombre del archivo | `prueba_miniaturas` |
@@ -44,9 +44,9 @@ Moviola defiende tres cosas: que nada salga de la computadora, que ningún archi
 
 | Amenaza | Defensa | Se comprueba en |
 | --- | --- | --- |
-| Un proyecto con texto que termina dentro del filtro de FFmpeg | Ningún texto del usuario se escribe en el filtro. Cada valor se revisa contra su lista | `prueba_auditoria_fable` |
+| Un proyecto con texto que termina dentro del filtro de FFmpeg | Ningún texto del usuario se escribe en el filtro. Cada valor se revisa contra su lista | `prueba_auditoria_123` |
 | Un video o un proyecto que hace que FFmpeg abra una dirección de red | Las entradas llevan `-protocol_whitelist file` | `prueba_revision`, `prueba_cuadros` |
-| Un proyecto con rutas de red | No se abre | `prueba_auditoria_fable` |
+| Un proyecto con rutas de red | No se abre | `prueba_auditoria_123` |
 | Un proyecto dañado o a medio escribir | Se valida entero antes de abrir. No cambia lo que está abierto | `prueba_auditoria`, `prueba_guardado` |
 | Nombres de archivo con caracteres raros | Los programas se lanzan con lista de argumentos, sin intérprete de comandos | `prueba_rutas_raras` |
 | En Android, salir de las carpetas permitidas | El selector resuelve enlaces y compara contra las raíces | `prueba_selector` |
@@ -59,9 +59,9 @@ Moviola defiende tres cosas: que nada salga de la computadora, que ningún archi
 | Amenaza | Defensa | Se comprueba en |
 | --- | --- | --- |
 | Una herramienta cambiada en el camino | Versión fija y suma SHA-256 de cada descarga. WebView2, con la firma de Microsoft | `prueba_instalador`, `prueba_deb` |
-| Un programa con el mismo nombre en la carpeta actual | Se ejecuta por ruta completa, nunca por nombre suelto | `prueba_revision`, `prueba_auditoria_fable` |
+| Un programa con el mismo nombre en la carpeta actual | Se ejecuta por ruta completa, nunca por nombre suelto | `prueba_revision`, `prueba_auditoria_123` |
 | Programas que quedan corriendo al cerrar | Se cierran con Moviola | `prueba_hijos` |
-| Alguien usa las variables de prueba para cambiar un programa por otro | Una copia instalada las ignora | `prueba_auditoria_fable` |
+| Alguien usa las variables de prueba para cambiar un programa por otro | Una copia instalada las ignora | `prueba_auditoria_123` |
 | Android: un modelo de subtítulos cambiado en el camino, o la página pide bajar otra cosa | `motor/componentes.py` solo baja lo que está en su catálogo: la dirección (con la revisión fija del repositorio), el tamaño y la suma SHA-256 están en el programa, los mismos del instalador; la página manda solo la clave. Siempre https, también después de una redirección. Lo que llega se instala solo si el tamaño y la suma coinciden; si no, se borra | `prueba_componentes` |
 | Android: ONNX Runtime para Android manda telemetría a Microsoft | Desde la 1.32 la biblioteca puede traer un `ContentProvider` que arranca solo con la app y manda datos de uso. El `AndroidManifest.xml` lo saca (`tools:node="remove"`, con el permiso `ACCESS_NETWORK_STATE`), `Onnx.java` pone `ORT_DISABLE_TELEMETRY` antes de cargar la biblioteca y llama a `setTelemetry(false)`, y el flujo de Actions falla si el APK todavía la nombra | El paso del flujo; sin correr en un teléfono |
 | Android: un modelo de IA cambiado en el camino | Lo mismo que los de subtítulos: catálogo fijo en el programa (`componentes.IA`), los mismos archivos, tamaños y sumas que el instalador de Linux, solo https; un componente de varios archivos (SAM 2) se comprueba archivo por archivo | `prueba_componentes` |

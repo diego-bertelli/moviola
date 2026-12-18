@@ -4,7 +4,7 @@
 # Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
 """Regresion de la auditoria de diciembre de 2026 (la 1.2.3 leida por otra cuenta de Claude). Sin ventana.
 
-Uso:  python -I pruebas/prueba_auditoria_fable.py
+Uso:  python -I pruebas/prueba_auditoria_123.py
 
 Cada parte cierra un hallazgo del informe: S1 (filtros de FFmpeg desde un .moviola ajeno), S2 (rutas de red), S3/S4 (servidor),
 T2 (deshacer despues de sacar un medio), T3/T5/T9 (la copia de recuperacion), T4 (la copia del proyecto sin objetos), T6 (cerrar
@@ -25,7 +25,7 @@ sys.path.insert(0, RAIZ)
 sys.path.insert(0, AQUI)
 os.chdir(RAIZ)
 os.environ["EDITOR_SIN_GPU"] = "1"
-DATOS = tempfile.mkdtemp(prefix="prueba-auditoria-fable-")
+DATOS = tempfile.mkdtemp(prefix="prueba-auditoria-123-")
 os.environ["EDITOR_AJUSTES"] = os.path.join(DATOS, "ajustes.json")
 
 import app  # noqa: E402
