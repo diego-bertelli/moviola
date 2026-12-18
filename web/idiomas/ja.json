@@ -1736,5 +1736,9 @@
  "Ese ajuste no es válido.": "この設定は無効です。",
  "No pude guardar el ajuste. {}": "設定を保存できませんでした。{}",
  "No pude guardar el ajuste.": "設定を保存できませんでした。",
- "No pude abrir el selector del sistema.": "システムのファイル選択を開けませんでした。"
+ "No pude abrir el selector del sistema.": "システムのファイル選択を開けませんでした。",
+ "Ruta de la carpeta": "フォルダーのパス",
+ "Más grandes primero": "大きい順",
+ "Ver en lista": "リスト表示",
+ "Ver en cuadrícula": "グリッド表示"
 }

@@ -677,6 +677,11 @@ de cada decisión para que Diego pueda revisarla y revertirla.
 - **Qué se puede recorrer:** las carpetas del usuario que da el sistema (no armadas a mano: con OneDrive, «Documentos» puede estar en
   otro lado), los discos locales y extraíbles, lo montado en Linux y la carpeta del proyecto. Se vuelve a preguntar en cada pedido (un
   pendrive que se enchufa después de abrir Moviola). Todo lo que resuelva afuera, o a una ruta de red, queda afuera.
+- **Mouse y teclado solo donde hacen falta.** En la PC un clic **marca** el archivo y se abre con doble clic, Enter o «Abrir» (en el
+  teléfono, tocar abre, como antes: ahí no hay doble toque). Las carpetas siguen entrando con un solo clic. Mientras el selector
+  está abierto ninguna tecla llega a los atajos del editor de atrás (`stopPropagation` en el diálogo): las flechas movían el
+  video. Soltar un archivo sobre el selector no pasa por el motor: la página lleva a su carpeta y lo marca, y el motor lo valida
+  al contestar como cualquier otra ruta; sin esto, lo soltado se abría en el editor detrás del diálogo.
 
 ## Linux y Deno (después de la 1.3.0, decisiones de Diego)
 

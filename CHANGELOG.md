@@ -23,8 +23,11 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   nada que se salga de esas carpetas (en Windows se comparan sin distinguir mayúsculas y se resuelven las uniones de carpetas). Avisa
   los nombres que Windows no acepta (`CON`, `NUL`, `COM1`…) y las rutas de más de 259 letras. Una carpeta con miles de archivos se
   dibuja de a tandas. Las fotos HEIC y las RAW de cámara (DNG, CR2, NEF, ARW…) también tienen miniatura, sacada de la imagen que
-  traen adentro; un audio muestra su tapa o, si no tiene, una nota con lo que dura. Falta todavía el mouse y el teclado (doble clic,
-  flechas, ruta escrita).
+  traen adentro; un audio muestra su tapa o, si no tiene, una nota con lo que dura. En la PC se maneja con el mouse y el teclado: un clic marca
+  y el doble clic (o Enter, o «Abrir») abre; las flechas, Inicio y Fin recorren la lista; Retroceso o Alt + flecha arriba suben;
+  escribir el principio de un nombre salta a él; Mayús + clic y Ctrl + A eligen varios; la ruta de arriba se puede escribir o
+  pegar; los archivos se ordenan por fecha, nombre o tamaño y se ven en cuadrícula o en lista; y un archivo que se suelta sobre el
+  selector se marca en su carpeta en lugar de abrirse en el editor que está detrás.
 - **«Abiertos hace poco» con miniaturas.** Cada video de la lista de la pantalla de inicio muestra un cuadro, cada proyecto el cuadro donde
   empieza su primer clip, y cada audio su tapa (o, si no trae, el dibujo de su onda). Si el video de un proyecto ya no está, la
   miniatura lo marca con un «?». En el teléfono la carpeta se lee simple («Cámara» en vez de `/storage/emulated/0/DCIM/Camera`). Solo se arma

@@ -1387,6 +1387,12 @@ window.addEventListener('drop', (e) => {
   const archivos = e.dataTransfer && e.dataTransfer.files;
   const archivo = archivos && archivos.length ? archivos[0] : null;
   const ruta = archivo && archivo.path ? archivo.path : '';
+  if (typeof selSoltaron === 'function' && selSoltaron(null)) {              // el selector de archivos está abierto: lo soltado va ahí, no al editor
+    const directas = archivos ? [...archivos].map((a) => a.path).filter(Boolean) : [];
+    if (directas.length) selSoltaron(directas);
+    else if (!window.__soltarEnPython) rutasSoltadas(archivos ? [...archivos] : []).then((r) => { if (r.rutas.length) selSoltaron(r.rutas); });
+    return;
+  }
   if (ruta) { (typeof pedirAbrir === 'function' ? pedirAbrir : abrir)(ruta); return; }      // pedirAbrir pregunta por los cambios sin guardar
   // En la ventana nativa la ruta la lee Python y abre el archivo por su cuenta.
   if (window.__soltarEnPython) return;
@@ -1447,6 +1453,7 @@ llamar('retomar').then((d) => {
 window.soltadosDesdePython = function (rutas) {
   el.zonaSuelta.hidden = true;
   if (!Array.isArray(rutas) || !rutas.length) return;
+  if (typeof selSoltaron === 'function' && selSoltaron(rutas)) return;          // con el selector de archivos abierto, lo soltado va al selector
   if (typeof soltarEnPanel === 'function' && soltarEnPanel(rutas)) return;
   window.abrirDesdePython(rutas[0]);
 };

@@ -1736,5 +1736,9 @@
  "Ese ajuste no es válido.": "该设置无效。",
  "No pude guardar el ajuste. {}": "无法保存设置。{}",
  "No pude guardar el ajuste.": "无法保存设置。",
- "No pude abrir el selector del sistema.": "无法打开系统文件选择器。"
+ "No pude abrir el selector del sistema.": "无法打开系统文件选择器。",
+ "Ruta de la carpeta": "文件夹路径",
+ "Más grandes primero": "最大的在前",
+ "Ver en lista": "以列表查看",
+ "Ver en cuadrícula": "以网格查看"
 }

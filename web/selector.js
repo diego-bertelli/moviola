@@ -16,9 +16,10 @@ const sel = {
   dlg: $('dlg-selector'), titulo: $('sel-titulo'), raices: $('sel-raices'), arriba: $('sel-arriba'), donde: $('sel-carpeta'),
   lista: $('sel-lista'), vacia: $('sel-vacia'), permiso: $('sel-permiso'), campo: $('sel-nombre-campo'), nombre: $('sel-nombre'), error: $('sel-error'),
   cancelar: $('sel-cancelar'), aceptar: $('sel-aceptar'), cuantos: $('sel-cuantos'), orden: $('sel-orden'), traer: $('sel-traer'),
-  sistema: $('sel-sistema'), truncada: $('sel-truncada'),
+  sistema: $('sel-sistema'), truncada: $('sel-truncada'), ruta: $('sel-ruta'), vista: $('sel-vista'),
+  pc: false, marcado: null, ancla: null, enLista: false, ordenado: 'fecha', enfocar: false, volverA: null, tipeo: '', tipeoPlazo: 0,
   pedido: null, carpeta: null, subir: null, elegidos: [], reemplazar: false, alTerminar: null, ocupado: false,
-  entradas: [], porFecha: true, pendientes: [], dibujadas: 0,
+  entradas: [], pendientes: [], dibujadas: 0,
   // las miniaturas: se piden solo para lo que se ve, de a pocas, y lo ya pedido se recuerda mientras Moviola está abierta
   minis: new Map(), cola: [], pidiendo: 0, tanda: 0, mirador: null
 };
@@ -41,11 +42,12 @@ function selTamano(bytes) {
 function selBotones() {
   const p = sel.pedido;
   if (!p) return;
-  sel.aceptar.hidden = p.modo === 'uno';
+  sel.aceptar.hidden = p.modo === 'uno' && !sel.pc;          // en el teléfono se toca el archivo; en la PC se marca y se abre con «Abrir» o doble clic
   sel.aceptar.textContent = p.modo === 'carpeta' ? 'Elegir esta carpeta' : p.modo === 'guardar' ? (sel.reemplazar ? 'Reemplazar' : 'Guardar') : 'Abrir';
-  sel.aceptar.disabled = sel.ocupado || (p.modo === 'varios' ? !sel.elegidos.length
+  sel.aceptar.disabled = sel.ocupado || (p.modo === 'varios' ? !sel.elegidos.length : p.modo === 'uno' ? !sel.marcado
     : p.modo === 'carpeta' ? !sel.carpeta : !sel.carpeta || !sel.nombre.value.trim());
   sel.arriba.disabled = sel.ocupado || !sel.carpeta;
+  sel.ruta.disabled = sel.ocupado;
   sel.traer.disabled = sel.ocupado;
   sel.sistema.disabled = sel.ocupado;
   const n = p.modo === 'varios' ? sel.elegidos.length : 0;      // puede haber elegidos en carpetas que ahora no se ven
@@ -142,6 +144,7 @@ function selFila(e) {
   const b = document.createElement('button');
   b.type = 'button';
   const conMini = selConMiniatura(e);
+  b.selRuta = e.ruta;
   b.className = 'sel__fila' + (e.carpeta ? ' sel__fila--carpeta' : '') + (conMini ? ' sel__fila--mini' : '');
   if (conMini) {
     li.className = 'sel__celda';
@@ -163,8 +166,10 @@ function selFila(e) {
     peso.textContent = selTamano(e.tamano) + (fecha ? ' · ' + fecha : '');
     b.appendChild(peso);
     if (sel.pedido.modo === 'varios') b.setAttribute('aria-pressed', sel.elegidos.includes(e.ruta) ? 'true' : 'false');
+    else if (sel.pedido.modo === 'uno' && sel.pc) b.setAttribute('aria-pressed', sel.marcado === e.ruta ? 'true' : 'false');
   }
-  b.addEventListener('click', () => { if (e.carpeta) selIr(e.ruta); else selTocarArchivo(e, b); });
+  b.addEventListener('click', (ev) => { if (e.carpeta) selIr(e.ruta); else selTocarArchivo(e, b, ev); });
+  if (!e.carpeta) b.addEventListener('dblclick', () => selDoble(e));
   li.appendChild(b);
   return li;
 }
@@ -174,8 +179,9 @@ async function selIr(carpeta) {
   sel.ocupado = true; selBotones();
   try { r = await llamar('selector_listar', [carpeta || null]); } catch (err) { r = { error: 'No pude leer esa carpeta.' }; }
   sel.ocupado = false;
-  if (!r || r.error) { selAviso((r && r.error) || 'No pude leer esa carpeta.'); selBotones(); return; }
+  if (!r || r.error) { selAviso((r && r.error) || 'No pude leer esa carpeta.'); sel.ruta.value = sel.carpeta || ''; selBotones(); return false; }
   selAviso('');
+  sel.pc = !!r.pc;
   sel.carpeta = r.carpeta; sel.subir = r.arriba; sel.reemplazar = false;      // lo elegido queda: se juntan cosas de varias carpetas
   sel.raices.textContent = '';
   (r.raices || []).forEach((raiz) => {
@@ -185,12 +191,15 @@ async function selIr(carpeta) {
     b.textContent = raiz.nombre;
     const adentro = !!r.carpeta && (selDentro(r.carpeta, raiz.ruta));
     b.setAttribute('aria-pressed', adentro ? 'true' : 'false');
-    b.addEventListener('click', () => selIr(raiz.ruta));
+    b.addEventListener('click', () => { sel.enfocar = true; selIr(raiz.ruta); });
     sel.raices.appendChild(b);
   });
   // la carpeta se muestra desde su raíz («Videos / Viaje»), no con la ruta entera del teléfono
   const raiz = (r.raices || []).find((x) => r.carpeta && (selDentro(r.carpeta, x.ruta)));
   sel.donde.textContent = raiz ? r.carpeta.slice(raiz.ruta.length).split(/[\\/]/).filter(Boolean).join(' / ') : '';
+  sel.donde.hidden = sel.pc;                            // en la PC se ve la ruta entera, y se puede escribir o pegar otra
+  sel.ruta.hidden = !sel.pc;
+  sel.ruta.value = r.carpeta || '';
   sel.entradas = r.carpeta ? r.entradas : (r.raices || []).map((x) => ({ nombre: x.nombre, ruta: x.ruta, carpeta: true, raiz: true }));
   selDibujar();
   // la aclaración del permiso es para cuando no se ve ningún archivo: con archivos a la vista le saca lugar a las miniaturas
@@ -200,26 +209,40 @@ async function selIr(carpeta) {
   // lo que Moviola no ve por su ruta (la nube, otra app, un proyecto traído de la PC) se busca con el selector de Android
   sel.traer.hidden = !r.traer || !sel.pedido || (sel.pedido.modo !== 'uno' && sel.pedido.modo !== 'varios');
   selBotones();
+  return true;
 }
 
 /* Dibuja lo que hay en la carpeta. Las carpetas van primero, por nombre; los archivos, los más nuevos primero (como la galería del
    teléfono) o por nombre, según el botón. Si hay fotos o videos se ven en cuadrícula, con su miniatura. */
 function selDibujar() {
+  const foco = document.activeElement;              // si estaba en la lista (o en nada), después de dibujar vuelve a quedar en la lista
+  const robar = sel.enfocar || sel.lista.contains(foco) || foco === document.body;
   sel.tanda++;                                       // lo que quedaba en la cola de la carpeta anterior ya no se pide
   sel.cola = [];
   if (sel.mirador) sel.mirador.disconnect();
   const carpetas = sel.entradas.filter((e) => e.carpeta);
   let archivos = sel.entradas.filter((e) => !e.carpeta);
-  if (sel.porFecha) archivos = archivos.slice().sort((a, b) => (b.fecha || 0) - (a.fecha || 0));      // el motor ya los manda por nombre
+  if (sel.ordenado === 'fecha') archivos = archivos.slice().sort((a, b) => (b.fecha || 0) - (a.fecha || 0));      // el motor ya los manda por nombre
+  else if (sel.ordenado === 'tamano') archivos = archivos.slice().sort((a, b) => (b.tamano || 0) - (a.tamano || 0));
   sel.lista.textContent = '';
-  sel.lista.classList.toggle('sel__lista--cuadricula', archivos.some(selConMiniatura));
+  const hayMinis = archivos.some(selConMiniatura);
+  sel.lista.classList.toggle('sel__lista--cuadricula', hayMinis && !sel.enLista);
   sel.pendientes = carpetas.concat(archivos);          // una carpeta con miles de archivos se dibuja de a tandas, mientras se baja
   sel.dibujadas = 0;
   selMasFilas();
   sel.vacia.hidden = sel.entradas.length > 0;
   sel.orden.hidden = archivos.length < 2;
-  sel.orden.textContent = sel.porFecha ? 'Más nuevos primero' : 'Por nombre';
+  sel.orden.textContent = sel.ordenado === 'fecha' ? 'Más nuevos primero' : sel.ordenado === 'tamano' ? 'Más grandes primero' : 'Por nombre';
+  sel.vista.hidden = !hayMinis;
+  sel.vista.textContent = sel.enLista ? 'Ver en cuadrícula' : 'Ver en lista';
   sel.lista.scrollTop = 0;
+  if (sel.pc && robar) {                             // con el teclado: el foco queda en la lista (o en la carpeta de la que se subió)
+    sel.enfocar = false;
+    const filas = selFilas();
+    const f = (sel.volverA && filas.find((b) => b.querySelector('.sel__nombre-fila').textContent === sel.volverA)) || filas[0];
+    sel.volverA = null;
+    if (f) f.focus();
+  }
 }
 
 const SEL_TANDA = 300;
@@ -236,14 +259,46 @@ function selDentro(carpeta, base) {
   return carpeta === base || carpeta.startsWith(base + '/') || carpeta.startsWith(base + '\\');
 }
 
-function selTocarArchivo(e, boton) {
+function selFilas() { return [...sel.lista.querySelectorAll('.sel__fila')]; }
+function selArchivos() { return selFilas().filter((b) => b.selRuta && !b.classList.contains('sel__fila--carpeta')); }
+
+function selMarcar(ruta) {
+  sel.marcado = ruta;
+  selArchivos().forEach((b) => b.setAttribute('aria-pressed', b.selRuta === ruta ? 'true' : 'false'));
+  selBotones();
+}
+
+function selTocarArchivo(e, boton, ev) {
   const p = sel.pedido;
-  if (p.modo === 'uno') { selContestar(e.ruta); return; }
+  if (p.modo === 'uno') { if (sel.pc) selMarcar(e.ruta); else selContestar(e.ruta); return; }
   if (p.modo === 'guardar') { sel.nombre.value = e.nombre; sel.reemplazar = false; selAviso(''); selBotones(); return; }
+  if (ev && ev.shiftKey && sel.ancla && sel.ancla !== e.ruta) {          // Mayús + clic: todo lo que hay entre el último que se tocó y este
+    const archivos = selArchivos();
+    const a = archivos.findIndex((b) => b.selRuta === sel.ancla), z = archivos.indexOf(boton);
+    if (a >= 0 && z >= 0) {
+      archivos.slice(Math.min(a, z), Math.max(a, z) + 1).forEach((b) => {
+        if (!sel.elegidos.includes(b.selRuta)) sel.elegidos.push(b.selRuta);
+        b.setAttribute('aria-pressed', 'true');
+      });
+      selBotones();
+      return;
+    }
+  }
+  sel.ancla = e.ruta;
   const i = sel.elegidos.indexOf(e.ruta);
   if (i >= 0) sel.elegidos.splice(i, 1); else sel.elegidos.push(e.ruta);
   boton.setAttribute('aria-pressed', i >= 0 ? 'false' : 'true');
   selBotones();
+}
+
+/* Doble clic en un archivo (solo en la PC): lo abre. Con varios, abre lo elegido más este. Para guardar, intenta guardar con ese nombre
+   (si ya existe, pide confirmar el reemplazo como siempre). */
+function selDoble(e) {
+  const p = sel.pedido;
+  if (!p || sel.ocupado || !sel.pc) return;
+  if (p.modo === 'uno') selContestar(e.ruta);
+  else if (p.modo === 'varios') { if (!sel.elegidos.includes(e.ruta)) sel.elegidos.push(e.ruta); selContestar(sel.elegidos.slice()); }
+  else if (p.modo === 'guardar' && !sel.aceptar.disabled) selAceptar();
 }
 
 async function selContestar(valor) {
@@ -304,14 +359,16 @@ async function selDelSistema() {
 function selAceptar() {
   const p = sel.pedido;
   if (!p) return;
-  if (p.modo === 'varios') selContestar(sel.elegidos.slice());
+  if (p.modo === 'uno') { if (sel.marcado) selContestar(sel.marcado); }
+  else if (p.modo === 'varios') selContestar(sel.elegidos.slice());
   else if (p.modo === 'carpeta') selContestar(sel.carpeta);
   else if (p.modo === 'guardar') selContestar({ carpeta: sel.carpeta, nombre: sel.nombre.value, reemplazar: sel.reemplazar });
 }
 
 function selMostrar(pedido) {
   return new Promise((listo) => {
-    sel.pedido = pedido; sel.alTerminar = listo; sel.elegidos = []; sel.reemplazar = false; sel.ocupado = false;
+    sel.pedido = pedido; sel.alTerminar = listo; sel.elegidos = []; sel.marcado = null; sel.ancla = null; sel.reemplazar = false; sel.ocupado = false;
+    sel.enfocar = true;
     sel.titulo.textContent = pedido.titulo;
     sel.campo.hidden = pedido.modo !== 'guardar';
     sel.nombre.value = pedido.modo === 'guardar' ? pedido.nombre || '' : '';
@@ -321,10 +378,22 @@ function selMostrar(pedido) {
   });
 }
 
-sel.orden.addEventListener('click', () => { sel.porFecha = !sel.porFecha; selDibujar(); });
+sel.orden.addEventListener('click', () => {
+  const ciclo = sel.pc ? ['fecha', 'nombre', 'tamano'] : ['fecha', 'nombre'];
+  sel.ordenado = ciclo[(ciclo.indexOf(sel.ordenado) + 1) % ciclo.length];
+  selDibujar();
+});
+sel.vista.addEventListener('click', () => { sel.enLista = !sel.enLista; selDibujar(); });
 sel.traer.addEventListener('click', selTraer);
 sel.sistema.addEventListener('click', selDelSistema);
-sel.arriba.addEventListener('click', () => selIr(sel.subir));         // desde una carpeta permitida vuelve al punto de partida
+// desde una carpeta permitida vuelve al punto de partida; el foco queda en la carpeta de la que se subió
+function selSubir() {
+  if (sel.arriba.disabled) return;
+  sel.volverA = sel.carpeta ? sel.carpeta.split(/[\\/]/).filter(Boolean).pop() : null;
+  sel.enfocar = true;
+  selIr(sel.subir);
+}
+sel.arriba.addEventListener('click', selSubir);
 sel.aceptar.addEventListener('click', selAceptar);
 sel.cancelar.addEventListener('click', () => selContestar(null));
 sel.dlg.addEventListener('cancel', (ev) => { ev.preventDefault(); selContestar(null); });      // Esc
@@ -333,6 +402,114 @@ sel.dlg.addEventListener('cancel', (ev) => { ev.preventDefault(); selContestar(n
 sel.dlg.addEventListener('close', () => { if (sel.pedido) selContestar(null); });
 sel.nombre.addEventListener('input', () => { sel.reemplazar = false; selAviso(''); selBotones(); });
 sel.nombre.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); if (!sel.aceptar.disabled) selAceptar(); } });
+
+/* La ruta de arriba (solo en la PC): se puede escribir o pegar otra carpeta y Enter. El motor sigue dejando pasar solo las permitidas. */
+sel.ruta.addEventListener('keydown', (ev) => {
+  if (ev.key !== 'Enter') return;
+  ev.preventDefault();
+  if (!sel.ocupado) { sel.enfocar = false; selIr(sel.ruta.value.trim()); }
+});
+
+/* El teclado (en la PC; en el teléfono las flechas y las letras no hacen daño). Con el selector abierto, ninguna tecla llega a los atajos
+   del editor que hay detrás (flechas = cuadro anterior, espacio = reproducir…). */
+const SEL_FLECHAS = ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
+
+function selMasHastaElFinal() { while (sel.dibujadas < sel.pendientes.length) selMasFilas(); }
+
+function selVecino(actual, tecla) {
+  const filas = selFilas();
+  const i = filas.indexOf(actual);
+  if (i < 0) return filas[0] || null;
+  if (tecla === 'Home') return filas[0];
+  if (tecla === 'End') { selMasHastaElFinal(); return selFilas().pop(); }
+  const enCuadricula = sel.lista.classList.contains('sel__lista--cuadricula');
+  if (tecla === 'ArrowLeft') return enCuadricula ? (filas[i - 1] || actual) : actual;
+  if (tecla === 'ArrowRight') {
+    if (!enCuadricula) return actual;
+    if (i === filas.length - 1 && sel.dibujadas < sel.pendientes.length) { selMasFilas(); return selFilas()[i + 1] || actual; }
+    return filas[i + 1] || actual;
+  }
+  const abajo = tecla === 'ArrowDown';
+  const r = actual.getBoundingClientRect();
+  let mejor = null, mejorDy = Infinity, mejorDx = Infinity;
+  filas.forEach((f) => {
+    const q = f.getBoundingClientRect();
+    const dy = abajo ? q.top - r.top : r.top - q.top;
+    if (dy < 4) return;                                   // en la misma fila, o del otro lado
+    const dx = Math.abs((q.left + q.width / 2) - (r.left + r.width / 2));
+    if (dy < mejorDy - 4 || (Math.abs(dy - mejorDy) <= 4 && dx < mejorDx)) { mejor = f; mejorDy = dy; mejorDx = dx; }
+  });
+  if (!mejor && abajo && sel.dibujadas < sel.pendientes.length) { selMasFilas(); return selVecino(actual, tecla); }
+  return mejor || actual;
+}
+
+/* Escribir el principio de un nombre salta al primero que empieza así (las letras seguidas, con menos de un segundo entre una y otra). */
+function selEscribir(letra) {
+  clearTimeout(sel.tipeoPlazo);
+  sel.tipeo += letra.toLowerCase();
+  sel.tipeoPlazo = setTimeout(() => { sel.tipeo = ''; }, 900);
+  const buscar = () => selFilas().find((b) => b.querySelector('.sel__nombre-fila').textContent.toLowerCase().startsWith(sel.tipeo));
+  let f = buscar();
+  while (!f && sel.dibujadas < sel.pendientes.length) { selMasFilas(); f = buscar(); }
+  if (f) f.focus();
+}
+
+function selEnter(boton) {
+  const p = sel.pedido;
+  if (!p || sel.ocupado) return;
+  if (boton.classList.contains('sel__fila--carpeta')) { boton.click(); return; }
+  const ruta = boton.selRuta;
+  if (p.modo === 'uno') selContestar(ruta);
+  else if (p.modo === 'varios') {
+    if (!sel.elegidos.includes(ruta)) { sel.elegidos.push(ruta); boton.setAttribute('aria-pressed', 'true'); selBotones(); }
+    selContestar(sel.elegidos.slice());
+  } else if (p.modo === 'guardar') { boton.click(); if (!sel.aceptar.disabled) selAceptar(); }
+}
+
+sel.dlg.addEventListener('keydown', (ev) => {
+  ev.stopPropagation();
+  const t = ev.target;
+  if (ev.altKey && ev.key === 'ArrowUp') { ev.preventDefault(); selSubir(); return; }
+  if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement) return;       // el nombre y la ruta tienen lo suyo
+  if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'a' && sel.pedido && sel.pedido.modo === 'varios') {
+    ev.preventDefault();
+    selMasHastaElFinal();
+    selArchivos().forEach((b) => { if (!sel.elegidos.includes(b.selRuta)) sel.elegidos.push(b.selRuta); b.setAttribute('aria-pressed', 'true'); });
+    selBotones();
+    return;
+  }
+  if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (ev.key === 'Backspace') { ev.preventDefault(); selSubir(); return; }
+  const enFila = t instanceof Element && t.classList.contains('sel__fila') && sel.lista.contains(t);
+  if (!enFila) return;
+  if (SEL_FLECHAS.includes(ev.key)) { ev.preventDefault(); const f = selVecino(t, ev.key); if (f) f.focus(); return; }
+  if (ev.key === 'Enter') { ev.preventDefault(); selEnter(t); return; }
+  if (ev.key.length === 1 && !(ev.key === ' ' && !sel.tipeo)) { ev.preventDefault(); selEscribir(ev.key); }
+});
+
+/* Archivos soltados sobre el selector abierto (PC): se va a su carpeta y quedan marcados, en vez de abrirse en el editor que hay detrás.
+   Sin argumentos útiles (null) solo dice si el selector está abierto. */
+window.selSoltaron = function (rutas) {
+  const p = sel.pedido;
+  if (!sel.dlg.open || !p) return false;
+  if (!Array.isArray(rutas) || !rutas.length || sel.ocupado) return true;
+  const lista = rutas.filter((r) => typeof r === 'string' && r);
+  if (!lista.length) return true;
+  const primera = lista[0];
+  let carpeta = primera.replace(/[\\/][^\\/]*$/, '');
+  if (/^[A-Za-z]:$/.test(carpeta)) carpeta += '\\';
+  else if (!carpeta) carpeta = '/';
+  (async () => {
+    if (p.modo === 'carpeta') { if (!(await selIr(primera))) await selIr(carpeta); return; }
+    if (p.modo === 'varios') lista.forEach((r) => { if (!sel.elegidos.includes(r)) sel.elegidos.push(r); });
+    else if (p.modo === 'uno') sel.marcado = primera;
+    if (!(await selIr(carpeta))) return;
+    if (p.modo === 'guardar') { sel.nombre.value = primera.split(/[\\/]/).pop(); sel.reemplazar = false; selBotones(); }
+    const b = selArchivos().find((x) => x.selRuta === primera);
+    if (b) b.scrollIntoView({ block: 'nearest' });
+  })();
+  return true;
+};
 
 /* Siempre hay un pedido «¿hay algún selector para mostrar?» esperando en el motor: contesta apenas alguien toca un «Elegir…»
    (o a los 20 s con «nada», y se vuelve a preguntar). Donde el selector es el del sistema contesta que no hay y esto termina. */

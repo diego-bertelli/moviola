@@ -1736,5 +1736,9 @@
  "Ese ajuste no es válido.": "Ce réglage n'est pas valide.",
  "No pude guardar el ajuste. {}": "Je n'ai pas pu enregistrer le réglage. {}",
  "No pude guardar el ajuste.": "Je n'ai pas pu enregistrer le réglage.",
- "No pude abrir el selector del sistema.": "Je n'ai pas pu ouvrir le sélecteur du système."
+ "No pude abrir el selector del sistema.": "Je n'ai pas pu ouvrir le sélecteur du système.",
+ "Ruta de la carpeta": "Chemin du dossier",
+ "Más grandes primero": "Les plus gros d'abord",
+ "Ver en lista": "Afficher en liste",
+ "Ver en cuadrícula": "Afficher en grille"
 }

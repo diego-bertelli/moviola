@@ -1736,5 +1736,9 @@
  "Ese ajuste no es válido.": "Ese ajuste no es válido.",
  "No pude guardar el ajuste. {}": "No pude guardar el ajuste. {}",
  "No pude guardar el ajuste.": "No pude guardar el ajuste.",
- "No pude abrir el selector del sistema.": "No pude abrir el selector del sistema."
+ "No pude abrir el selector del sistema.": "No pude abrir el selector del sistema.",
+ "Ruta de la carpeta": "Ruta de la carpeta",
+ "Más grandes primero": "Más grandes primero",
+ "Ver en lista": "Ver en lista",
+ "Ver en cuadrícula": "Ver en cuadrícula"
 }

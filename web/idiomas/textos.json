@@ -1736,5 +1736,9 @@
  "Ese ajuste no es válido.": "Selector de archivos de la PC",
  "No pude guardar el ajuste. {}": "Selector de archivos de la PC",
  "No pude guardar el ajuste.": "Selector de archivos de la PC",
- "No pude abrir el selector del sistema.": "Selector de archivos de la PC"
+ "No pude abrir el selector del sistema.": "Selector de archivos de la PC",
+ "Ruta de la carpeta": "Selector de archivos (PC): nombre del campo donde se escribe o pega la carpeta",
+ "Más grandes primero": "Selector de archivos: botón del orden (por tamaño)",
+ "Ver en lista": "Selector de archivos: botón que pasa de cuadrícula con miniaturas a lista",
+ "Ver en cuadrícula": "Selector de archivos: botón que pasa de lista a cuadrícula con miniaturas"
 }

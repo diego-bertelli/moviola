@@ -77,6 +77,22 @@ def tocar_fila(w, nombre):
                  " if (!b) return false; b.click(); return true; })()" % json.dumps(nombre))
 
 
+def tecla(w, tecla_, **mods):
+    """Una tecla sobre lo que tenga el foco (como si se apretara)."""
+    js(w, "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key: %s, bubbles: true, cancelable: true, altKey: %s, ctrlKey: %s}))"
+       % (json.dumps(tecla_), json.dumps(bool(mods.get("alt"))), json.dumps(bool(mods.get("ctrl")))))
+
+
+def con_el_foco(w):
+    """El nombre del renglón que tiene el foco, o el id de lo que lo tenga."""
+    return js(w, "(() => { const a = document.activeElement; const n = a && a.querySelector && a.querySelector('.sel__nombre-fila'); return n ? n.textContent : (a ? a.id : ''); })()")
+
+
+def sobre_fila(w, nombre, evento, extra="{}"):
+    return js(w, "(() => { const b = [...document.querySelectorAll('#sel-lista .sel__fila')].find((x) => x.querySelector('.sel__nombre-fila').textContent === %s);"
+                 " if (!b) return false; b.dispatchEvent(new MouseEvent(%s, Object.assign({bubbles: true}, %s))); return true; })()" % (json.dumps(nombre), json.dumps(evento), extra))
+
+
 def filas_son(w, esperadas, tiempo=10):
     como_js = json.dumps(esperadas, separators=(",", ":"), ensure_ascii=False)          # igual que JSON.stringify
     return esperar(w, "JSON.stringify(%s) === %s" % (FILAS, json.dumps(como_js)), tiempo)
@@ -105,7 +121,7 @@ def _correr(w, tel, api):
     ok(esperar(w, ABIERTO, 10), "«Abrir» muestra el selector de la página")
     ok(js(w, "document.getElementById('sel-titulo').textContent").startswith("Abrir"), "con su título", js(w, "document.getElementById('sel-titulo').textContent"))
     ok(js(w, RAICES) == ["Videos", "Descargas"] and filas_son(w, ["Videos", "Descargas"]), "empieza por las carpetas del teléfono", str(js(w, FILAS)))
-    ok(js(w, "document.getElementById('sel-arriba').disabled && document.getElementById('sel-aceptar').hidden"), "ahí no hay «carpeta de arriba», y para un solo archivo no hace falta botón (se toca el archivo)")
+    ok(js(w, "document.getElementById('sel-arriba').disabled"), "ahí no hay «carpeta de arriba»")
     tocar_fila(w, "Videos")
     ok(filas_son(w, ["Viaje", "clip 10.mp4", "clip 2.mp4"]), "Videos: la carpeta primero y los videos, el más nuevo antes", str(js(w, FILAS)))
     ok("MB" in js(w, "document.querySelector('#sel-lista .sel__peso').textContent") or "KB" in js(w, "document.querySelector('#sel-lista .sel__peso').textContent"), "cada archivo con su tamaño")
@@ -120,7 +136,10 @@ def _correr(w, tel, api):
     w.evaluate_js("[...document.querySelectorAll('#sel-raices button')][0].click()")
     ok(filas_son(w, ["Viaje", "clip 10.mp4", "clip 2.mp4"]), "los botones de arriba saltan de una carpeta del teléfono a otra")
     tocar_fila(w, "clip 2.mp4")
-    ok(esperar(w, "!" + ABIERTO, 10), "tocar un video cierra el selector")
+    ok(js(w, ABIERTO) and js(w, "document.getElementById('sel-aceptar').hidden") is False and js(w, "document.querySelector('#sel-lista .sel__fila[aria-pressed=true]') !== null"),
+       "en la PC tocar un video lo marca, sin abrirlo (se abre con «Abrir», Enter o doble clic)")
+    clic(w, "sel-aceptar")
+    ok(esperar(w, "!" + ABIERTO, 10), "«Abrir» abre el marcado y cierra el selector")
     ok(esperar(w, "S.proy && S.ruta && document.getElementById('cargando').hidden", 40), "y el video se abre")
     ok(js(w, "S.ruta") == real(os.path.join(movies, "clip 2.mp4")), "es el que se eligió", str(js(w, "S.ruta")))
 
@@ -245,8 +264,10 @@ def _correr(w, tel, api):
     ok(filas_son(w, ["Muchas", "Viaje", "clip 2.mp4", "clip 10.mp4"]) and js(w, "document.getElementById('sel-orden').textContent") == "Por nombre",
        "un toque y quedan por nombre (el 2 antes que el 10)", str(js(w, FILAS)))
     ok(esperar(w, CON_IMAGEN + " === 2", 10), "y las miniaturas ya pedidas no se piden de nuevo: aparecen enseguida")
+    clic(w, "sel-orden")                             # en la PC hay un orden más: por tamaño
+    ok(js(w, "document.getElementById('sel-orden').textContent") == "Más grandes primero", "otro toque y quedan por tamaño")
     clic(w, "sel-orden")
-    ok(filas_son(w, ["Muchas", "Viaje", "clip 10.mp4", "clip 2.mp4"]), "otro toque y vuelven por fecha")
+    ok(filas_son(w, ["Muchas", "Viaje", "clip 10.mp4", "clip 2.mp4"]), "y otro más, vuelven por fecha")
     w.evaluate_js("llamar = ((de_verdad) => (m, a) => { if (m === 'selector_miniatura') window.__minis = (window.__minis || 0) + 1; return de_verdad(m, a); })(llamar)")
     tocar_fila(w, "Muchas")
     ok(esperar(w, "document.querySelectorAll('#sel-lista .sel__fila').length === 60", 10) and js(w, FILAS)[0] == "foto 59.jpg", "una carpeta con 60 fotos, la más nueva arriba", str((js(w, FILAS) or [""])[0]))
@@ -348,7 +369,125 @@ def _correr(w, tel, api):
     finally:
         base._con_tk = original
         base.PREFIERE_EL_DEL_SISTEMA = False
+    _pc(w, tel, api, real)
     ok(not os.path.exists(os.path.join(RAIZ, "ultimo-error.log")), "no se escribió ultimo-error.log")
+
+
+def _pc(w, tel, api, real):
+    movies, descargas = os.path.join(tel, "Movies"), os.path.join(tel, "Download")
+    VIDEOS = ["Muchas", "Viaje", "clip 10.mp4", "clip 2.mp4"]
+    cuadro = lambda: js(w, "S.cuadro")
+
+    CUANTOS = "document.getElementById('sel-cuantos').textContent"
+    A_RAIZ = "(() => { const b = [...document.querySelectorAll('#sel-raices button')].find((x) => x.textContent === %s); if (!b) return false; b.click(); return true; })()"
+
+    def abrir_en_videos(boton="btn-abrir"):
+        clic(w, boton)
+        esperar(w, ABIERTO, 10)
+        js(w, A_RAIZ % json.dumps("Videos"))
+        listo = filas_son(w, VIDEOS) and esperar(w, "document.activeElement.classList.contains('sel__fila')", 5)
+        time.sleep(0.7)                                    # que termine todo lo que estaba en viaje
+        return listo
+
+    print("=== 9. en la PC: el teclado, el mouse y soltar archivos ===")
+    js(w, "window.__errores = []; window.addEventListener('error', (e) => window.__errores.push(e.message)); window.addEventListener('unhandledrejection', (e) => window.__errores.push(String(e.reason)))")
+    clic(w, "btn-abrir")
+    ok(esperar(w, ABIERTO, 10) and esperar(w, "document.activeElement.classList.contains('sel__fila')", 10), "«Abrir» muestra el selector, con el foco en la lista", con_el_foco(w))
+    js(w, A_RAIZ % json.dumps("Videos"))
+    ok(filas_son(w, VIDEOS) and esperar(w, "document.activeElement.classList.contains('sel__fila')", 5) and con_el_foco(w) == "Muchas", "al elegir una carpeta de arriba el foco pasa a su primer renglón", con_el_foco(w))
+    tecla(w, "ArrowDown")
+    ok(con_el_foco(w) == "Viaje", "flecha abajo baja un renglón", con_el_foco(w))
+    tecla(w, "ArrowUp")
+    ok(con_el_foco(w) == "Muchas", "flecha arriba, sube", con_el_foco(w))
+    antes = cuadro()
+    for k in ("ArrowRight", "ArrowLeft", "ArrowRight", "ArrowLeft"):
+        tecla(w, k)
+    ok(cuadro() == antes, "las flechas no mueven el video que hay detrás del selector", "%s -> %s" % (antes, cuadro()))
+    tecla(w, "Home")
+    tecla(w, "ArrowDown")
+    tecla(w, "Enter")
+    ok(filas_son(w, ["playa.mp4"]) and con_el_foco(w) == "playa.mp4", "Enter entra a la carpeta y el foco queda en su primer renglón", con_el_foco(w))
+    tecla(w, "Backspace")
+    ok(filas_son(w, VIDEOS) and con_el_foco(w) == "Viaje", "Retroceso sube, y el foco queda en la carpeta de la que se salió", con_el_foco(w))
+    tecla(w, "ArrowDown")
+    ok(con_el_foco(w) in ("clip 10.mp4", "clip 2.mp4"), "flecha abajo pasa de las carpetas a la primera fila de la cuadrícula", con_el_foco(w))
+    tecla(w, "End")
+    ok(con_el_foco(w) == "clip 2.mp4", "Fin va al último", con_el_foco(w))
+    tecla(w, "Home")
+    ok(con_el_foco(w) == "Muchas", "Inicio, al primero", con_el_foco(w))
+    for letra in "clip 2":
+        tecla(w, letra)
+    ok(con_el_foco(w) == "clip 2.mp4", "escribir «clip 2» salta al archivo que empieza así", con_el_foco(w))
+    tecla(w, "Enter")
+    ok(esperar(w, "!" + ABIERTO, 10) and esperar(w, "S.ruta === %s" % json.dumps(real(os.path.join(movies, "clip 2.mp4"))), 30), "Enter sobre un archivo lo abre", str(js(w, "S.ruta")))
+
+    ok(abrir_en_videos(), "(de nuevo en Videos)")
+    tecla(w, "ArrowUp", alt=True)
+    ok(filas_son(w, ["Videos", "Descargas"]), "Alt + flecha arriba también sube", str((js(w, FILAS), con_el_foco(w), js(w, "document.getElementById('sel-error').textContent"), js(w, "JSON.stringify([sel.ocupado, sel.arriba.disabled, sel.subir, sel.carpeta, sel.pc, window.__errores])"))))
+    clic(w, "sel-cancelar")
+    esperar(w, "!" + ABIERTO, 10)
+
+    ok(abrir_en_videos(), "(otra vez en Videos)")
+    ok(js(w, "document.getElementById('sel-ruta').hidden") is False and js(w, "document.getElementById('sel-ruta').value") == real(movies),
+       "arriba se ve la ruta entera, en un campo", js(w, "document.getElementById('sel-ruta').value"))
+    js(w, "document.getElementById('sel-ruta').value = %s" % json.dumps(os.path.join(movies, "Viaje")))
+    js(w, "document.getElementById('sel-ruta').dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true}))")
+    ok(filas_son(w, ["playa.mp4"]), "escribir o pegar una ruta y Enter lleva a esa carpeta", str((js(w, FILAS), js(w, "document.getElementById('sel-error').textContent"), js(w, "document.getElementById('sel-ruta').value"))))
+    js(w, "document.getElementById('sel-ruta').value = %s" % json.dumps(os.path.dirname(tel)))
+    js(w, "document.getElementById('sel-ruta').dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true}))")
+    ok(esperar(w, "!document.getElementById('sel-error').hidden", 10) and filas_son(w, ["playa.mp4"])
+       and js(w, "document.getElementById('sel-ruta').value") == real(os.path.join(movies, "Viaje")), "una ruta de afuera de las carpetas permitidas no entra, y el campo vuelve a la de siempre",
+       js(w, "document.getElementById('sel-ruta').value"))
+    clic(w, "sel-arriba")
+    ok(filas_son(w, VIDEOS), "(arriba, otra vez en Videos)")
+
+    ok(js(w, "document.getElementById('sel-orden').textContent") == "Más nuevos primero", "los más nuevos primero")
+    clic(w, "sel-orden")
+    ok(js(w, "document.getElementById('sel-orden').textContent") == "Por nombre", "después, por nombre")
+    clic(w, "sel-orden")
+    por_peso = sorted(["clip 10.mp4", "clip 2.mp4"], key=lambda n: -os.path.getsize(os.path.join(movies, n)))
+    ok(js(w, "document.getElementById('sel-orden').textContent") == "Más grandes primero" and filas_son(w, ["Muchas", "Viaje"] + por_peso), "y por tamaño (en la PC)", str(js(w, FILAS)))
+    clic(w, "sel-orden")
+    ok(js(w, "document.getElementById('sel-orden').textContent") == "Más nuevos primero", "y vuelta a empezar")
+
+    ok(js(w, "document.getElementById('sel-vista').hidden") is False and js(w, "document.getElementById('sel-lista').classList.contains('sel__lista--cuadricula')"),
+       "con miniaturas hay un botón para cambiar la vista, y arranca en cuadrícula")
+    clic(w, "sel-vista")
+    ok(not js(w, "document.getElementById('sel-lista').classList.contains('sel__lista--cuadricula')") and js(w, "document.getElementById('sel-vista').textContent") == "Ver en cuadrícula"
+       and js(w, "document.querySelectorAll('#sel-lista .sel__mini').length") == 2, "«Ver en lista»: una fila por archivo, con su miniatura chica", js(w, "document.getElementById('sel-vista').textContent"))
+    tecla(w, "ArrowDown")
+    clic(w, "sel-vista")
+    ok(js(w, "document.getElementById('sel-lista').classList.contains('sel__lista--cuadricula')"), "y se vuelve a la cuadrícula")
+
+    sobre_fila(w, "clip 10.mp4", "click")
+    ok(js(w, "document.getElementById('sel-aceptar').disabled") is False and js(w, ABIERTO), "(un clic marca)")
+    sobre_fila(w, "clip 2.mp4", "dblclick")
+    ok(esperar(w, "!" + ABIERTO, 10) and esperar(w, "S.ruta === %s" % json.dumps(real(os.path.join(movies, "clip 2.mp4"))), 30), "doble clic abre ese archivo", str(js(w, "S.ruta")))
+
+    ok(abrir_en_videos("btn-agregar-videos"), "(para sumar varios)")
+    sobre_fila(w, "clip 10.mp4", "click")
+    sobre_fila(w, "clip 2.mp4", "click", "{shiftKey: true}")
+    ok(esperar(w, CUANTOS + " === '2 elegidos'", 5), "Mayús + clic elige todo lo que hay entre uno y otro", str(js(w, CUANTOS)))
+    clic(w, "sel-cancelar")
+    esperar(w, "!" + ABIERTO, 10)
+    abrir_en_videos("btn-agregar-videos")
+    tecla(w, "a", ctrl=True)
+    ok(esperar(w, CUANTOS + " === '2 elegidos'", 5), "Ctrl + A elige todos los archivos de la carpeta (sin las carpetas)", str(js(w, CUANTOS)))
+    clic(w, "sel-cancelar")
+    esperar(w, "!" + ABIERTO, 10)
+
+    clic(w, "btn-abrir")
+    esperar(w, ABIERTO, 10)
+    filas_son(w, ["Videos", "Descargas"])
+    abierto = js(w, "S.ruta")
+    afuera_del_selector = js(w, "window.soltadosDesdePython([%s]); 1" % json.dumps(os.path.join(movies, "clip 10.mp4")))
+    time.sleep(1.0)
+    ok(esperar(w, "!!document.querySelector('#sel-lista .sel__fila[aria-pressed=true]')", 10) and filas_son(w, VIDEOS) and js(w, "S.ruta") == abierto,
+       "soltar un archivo con el selector abierto lo marca en su carpeta, sin abrirlo en el editor", str(js(w, "S.ruta")))
+    ok(js(w, "document.querySelector('#sel-lista .sel__fila[aria-pressed=true] .sel__nombre-fila').textContent") == "clip 10.mp4", "y es el que se soltó")
+    clic(w, "sel-aceptar")
+    cerro = esperar(w, "!" + ABIERTO, 10)
+    ok(cerro and esperar(w, "S.ruta === %s" % json.dumps(real(os.path.join(movies, "clip 10.mp4"))), 30), "«Abrir» lo abre", str((cerro, js(w, "S.ruta"), js(w, "document.getElementById('sel-error').textContent"))))
 
 
 def main():

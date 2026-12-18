@@ -1736,5 +1736,9 @@
  "Ese ajuste no es válido.": "Essa configuração não é válida.",
  "No pude guardar el ajuste. {}": "Não consegui salvar a configuração. {}",
  "No pude guardar el ajuste.": "Não consegui salvar a configuração.",
- "No pude abrir el selector del sistema.": "Não consegui abrir o seletor do sistema."
+ "No pude abrir el selector del sistema.": "Não consegui abrir o seletor do sistema.",
+ "Ruta de la carpeta": "Caminho da pasta",
+ "Más grandes primero": "Maiores primeiro",
+ "Ver en lista": "Ver em lista",
+ "Ver en cuadrícula": "Ver em grade"
 }

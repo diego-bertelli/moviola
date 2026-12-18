@@ -1736,5 +1736,9 @@
  "Ese ajuste no es válido.": "Недопустимая настройка.",
  "No pude guardar el ajuste. {}": "Не удалось сохранить настройку. {}",
  "No pude guardar el ajuste.": "Не удалось сохранить настройку.",
- "No pude abrir el selector del sistema.": "Не удалось открыть системный выбор файлов."
+ "No pude abrir el selector del sistema.": "Не удалось открыть системный выбор файлов.",
+ "Ruta de la carpeta": "Путь к папке",
+ "Más grandes primero": "Сначала самые большие",
+ "Ver en lista": "Показать списком",
+ "Ver en cuadrícula": "Показать сеткой"
 }

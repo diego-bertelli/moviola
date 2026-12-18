@@ -1736,5 +1736,9 @@
  "Ese ajuste no es válido.": "That setting isn't valid.",
  "No pude guardar el ajuste. {}": "I couldn't save the setting. {}",
  "No pude guardar el ajuste.": "I couldn't save the setting.",
- "No pude abrir el selector del sistema.": "I couldn't open the system file picker."
+ "No pude abrir el selector del sistema.": "I couldn't open the system file picker.",
+ "Ruta de la carpeta": "Folder path",
+ "Más grandes primero": "Largest first",
+ "Ver en lista": "View as list",
+ "Ver en cuadrícula": "View as grid"
 }

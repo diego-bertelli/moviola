@@ -1736,5 +1736,9 @@
  "Ese ajuste no es válido.": "Diese Einstellung ist ungültig.",
  "No pude guardar el ajuste. {}": "Die Einstellung konnte nicht gespeichert werden. {}",
  "No pude guardar el ajuste.": "Die Einstellung konnte nicht gespeichert werden.",
- "No pude abrir el selector del sistema.": "Die Dateiauswahl des Systems konnte nicht geöffnet werden."
+ "No pude abrir el selector del sistema.": "Die Dateiauswahl des Systems konnte nicht geöffnet werden.",
+ "Ruta de la carpeta": "Ordnerpfad",
+ "Más grandes primero": "Größte zuerst",
+ "Ver en lista": "Als Liste anzeigen",
+ "Ver en cuadrícula": "Als Raster anzeigen"
 }
