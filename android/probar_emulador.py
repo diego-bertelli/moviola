@@ -362,6 +362,9 @@ def main():
     ok(not falta, "no avisa que falte una letra", str(falta)[:160])
 
     print("=== transcribir lo que se dice (whisper dentro del APK) ===")
+    # El registro (logcat) del emulador se llena y tira las líneas viejas: la línea «no se duerme» puede perderse. Por eso se
+    # mira también el candado de energía vivo, mientras la transcripción trabaja.
+    retuvo = False
     if shutil.which("espeak-ng"):
         voz = os.path.join(tmp, "voz.wav")
         habla = "Hello world. This is a test of the subtitles on the phone."
@@ -381,6 +384,8 @@ def main():
             e = llamar("transcribir_estado")
             if e.get("estado") in ("listo", "error", "cancelado"):
                 break
+            if not retuvo:
+                retuvo = any("Moviola:trabajo" in l and "PARTIAL_WAKE_LOCK" in l for l in adb("shell", "dumpsys", "power").stdout.splitlines())
             time.sleep(2)
         texto = " ".join(str(f.get("texto", "")) for f in (e.get("frases") or [])).lower()
         ok(e.get("estado") == "listo" and any(x in texto for x in ("hello", "world", "test", "subtitle", "phone")), "transcribe lo que se dice",
@@ -390,8 +395,8 @@ def main():
 
     time.sleep(5)
     registro = adb("logcat", "-d", "-s", "Moviola").stdout
-    ok("no se duerme" in registro and "puede dormir" in registro, "mientras trabaja no deja dormir el teléfono, y al terminar lo suelta",
-       registro[-300:])
+    ok(("no se duerme" in registro or retuvo) and "puede dormir" in registro, "mientras trabaja no deja dormir el teléfono, y al terminar lo suelta",
+       "candado visto trabajando: %s; registro: %s" % (retuvo, registro[-300:]))
     # solo lo que está retenido AHORA: desde Android 13, «dumpsys power» trae además un historial con lo ya soltado
     retenido = [l.strip() for l in adb("shell", "dumpsys", "power").stdout.splitlines() if "Moviola:trabajo" in l and "PARTIAL_WAKE_LOCK" in l]
     ok(not retenido, "sin trabajos no queda reteniendo el procesador", str(retenido)[:300])
