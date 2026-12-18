@@ -97,8 +97,16 @@ def frecuencia_para(segundos: float, columnas: int) -> int:
     return int(min(FRECUENCIA_MAX, max(FRECUENCIA_MIN, quiero)))
 
 
-def picos_rango(ruta: str, desde: float, hasta: float, n: int) -> dict:
+def _juntar(a, b):
+    """Los picos de dos canales como si fueran uno: el mínimo de los mínimos y el máximo de los máximos, columna a columna."""
+    return [[min(x[0], y[0]), max(x[1], y[1])] for x, y in zip(a, b)]
+
+
+def picos_rango(ruta: str, desde: float, hasta: float, n: int, canales: int = 1) -> dict:
     """Los picos de un tramo del audio: {"picos": [[min, max], …], "desde", "hasta", "frecuencia"}.
+
+    Con `canales=2` decodifica en estéreo y además devuelve "canales": [izquierdo, derecho] (cada uno con sus columnas); "picos"
+    sigue siendo la mezcla de los dos (el máximo de ambos), para quien dibuje una sola onda. Un audio mono repite el mismo canal.
 
     Es el zoom real: `picos()` reparte todo el archivo en 2000 tramos (en un audio de una hora, 1,8 s por columna), y esto reparte
     solo [desde, hasta] segundos en `n` columnas, decodificando ese tramo con la frecuencia que haga falta. Lo que cae fuera del
@@ -109,6 +117,8 @@ def picos_rango(ruta: str, desde: float, hasta: float, n: int) -> dict:
             raise ValueError("el tramo tiene que ser dos números")
     if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= MAX_COLUMNAS:
         raise ValueError("las columnas van de 1 a %d" % MAX_COLUMNAS)
+    if canales not in (1, 2) or isinstance(canales, bool):
+        raise ValueError("los canales son 1 o 2")
     desde = max(0.0, float(desde))
     hasta = float(hasta)
     if hasta <= desde:
@@ -123,7 +133,7 @@ def picos_rango(ruta: str, desde: float, hasta: float, n: int) -> dict:
         herramienta("ffmpeg"), "-nostdin", "-hide_banner", "-v", "error",
         *SOLO_ARCHIVOS, "-ss", "%.6f" % desde, "-t", "%.6f" % (hasta - desde), "-i", ruta,
         "-vn", "-sn", "-dn",
-        "-ac", "1", "-ar", str(frec),
+        "-ac", str(canales), "-ar", str(frec),
         "-f", "s16le", "-",
     ]
     proceso = subprocess.run(orden, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -134,14 +144,21 @@ def picos_rango(ruta: str, desde: float, hasta: float, n: int) -> dict:
         if proceso.returncode != 0:
             raise RuntimeError("ffmpeg no devolvió audio de %s: %s" % (ruta, proceso.stderr.decode("utf-8", "replace").strip()[-400:]))
         return resultado                                    # el tramo cae pasado el final del archivo
+    paso = 2 * canales                                      # bytes por cuadro (una muestra s16 por canal)
     muestras = array.array("h")
-    muestras.frombytes(crudo[: len(crudo) - len(crudo) % 2])
+    muestras.frombytes(crudo[: len(crudo) - len(crudo) % paso])
     if sys.byteorder == "big":
         muestras.byteswap()
     # si el archivo termina antes de `hasta`, las columnas son solo del trozo que existe
-    util = len(muestras) / float(frec)
+    util = (len(muestras) // canales) / float(frec)
     resultado["hasta"] = min(hasta, desde + util)
-    resultado["picos"] = _agrupar(muestras, max(1, min(n, round(n * util / (hasta - desde)))))
+    columnas = max(1, min(n, round(n * util / (hasta - desde))))
+    if canales == 1:
+        resultado["picos"] = _agrupar(muestras, columnas)
+    else:
+        izq, der = _agrupar(muestras[0::2], columnas), _agrupar(muestras[1::2], columnas)
+        resultado["canales"] = [izq, der]
+        resultado["picos"] = _juntar(izq, der)
     return resultado
 
 

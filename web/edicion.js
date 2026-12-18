@@ -278,20 +278,22 @@ function dibujarPistaAudio(lienzo, pista, vista) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
 
-  const medio = Math.round(h / 2) + 0.5;
-  ctx.fillStyle = colorCss('--onda-cero', '#3E463A');
+  const cero = colorCss('--onda-cero', '#3E463A');
+  ctx.fillStyle = cero;
   ctx.fillRect(0, Math.round(h / 2), w, 1);
 
   const dur = Math.max(S.duracion, 1e-6);
   const v0 = vista ? vista.ini : 0;                              // sin ventana, todo el proyecto a lo ancho; con ella (la onda grande con zoom), solo ese tramo
   const esc = w / (vista ? vista.largo : dur);
-  const amp = (h / 2) - 2;
-  const grad = ctx.createLinearGradient(0, 0, 0, h);
   const alta = colorCss('--onda-alta', '#AABDA2');
   const baja = colorCss('--onda-baja', '#67775F');
-  grad.addColorStop(0, alta);
-  grad.addColorStop(0.5, baja);
-  grad.addColorStop(1, alta);
+  const degradado = (y0, y1) => {
+    const g = ctx.createLinearGradient(0, y0, 0, y1);
+    g.addColorStop(0, alta);
+    g.addColorStop(0.5, baja);
+    g.addColorStop(1, alta);
+    return g;
+  };
   const filo = colorCss('--filo', '#14170F');
   const lampara = colorCss('--coral', '#FF6D5A');
 
@@ -305,11 +307,17 @@ function dibujarPistaAudio(lienzo, pista, vista) {
     const sel = !!(S.sel && (S.sel.grupo === c.grupo || S.sel.clip === c.id));
 
     if (picos && picos.length && f) {
-      const P = picos.length;
       const largo = largoFuente(c);
       const ancho = Math.max(x1 - x0, 1e-6);
       ctx.globalAlpha = pista.silenciada ? 0.25 : 1;
-      ctx.fillStyle = grad;
+      // estéreo: el canal izquierdo arriba y el derecho abajo, cada uno con su línea de cero; si no, una sola onda
+      const carriles = bloque.canales ? [[bloque.canales[0], 0, h / 2], [bloque.canales[1], h / 2, h]] : [[picos, 0, h]];
+      carriles.forEach(([losPicos, y0, y1]) => {
+      const P = losPicos.length;
+      const medio = (y0 + y1) / 2;
+      const amp = (y1 - y0) / 2 - 2;
+      if (bloque.canales) { ctx.fillStyle = cero; ctx.fillRect(0, Math.round(medio), w, 1); }
+      ctx.fillStyle = degradado(y0, y1);
       for (let x = Math.max(0, Math.floor(x0)); x < Math.ceil(x1) && x < w; x++) {
         let f0 = clamp01((x - x0) / ancho);
         let f1 = clamp01((x + 1 - x0) / ancho);
@@ -322,7 +330,7 @@ function dibujarPistaAudio(lienzo, pista, vista) {
         let mx = 0;
         let mn = 0;
         for (let i = i0; i < i1; i++) {
-          const par = picos[i];
+          const par = losPicos[i];
           if (!par) continue;
           if (par[1] > mx) mx = par[1];
           if (par[0] < mn) mn = par[0];
@@ -334,6 +342,7 @@ function dibujarPistaAudio(lienzo, pista, vista) {
         const abajo = Math.min(1, -mn * g) * amp;
         ctx.fillRect(x, medio - arriba, 1, Math.max(1, arriba + abajo));
       }
+      });
       ctx.globalAlpha = 1;
     }
     // borde del clip
@@ -477,7 +486,7 @@ function pintarControlesOnda(v) {
 /** Los picos que sirven para dibujar este clip en la ventana: los del tramo si ya llegaron, y si no, los de siempre. */
 function bloqueDeOnda(c, f, vista, w) {
   const base = { picos: picosDe(c.fuente), s0: 0, span: f ? Math.max(f.duracion, 1e-6) : 1 };
-  if (!base.picos || !f || vista.zoom < 1.5) return base;             // sin acercarse, los 2000 picos alcanzan
+  if (!base.picos || !f) return base;                                  // aun sin acercarse se pide: así se sabe si el audio es estéreo y se dibujan los dos canales
   const vel = c.velocidad || 1;
   const t0 = Math.max(c.inicio, vista.ini);
   const t1 = Math.min(finClip(c), vista.fin);
@@ -490,7 +499,7 @@ function bloqueDeOnda(c, f, vista, w) {
   const b = c.desde + (c.reversa ? 1 - fa : fb) * largo;
   const densidad = w / (vista.largo * vel);                            // columnas por segundo de la fuente
   const hit = ondaVista.cache.find((k) => k.fid === c.fuente && k.s0 <= a + 1e-6 && k.s1 >= b - 1e-6 && k.cubre >= densidad * 0.7);
-  if (hit) return hit.picos.length ? { picos: hit.picos, s0: hit.s0, span: hit.s1 - hit.s0 } : base;
+  if (hit) return hit.picos.length ? { picos: hit.picos, canales: hit.canales, s0: hit.s0, span: hit.s1 - hit.s0 } : base;
   pedirPicosOnda(c.fuente, a, b, densidad, f.duracion);
   return base;
 }
@@ -512,15 +521,19 @@ async function vaciarColaOnda() {
   if (!S.soloAudio || !pedidos.length) return;
   await Promise.all(pedidos.map(async (p) => {
     let picos = [];
+    let canales = null;
     let s0 = p.s0;
     let s1 = p.s1;
     try {
       const r = await llamar('picos_rango', [p.fid, p.s0, p.s1, p.n]);
-      if (r && Array.isArray(r.picos)) { picos = r.picos; s0 = r.desde; s1 = r.hasta; }
+      if (r && Array.isArray(r.picos)) {
+        picos = r.picos; s0 = r.desde; s1 = r.hasta;
+        if (Array.isArray(r.canales) && r.canales.length === 2) canales = r.canales;     // audio estéreo: izquierdo y derecho por separado
+      }
     } catch (e) { /* queda con los picos de siempre */ }
     // si falló o vino vacío igual se anota (con picos vacíos): así no se pide una y otra vez lo mismo
     ondaVista.cache = ondaVista.cache.filter((k) => !(k.fid === p.fid && k.s0 === s0 && k.s1 === s1));
-    ondaVista.cache.push({ fid: p.fid, s0, s1, picos, cubre: p.cubre });
+    ondaVista.cache.push({ fid: p.fid, s0, s1, picos, canales, cubre: p.cubre });
     if (ondaVista.cache.length > 12) ondaVista.cache.shift();
   }));
   renderizarOndaGrande();

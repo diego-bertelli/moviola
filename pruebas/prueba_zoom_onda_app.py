@@ -185,6 +185,34 @@ def _correr(w):
     # y un dedo solo sigue siendo «ir a un lugar»
     dedos([("pointerdown", 33, 0.50), ("pointerup", 33, 0.50)])
     ok(esperar(w, "Math.abs(tiempoDe(S.cuadro) - (ventanaOnda().ini + ventanaOnda().largo / 2)) < 0.3", 5), "un dedo solo sigue llevando el cursor al lugar tocado")
+    print("=== 8. onda en estéreo ===")
+    # Filas con pintura en cada mitad de la onda grande, con el cursor y el borde fuera de la cuenta (una columna del medio)
+    medir = """(() => { const c = document.querySelector('#onda-grande canvas'); const x = Math.floor(c.width * 0.5); const h = c.height;
+        const d = c.getContext('2d').getImageData(x, 0, 1, h).data; let arriba = 0, abajo = 0;
+        for (let y = 0; y < h; y++) { if (d[y * 4 + 3] > 40) { if (y < h / 2) arriba++; else abajo++; } }
+        return {arriba, abajo, h}; })()"""
+    es = os.path.join(ex.TMP, "estereo-20.wav")
+    if not os.path.isfile(es):
+        ex.ffmpeg("-f", "lavfi", "-i", "sine=f=220:r=44100:d=20", "-f", "lavfi", "-i", "sine=f=330:r=44100:d=20", "-filter_complex",
+                  "[0]volume=8[a];[1]volume=1.2[b];[a][b]amerge=inputs=2", "-ar", "44100", es)
+    w.evaluate_js("abrir(" + json.dumps(es) + ")")
+    ok(esperar(w, "S.soloAudio === true && S.picos.length > 0 && S.duracion > 19", 60), "abre un audio estéreo (izquierdo fuerte, derecho flojo)")
+    ok(esperar(w, "ondaVista.cache.some((k) => k.canales)", 20), "la página pide el detalle y le llegan los dos canales", str(js(w, "ondaVista.cache.map((k) => !!k.canales)")))
+    time.sleep(0.4)
+    m = js(w, medir)
+    ok(m["arriba"] > 30 and m["abajo"] > 3 and m["arriba"] > m["abajo"] * 2.5, "se dibujan dos carriles: el de arriba (izquierdo) bastante más alto que el de abajo", str(m))
+    w.evaluate_js("ondaAplicarZoom(8)")
+    ok(esperar(w, "ventanaOnda().zoom === 8", 5), "(zoom 8)")
+    time.sleep(1.2)
+    m2 = js(w, medir)
+    ok(m2["arriba"] > m2["abajo"] * 2.5, "con zoom siguen los dos carriles", str(m2))
+    mono = os.path.join(ex.TMP, "tono-120.wav")
+    w.evaluate_js("abrir(" + json.dumps(mono) + ")")
+    ok(esperar(w, "S.soloAudio === true && S.duracion > 100 && ondaVista.cache.some((k) => k.picos.length)", 60), "abre uno mono")
+    ok(js(w, "(() => { const fid = S.proy.pistas.find((p) => p.tipo === 'audio').clips[0].fuente; const mios = ondaVista.cache.filter((k) => k.fid === fid && k.picos.length); return mios.length > 0 && mios.every((k) => !k.canales); })()"),
+       "el detalle del mono no trae canales: se dibuja una sola onda")
+    m3 = js(w, medir)
+    ok(abs(m3["arriba"] - m3["abajo"]) <= 6 and m3["arriba"] > 20, "y las dos mitades son simétricas (una sola onda centrada)", str(m3))
     w.evaluate_js("ondaAplicarZoom(1)")
     ok(not os.path.exists(os.path.join(RAIZ, "ultimo-error.log")), "no se escribió ultimo-error.log")
 

@@ -74,16 +74,30 @@ class MediosAPI:
             self.picos_fuentes[fid] = calculados
         return {'picos': calculados}
 
+    def _canales_de(self, ruta):
+        """Cuántos canales tiene el audio de un archivo (se averigua una vez por archivo). 0 si no se pudo saber."""
+        cache = self.__dict__.setdefault('_canales_cache', {})
+        if ruta not in cache:
+            try:
+                cache[ruta] = int(cuadros.datos_audio(ruta).get('canales') or 0)
+            except Exception:
+                cache[ruta] = 0
+        return cache[ruta]
+
     def picos_rango(self, fid, desde, hasta, n):
         """El zoom real de la onda: los picos de [desde, hasta] segundos de una fuente, en `n` columnas, decodificando solo ese tramo
-        (motor.audio.picos_rango). Los segundos son los de la fuente, no los de la linea de tiempo."""
+        (motor.audio.picos_rango). Los segundos son los de la fuente, no los de la linea de tiempo. Si la fuente es estéreo,
+        la respuesta trae además "canales": [izquierdo, derecho] para dibujar los dos."""
         with self._lock_proyecto:
             f = self.proyecto.fuentes.get(fid) if self.proyecto is not None and isinstance(fid, str) else None
             ruta = f['ruta'] if f else None
         if ruta is None:
             return {'error': 'Esa fuente no está en el proyecto.'}
         try:
-            return picos_en_rango(ruta, desde, hasta, n)
+            estereo = self._canales_de(ruta) >= 2
+            r = picos_en_rango(ruta, desde, hasta, n, 2 if estereo else 1)
+            r['fuente_canales'] = 2 if estereo else 1
+            return r
         except (ValueError, TypeError) as e:
             return {'error': str(e)}
         except Exception as e:

@@ -113,6 +113,23 @@ def main():
     ok(falla(w, 0, 7 * 3600, 100), "un tramo de más de 6 horas se rechaza")
     ok(falla(os.path.join(TMP, "no_existe.wav"), 0, 1, 100), "un archivo que no existe se rechaza")
 
+    # estéreo: el canal izquierdo fuerte y el derecho flojo se leen por separado
+    es = os.path.join(TMP, "estereo.wav")
+    ex.ffmpeg("-f", "lavfi", "-i", "sine=f=220:r=44100:d=4", "-f", "lavfi", "-i", "sine=f=440:r=44100:d=4", "-filter_complex",
+              "[0]volume=8[a];[1]volume=2[b];[a][b]amerge=inputs=2", "-ar", "44100", es)
+    r = audio.picos_rango(es, 0, 4, 100, 2)
+    ok(len(r.get("canales", [])) == 2 and all(len(c) == 100 for c in r["canales"]), "con canales=2 trae izquierdo y derecho, 100 columnas cada uno")
+    izq = max(p[1] for p in r["canales"][0])
+    der = max(p[1] for p in r["canales"][1])
+    ok(izq > 0.9 and 0.2 < der < 0.3, "el izquierdo llega a ~1 y el derecho a ~0,25", "%.2f %.2f" % (izq, der))
+    ok(max(p[1] for p in r["picos"]) > 0.9 and len(r["picos"]) == 100, "y «picos» sigue siendo la mezcla (el más alto de los dos)")
+    ok("canales" not in audio.picos_rango(es, 0, 4, 100), "sin pedirlo, la respuesta es la de siempre (sin canales)")
+    ok(falla(es, 0, 4, 100, 3), "tres canales se rechaza")
+    r = audio.picos_rango(es, 3.0, 9.0, 100, 2)
+    ok(len(r["canales"][0]) == len(r["canales"][1]) and 0 < len(r["canales"][0]) < 100, "pasado el final, los dos canales se recortan igual", str(len(r["canales"][0])))
+    mo = audio.picos_rango(w, 0, 2, 50, 2)
+    ok(len(mo["canales"]) == 2 and mo["canales"][0] == mo["canales"][1], "un audio mono pedido en estéreo repite el mismo canal")
+
     # una carpeta con coincidencia con picos(): el reparto de todo el archivo sigue igual
     todo = audio.picos(w, 2000)
     ok(len(todo["picos"]) == 2000, "picos() sigue repartiendo todo el archivo en 2000 tramos")
