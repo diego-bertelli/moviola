@@ -39,6 +39,7 @@ def ok(cond, etiqueta, extra=""):
 def main():
     import app
     api = app.API()
+    ok("reciente_miniatura" in api.metodos(), "la página puede pedirla (está en la tabla de métodos que abre la app)")
     video = os.path.join(TMP, "uno.mp4")
     ex.ffmpeg("-f", "lavfi", "-i", "testsrc=s=320x180:r=10:d=2", "-c:v", "libx264", "-pix_fmt", "yuv420p", video)
     otro = os.path.join(TMP, "otro.mp4")
