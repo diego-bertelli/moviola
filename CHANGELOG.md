@@ -13,6 +13,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   abrió en esa computadora está solo en la nube y leerlo lo baja entero; el selector pedía la miniatura (y la duración de los audios) de
   cada uno que se veía. Ahora, los archivos marcados como «sin conexión» (los atributos de OneDrive) no se leen: se ven con una nube y
   la aclaración «En la nube: se baja al abrirlo», y se abren igual. Lo mismo en «Abiertos hace poco».
+- **Linux: lo montado por la red ya no entra al selector.** Una carpeta de `/mnt`, `/media/$USER` o `/run/media/$USER` que en
+  realidad es un recurso de red (cifs, smb3, nfs, nfs4, sshfs, davfs…, según `/proc/self/mounts`) se salteaba solo en Windows. Ahora
+  tampoco aparece en Linux, ni un atajo que lleve a uno: Moviola no abre archivos por la red y recorrerlos con miniaturas era lento.
 
 ## [1.5.3] - 2026-12-18
 

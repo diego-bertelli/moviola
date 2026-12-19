@@ -11,7 +11,8 @@ misma lista con lo que el sistema dice que existe, no con rutas escritas a mano:
     sincroniza con la nube, «Documentos» puede estar en otro lado), y cada disco con su letra y su nombre («E: Grande»), también los extraíbles. Las
     unidades de red no entran: Moviola no abre archivos por la red (motor.proyecto.es_ruta_de_red).
   - Linux: la carpeta personal y las del usuario (~/.config/user-dirs.dirs: en castellano se llaman «Vídeos», «Imágenes»), y lo
-    que está montado en /media/$USER, /run/media/$USER y /mnt.
+    que está montado en /media/$USER, /run/media/$USER y /mnt, menos lo que es de la red (cifs, nfs, sshfs…, según
+    /proc/self/mounts): igual que en Windows, Moviola no abre archivos por la red y una miniatura por la red es lenta.
 
 Los nombres de las carpetas del usuario son los de siempre en castellano («Videos», «Descargas»…): la página los traduce igual
 que en el teléfono. Los discos y los montajes llevan su nombre propio.
@@ -20,6 +21,12 @@ que en el teléfono. Los discos y los montajes llevan su nombre propio.
 from __future__ import annotations
 
 import os
+import re
+
+# Sistemas de archivos que viven en otra máquina (lo que en /proc/self/mounts va en la tercera columna). 9p no está: WSL lo usa para
+# los discos de Windows, que son locales.
+_DE_RED = frozenset(("cifs", "smb3", "smbfs", "nfs", "nfs4", "fuse.sshfs", "sshfs", "davfs", "fuse.davfs", "fuse.davfs2", "ceph",
+                     "fuse.ceph", "glusterfs", "fuse.glusterfs"))
 
 # (nombre en la lista, KNOWNFOLDERID de Windows, clave de ~/.config/user-dirs.dirs)
 _DEL_USUARIO = (
@@ -113,7 +120,8 @@ def _discos():
 
 # ------------------------------------------------------------------ Linux
 
-def _linux():
+def _linux(bases=None, montajes="/proc/self/mounts"):
+    """Las carpetas de partida de Linux. `bases` y `montajes` son para las pruebas: dónde buscar lo montado y de dónde leer qué es de red."""
     casa = os.path.expanduser("~")
     salida = [("Carpeta personal", casa)]
     usuarias = _user_dirs(casa)
@@ -122,15 +130,40 @@ def _linux():
         if ruta and os.path.normcase(os.path.realpath(ruta)) != os.path.normcase(os.path.realpath(casa)):
             salida.append((nombre, ruta))
     usuario = os.environ.get("USER") or os.path.basename(casa)
-    for base in ("/media/" + usuario, "/run/media/" + usuario, "/mnt"):
+    de_red = _montajes_de_red(montajes)
+    for base in (bases if bases is not None else ("/media/" + usuario, "/run/media/" + usuario, "/mnt")):
         try:
             hijos = sorted(os.listdir(base))
         except OSError:
             continue
         for h in hijos:
-            if not h.startswith("."):
+            if not h.startswith(".") and not _es_de_red(os.path.join(base, h), de_red):
                 salida.append((h, os.path.join(base, h)))
     return salida
+
+
+def _montajes_de_red(archivo="/proc/self/mounts"):
+    """Los puntos de montaje que son de la red (cifs, nfs, sshfs…), según /proc/self/mounts. [] si no se puede leer (otro sistema)."""
+    salida = []
+    try:
+        with open(archivo, encoding="utf-8", errors="replace") as f:
+            for linea in f:
+                partes = linea.split()
+                if len(partes) >= 3 and partes[2] in _DE_RED:
+                    # el archivo escribe el espacio, el tabulador, el salto de línea y la barra invertida como \040, \011, \012 y \134
+                    salida.append(re.sub(r"\\([0-7]{3})", lambda m: chr(int(m.group(1), 8)), partes[1]))
+    except OSError:
+        pass
+    return salida
+
+
+def _es_de_red(ruta, montajes):
+    """True si `ruta` es un punto de montaje de red o está adentro de uno (resuelve los enlaces: un atajo en /mnt a un NAS también)."""
+    try:
+        real = os.path.realpath(ruta).replace(os.sep, "/")          # en Linux no cambia nada; en Windows deja correr la prueba
+    except (OSError, ValueError):
+        return False
+    return any(m.strip("/") and (real == m.rstrip("/") or real.startswith(m.rstrip("/") + "/")) for m in montajes)
 
 
 def _user_dirs(casa):

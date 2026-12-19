@@ -65,6 +65,42 @@ def main():
        "una que es la personal misma no se repite")
     ok(os.path.basename(dict(lista)["Videos"]) == "Vídeos", "y la ruta es la real, con su nombre")
     ok(carpetas._user_dirs(os.path.join(TMP, "no-hay")) == {}, "sin user-dirs.dirs no falla")
+    # lo montado por la red no entra (se lee un /proc/self/mounts de mentira: corre en cualquier sistema)
+    mnt = os.path.join(TMP, "mnt")
+    for d in ("disco", "nas", "nube sshfs", "usb", "atajo-al-nas-destino", ".oculta"):
+        os.makedirs(os.path.join(mnt, d))
+    afuera = os.path.join(TMP, "afuera-nas")
+    os.makedirs(afuera)
+    enlace = os.path.join(mnt, "atajo")
+    try:
+        os.symlink(afuera, enlace)
+        con_enlace = True
+    except OSError:
+        con_enlace = False                                           # Windows sin privilegio para enlaces simbólicos
+    real = lambda p: os.path.realpath(p).replace("\\", "/")           # noqa: E731
+    lineas = ["/dev/sda1 / ext4 rw 0 0",
+              "//servidor/pelis %s cifs rw 0 0" % real(os.path.join(mnt, "nas")),
+              "usuario@host:/datos %s fuse.sshfs rw 0 0" % real(os.path.join(mnt, "nube sshfs")).replace(" ", "\\040"),
+              "servidor:/export %s nfs4 rw 0 0" % real(afuera),
+              "/dev/sdb1 %s vfat rw 0 0" % real(os.path.join(mnt, "usb")),
+              "tmpfs /run tmpfs rw 0 0",
+              "malformada",
+              "//otro/recurso / cifs rw 0 0"]                         # un montaje de red en «/»: no se toma por todo el disco
+    falso = os.path.join(TMP, "mounts")
+    with open(falso, "w", encoding="utf-8") as f:
+        f.write("\n".join(lineas) + "\n")
+    de_red = carpetas._montajes_de_red(falso)
+    ok(de_red == [real(os.path.join(mnt, "nas")), real(os.path.join(mnt, "nube sshfs")), real(afuera), "/"],
+       "se leen los montajes de red (cifs, sshfs, nfs4), con el espacio escapado como \\040, y no los de disco ni tmpfs", str(de_red))
+    nombres = [n for n, _ in carpetas._linux(bases=[mnt], montajes=falso)]
+    esperados = {"disco", "usb", "atajo-al-nas-destino"}
+    ok("nas" not in nombres and "nube sshfs" not in nombres, "lo montado por red (cifs, sshfs) no aparece entre las carpetas de partida", str(nombres))
+    if con_enlace:
+        ok("atajo" not in nombres, "ni un atajo que lleva a un montaje de red", str(nombres))
+    ok(set(nombres) >= esperados and ".oculta" not in nombres, "y lo demás (discos, un pendrive) sí; las ocultas no", str(nombres))
+    ok(carpetas._montajes_de_red(os.path.join(TMP, "no-hay")) == [] and carpetas._es_de_red("/mnt/x", ["/"]) is False,
+       "sin /proc/self/mounts no falla (otro sistema), y un montaje de red en «/» no deja a todo el disco afuera")
+    ok("disco" in [n for n, _ in carpetas._linux(bases=[mnt], montajes=os.path.join(TMP, "no-hay"))], "sin poder leer los montajes, no se saca nada")
     print("  (lo de Windows no corre en este sistema)" if os.name != "nt" else "  (los discos y las carpetas conocidas de Linux no corren en Windows; sí su lector de user-dirs.dirs)")
 
 

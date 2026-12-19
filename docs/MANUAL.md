@@ -197,7 +197,7 @@ ven con su miniatura; un audio sin tapa muestra una nota y cuánto dura.
 
 - **Dónde empieza.** Arriba están los botones de las carpetas de siempre (Escritorio, Documentos, Videos, Imágenes, Música,
   Descargas), los discos de la computadora y, si hay un proyecto abierto, su carpeta. Un pendrive que enchufes después aparece la
-  próxima vez que abras el selector. Las unidades de red no se muestran.
+  próxima vez que abras el selector. Las unidades de red no se muestran (en Linux tampoco lo montado por la red: cifs, nfs, sshfs…).
 - **Elegir.** Un clic marca el archivo y **Abrir** (o doble clic, o Enter) lo abre. Una carpeta se entra con un clic. Para sumar
   varios, tocá cada uno, o **Mayús + clic** para un tramo de la lista, o **Ctrl + A** para todos los de la carpeta.
 - **La ruta.** El campo de arriba muestra dónde estás: podés escribir o pegar otra carpeta y apretar Enter.
