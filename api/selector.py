@@ -24,7 +24,9 @@ from __future__ import annotations
 import os
 import re
 import threading
+import time
 
+from motor.carpetas import esta_en_red
 from motor.miniaturas import atributos_en_la_nube, solo_en_la_nube
 from motor.proyecto import es_ruta_de_red
 
@@ -87,7 +89,7 @@ def oculto_en_windows(entrada):
 
 
 class SelectorEnPagina:
-    def __init__(self, carpetas, windows=None, rearmar=None):
+    def __init__(self, carpetas, windows=None, rearmar=None, montajes=None):
         """carpetas: [(nombre, ruta)] o [(nombre, ruta, clases)] — lo único que se puede recorrer. Las que no existen se saltean.
 
         clases dice qué se puede CREAR en esa carpeta: nada o "todo" = cualquier archivo; si no, palabras entre "video", "audio"
@@ -96,6 +98,8 @@ class SelectorEnPagina:
         por ejemplo). Abrir no tiene esa restricción: esto solo se mira al GUARDAR."""
         self.windows = (os.name == "nt") if windows is None else bool(windows)       # reglas de nombres y de ocultos de Windows
         self._rearmar = rearmar      # () -> carpetas: en la PC se vuelve a preguntar en cada pedido (un pendrive que se enchufó)
+        self._montajes = montajes    # () -> puntos de montaje de red (Linux): una carpeta que lo es no se muestra ni se entra, aunque esté adentro de una local
+        self._montajes_ultimos = (0.0, [])
         self.raices = []
         self._crea = {}              # carpeta real -> None (cualquier archivo) o el conjunto de clases que acepta
         self._poner_raices(carpetas)
@@ -210,6 +214,7 @@ class SelectorEnPagina:
             return {"error": "No pude leer esa carpeta."}
         carpetas, archivos = [], []
         truncada = False
+        montados = set(self._de_red())                      # las carpetas de `real` que son un montaje de red no se muestran
         try:
             with os.scandir(real) as it:
                 for e in it:
@@ -220,7 +225,7 @@ class SelectorEnPagina:
                         # archivo de una carpeta de miles era lo que más tardaba.
                         enlace = e.is_symlink() or bool(getattr(e, "is_junction", lambda: False)())
                         if e.is_dir():
-                            if not enlace or self._dentro(e.path):
+                            if (not enlace or self._dentro(e.path)) and os.path.join(real, e.name).replace(os.sep, "/") not in montados:
                                 carpetas.append({"nombre": e.name, "ruta": os.path.join(real, e.name), "carpeta": True})
                         elif e.is_file() and modo != "carpeta" and (not enlace or self._dentro(e.path)):
                             extension = os.path.splitext(e.name)[1].lower()
@@ -312,6 +317,20 @@ class SelectorEnPagina:
 
     # ------------------------------------------------------------ por dentro
 
+    def _de_red(self):
+        """Los puntos de montaje de red de ahora, leídos como mucho cada 2 segundos (un enlace por entrada de una carpeta no puede leer el
+        archivo de montajes cada vez)."""
+        if self._montajes is None:
+            return []
+        ahora = time.monotonic()
+        if ahora - self._montajes_ultimos[0] > 2.0:
+            try:
+                lista = list(self._montajes())
+            except (OSError, ValueError):
+                lista = []
+            self._montajes_ultimos = (ahora, lista)
+        return self._montajes_ultimos[1]
+
     def _dentro(self, ruta):
         """La ruta real si queda dentro de alguna de las carpetas permitidas; si no, None."""
         if not isinstance(ruta, str) or not ruta or "\x00" in ruta or not os.path.isabs(ruta):
@@ -321,6 +340,8 @@ class SelectorEnPagina:
         real = os.path.realpath(ruta)
         if es_ruta_de_red(real):
             return None                                      # un enlace o una unidad de red que resuelve a \\servidor\recurso
+        if esta_en_red(real, self._de_red()):
+            return None                                      # Linux: un montaje de red (rclone, nfs, sshfs…) adentro de una carpeta local
         comparable = os.path.normcase(real)                  # en Windows, «C:\Videos» y «c:\videos» son la misma carpeta
         for _, raiz in self.raices:
             r = os.path.normcase(raiz)
@@ -420,7 +441,7 @@ def selector_de_la_pc(api):
                 break
         return carpetas.de_partida(extra)
 
-    return SelectorEnPagina(partida(), rearmar=partida)
+    return SelectorEnPagina(partida(), rearmar=partida, montajes=None if os.name == "nt" else carpetas.montajes_de_red)
 
 
 class SelectorAPI:

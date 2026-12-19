@@ -4,6 +4,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+### Corregido
+- **Linux: las nubes montadas con rclone, s3fs y gcsfuse tampoco entran al selector** (se sumaron a cifs, nfs, sshfs y davfs). Abrir un
+  archivo ahí lo baja entero, igual que con OneDrive en Windows.
+- **Linux: un montaje de red adentro de una carpeta común ya no se puede recorrer.** El filtro solo miraba las carpetas de partida
+  (`/mnt`, `/media/$USER`, `/run/media/$USER`): un montaje remoto metido adentro de una de ellas (o de la carpeta personal) se veía y se
+  abría entrando por la de arriba, con miniaturas. Ahora esa carpeta no se muestra, no se entra, y lo que tiene adentro no se puede
+  elegir ni pedirle la miniatura (tampoco por un atajo). La lista de montajes se lee cada 2 segundos como mucho.
+
 ## [1.5.4] - 2026-12-18
 
 Arreglos de la auditoría de la 1.5.3 en Linux (el selector de archivos). Sin funciones nuevas.

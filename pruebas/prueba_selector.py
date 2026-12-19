@@ -324,6 +324,48 @@ def seccion_nube():
         print("  (la prueba con el atributo de Windows de verdad solo corre en Windows)")
 
 
+def seccion_montajes():
+    """Linux: un montaje de red (rclone, nfs, sshfs…) que está ADENTRO de una carpeta local no se muestra ni se entra: leerlo con
+    miniaturas baja cada archivo. Se prueba en cualquier sistema con una lista de montajes de mentira."""
+    print("=== 12. montajes de red adentro de una carpeta local ===")
+    base = os.path.join(TMP, "montajes", "mnt")
+    local = os.path.join(base, "local")
+    remoto = os.path.join(base, "nube")                       # un montaje de red metido adentro de la carpeta local «base»
+    os.makedirs(os.path.join(local, "sub"))
+    os.makedirs(remoto)
+    for ruta, nombre in ((local, "propio.mp4"), (remoto, "ajeno.mp4")):
+        with open(os.path.join(ruta, nombre), "wb") as f:
+            f.write(b"x" * 64)
+    real = os.path.realpath
+    montajes = [real(remoto).replace(os.sep, "/")]
+    s = selector.SelectorEnPagina([("Base", base)], montajes=lambda: list(montajes))
+    r = s.listar(base)
+    nombres = [e["nombre"] for e in r["entradas"]]
+    ok("local" in nombres and "nube" not in nombres, "la carpeta que es un montaje de red no se muestra en la lista de su carpeta de arriba", str(nombres))
+    ok(s.listar(remoto).get("error") and s.listar(os.path.join(remoto, "x")).get("error"), "y no se puede entrar, ni a lo que tiene adentro")
+    ok(s.archivo_permitido(os.path.join(remoto, "ajeno.mp4")) is None, "ni pedirle la miniatura a un archivo de adentro")
+    ok(s.archivo_permitido(os.path.join(local, "propio.mp4")) is not None, "pero lo local de al lado sí se abre")
+    ok(s.listar(local)["entradas"] != [], "y la carpeta local se lista igual")
+    try:
+        os.symlink(remoto, os.path.join(local, "atajo"))
+        hay_enlace = True
+    except OSError:
+        hay_enlace = False                                  # Windows sin privilegio para enlaces simbólicos
+    if hay_enlace:
+        s2 = selector.SelectorEnPagina([("Base", base)], montajes=lambda: list(montajes))
+        ok("atajo" not in [e["nombre"] for e in s2.listar(local)["entradas"]], "un atajo que lleva al montaje tampoco se muestra")
+        ok(s2.listar(os.path.join(local, "atajo")).get("error"), "ni se entra por él")
+    # sin montajes de red (Windows, o un sistema sin /proc/self/mounts) no cambia nada
+    s3 = selector.SelectorEnPagina([("Base", base)])
+    ok("nube" in [e["nombre"] for e in s3.listar(base)["entradas"]], "sin lista de montajes, no se saca nada")
+    s4 = selector.SelectorEnPagina([("Base", base)], montajes=lambda: (_ for _ in ()).throw(OSError("sin /proc")))
+    ok("nube" in [e["nombre"] for e in s4.listar(base)["entradas"]], "y si leer los montajes falla, tampoco se saca nada ni se cae")
+    # la lista se vuelve a leer: un montaje que aparece después de abrir el selector
+    montajes.clear()
+    s5 = selector.SelectorEnPagina([("Base", base)], montajes=lambda: list(montajes))
+    ok("nube" in [e["nombre"] for e in s5.listar(base)["entradas"]], "sin montajes, la carpeta se ve como cualquiera")
+
+
 def main():
     movies, descargas, privada = os.path.join(TMP, "tel", "Movies"), os.path.join(TMP, "tel", "Download"), os.path.join(TMP, "privada")
     v1, v2 = tocar("tel", "Movies", "viaje 2.mp4"), tocar("tel", "Movies", "viaje 10.MOV")
@@ -542,6 +584,7 @@ def main():
 
     seccion_pc()
     seccion_nube()
+    seccion_montajes()
 
     print()
     if FALLAS:

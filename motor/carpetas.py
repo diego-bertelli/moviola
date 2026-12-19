@@ -24,9 +24,10 @@ import os
 import re
 
 # Sistemas de archivos que viven en otra máquina (lo que en /proc/self/mounts va en la tercera columna). 9p no está: WSL lo usa para
-# los discos de Windows, que son locales.
+# los discos de Windows, que son locales. rclone, s3fs y gcsfuse son las formas más comunes de montar una nube (Drive, OneDrive, S3):
+# abrir un archivo ahí lo baja entero, igual que en Windows con OneDrive.
 _DE_RED = frozenset(("cifs", "smb3", "smbfs", "nfs", "nfs4", "fuse.sshfs", "sshfs", "davfs", "fuse.davfs", "fuse.davfs2", "ceph",
-                     "fuse.ceph", "glusterfs", "fuse.glusterfs"))
+                     "fuse.ceph", "glusterfs", "fuse.glusterfs", "fuse.rclone", "fuse.s3fs", "fuse.gcsfuse"))
 
 # (nombre en la lista, KNOWNFOLDERID de Windows, clave de ~/.config/user-dirs.dirs)
 _DEL_USUARIO = (
@@ -164,6 +165,17 @@ def _es_de_red(ruta, montajes):
     except (OSError, ValueError):
         return False
     return any(m.strip("/") and (real == m.rstrip("/") or real.startswith(m.rstrip("/") + "/")) for m in montajes)
+
+
+def montajes_de_red(archivo="/proc/self/mounts"):
+    """Los puntos de montaje de red de este sistema (para api/selector.py, que no deja entrar a una carpeta que lo es, aunque esté
+    adentro de una local)."""
+    return _montajes_de_red(archivo)
+
+
+def esta_en_red(ruta, montajes):
+    """True si `ruta` es un punto de montaje de red o está adentro de uno (ver montajes_de_red)."""
+    return _es_de_red(ruta, montajes)
 
 
 def _user_dirs(casa):

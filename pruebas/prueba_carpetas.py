@@ -67,7 +67,7 @@ def main():
     ok(carpetas._user_dirs(os.path.join(TMP, "no-hay")) == {}, "sin user-dirs.dirs no falla")
     # lo montado por la red no entra (se lee un /proc/self/mounts de mentira: corre en cualquier sistema)
     mnt = os.path.join(TMP, "mnt")
-    for d in ("disco", "nas", "nube sshfs", "usb", "atajo-al-nas-destino", ".oculta"):
+    for d in ("disco", "nas", "nube sshfs", "usb", "atajo-al-nas-destino", ".oculta", "nube rclone", "bucket", "gcs"):
         os.makedirs(os.path.join(mnt, d))
     afuera = os.path.join(TMP, "afuera-nas")
     os.makedirs(afuera)
@@ -82,6 +82,10 @@ def main():
               "//servidor/pelis %s cifs rw 0 0" % real(os.path.join(mnt, "nas")),
               "usuario@host:/datos %s fuse.sshfs rw 0 0" % real(os.path.join(mnt, "nube sshfs")).replace(" ", "\\040"),
               "servidor:/export %s nfs4 rw 0 0" % real(afuera),
+              "drive: %s fuse.rclone rw,nosuid,nodev 0 0" % real(os.path.join(mnt, "nube rclone")).replace(" ", "\\040"),
+              "s3fs %s fuse.s3fs rw 0 0" % real(os.path.join(mnt, "bucket")),
+              "gcsfuse %s fuse.gcsfuse rw 0 0" % real(os.path.join(mnt, "gcs")),
+              "mergerfs %s fuse.mergerfs rw 0 0" % real(os.path.join(mnt, "disco")),
               "/dev/sdb1 %s vfat rw 0 0" % real(os.path.join(mnt, "usb")),
               "tmpfs /run tmpfs rw 0 0",
               "malformada",
@@ -90,11 +94,13 @@ def main():
     with open(falso, "w", encoding="utf-8") as f:
         f.write("\n".join(lineas) + "\n")
     de_red = carpetas._montajes_de_red(falso)
-    ok(de_red == [real(os.path.join(mnt, "nas")), real(os.path.join(mnt, "nube sshfs")), real(afuera), "/"],
-       "se leen los montajes de red (cifs, sshfs, nfs4), con el espacio escapado como \\040, y no los de disco ni tmpfs", str(de_red))
+    ok(de_red == [real(os.path.join(mnt, "nas")), real(os.path.join(mnt, "nube sshfs")), real(afuera), real(os.path.join(mnt, "nube rclone")),
+                  real(os.path.join(mnt, "bucket")), real(os.path.join(mnt, "gcs")), "/"],
+       "se leen los montajes de red (cifs, sshfs, nfs4, rclone, s3fs, gcsfuse), con el espacio escapado como \\040, y no los de disco, tmpfs ni mergerfs (local)", str(de_red))
     nombres = [n for n, _ in carpetas._linux(bases=[mnt], montajes=falso)]
     esperados = {"disco", "usb", "atajo-al-nas-destino"}
     ok("nas" not in nombres and "nube sshfs" not in nombres, "lo montado por red (cifs, sshfs) no aparece entre las carpetas de partida", str(nombres))
+    ok(not {"nube rclone", "bucket", "gcs"} & set(nombres), "ni lo de rclone, s3fs y gcsfuse (las nubes montadas)", str(nombres))
     if con_enlace:
         ok("atajo" not in nombres, "ni un atajo que lleva a un montaje de red", str(nombres))
     ok(set(nombres) >= esperados and ".oculta" not in nombres, "y lo demás (discos, un pendrive) sí; las ocultas no", str(nombres))
