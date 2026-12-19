@@ -320,7 +320,48 @@ def _correr(w, fuentes):
     time.sleep(0.6)
     ok(abs(js(w, "tiempoDe(S.cuadro)") - js(w, "S.duracion") * 0.25) < 0.3, "un dedo solo sigue llevando el cursor, como siempre", str(js(w, "tiempoDe(S.cuadro)")))
 
-    print("=== 9. errores ===")
+    print("=== 9. flechas arriba y abajo: de corte en corte ===")
+    def tecla(codigo):
+        w.evaluate_js("document.body.dispatchEvent(new KeyboardEvent('keydown', {code: %s, key: %s, bubbles: true, cancelable: true}))" % (json.dumps(codigo), json.dumps(codigo)))
+        time.sleep(0.5)
+
+    def ahora():
+        return js(w, "tiempoDe(S.cuadro)")
+
+    w.evaluate_js("limpiarMarcas && (S.sel = null)")
+    puntos = js(w, "puntosDeCorte()")
+    dur = js(w, "S.duracion")
+    un_cuadro = 1.0 / js(w, "S.fps")
+    ok(len(puntos) >= 3 and puntos[0] == 0 and abs(puntos[-1] - dur) < 0.05 and puntos == sorted(set(puntos)),
+       "los puntos de corte son el principio de cada clip y el final del ultimo, sin repetir", str(puntos))
+    w.evaluate_js("irA(cuadroDe(%f), ANCHO_NITIDO)" % (puntos[1] + 0.6))
+    time.sleep(0.6)
+    tecla("ArrowUp")
+    ok(abs(ahora() - puntos[1]) <= un_cuadro, "arriba, desde adentro de un clip, va al principio de ese clip", "%s -> %s" % (puntos[1], ahora()))
+    tecla("ArrowUp")
+    ok(abs(ahora() - puntos[0]) <= un_cuadro, "arriba, parado en un corte, va al anterior", str(ahora()))
+    tecla("ArrowUp")
+    ok(abs(ahora() - puntos[0]) <= un_cuadro, "arriba en el primero se queda en el primero", str(ahora()))
+    for i in range(1, len(puntos) - 1):
+        tecla("ArrowDown")
+        ok(abs(ahora() - puntos[i]) <= un_cuadro, "abajo va al principio del siguiente (%d)" % i, "%s -> %s" % (puntos[i], ahora()))
+    tecla("ArrowDown")
+    ok(js(w, "S.cuadro") == js(w, "S.totalCuadros") - 1, "abajo en el ultimo corte va al ultimo cuadro", str(js(w, "S.cuadro")))
+    tecla("ArrowDown")
+    ok(js(w, "S.cuadro") == js(w, "S.totalCuadros") - 1, "y ahi se queda")
+    w.evaluate_js("irA(cuadroDe(%f), ANCHO_NITIDO)" % (puntos[1] + 0.6))
+    time.sleep(0.6)
+    antes = js(w, "S.cuadro")
+    w.evaluate_js("(() => { const i = document.createElement('input'); i.id = '__x'; document.body.appendChild(i); i.focus(); i.dispatchEvent(new KeyboardEvent('keydown', {code: 'ArrowUp', key: 'ArrowUp', bubbles: true, cancelable: true})); i.remove(); })()")
+    time.sleep(0.4)
+    ok(js(w, "S.cuadro") == antes, "escribiendo en un campo, las flechas no mueven el cursor")
+    w.evaluate_js("(() => { const d = document.createElement('dialog'); d.id = '__d'; document.body.appendChild(d); d.setAttribute('open', ''); })()")
+    w.evaluate_js("document.body.dispatchEvent(new KeyboardEvent('keydown', {code: 'ArrowDown', key: 'ArrowDown', bubbles: true, cancelable: true}))")
+    time.sleep(0.4)
+    ok(js(w, "S.cuadro") == antes, "con un cuadro de dialogo abierto, tampoco")
+    w.evaluate_js("document.getElementById('__d').remove()")
+
+    print("=== 10. errores ===")
     ok(not os.path.exists(os.path.join(RAIZ, "ultimo-error.log")), "no se escribio ultimo-error.log")
 
 

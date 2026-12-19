@@ -12,6 +12,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   abría entrando por la de arriba, con miniaturas. Ahora esa carpeta no se muestra, no se entra, y lo que tiene adentro no se puede
   elegir ni pedirle la miniatura (tampoco por un atajo). La lista de montajes se lee cada 2 segundos como mucho.
 
+### Agregado
+- **Flechas ↑ y ↓: saltar de corte en corte.** Con un proyecto abierto, ↑ lleva el cursor al principio del corte anterior (desde adentro de un clip, al principio de ese mismo clip) y ↓ al del siguiente; en el último corte, ↓ va al último cuadro. Sirve para revisar uno por uno si cada corte quedó bien. No hacen nada mientras escribís en un campo o hay un cuadro abierto (opciones, exportar). Están en la ayuda de teclas bajo el visor, en el manual y en los diez idiomas.
+
 ### Cambios internos
 - **El corredor de pruebas (`pruebas/correr_todas.py`) cuenta las pruebas que se saltean.** Una prueba que no corrió entera porque falta algo
   de esa computadora (`prueba_descarga_android` sin `yt_dlp`) ya no sale como FALLA: sale como SALTEADA, con el motivo, y el resumen dice

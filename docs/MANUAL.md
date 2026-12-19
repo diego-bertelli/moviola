@@ -807,6 +807,7 @@ y mejorar la resolución, la cámara lenta con IA y agrandar en Fotos.
 | ← / → | Un cuadro atrás / adelante |
 | Shift + ← / → | Un segundo atrás / adelante |
 | Inicio / Fin | Principio / final |
+| ↑ / ↓ | Ir al principio del corte anterior / siguiente (los clips de la línea de tiempo) |
 | J / K / L | Un segundo atrás / pausa / reproducir |
 | I / O | Marcar entrada / salida |
 | Esc | Sacar las marcas, cancelar un arrastre o volver al proyecto |

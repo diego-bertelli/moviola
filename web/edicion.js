@@ -1087,6 +1087,33 @@ ed.btnSeparar.addEventListener('click', async () => {
   [ed.btnAudio, accionAgregarAudio]
 ].forEach(([boton, accion]) => boton.addEventListener('click', () => { accion(); boton.blur(); }));
 
+/** Los puntos de edicion de la linea de tiempo, en segundos y de menor a mayor: donde empieza cada clip de la pista de video (o de la primera
+ *  pista que tenga clips, en un proyecto de solo audio) y donde termina el ultimo. */
+function puntosDeCorte() {
+  const pista = pistaDe('V1') && pistaDe('V1').clips.length ? pistaDe('V1') : (S.proy ? S.proy.pistas.find((p) => p.clips.length) : null);
+  if (!pista) return [];
+  const ts = [0];
+  pista.clips.forEach((c) => ts.push(c.inicio));
+  ts.push(finClip(pista.clips[pista.clips.length - 1]));
+  return ts.sort((a, b) => a - b).filter((t, i, v) => i === 0 || t - v[i - 1] > 1e-6);
+}
+
+/** Flecha arriba (dir -1) o abajo (dir 1): el cursor salta al principio del corte anterior o siguiente, para revisar si un corte quedo bien.
+ *  Desde adentro de un clip, arriba va al principio de ese clip; en el ultimo corte, abajo va al ultimo cuadro. */
+function irAlCorte(dir) {
+  const puntos = puntosDeCorte();
+  if (!puntos.length) return;
+  const margen = 0.5 / (S.fps || 25);                      // medio cuadro: estar parado en un corte no cuenta como estar «antes» o «despues»
+  const t = tiempoDe(S.cuadro);
+  let destino = null;
+  if (dir < 0) { for (let i = puntos.length - 1; i >= 0; i--) if (puntos[i] < t - margen) { destino = puntos[i]; break; } }
+  else { destino = puntos.find((p) => p > t + margen); }
+  let cuadro;
+  if (destino == null) cuadro = dir < 0 ? 0 : S.totalCuadros - 1;
+  else cuadro = Math.min(cuadroDe(destino), S.totalCuadros - 1);
+  irA(cuadro, ANCHO_NITIDO);
+}
+
 window.addEventListener('keydown', (e) => {
   const foco = e.target;
   if (foco && (foco.tagName === 'INPUT' || foco.tagName === 'TEXTAREA' || foco.tagName === 'SELECT' || foco.isContentEditable)) return;
@@ -1105,6 +1132,11 @@ window.addEventListener('keydown', (e) => {
     case 'KeyI': marcarEntrada(); break;
     case 'KeyO': marcarSalida(); break;
     case 'KeyS': accionDividir(); break;
+    case 'ArrowUp':
+    case 'ArrowDown':
+      if (document.querySelector('dialog[open]')) return;      // con un cuadro abierto (opciones, exportar...) las flechas son suyas
+      irAlCorte(e.code === 'ArrowUp' ? -1 : 1);
+      break;
     case 'Delete':
     case 'Backspace': accionBorrar(); break;
     case 'Escape':
