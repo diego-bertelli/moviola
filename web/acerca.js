@@ -78,6 +78,9 @@ async function verLicencia() {
   let r;
   try { r = await llamar('acerca_licencia'); } catch (e) { r = { error: 'No pude abrir la licencia.' }; }
   if (r && r.error) errorAc(r.error);
+  // en el teléfono no hay otra app que la abra: se lee acá mismo (otro toque la esconde)
+  const pre = $('ac-licencia-texto');
+  if (r && typeof r.texto === 'string') { pre.textContent = r.texto; pre.hidden = !pre.hidden; if (!pre.hidden) pre.scrollIntoView({ block: 'nearest' }); }
 }
 
 /* el idioma: se guarda y la página se vuelve a cargar (el proyecto abierto sigue en el programa y vuelve igual) */

@@ -244,6 +244,10 @@ class SistemaAPI:
         if not os.path.isfile(ruta):
             return {'error': 'No encuentro el archivo de la licencia junto al programa.'}
         try:
+            if es_android():
+                # el archivo vive en la carpeta privada de la app: otra app no puede abrirlo. Se manda el texto y la pagina lo muestra.
+                with open(ruta, encoding='utf-8', errors='replace') as f:
+                    return {'ok': True, 'texto': f.read()}
             if sys.platform == 'win32' and ruta.endswith('.txt'):
                 os.startfile(ruta)
             elif sys.platform == 'win32':

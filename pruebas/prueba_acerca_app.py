@@ -116,6 +116,19 @@ def _correr(w, api):
     ok(len(abiertos) == 1 and isinstance(abiertos[0], list) and abiertos[0][0].lower().endswith("notepad.exe")
        and abiertos[0][1:] == [os.path.join(app.AQUI, "LICENSE")], "«Ver la licencia» abre LICENSE del programa (y solo ese) con el Bloc de notas", str(abiertos))
     ok(js(w, "document.getElementById('ac-error').hidden"), "(sin error)")
+    # en el teléfono el archivo esta en la carpeta privada de la app y ninguna otra puede abrirlo: la licencia se lee en el dialogo
+    import api.sistema as sistema_mod
+    real_android = sistema_mod.es_android
+    sistema_mod.es_android = lambda: True
+    try:
+        w.evaluate_js("document.getElementById('ac-licencia-ver').click()")
+        ok(esperar(w, "!document.getElementById('ac-licencia-texto').hidden"), "en el telefono, «Ver la licencia» la muestra en el dialogo")
+        ok("GNU GENERAL PUBLIC LICENSE" in js(w, "document.getElementById('ac-licencia-texto').textContent"), "con el texto de la GPL")
+        ok(len(abiertos) == 1, "y no abre ninguna otra app", str(abiertos))
+        w.evaluate_js("document.getElementById('ac-licencia-ver').click()")
+        ok(esperar(w, "document.getElementById('ac-licencia-texto').hidden"), "otro toque la esconde")
+    finally:
+        sistema_mod.es_android = real_android
     w.evaluate_js("document.getElementById('ac-cerrar').click()")
     time.sleep(0.4)
     ok(not js(w, "document.getElementById('dlg-acerca').open"), "«Cerrar» cierra")

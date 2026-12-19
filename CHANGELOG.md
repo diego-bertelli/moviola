@@ -11,6 +11,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   (`/mnt`, `/media/$USER`, `/run/media/$USER`): un montaje remoto metido adentro de una de ellas (o de la carpeta personal) se veía y se
   abría entrando por la de arriba, con miniaturas. Ahora esa carpeta no se muestra, no se entra, y lo que tiene adentro no se puede
   elegir ni pedirle la miniatura (tampoco por un atajo). La lista de montajes se lee cada 2 segundos como mucho.
+- **Teléfono: «Ver la licencia» ahora se lee en el mismo cuadro de «Acerca de».** El archivo vive en la carpeta privada de la app y ninguna otra 
+  app puede abrirlo, así que el botón no hacía nada útil. Un segundo toque la esconde. **Sin probar en un teléfono.**
+- **Teléfono: el cuadro de exportar usa el alto que de verdad se ve** (`dvh` en vez de `vh`), para que el cartel no quede cortado detrás de
+  la barra del navegador. **Sin probar en un teléfono.**
 
 ### Agregado
 - **Flechas ↑ y ↓: saltar de corte en corte.** Con un proyecto abierto, ↑ lleva el cursor al principio del corte anterior (desde adentro de un clip, al principio de ese mismo clip) y ↓ al del siguiente; en el último corte, ↓ va al último cuadro. Sirve para revisar uno por uno si cada corte quedó bien. No hacen nada mientras escribís en un campo o hay un cuadro abierto (opciones, exportar). Están en la ayuda de teclas bajo el visor, en el manual y en los diez idiomas.
