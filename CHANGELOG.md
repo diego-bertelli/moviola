@@ -20,6 +20,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 - **Flechas ↑ y ↓: saltar de corte en corte.** Con un proyecto abierto, ↑ lleva el cursor al principio del corte anterior (desde adentro de un clip, al principio de ese mismo clip) y ↓ al del siguiente; en el último corte, ↓ va al último cuadro. Sirve para revisar uno por uno si cada corte quedó bien. No hacen nada mientras escribís en un campo o hay un cuadro abierto (opciones, exportar). Están en la ayuda de teclas bajo el visor, en el manual y en los diez idiomas.
 
 ### Cambios internos
+- **Pruebas: una colección de proyectos de referencia.** `pruebas/proyectos_referencia/` guarda cinco `.moviola` (cortes, velocidad y
+  reversa, claves, transición y uno con el formato viejo) con la huella de lo que tienen que exportar, y `prueba_proyectos_referencia`
+  los abre, los guarda, los vuelve a abrir y los exporta. Es la red de seguridad antes de tocar el formato (curvas en las claves, varias pistas).
 - **El corredor de pruebas (`pruebas/correr_todas.py`) cuenta las pruebas que se saltean.** Una prueba que no corrió entera porque falta algo
   de esa computadora (`prueba_descarga_android` sin `yt_dlp`) ya no sale como FALLA: sale como SALTEADA, con el motivo, y el resumen dice
   «SIN FALLAS; SALTEADAS (no corrieron): …». Una que pasa saltando una parte sale como «OK (1 parte salteada)». Una que dice SALTEADA pero

@@ -1,0 +1,147 @@
+# Moviola
+# Copyright (C) 2026 Diego Bertelli y Claude (Anthropic)
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
+"""Los proyectos de referencia: .moviola guardados en disco (pruebas/proyectos_referencia/) que la versión de hoy tiene que seguir abriendo.
+
+Uso:  python -I -X utf8 pruebas/prueba_proyectos_referencia.py
+
+Red de seguridad para cambiar el formato (curvas en las claves, varias pistas): cada proyecto se abre como lo hace la aplicación
+(revisión de los datos, búsqueda de los archivos, carga, validación), se guarda y se vuelve a abrir sin perder nada, y se exporta. Lo
+exportado se compara con la «huella» guardada: el número de cuadro de la fuente que sale en cada cuadro (el video de prueba lo lleva
+dibujado), así que no depende del codificador ni de la computadora. Los archivos se hicieron con `proyectos_referencia/generar.py`;
+si esta prueba falla, se arregla el programa, no se vuelven a generar.
+"""
+
+import copy
+import json
+import os
+import shutil
+import sys
+import tempfile
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+RAIZ = os.path.dirname(AQUI)
+sys.path.insert(0, RAIZ)
+sys.path.insert(0, AQUI)
+sys.path.insert(0, os.path.join(AQUI, "proyectos_referencia"))
+os.environ.setdefault("EDITOR_SIN_GPU", "1")
+
+import generar  # noqa: E402
+import prueba_exportar as ex  # noqa: E402
+from motor import exportar  # noqa: E402
+from motor.proyecto import Proyecto, buscar_archivo, revisar_datos  # noqa: E402
+from motor.video import Video  # noqa: E402
+
+CARPETA = os.path.join(AQUI, "proyectos_referencia")
+fallos = []
+
+
+def ok(cond, etiqueta, extra=""):
+    print(("  OK    " if cond else "  FALLA ") + etiqueta + (f"   {extra}" if extra else ""), flush=True)
+    if not cond:
+        fallos.append(etiqueta)
+
+
+def abrir(ruta):
+    """Como api/proyecto.py: leer, revisar los datos, buscar cada archivo, cargar y validar. Devuelve (proyecto, datos)."""
+    with open(ruta, encoding="utf-8") as f:
+        datos = json.load(f)
+    problema = revisar_datos(datos)
+    if problema:
+        raise AssertionError(problema)
+    for f in datos["fuentes"].values():
+        if not os.path.isfile(f["ruta"]):
+            hallado = buscar_archivo(f, ruta)
+            if not hallado:
+                raise AssertionError("no aparece " + f["ruta"])
+            f["ruta"] = hallado
+        f["ruta"] = os.path.abspath(f["ruta"])
+
+    def tiempos_de(f):
+        with Video(f["ruta"]) as v:
+            return v.tabla_tiempos()
+
+    return Proyecto.cargar_dict(datos, tiempos_de), datos
+
+
+def sin_rutas(d):
+    """El proyecto sin lo que cambia de una computadora a otra (rutas) ni lo que es del momento (historial)."""
+    d = copy.deepcopy(d)
+    for k in ("puede_deshacer", "puede_rehacer", "subtitulos_desactualizados"):
+        d.pop(k, None)
+    for f in d["fuentes"].values():
+        f.pop("ruta", None)
+        f.pop("ruta_relativa", None)
+        f.pop("url", None)
+    return d
+
+
+def main():
+    trabajo = tempfile.mkdtemp(prefix="prueba-referencia-")
+    try:
+        generar.medios(trabajo)
+        with open(os.path.join(CARPETA, "huellas.json"), encoding="utf-8") as f:
+            huellas = json.load(f)
+        nombres = sorted(n[:-len(".moviola")] for n in os.listdir(CARPETA) if n.endswith(".moviola"))
+        ok(nombres == sorted(huellas), "cada proyecto de referencia tiene su huella (y al revés)", str(nombres))
+        ok(len(nombres) >= 5, "hay al menos cinco (cortes, velocidad y reversa, claves, transición, formato viejo)", str(len(nombres)))
+
+        for nombre in nombres:
+            print("=== %s ===" % nombre, flush=True)
+            ruta = os.path.join(trabajo, nombre + ".moviola")
+            shutil.copyfile(os.path.join(CARPETA, nombre + ".moviola"), ruta)
+            h = huellas[nombre]
+            try:
+                p, datos = abrir(ruta)
+            except Exception as e:
+                ok(False, "abre", repr(e))
+                continue
+            ok(not p.validar(), "abre y el proyecto es válido", str(p.validar()[:3]))
+            ok(abs(p.duracion() - h["duracion"]) < 0.01, "dura lo que dice la huella", "%s contra %s" % (p.duracion(), h["duracion"]))
+            ok(all(c.get("velocidad") is not None and c.get("curva_in") and "efectos" in c and "reversa" in c
+                   for pista in p.pistas for c in pista["clips"]), "todo clip tiene los campos de hoy (los viejos reciben su valor de siempre)")
+
+            # guardar y volver a abrir: no se pierde ni se cambia nada (claves, efectos, transiciones)
+            copia = os.path.join(trabajo, "copia-" + nombre + ".moviola")
+            p.guardar(copia)
+            p2, _ = abrir(copia)
+            ok(sin_rutas(p.a_dict()) == sin_rutas(p2.a_dict()), "guardado y vuelto a abrir queda igual")
+
+            # exportar y comparar con la huella
+            r = exportar.exportar(p2, os.path.join(trabajo, "salida-" + nombre), "referencia")
+            codigos = ex.leer_codigos(r["archivo"])
+            ok(abs(len(codigos) - h["cuadros"]) <= 1, "exporta la cantidad de cuadros de la huella", "%d contra %d" % (len(codigos), h["cuadros"]))
+            ini, fin = h.get("ignorar", [0, 0])
+            malos = [i for i, (a, b) in enumerate(zip(codigos, h["codigos"])) if a != b and not ini <= i < fin]
+            ok(not malos, "cada cuadro exportado sale del cuadro de la fuente que dice la huella", "primeros distintos: %s" % malos[:5])
+
+            if nombre == "claves":
+                clip = p.pistas[0]["clips"][0]
+                e = clip["efectos"][0]
+                ok(e["claves"]["brillo"] == [[0.0, 0.0], [2.0, 0.1], [4.0, -0.1]], "las claves del brillo están como se guardaron", str(e["claves"]))
+                ok(abs(p.valor_animado(clip["id"], e["id"], "brillo", 1.0) - 0.05) < 1e-6, "entre dos claves el brillo va en línea recta (0,05 a 1 s)")
+                ok(abs(p.valor_animado(clip["id"], e["id"], "brillo", 3.0) - 0.0) < 1e-6, "y sigue hasta la siguiente (0 a 3 s)")
+                audio = next(c for pista in p.pistas if pista["tipo"] == "audio" for c in pista["clips"] if c.get("claves"))
+                ok(audio["claves"]["volumen"] == [[0.0, 1.0], [3.0, 0.2]], "las claves del volumen del audio extra", str(audio.get("claves")))
+            if nombre == "transicion":
+                ok(any(c.get("transicion") for c in p.pistas[0]["clips"]), "la transición sigue puesta")
+            if nombre == "velocidad-reversa":
+                clips = p.pistas[0]["clips"]
+                ok(clips[0]["velocidad"] == 2.0 and clips[1]["reversa"] is True, "la velocidad doble y la reversa siguen puestas")
+            if nombre == "cortes-formato-viejo":
+                ok(all("velocidad" not in c for pista in datos["pistas"] for c in pista["clips"]), "(el archivo de verdad no trae los campos nuevos)")
+    finally:
+        shutil.rmtree(trabajo, ignore_errors=True)
+
+    print()
+    if fallos:
+        print("FALLARON %d:" % len(fallos))
+        for f in fallos:
+            print("  -", f)
+        sys.exit(1)
+    print("TODO BIEN")
+
+
+if __name__ == "__main__":
+    main()
