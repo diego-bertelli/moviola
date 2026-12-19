@@ -4,6 +4,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+## [1.5.4] - 2026-12-18
+
+Arreglos de la auditoría de la 1.5.3 en Linux (el selector de archivos). Sin funciones nuevas.
+
 ### Corregido
 - **Seguridad del selector de archivos (Windows): una ruta de red no se resuelve.** El selector preguntaba a Windows qué había detrás
   de la ruta (`realpath`) y recién después rechazaba las rutas de red (`\\servidor\recurso`). Preguntar ya hace que Windows se conecte con
@@ -16,6 +20,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 - **Linux: lo montado por la red ya no entra al selector.** Una carpeta de `/mnt`, `/media/$USER` o `/run/media/$USER` que en
   realidad es un recurso de red (cifs, smb3, nfs, nfs4, sshfs, davfs…, según `/proc/self/mounts`) se salteaba solo en Windows. Ahora
   tampoco aparece en Linux, ni un atajo que lleve a uno: Moviola no abre archivos por la red y recorrerlos con miniaturas era lento.
+
+### Cambios internos
+- **`PUBLICAR.md`: la suite de Linux es obligatoria antes de etiquetar,** sobre el mismo commit que se etiqueta. Con la 1.5.3 los defectos de
+  las rutas de red y los montajes los encontró la auditoría en Ubuntu, no la suite de Windows.
 
 ## [1.5.3] - 2026-12-18
 
