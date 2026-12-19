@@ -58,7 +58,8 @@ GitHub Actions no corre la suite de escritorio. Lo que pasa en Windows y en Linu
 | Problema | Detalle |
 | --- | --- |
 | Trece pruebas fallan siempre en Linux | `prueba_acerca_app`, `prueba_adaptable_app`, `prueba_edicion_app`, `prueba_exportar_app`, `prueba_gpu`, `prueba_gpu_app`, `prueba_imagen`, `prueba_letras`, `prueba_navegador`, `prueba_salida`, `prueba_subtitulos`, `prueba_subtitulos_app` y `prueba_texto_app`. Varias dependen de Windows: el Bloc de notas, PowerShell, las letras del sistema |
-| Tres fallan en Windows por la prueba, no por el programa | `prueba_selector` (permiso para enlaces simbólicos), `prueba_android_simulado` (una ruta) y `prueba_descarga_android` (se saltea y cuenta como falla) |
+| Dos fallan en Windows por la prueba, no por el programa | `prueba_selector` (permiso para enlaces simbólicos) y `prueba_android_simulado` (una ruta) |
+| Una se saltea entera cuando falta `yt_dlp` | `prueba_descarga_android`. El corredor la lista aparte como `SALTEADA` («SIN FALLAS; SALTEADAS (no corrieron): …»), no como falla; una que pasa saltando una parte sale como «OK (1 parte salteada)». Lo prueba `prueba_corredor` |
 | Una es intermitente | `prueba_tiempo_app` |
 | La tabla de `DESARROLLO.md` está incompleta | Describe 66 de 100 archivos |
 

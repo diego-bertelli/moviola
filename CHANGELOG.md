@@ -12,6 +12,12 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   abría entrando por la de arriba, con miniaturas. Ahora esa carpeta no se muestra, no se entra, y lo que tiene adentro no se puede
   elegir ni pedirle la miniatura (tampoco por un atajo). La lista de montajes se lee cada 2 segundos como mucho.
 
+### Cambios internos
+- **El corredor de pruebas (`pruebas/correr_todas.py`) cuenta las pruebas que se saltean.** Una prueba que no corrió entera porque falta algo
+  de esa computadora (`prueba_descarga_android` sin `yt_dlp`) ya no sale como FALLA: sale como SALTEADA, con el motivo, y el resumen dice
+  «SIN FALLAS; SALTEADAS (no corrieron): …». Una que pasa saltando una parte sale como «OK (1 parte salteada)». Una que dice SALTEADA pero
+  sale con error sigue siendo falla. Lo prueba `prueba_corredor`.
+
 ## [1.5.4] - 2026-12-18
 
 Arreglos de la auditoría de la 1.5.3 en Linux (el selector de archivos). Sin funciones nuevas.
