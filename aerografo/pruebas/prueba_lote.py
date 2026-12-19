@@ -1,7 +1,7 @@
 # Aerografo (nombre provisorio)
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
-import io, os, sys, tempfile, time
+import os, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import numpy as np
 from PIL import Image

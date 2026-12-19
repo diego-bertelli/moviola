@@ -16,7 +16,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import threading
 import time
 
 AQUI = os.path.dirname(os.path.abspath(__file__))

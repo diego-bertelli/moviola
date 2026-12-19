@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Borrar objetos: con un modelo de mentira (se sabe exactamente qué toca) y con LaMa real si está instalado."""
 
-import base64
 import io
 import os
 import sys

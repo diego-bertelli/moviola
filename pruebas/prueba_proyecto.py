@@ -10,7 +10,6 @@ Casos concretos, y pruebas de PROPIEDADES: miles de secuencias al azar de operac
 de cada una, el proyecto tiene que seguir siendo valido y la sincronia entre video y audio intacta.
 """
 
-import copy
 import json
 import os
 import random

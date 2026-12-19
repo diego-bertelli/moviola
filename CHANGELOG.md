@@ -20,6 +20,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   de esa computadora (`prueba_descarga_android` sin `yt_dlp`) ya no sale como FALLA: sale como SALTEADA, con el motivo, y el resumen dice
   «SIN FALLAS; SALTEADAS (no corrieron): …». Una que pasa saltando una parte sale como «OK (1 parte salteada)». Una que dice SALTEADA pero
   sale con error sigue siendo falla. Lo prueba `prueba_corredor`.
+- **`LICENCIA.md` dice la licencia de los pesos de cada modelo de inteligencia artificial**, no solo la de los programas: qué declara la
+  ficha de cada uno, qué no dice y qué sigue sin confirmar (U²-Net, Real-ESRGAN y RIFE). Se sacaron además importaciones sin usar de siete
+  pruebas.
 
 ## [1.5.4] - 2026-12-18
 

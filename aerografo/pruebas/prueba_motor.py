@@ -2,7 +2,6 @@
 """Pruebas del motor: miden el resultado real (valores de píxeles, tamaños, archivos), no solo que no explote."""
 
 import io
-import math
 import os
 import sys
 import tempfile

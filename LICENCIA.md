@@ -120,6 +120,34 @@ Apache-2.0, con las bibliotecas de Rust de su `Cargo.lock`: todas MIT, Apache-2.
 License 1.1) y DejaVu 2.37 (su licencia libre, la de Bitstream Vera), cada una con su licencia al lado, en la carpeta de letras de
 la app. El código fuente de cada uno es el del commit o del archivo que nombra su guion en `android/`.
 
+## Los modelos de inteligencia artificial (los pesos)
+
+Una cosa es la licencia del programa que corre un modelo y otra la de sus **pesos**, el archivo grande que se baja. Moviola no
+guarda ningún modelo en el repositorio. Cada uno se baja de su sitio, con permiso de quien usa el programa, de una revisión fija y
+verificado por su SHA-256. La única excepción es el APK, que trae adentro el modelo de transcripción `base`.
+
+La columna «Qué dice la fuente» es lo que se leyó el 19 de diciembre de 2026 en la ficha pública de cada uno. Lo que ahí no figura
+no se afirma: se marca como **no confirmado** en lugar de suponerlo.
+
+| Modelo | Para qué | Licencia declarada | Qué dice la fuente | Condición o duda |
+|---|---|---|---|---|
+| Whisper en formato ggml (`small`, `large-v3-turbo-q5_0`; el APK trae `base`), de whisper.cpp | transcribir y subtitular | MIT | La ficha lo marca MIT y dice que son los modelos de OpenAI convertidos | La ficha no repite la licencia de los pesos originales de OpenAI (su repositorio los publica bajo MIT; no se volvió a leer hoy) |
+| YuNet 2023mar, de OpenCV Zoo | encontrar caras | MIT | «Todos los archivos de esta carpeta» son MIT, y ahí está el `.onnx` | No nombra «pesos» ni dice la licencia de su origen (libfacedetection) |
+| RobustVideoMatting MobileNetV3 | quitar el fondo de un video | GPL-3.0 | El repositorio es GPL-3.0 (código) | **Los pesos no tienen licencia propia declarada**: se tratan como GPL-3.0, compatible con la de Moviola. No se dice nada de los datos de entrenamiento |
+| SAM 2.1 Hiera-Tiny (Meta), pasado a ONNX y cuantizado por un tercero | seguir un objeto | Apache-2.0 | La ficha de la conversión marca Apache-2.0, sin el texto | La ficha no repite la licencia del modelo original de Meta (Apache-2.0 según su repositorio, no releído hoy). El conjunto de entrenamiento exige registrarse para bajarlo, pero eso es de los datos, no de los pesos |
+| HT-Demucs (Meta), pasado a ONNX por un tercero | separar voz y música | MIT | «Este repositorio es MIT, igual que HT-Demucs» | Habla del repositorio, no dice «pesos» explícitamente |
+| U²-Net, empaquetado por rembg | quitar el fondo de una foto | Apache-2.0 (del proyecto U²-Net) | rembg es MIT, pero dice que cada modelo tiene su propia licencia y manda a la fuente | La página de U²-Net no se leyó en esta revisión: **no confirmado**. Se baja aparte y pregunta |
+| LaMa (Samsung AI Center), pasado a ONNX por Carve | borrar un objeto de una foto | Apache-2.0 | La ficha marca Apache-2.0, sin el texto | Se entrenó con Places365, cuyas condiciones de descarga son de investigación y educación. Por eso se baja aparte y pregunta. No se leyó la licencia del original |
+| DeepFilterNet | limpiar la voz | MIT o Apache-2.0, a elección | «Todo el código y los pesos de este repositorio» tienen esa doble licencia | No dice nada de los datos de entrenamiento |
+| Real-ESRGAN (versión de programa con Vulkan) | agrandar la imagen | BSD-3-Clause | El repositorio es BSD-3-Clause | La página no habla de los pesos: **no confirmado** |
+| RIFE (versión de programa con Vulkan), modelo `rife-v4.6` | cámara lenta | MIT (el programa) | El programa es MIT y trae sus modelos | No dice la licencia de los modelos ni la del proyecto RIFE original: **no confirmado** |
+| Modelo español → inglés de Argos Translate, derivado de OPUS-MT | traducir subtítulos | CC-BY 4.0 | Según la nota del instalador | Pide **atribución**: queda hecha acá (OPUS-MT y Argos Translate). «Acerca de» solo nombra la función, no a los autores del modelo |
+
+Lo que sigue **sin confirmar** (pesos de U²-Net, de Real-ESRGAN y de RIFE, y la licencia de origen de Whisper, SAM 2.1 y LaMa) es
+una tarea abierta: se confirma leyendo el repositorio de cada autor y se actualiza esta tabla. Mientras tanto, ninguno de esos
+modelos viaja dentro del instalador (el `.zip` solo trae datos de prueba de las bibliotecas) ni del paquete portátil, y quien
+los baja lo hace sabiendo lo que dice esta tabla.
+
 ## Si lo compartís
 
 1. **Conservá** `LICENSE` (`LICENSE.txt` en el programa armado), este archivo, `AUTHORS` (`AUTHORS.txt`) y la carpeta `licencias\`.

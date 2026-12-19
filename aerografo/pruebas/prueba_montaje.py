@@ -6,7 +6,6 @@ import io
 import json
 import os
 import sys
-import threading
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 AERO = os.path.dirname(AQUI)
