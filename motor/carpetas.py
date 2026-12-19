@@ -7,8 +7,8 @@
 En el teléfono el selector solo recorre un puñado de carpetas que arma android/python/arranque.py. En Windows y Linux se arma la
 misma lista con lo que el sistema dice que existe, no con rutas escritas a mano:
 
-  - Windows: Escritorio, Documentos, Videos, Imágenes, Música y Descargas, preguntándole la ruta a Windows (con OneDrive,
-    «Documentos» puede estar en otro lado), y cada disco con su letra y su nombre («E: Grande»), también los extraíbles. Las
+  - Windows: Escritorio, Documentos, Videos, Imágenes, Música y Descargas, preguntándole la ruta a Windows (si la carpeta se
+    sincroniza con la nube, «Documentos» puede estar en otro lado), y cada disco con su letra y su nombre («E: Grande»), también los extraíbles. Las
     unidades de red no entran: Moviola no abre archivos por la red (motor.proyecto.es_ruta_de_red).
   - Linux: la carpeta personal y las del usuario (~/.config/user-dirs.dirs: en castellano se llaman «Vídeos», «Imágenes»), y lo
     que está montado en /media/$USER, /run/media/$USER y /mnt.

@@ -219,8 +219,8 @@ def main():
     ok(ps.get("selector") == [True, "uno", ["video.mp4", "voz.mp3"], ["Videos"]], "«Abrir» deja el pedido para la página, que ve la carpeta del teléfono", str(ps.get("selector")))
     ok(ps.get("selector_afuera") == [True, True], "ni la carpeta de datos de la app ni sus programas se pueden recorrer o elegir", str(ps.get("selector_afuera")))
     ok(ps.get("selector_elegido") == {"ruta": os.path.realpath(p("Movies", "video.mp4"))}, "y «Abrir» recibe el archivo elegido (sin tkinter)", str(ps.get("selector_elegido")))
-    ok(ps.get("miniatura") == ["data:image/jpeg;base64,/9j/", "motor", True, {"sin": True}],
-       "el selector entrega la miniatura del video (sin Java, la arma el FFmpeg de la app), no la de un programa de la app, y de un audio dice que no hay", str(ps.get("miniatura")))
+    ok(ps.get("miniatura") == ["data:image/jpeg;base64,/9j/", "motor", True, {"sin": True, "duracion": 3.0}],
+       "el selector entrega la miniatura del video (sin Java, la arma el FFmpeg de la app), no la de un programa de la app, y de un audio sin tapa dice que no hay imagen pero cuánto dura", str(ps.get("miniatura")))
 
     ok(ps.get("traer") == [True, {"error": "No pude abrir el selector del teléfono."}],
        "en el teléfono se ofrece «Buscar en otra app…»; acá no hay Java que abra el selector de Android, y lo dice sin quedarse esperando", str(ps.get("traer")))
