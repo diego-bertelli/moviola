@@ -20,6 +20,7 @@ La copia portátil (`python construir_portatil.py`) se arma para probar, no se p
 - Commits chicos y sin reescribir la historia.
 - Todo lo que el instalador baja lleva versión fija y suma SHA-256.
 - No se afloja la seguridad para llegar a una fecha.
+- **No se etiqueta sin la suite de Linux.** Windows no alcanza: hay defectos que solo se ven en Linux (con la 1.5.3 las rutas de red y los montajes los encontró la auditoría en Ubuntu, no la suite de Windows). La suite se corre en Linux sobre el commit que se va a etiquetar; si no hubo quién la corra, la versión espera.
 
 ## Paso a paso
 
@@ -45,9 +46,10 @@ La copia portátil (`python construir_portatil.py`) se arma para probar, no se p
 ### 4. Probar
 
 - [ ] La suite completa en Windows, sobre el commit del paso 2.
-- [ ] La suite en Linux: ninguna falla fuera de la lista conocida.
-- [ ] Las 12 pruebas de Fotos.
+- [ ] **Obligatorio:** la suite completa en Linux (Ubuntu 24.04 o parecido), sobre **ese mismo commit**: `python -I pruebas/correr_todas.py` y, aparte, las de `aerografo/pruebas/`. Ninguna falla fuera de la lista de las que fallan siempre en Linux ([`PRUEBAS.md`](PRUEBAS.md), «Deuda de la propia suite»). Anotar el commit, el sistema, cuántas pasan y cuáles fallan. Sin ese registro no se pasa al paso 5.
+- [ ] Las 12 pruebas de Fotos, en Windows y en Linux.
 - [ ] GitHub Actions en verde en ese commit.
+- [ ] Si se corrige algo después de la suite de Linux, esa suite se repite sobre el commit nuevo (la corrida vale para un solo commit).
 
 El detalle está en [`PRUEBAS.md`](PRUEBAS.md).
 

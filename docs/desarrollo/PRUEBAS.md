@@ -69,7 +69,7 @@ Una prueba que falla siempre esconde la que empieza a fallar. Cada una de estas 
 Propuesta, para que Diego la ajuste:
 
 - [ ] La suite completa pasa en Windows sobre el commit que se va a etiquetar.
-- [ ] En Linux no hay ninguna falla fuera de la lista conocida.
+- [ ] En Linux no hay ninguna falla fuera de la lista conocida (obligatorio: sin esta corrida, sobre el mismo commit, no se etiqueta; ver [`PUBLICAR.md`](PUBLICAR.md)).
 - [ ] Las 12 de Fotos pasan en los dos sistemas.
 - [ ] GitHub Actions está en verde en ese mismo commit.
 - [ ] Cada arreglo de la versión tiene una prueba que se vio fallar sin él.
