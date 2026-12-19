@@ -149,13 +149,15 @@ def parte_deb():
        "md5sums lista cada archivo con su suma")
     ok(abs(int(campos["Installed-Size"]) - sum(len(c) for c in contenido.values()) // 1024) <= 1, "Installed-Size en KB")
 
-    # lo de la PC donde se arma: el nombre de usuario, la carpeta de arriba del proyecto y OneDrive (sin escribirlos: el repo es publico)
+    # lo de la PC donde se arma: el nombre de usuario, la carpeta de arriba del proyecto y una ruta de OneDrive (sin escribirlos: el repo es publico).
+    # La palabra suelta no se busca: el programa la nombra a proposito (los archivos que OneDrive tiene solo en la nube); lo que no puede
+    # quedar es una ruta que la lleve, como «\OneDrive\Escritorio».
     # Un nombre de cuenta genérico (root en un contenedor o en CI) no es un dato personal y aparece en cualquier CSS («:root»):
     # ahí se busca la carpeta personal entera en vez del nombre suelto.
     casa = os.path.expanduser("~")
     usuario = os.path.basename(casa)
     privados = [x.encode() for x in {casa if usuario.lower() in ("root", "runner", "user", "ubuntu", "admin") else usuario,
-                                     os.path.dirname(os.path.dirname(AQUI)), "OneDrive"} if len(x) > 3]
+                                     os.path.dirname(os.path.dirname(AQUI)), "\\OneDrive", "/OneDrive", "OneDrive\\", "OneDrive/"} if len(x) > 3]
     con_datos = [n for n, c in contenido.items() for p in privados if p in c]
     ok(not con_datos, "sin datos personales ni rutas de esta PC", str(con_datos[:5]))
 

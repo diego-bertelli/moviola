@@ -151,7 +151,18 @@ function selFila(e) {
     const caja = document.createElement('span');
     caja.className = 'sel__mini sel__mini--' + e.clase;
     b.appendChild(caja);
-    selMirar(caja, e);
+    if (e.nube) {
+      /* Solo en la nube (OneDrive «Archivos a petición»): pedirle la miniatura obligaría a Windows a bajarlo entero. Abrirlo, sí. */
+      const nube = document.createElement('span');
+      nube.className = 'sel__nube';
+      nube.textContent = '☁';
+      nube.setAttribute('aria-hidden', 'true');
+      nube.setAttribute('data-sin-traducir', '');
+      caja.appendChild(nube);
+      b.setAttribute('title', 'En la nube: se baja al abrirlo');
+    } else {
+      selMirar(caja, e);
+    }
   }
   const nombre = document.createElement('span');
   nombre.className = 'sel__nombre-fila';

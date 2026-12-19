@@ -205,6 +205,9 @@ ven con su miniatura; un audio sin tapa muestra una nota y cuánto dura.
   cuadrícula con miniaturas y lista.
 - **Teclado.** Las flechas, **Inicio** y **Fin** recorren la lista; **Retroceso** (o **Alt + ↑**) sube una carpeta; escribir las
   primeras letras de un nombre salta a ese archivo; **Esc** cancela.
+- **Archivos que están solo en la nube.** Si usás OneDrive con «Archivos a petición», un archivo que nunca abriste en esta
+  computadora no está en el disco: Windows lo baja entero apenas alguien lo lee. Por eso el selector no le saca la miniatura:
+  muestra una nube y avisa «En la nube: se baja al abrirlo». Se elige y se abre igual; en ese momento se baja.
 - **Soltar.** Si arrastrás un archivo sobre el selector, te lleva a su carpeta y lo deja marcado.
 - **Si preferís el de Windows o Linux.** **Usar el selector del sistema…** sigue el mismo pedido con el cuadro del sistema, y en
   **Acerca de** podés dejarlo fijo.

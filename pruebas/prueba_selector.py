@@ -186,6 +186,144 @@ def seccion_pc():
         os.remove(os.environ["EDITOR_AJUSTES"])
 
 
+def escribir(ruta, n):
+    os.makedirs(os.path.dirname(ruta), exist_ok=True)
+    with open(ruta, "wb") as f:
+        f.write(b"x" * n)
+    return ruta
+
+
+def seccion_nube():
+    """Dos cosas que solo se ven en Windows con OneDrive y que se prueban en cualquier sistema: una ruta de red no se resuelve (realpath
+    ya conecta con el servidor y le manda las credenciales) y un archivo que está solo en la nube no se abre para hacerle la miniatura."""
+    print("=== 11. rutas de red y archivos solo en la nube ===")
+    from api import base
+    from motor import cuadros, miniaturas
+    pelis = os.path.join(TMP, "nube", "Videos")
+    os.makedirs(pelis)
+    s = selector.SelectorEnPagina([("Videos", pelis)])
+
+    # --- ruta de red: ni siquiera se le pregunta a Windows qué es
+    llamadas = []
+    de_verdad = os.path.realpath
+
+    def espia(p, *a, **k):
+        llamadas.append(str(p))
+        return de_verdad(p, *a, **k)
+    os.path.realpath = espia
+    try:
+        for nombre, ruta in (("con barras invertidas", "\\\\servidor\\recurso\\x.mp4"), ("con barras comunes", "//servidor/recurso/x.mp4"),
+                             ("con prefijo largo", "\\\\?\\UNC\\servidor\\recurso\\x.mp4"), ("de un dispositivo", "\\\\.\\C:\\x.mp4")):
+            ok(s._dentro(ruta) is None, "una ruta de red %s no entra" % nombre)
+        ok("error" in s.listar("//servidor/recurso/carpeta"), "y no se lista")
+        ok(s.archivo_permitido("//servidor/recurso/x.mp4") is None, "ni se pide su miniatura")
+    finally:
+        os.path.realpath = de_verdad
+    de_red = [x for x in llamadas if x.replace("/", "\\").startswith("\\\\")]
+    ok(not de_red, "a ninguna ruta de red se le llamó a realpath (en Windows ya conecta con el servidor)", str(de_red))
+
+    # --- solo en la nube
+    escribir(os.path.join(pelis, "en_la_nube.mp4"), 11)
+    escribir(os.path.join(pelis, "local.mp4"), 10)
+    ok(miniaturas.atributos_en_la_nube(0x400000) and miniaturas.atributos_en_la_nube(0x40000) and miniaturas.atributos_en_la_nube(0x1000),
+       "los tres atributos de «está en la nube» de Windows se reconocen")
+    ok(not miniaturas.atributos_en_la_nube(0x20) and not miniaturas.atributos_en_la_nube(0x6) and not miniaturas.atributos_en_la_nube(None)
+       and not miniaturas.atributos_en_la_nube("x"), "y un archivo común, uno oculto o un dato raro, no")
+    viejo = selector._en_la_nube
+    selector._en_la_nube = lambda datos: datos.st_size == 11
+    try:
+        por = {x["nombre"]: x for x in s.listar(pelis)["entradas"]}
+    finally:
+        selector._en_la_nube = viejo
+    ok(por["en_la_nube.mp4"].get("nube") is True and "nube" not in por["local.mp4"], "la lista marca lo que está solo en la nube (y nada más)", str(por))
+
+    # que no se abra: ni la imagen, ni la duración de un audio
+    abiertos = []
+    guardado = (miniaturas._de_foto, miniaturas._de_video, miniaturas._de_audio, cuadros.datos_audio, selector.solo_en_la_nube, miniaturas.atributos_en_la_nube)
+    miniaturas._de_foto = miniaturas._de_video = miniaturas._de_audio = lambda *a, **k: abiertos.append(a) or None
+    cuadros.datos_audio = lambda ruta: abiertos.append(ruta) or {"duracion": 3.0}
+    selector.solo_en_la_nube = lambda ruta: os.path.basename(ruta).startswith("nube")
+    miniaturas.atributos_en_la_nube = lambda atributos: atributos == 7
+    api, base.SELECTOR = __import__("app").API(), s
+    try:
+        escribir(os.path.join(pelis, "nube.mp3"), 10)
+        escribir(os.path.join(pelis, "voz.mp3"), 10)
+        r = api.selector_miniatura(os.path.join(pelis, "nube.mp3"))
+        ok(r == {"sin": True, "nube": True} and not abiertos, "de un audio solo en la nube no se lee ni la tapa ni la duración", "%s %s" % (r, abiertos))
+        r = api.selector_miniatura(os.path.join(pelis, "voz.mp3"))
+        ok(r.get("duracion") == 3.0 and abiertos, "y de uno que sí está en el disco, sí", str(r))
+    finally:
+        miniaturas._de_foto, miniaturas._de_video, miniaturas._de_audio, cuadros.datos_audio, selector.solo_en_la_nube, miniaturas.atributos_en_la_nube = guardado
+        base.SELECTOR = None
+        api.cerrar()
+
+    # miniatura_y_origen con una foto de verdad: en la nube no se hace; si ya estaba guardada, se entrega
+    from PIL import Image
+    foto = os.path.join(pelis, "foto.png")
+    Image.new("RGB", (40, 30), (200, 40, 40)).save(foto)
+    cache = os.path.join(TMP, "nube", "cache")
+    atributos = {"v": 0}
+    real_stat = os.stat
+
+    class Visto:
+        def __init__(self, st):
+            self._st = st
+            self.st_file_attributes = atributos["v"]
+
+        def __getattr__(self, nombre):
+            return getattr(self._st, nombre)
+    os.stat = lambda ruta, *a, **k: Visto(real_stat(ruta, *a, **k)) if str(ruta) == foto else real_stat(ruta, *a, **k)
+    try:
+        atributos["v"] = 0x400000
+        datos, origen = miniaturas.miniatura_y_origen(foto, "imagen", cache)
+        ok(datos is None and origen == "nube", "la miniatura de una foto solo en la nube no se arma", str((datos, origen)))
+        ok(not os.path.isdir(os.path.join(cache, "miniaturas")), "y no deja nada anotado en el caché (cuando se baje, se arma)")
+        atributos["v"] = 0
+        datos, origen = miniaturas.miniatura_y_origen(foto, "imagen", cache)
+        ok(datos and origen == "motor", "con la foto en el disco sí se arma", str((bool(datos), origen)))
+        atributos["v"] = 0x400000
+        datos, origen = miniaturas.miniatura_y_origen(foto, "imagen", cache)
+        ok(datos and origen == "guardada", "y si ya estaba guardada se entrega aunque ahora esté en la nube (no se abre el archivo)", str((bool(datos), origen)))
+    finally:
+        os.stat = real_stat
+
+    # «Abiertos hace poco»
+    api = __import__("app").API()
+    try:
+        with open(os.environ["EDITOR_AJUSTES"], "w", encoding="utf-8") as f:
+            json.dump({"recientes": [{"ruta": os.path.join(pelis, "nube.mp3"), "tipo": "audio"}, {"ruta": os.path.join(pelis, "voz.mp3"), "tipo": "audio"}]}, f)
+        viejo = miniaturas.solo_en_la_nube
+        miniaturas.solo_en_la_nube = lambda ruta: os.path.basename(ruta).startswith("nube")
+        try:
+            r = api.reciente_miniatura(os.path.join(pelis, "nube.mp3"))
+            r2 = api.reciente_miniatura(os.path.join(pelis, "voz.mp3"))
+        finally:
+            miniaturas.solo_en_la_nube = viejo
+        ok(r == {"sin": True, "nube": True}, "un reciente solo en la nube no se abre: sale marcado", str(r))
+        ok("nube" not in r2, "y uno en el disco sigue su camino", str(r2))
+    finally:
+        api.cerrar()
+        os.remove(os.environ["EDITOR_AJUSTES"])
+
+    # en Windows, con el atributo de verdad (el que le pone OneDrive a un archivo que no bajó)
+    if os.name == "nt":
+        import ctypes
+        real = escribir(os.path.join(pelis, "con_atributo.mp4"), 12)
+        k = ctypes.windll.kernel32
+        k.GetFileAttributesW.restype = ctypes.c_uint32
+        antes = k.GetFileAttributesW(real)
+        puesto = bool(k.SetFileAttributesW(real, antes | 0x1000))
+        try:
+            ok(puesto and miniaturas.solo_en_la_nube(real) is True, "en Windows, un archivo con el atributo «sin conexión» se reconoce de verdad", "puesto=%s" % puesto)
+            por = {x["nombre"]: x for x in s.listar(pelis)["entradas"]}
+            ok(por["con_atributo.mp4"].get("nube") is True and "nube" not in por["local.mp4"], "y la lista lo marca sin mirar su contenido")
+        finally:
+            k.SetFileAttributesW(real, antes)
+        ok(miniaturas.solo_en_la_nube(real) is False, "al sacarle el atributo vuelve a ser uno común")
+    else:
+        print("  (la prueba con el atributo de Windows de verdad solo corre en Windows)")
+
+
 def main():
     movies, descargas, privada = os.path.join(TMP, "tel", "Movies"), os.path.join(TMP, "tel", "Download"), os.path.join(TMP, "privada")
     v1, v2 = tocar("tel", "Movies", "viaje 2.mp4"), tocar("tel", "Movies", "viaje 10.MOV")
@@ -403,6 +541,7 @@ def main():
         api.cerrar()
 
     seccion_pc()
+    seccion_nube()
 
     print()
     if FALLAS:

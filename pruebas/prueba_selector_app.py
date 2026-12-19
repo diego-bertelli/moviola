@@ -489,6 +489,30 @@ def _pc(w, tel, api, real):
     cerro = esperar(w, "!" + ABIERTO, 10)
     ok(cerro and esperar(w, "S.ruta === %s" % json.dumps(real(os.path.join(movies, "clip 10.mp4"))), 30), "«Abrir» lo abre", str((cerro, js(w, "S.ruta"), js(w, "document.getElementById('sel-error').textContent"))))
 
+    print("=== 10. en la PC: un archivo que está solo en la nube ===")
+    from api import selector as selector_mod
+    tam = os.path.getsize(os.path.join(movies, "clip 10.mp4"))
+    ok(tam != os.path.getsize(os.path.join(movies, "clip 2.mp4")), "(los dos videos pesan distinto: así se marca uno solo)")
+    FILA = "[...document.querySelectorAll('#sel-lista .sel__fila')].find((b) => b.querySelector('.sel__nombre-fila').textContent === %s)"
+    viejo = selector_mod._en_la_nube
+    selector_mod._en_la_nube = lambda datos: datos.st_size == tam                    # lo que le pone OneDrive a un archivo que no bajó
+    js(w, "window.__minis = []; window.__llamar0 = window.llamar; window.llamar = (n, a) => { if (n === 'selector_miniatura') window.__minis.push(String(a && a[0])); return window.__llamar0(n, a); }; 1")
+    try:
+        ok(abrir_en_videos(), "(abre el selector en Videos)")
+        nube = FILA % json.dumps("clip 10.mp4")
+        ok(js(w, "!!(%s).querySelector('.sel__nube')" % nube) is True, "el archivo que está solo en la nube muestra una nube en lugar de su miniatura")
+        ok(js(w, "(%s).title" % nube) == "En la nube: se baja al abrirlo", "con la aclaración de que se baja al abrirlo", str(js(w, "(%s).title" % nube)))
+        ok(js(w, "!(%s).querySelector('img')" % nube) is True, "sin imagen")
+        ok(js(w, "document.querySelectorAll('#sel-lista .sel__nube').length") == 1, "y solo ese: el otro video sigue con su miniatura")
+        time.sleep(0.5)
+        pedidas = js(w, "window.__minis")
+        ok(not any(p.endswith("clip 10.mp4") for p in pedidas), "la página ni le pidió la miniatura (leerlo lo bajaría entero)", str(pedidas))
+        clic(w, "sel-cancelar")
+        esperar(w, "!" + ABIERTO, 10)
+    finally:
+        selector_mod._en_la_nube = viejo
+        js(w, "window.llamar = window.__llamar0; 1")
+
 
 def main():
     tel = os.path.join(TMP, "tel")

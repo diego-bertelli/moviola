@@ -4,6 +4,16 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+### Corregido
+- **Seguridad del selector de archivos (Windows): una ruta de red no se resuelve.** El selector preguntaba a Windows qué había detrás
+  de la ruta (`realpath`) y recién después rechazaba las rutas de red (`\\servidor\recurso`). Preguntar ya hace que Windows se conecte con
+  ese servidor y le mande las credenciales de la sesión, y una ruta así podía llegar escribiéndola o pegándola en la barra de la ruta, o
+  soltando un archivo. Ahora se rechaza antes de consultarla.
+- **Windows: abrir una carpeta de OneDrive ya no baja todo lo que tiene en la nube.** Con «Archivos a petición», un archivo que nunca se
+  abrió en esa computadora está solo en la nube y leerlo lo baja entero; el selector pedía la miniatura (y la duración de los audios) de
+  cada uno que se veía. Ahora, los archivos marcados como «sin conexión» (los atributos de OneDrive) no se leen: se ven con una nube y
+  la aclaración «En la nube: se baja al abrirlo», y se abren igual. Lo mismo en «Abiertos hace poco».
+
 ## [1.5.3] - 2026-12-18
 
 ### Agregado

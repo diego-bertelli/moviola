@@ -25,6 +25,7 @@ import os
 import re
 import threading
 
+from motor.miniaturas import atributos_en_la_nube, solo_en_la_nube
 from motor.proyecto import es_ruta_de_red
 
 ESPERA_PAGINA = 20.0             # segundos que selector_esperar() se queda esperando un pedido antes de contestar «nada»
@@ -69,6 +70,12 @@ def nombre_para_windows(nombre):
     if base in _RESERVADOS_WINDOWS:
         return "Windows no deja usar «%s» como nombre. Probá con otro." % nombre.split(".")[0]
     return None
+
+
+def _en_la_nube(datos):
+    """True si lo que devolvió stat() es de un archivo que está solo en la nube (OneDrive «Archivos a petición» y parecidos). Las
+    pruebas lo reemplazan para probarlo fuera de Windows."""
+    return atributos_en_la_nube(getattr(datos, "st_file_attributes", 0))
 
 
 def oculto_en_windows(entrada):
@@ -219,8 +226,11 @@ class SelectorEnPagina:
                             extension = os.path.splitext(e.name)[1].lower()
                             if extensiones is None or extension in extensiones:
                                 datos = e.stat()
-                                archivos.append({"nombre": e.name, "ruta": os.path.join(real, e.name), "tamano": datos.st_size,
-                                                 "fecha": int(datos.st_mtime), "clase": clase_de(extension)})
+                                entrada = {"nombre": e.name, "ruta": os.path.join(real, e.name), "tamano": datos.st_size,
+                                           "fecha": int(datos.st_mtime), "clase": clase_de(extension)}
+                                if _en_la_nube(datos):
+                                    entrada["nube"] = True        # solo en la nube: la página no pide su miniatura (Windows lo bajaría entero)
+                                archivos.append(entrada)
                     except OSError:
                         continue
                     if len(carpetas) + len(archivos) >= MAX_ENTRADAS:
@@ -306,6 +316,8 @@ class SelectorEnPagina:
         """La ruta real si queda dentro de alguna de las carpetas permitidas; si no, None."""
         if not isinstance(ruta, str) or not ruta or "\x00" in ruta or not os.path.isabs(ruta):
             return None
+        if es_ruta_de_red(ruta):
+            return None                                      # \\servidor\recurso tal cual: antes del realpath, que en Windows ya se conecta y manda las credenciales
         real = os.path.realpath(ruta)
         if es_ruta_de_red(real):
             return None                                      # un enlace o una unidad de red que resuelve a \\servidor\recurso
@@ -469,6 +481,8 @@ class SelectorAPI:
         real, clase = permitido
         if clase not in ("video", "imagen", "audio"):
             return {"sin": True}
+        if solo_en_la_nube(real):
+            return {"sin": True, "nube": True}                       # ni miniatura ni duración: leerlo lo bajaría entero
         import base64
         from motor import miniaturas
         extra = {}

@@ -40,10 +40,31 @@ MAX_PIXELES = 200_000_000     # una «foto» más grande que esto es casi seguro
 EXT_RAW = frozenset("." + e for e in "cr2 cr3 nef nrw arw srf sr2 dng raf orf rw2 pef srw x3f 3fr erf kdc mrw raw rwl iiq".split())      # motor/fotos.SOLO_EN_FOTOS sin HEIC
 MAX_AUDIO_ONDA = 400_000_000  # un audio más grande que esto (unos 40 min de WAV) no se dibuja para la miniatura
 MAX_GUARDADAS = 3000          # miniaturas en disco; al pasarse se borran las más viejas
+# Atributos de Windows de un archivo cuyo contenido está en la nube y no en el disco (OneDrive «Archivos a petición» y parecidos):
+# RECALL_ON_DATA_ACCESS, RECALL_ON_OPEN y OFFLINE. Leerlo obliga a Windows a bajarlo entero; preguntar sus atributos, no.
+ATRIBUTOS_NUBE = 0x400000 | 0x40000 | 0x1000
 _A_LA_VEZ = threading.BoundedSemaphore(2)
 _candado_cache = threading.Lock()
 _escritas = [0]
 nativa = None                 # las pruebas ponen acá una función (ruta, lado, es_video) -> texto en base64 | None, en lugar de la del teléfono
+
+
+def atributos_en_la_nube(atributos):
+    """True si esos atributos de Windows (st_file_attributes) son de un archivo que está solo en la nube. Fuera de Windows no hay
+    atributos: siempre False."""
+    try:
+        return bool(int(atributos or 0) & ATRIBUTOS_NUBE)
+    except (TypeError, ValueError):
+        return False
+
+
+def solo_en_la_nube(ruta):
+    """True si el archivo está solo en la nube (ver ATRIBUTOS_NUBE). Mirar sus atributos no lo baja. Sin archivo, o fuera de
+    Windows: False."""
+    try:
+        return atributos_en_la_nube(os.stat(ruta).st_file_attributes)
+    except (OSError, AttributeError):
+        return False
 
 
 def miniatura(ruta, clase, cache, lado=LADO, desde=None):
@@ -54,8 +75,8 @@ def miniatura(ruta, clase, cache, lado=LADO, desde=None):
 
 
 def miniatura_y_origen(ruta, clase, cache, lado=LADO, desde=None):
-    """(JPEG o None, de dónde salió): "guardada" (del disco), "telefono" (la armó Android) o "motor" (FFmpeg o Pillow). El
-    origen es para las pruebas: en el emulador es la única forma de saber si el camino del teléfono anda o se cayó al otro."""
+    """(JPEG o None, de dónde salió): "guardada" (del disco), "telefono" (la armó Android) o "motor" (FFmpeg o Pillow); "nube" si el
+    archivo está solo en la nube (no se lo abre: ver ATRIBUTOS_NUBE). El origen es para las pruebas: en el emulador es la única forma de saber si el camino del teléfono anda o se cayó al otro."""
     if clase not in ("imagen", "video", "audio", "tapa"):
         return None, ""
     if isinstance(desde, bool) or not isinstance(desde, (int, float)) or desde != desde or desde < 0 or desde > 1e7:
@@ -74,6 +95,8 @@ def miniatura_y_origen(ruta, clase, cache, lado=LADO, desde=None):
         return (datos or None), "guardada"       # un archivo vacío: ya se intentó y no dio imagen
     except OSError:
         pass
+    if atributos_en_la_nube(getattr(e, "st_file_attributes", 0)):
+        return None, "nube"                       # sin miniatura y sin guardar nada: hacerla obligaría a Windows a bajar el archivo entero
     with _A_LA_VEZ:
         datos, origen = (_del_telefono(ruta, lado, clase == "video") if clase in ("imagen", "video") and desde is None else None), "telefono"
         if not datos:

@@ -366,6 +366,9 @@ class ProyectoAPI:
             return {'sin': True}
         if not os.path.isfile(ruta):
             return {'sin': True, 'falta': True}
+        from motor import miniaturas
+        if miniaturas.solo_en_la_nube(ruta):
+            return {'sin': True, 'nube': True}        # solo en la nube: leerlo (aunque sea un proyecto chico) lo baja; se abre cuando se elige
         if ruta.lower().endswith(EXT_PROYECTO):
             medio = self._medio_de_proyecto(ruta)
             if medio is None:
@@ -376,7 +379,6 @@ class ProyectoAPI:
         else:
             ruta_medio, clase, desde = ruta, ('audio' if ruta.lower().endswith(tuple('.' + e for e in _base._EXT_AUDIO.split(';'))) else 'video'), None
         import base64
-        from motor import miniaturas
         datos = miniaturas.miniatura(ruta_medio, clase, self.cache, desde=desde)
         if not datos:
             return {'sin': True}
