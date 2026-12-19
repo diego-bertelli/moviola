@@ -30,6 +30,7 @@ if os.name != "nt":
 
 import app  # noqa: E402
 import prueba_exportar as ex  # noqa: E402
+from ventana_css import poner  # noqa: E402
 
 fallos = []
 HERRAMIENTAS = ["FFmpeg", "Transcribir (whisper)", "Bajar de YouTube (yt-dlp)", "Limpiar la voz (DeepFilterNet)",
@@ -124,7 +125,7 @@ def _correr(w, api):
     time.sleep(0.4)
 
     print("=== 4. en un celular ===")
-    w.resize(390, 844)
+    poner(w, 390, 844)
     time.sleep(1.0)
     b = js(w, "(() => { const r = document.getElementById('btn-acerca').getBoundingClientRect(); return {l: Math.round(r.left), r: Math.round(r.right), iw: window.innerWidth}; })()")
     ok(b["l"] >= 0 and b["r"] <= b["iw"] + 1, "el boton «i» se ve en un celular", str(b))
@@ -133,7 +134,7 @@ def _correr(w, api):
     d2 = js(w, "(() => { const r = document.getElementById('dlg-acerca').getBoundingClientRect(); return {l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), b: Math.round(r.bottom), iw: window.innerWidth, ih: window.innerHeight, abierto: document.getElementById('dlg-acerca').open}; })()")
     ok(d2["abierto"] and d2["l"] >= 0 and d2["r"] <= d2["iw"] + 1 and d2["b"] <= d2["ih"] + 1, "y el dialogo entra entero", str(d2))
     w.evaluate_js("document.getElementById('ac-cerrar').click()")
-    w.resize(1400, 900)
+    poner(w, 1400, 900)
 
     print("=== 5. errores ===")
     ok(not os.path.exists(os.path.join(RAIZ, "ultimo-error.log")), "no se escribio ultimo-error.log")

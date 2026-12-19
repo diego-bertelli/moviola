@@ -34,6 +34,7 @@ if os.name != "nt":
 import app  # noqa: E402
 from api import base, selector  # noqa: E402
 import prueba_exportar as ex  # noqa: E402
+from ventana_css import poner  # noqa: E402
 
 fallos = []
 api_en_prueba = []            # la API que corre la ventana, para tocar el ajuste del selector desde acá
@@ -213,7 +214,7 @@ def _correr(w, tel, api):
     print("=== 5. cancelar, y en tamaño de celular ===")
     clic(w, "exp-cambiar")
     esperar(w, ABIERTO, 10)
-    w.resize(390, 844)
+    poner(w, 390, 844)
     time.sleep(1.2)
     m = js(w, """(() => { const r = (n) => { const b = n.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.right), Math.round(b.bottom)]; };
         return {iw: window.innerWidth, ih: window.innerHeight, sw: document.documentElement.scrollWidth, dlg: r(document.getElementById('dlg-selector')),
@@ -230,7 +231,7 @@ def _correr(w, tel, api):
     ok(esperar(w, "!" + ABIERTO, 10) and js(w, "document.getElementById('exp-carpeta').textContent.includes('Viaje')"), "«Cancelar» cierra y no cambia nada")
     avisos = js(w, "document.getElementById('avisos').textContent.trim()")
     ok("No pude" not in avisos and "selector" not in avisos, "sin ningún aviso de error", avisos)
-    w.resize(1280, 800)
+    poner(w, 1280, 800)
     time.sleep(1.0)
     clic(w, "exp-cancelar-armar")
     ok(esperar(w, "!document.getElementById('dlg-exportar').open", 10), "(se cierra «Exportar» para seguir)")

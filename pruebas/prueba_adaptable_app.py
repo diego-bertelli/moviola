@@ -31,6 +31,7 @@ if os.name != "nt":
 
 import app  # noqa: E402
 import prueba_exportar as ex  # noqa: E402
+from ventana_css import poner  # noqa: E402
 
 fallos = []
 
@@ -38,7 +39,7 @@ fallos = []
 TAMANOS = [
     (1920, 1080, "Full HD", "columnas"), (2560, 1080, "ultra ancho 21:9", "columnas"), (1360, 768, "el TV de 1360x768", "columnas"),
     (1280, 720, "HD", "columnas"), (1024, 600, "netbook 1024x600", "columnas"), (900, 700, "ventana chica", "columnas"),
-    (768, 1024, "tablet vertical", "apilado"), (390, 844, "celular vertical", "apilado"), (844, 390, "celular apaisado", "apilado"),
+    (768, 1024, "tablet vertical", "columnas"), (744, 1133, "tablet chica vertical", "apilado"), (390, 844, "celular vertical", "apilado"), (844, 390, "celular apaisado", "apilado"),
     (1366, 500, "ancha pero baja", "columnas"),
 ]
 
@@ -70,7 +71,8 @@ MEDIR = """(() => {
   const r = (id) => { const n = document.getElementById(id); if (!n) return null; const b = n.getBoundingClientRect(); return {l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom), w: Math.round(b.width), h: Math.round(b.height)}; };
   return {iw: window.innerWidth, ih: window.innerHeight, sw: document.documentElement.scrollWidth, bsw: document.body.scrollWidth,
           barra: r('barra'), exportar: r('btn-exportar'), visor: r('visor'), escena: r('escena'), tiempo: r('zona-tiempo'), carriles: r('carriles'), props: r('props'), edicion: r('edicion'), play: r('btn-play'), transporte: r('transporte'),
-          franja: document.getElementById('herramientas').scrollWidth - document.getElementById('edicion').clientWidth};
+          franja: document.getElementById('herramientas').scrollWidth - document.getElementById('edicion').clientWidth,
+          plegado: document.getElementById('edicion').dataset.plegado, mas: document.getElementById('edicion').dataset.mas};
 })()"""
 
 
@@ -90,20 +92,20 @@ def _correr(w, src):
 
     print("=== 1. la pantalla de inicio en todos los tamanos ===")
     for an, al, nombre, modo in TAMANOS:
-        w.resize(an, al)
+        poner(w, an, al)
         time.sleep(0.9)
         m = js(w, MEDIR)
         boton = js(w, "(() => { const b = document.getElementById('btn-crear-proyecto').getBoundingClientRect(); return [Math.round(b.left), Math.round(b.right)]; })()")
         ok(m["sw"] <= m["iw"] + 1 and boton[0] >= 0 and boton[1] <= m["iw"] + 1, "inicio %dx%d (%s): sin desbordar y con los botones a la vista" % (an, al, nombre), "pagina %s de %s px" % (m["sw"], m["iw"]))
 
     print("=== 2. con un video abierto ===")
-    w.resize(1400, 900)
+    poner(w, 1400, 900)
     time.sleep(0.8)
     w.evaluate_js("abrir(%s)" % json.dumps(src))
     ok(esperar(w, "S.proy && S.ruta && document.getElementById('cargando').hidden", 30), "se abre el video")
     time.sleep(1.0)
     for an, al, nombre, modo in TAMANOS:
-        w.resize(an, al)
+        poner(w, an, al)
         time.sleep(1.1)
         m = js(w, MEDIR)
         etiqueta = "%dx%d (%s)" % (an, al, nombre)
@@ -114,20 +116,21 @@ def _correr(w, src):
         if modo == "columnas":
             ok(m["props"]["r"] <= m["iw"] + 1 and m["edicion"]["l"] >= 0, etiqueta + ": las herramientas y las propiedades entran en la ventana", "props hasta %s, ventana %s" % (m["props"]["r"], m["iw"]))
             ok(m["edicion"]["r"] <= m["carriles"]["r"] + 1 and m["edicion"]["b"] <= m["carriles"]["t"], etiqueta + ": la franja de herramientas va sobre la linea de tiempo (fase 20)", str(m["edicion"]))
-            ok(m["franja"] <= 1, etiqueta + ": las herramientas entran en la franja sin desplazarse (se pliegan solas)", "sobran %s px" % m["franja"])
+            # entran, o (ultimo recurso de web/franja.js) estan plegadas al maximo y la franja se desplaza con la flecha de «hay mas»
+            ok(m["franja"] <= 1 or (m["plegado"] == "3" and m["mas"] == "1"), etiqueta + ": las herramientas entran en la franja, o van solo con iconos y la franja avisa que hay mas", "sobran %s px, plegado %s, hay mas %s" % (m["franja"], m["plegado"], m["mas"]))
             ok(m["visor"]["h"] >= 90 and m["visor"]["w"] >= 160, etiqueta + ": el visor tiene lugar de verdad", "%sx%s" % (m["visor"]["w"], m["visor"]["h"]))
             ok(m["tiempo"]["b"] <= m["ih"] + 1, etiqueta + ": la linea de tiempo entra en la altura (no hay que desplazarse)", "hasta %s de %s" % (m["tiempo"]["b"], m["ih"]))
         else:
             ok(m["visor"]["h"] >= 120 and m["escena"]["w"] >= m["iw"] - 50, etiqueta + ": apilado: el visor ocupa el ancho y tiene altura", "%sx%s" % (m["escena"]["w"], m["visor"]["h"]))
             ok(m["props"]["l"] >= 0 and m["props"]["r"] <= m["iw"] + 1, etiqueta + ": las propiedades van abajo, a todo el ancho")
             ok(m["props"]["t"] > m["carriles"]["t"] and m["visor"]["b"] <= m["edicion"]["t"] < m["carriles"]["t"], etiqueta + ": en este orden: visor, herramientas, linea de tiempo, propiedades")
-    w.resize(1400, 900)
+    poner(w, 1400, 900)
     time.sleep(0.8)
 
     # el TV de Diego (1360x768) con un proyecto sin guardar: todos los botones de arriba y un nombre largo. La barra iba en dos
     # filas y «Exportar» quedaba solo abajo, porque el nombre del archivo medía su ancho entero antes de achicarse.
     for an, al in ((1360, 768), (1280, 720)):
-        w.resize(an, al)
+        poner(w, an, al)
         time.sleep(0.9)
         w.evaluate_js("""(() => { const m = document.getElementById('marca-proyecto'); m.hidden = false; m.textContent = 'Proyecto sin guardar';
             ['btn-ir-inicio', 'btn-guardar', 'btn-guardar-como'].forEach((id) => { document.getElementById(id).hidden = false; });
@@ -140,7 +143,7 @@ def _correr(w, src):
         ok(nom[0] >= 80, "%dx%d: el nombre del archivo se sigue viendo (cortado con «…»)" % (an, al), "%s de %s px" % tuple(nom))
 
     print("=== 3. un dialogo en un celular ===")
-    w.resize(390, 844)
+    poner(w, 390, 844)
     time.sleep(0.9)
     w.evaluate_js("document.getElementById('btn-exportar').click()")
     time.sleep(1.0)
@@ -148,7 +151,7 @@ def _correr(w, src):
     ok(d["abierto"] and d["l"] >= 0 and d["r"] <= d["iw"] + 1 and d["b"] <= d["ih"] + 1, "el dialogo Exportar entra entero en un celular", str(d))
     w.evaluate_js("document.getElementById('exp-cancelar-armar').click()")
     time.sleep(0.5)
-    w.resize(1400, 900)
+    poner(w, 1400, 900)
 
     print("=== 4. errores ===")
     ok(not os.path.exists(os.path.join(RAIZ, "ultimo-error.log")), "no se escribio ultimo-error.log")

@@ -20,6 +20,12 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   de esa computadora (`prueba_descarga_android` sin `yt_dlp`) ya no sale como FALLA: sale como SALTEADA, con el motivo, y el resumen dice
   «SIN FALLAS; SALTEADAS (no corrieron): …». Una que pasa saltando una parte sale como «OK (1 parte salteada)». Una que dice SALTEADA pero
   sale con error sigue siendo falla. Lo prueba `prueba_corredor`.
+- **Las pruebas de la interfaz adaptable miden lo que dicen.** En una pantalla con escala del 125 %, `window.resize` daba una página de 300 px
+  cuando se pedían 390: las pruebas de celular y de ventana chica probaban pantallas más angostas que las del nombre, y por eso fallaban «de
+  siempre» en Windows. El ayudante `pruebas/ventana_css.py` mide y corrige hasta que la página mida lo pedido. Con eso pasan las tres
+  (`prueba_adaptable_app`, `prueba_acerca_app`, `prueba_selector_app`) y la tablet de 768 px se prueba con las columnas que tiene de verdad
+  (se suma una tablet chica de 744 px para el diseño apilado). `prueba_android_simulado` ya no escribe una carpeta `~` dentro del
+  repositorio al correr en Windows, y `prueba_selector` prueba el atajo al montaje también en Windows (con una unión) y avisa si lo saltea.
 - **`LICENCIA.md` dice la licencia de los pesos de cada modelo de inteligencia artificial**, no solo la de los programas: qué declara la
   ficha de cada uno, qué no dice y qué sigue sin confirmar (U²-Net, Real-ESRGAN y RIFE). Se sacaron además importaciones sin usar de siete
   pruebas.

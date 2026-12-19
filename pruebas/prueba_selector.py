@@ -346,15 +346,12 @@ def seccion_montajes():
     ok(s.archivo_permitido(os.path.join(remoto, "ajeno.mp4")) is None, "ni pedirle la miniatura a un archivo de adentro")
     ok(s.archivo_permitido(os.path.join(local, "propio.mp4")) is not None, "pero lo local de al lado sí se abre")
     ok(s.listar(local)["entradas"] != [], "y la carpeta local se lista igual")
-    try:
-        os.symlink(remoto, os.path.join(local, "atajo"))
-        hay_enlace = True
-    except OSError:
-        hay_enlace = False                                  # Windows sin privilegio para enlaces simbólicos
-    if hay_enlace:
+    if enlazar(remoto, os.path.join(local, "atajo")):       # en Windows, una unión (sin el privilegio de los enlaces simbólicos)
         s2 = selector.SelectorEnPagina([("Base", base)], montajes=lambda: list(montajes))
         ok("atajo" not in [e["nombre"] for e in s2.listar(local)["entradas"]], "un atajo que lleva al montaje tampoco se muestra")
         ok(s2.listar(os.path.join(local, "atajo")).get("error"), "ni se entra por él")
+    else:
+        print("SALTEADA: no se pudo crear un enlace ni una unión en esta computadora (la parte del atajo al montaje)", flush=True)
     # sin montajes de red (Windows, o un sistema sin /proc/self/mounts) no cambia nada
     s3 = selector.SelectorEnPagina([("Base", base)])
     ok("nube" in [e["nombre"] for e in s3.listar(base)["entradas"]], "sin lista de montajes, no se saca nada")

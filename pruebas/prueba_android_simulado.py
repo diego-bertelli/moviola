@@ -190,6 +190,10 @@ def main():
     entorno = {"PATH": p("path-vacio"), "MOVIOLA_ANDROID": "1", "EDITOR_SIN_GPU": "1", "LANG": "C.UTF-8", "HOME": p("no-es-esta")}
     if sys.platform == "win32":                                  # sin SystemRoot, Windows no puede abrir un socket (WinError 10106)
         entorno["SystemRoot"] = os.environ.get("SystemRoot", "C:\\Windows")
+        # Windows no lee HOME ni XDG_*, que es lo que fija arranque.iniciar: busca LOCALAPPDATA y USERPROFILE. Sin ellos, motor.carpeta_datos_usuario()
+        # devolvia «~\\Moviola» y la prueba escribia una carpeta llamada «~» dentro del repositorio. Se las damos como las tendria el telefono.
+        entorno["LOCALAPPDATA"] = p("app-datos", "datos")
+        entorno["USERPROFILE"] = p("no-es-esta")
     if deep_filter:
         shutil.copy2(deep_filter, p("lib", "libdeep-filter.so"))
     r = subprocess.run([sys.executable, "-I", "-B", "-c", HIJO, RAIZ, p("app-datos"), p("app-cache"), p("lib"), p("Movies", "video.mp4"),
