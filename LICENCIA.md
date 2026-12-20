@@ -126,8 +126,9 @@ Una cosa es la licencia del programa que corre un modelo y otra la de sus **peso
 guarda ningún modelo en el repositorio. Cada uno se baja de su sitio, con permiso de quien usa el programa, de una revisión fija y
 verificado por su SHA-256. La única excepción es el APK, que trae adentro el modelo de transcripción `base`.
 
-La columna «Qué dice la fuente» es lo que se leyó el 19 de diciembre de 2026 en la ficha pública de cada uno. Lo que ahí no figura
-no se afirma: se marca como **no confirmado** en lugar de suponerlo.
+La columna «Qué dice la fuente» es lo que se leyó el 19 de diciembre de 2026 en la ficha pública de cada uno (U²-Net, Real-ESRGAN
+y RIFE se volvieron a leer el 20, esta vez en el repositorio de sus autores). Lo que ahí no figura no se afirma: se marca como
+**no confirmado** o **sin declaración propia** en lugar de suponerlo.
 
 | Modelo | Para qué | Licencia declarada | Qué dice la fuente | Condición o duda |
 |---|---|---|---|---|
@@ -136,15 +137,18 @@ no se afirma: se marca como **no confirmado** en lugar de suponerlo.
 | RobustVideoMatting MobileNetV3 | quitar el fondo de un video | GPL-3.0 | El repositorio es GPL-3.0 (código) | **Los pesos no tienen licencia propia declarada**: se tratan como GPL-3.0, compatible con la de Moviola. No se dice nada de los datos de entrenamiento |
 | SAM 2.1 Hiera-Tiny (Meta), pasado a ONNX y cuantizado por un tercero | seguir un objeto | Apache-2.0 | La ficha de la conversión marca Apache-2.0, sin el texto | La ficha no repite la licencia del modelo original de Meta (Apache-2.0 según su repositorio, no releído hoy). El conjunto de entrenamiento exige registrarse para bajarlo, pero eso es de los datos, no de los pesos |
 | HT-Demucs (Meta), pasado a ONNX por un tercero | separar voz y música | MIT | «Este repositorio es MIT, igual que HT-Demucs» | Habla del repositorio, no dice «pesos» explícitamente |
-| U²-Net, empaquetado por rembg | quitar el fondo de una foto | Apache-2.0 (del proyecto U²-Net) | rembg es MIT, pero dice que cada modelo tiene su propia licencia y manda a la fuente | La página de U²-Net no se leyó en esta revisión: **no confirmado**. Se baja aparte y pregunta |
+| U²-Net, empaquetado por rembg | quitar el fondo de una foto | Apache-2.0 (la del repositorio de sus autores) | El [repositorio de U²-Net](https://github.com/xuebinqin/U-2-Net) es Apache-2.0 y es ahí donde los autores publican los pesos (`u2net.pth`). [rembg](https://github.com/danielgatis/rembg) es MIT, dice que cada modelo tiene su propia licencia y manda a la fuente | La página no trae una frase aparte para los pesos ni habla de uso comercial: **sin declaración propia**, se tratan como Apache-2.0. Tampoco dice con qué imágenes se entrenó el modelo general (terceros citan DUTS-TR, por el artículo). Se baja aparte y pregunta |
 | LaMa (Samsung AI Center), pasado a ONNX por Carve | borrar un objeto de una foto | Apache-2.0 | La ficha marca Apache-2.0, sin el texto | Se entrenó con Places365, cuyas condiciones de descarga son de investigación y educación. Por eso se baja aparte y pregunta. No se leyó la licencia del original |
 | DeepFilterNet | limpiar la voz | MIT o Apache-2.0, a elección | «Todo el código y los pesos de este repositorio» tienen esa doble licencia | No dice nada de los datos de entrenamiento |
-| Real-ESRGAN (versión de programa con Vulkan) | agrandar la imagen | BSD-3-Clause | El repositorio es BSD-3-Clause | La página no habla de los pesos: **no confirmado** |
-| RIFE (versión de programa con Vulkan), modelo `rife-v4.6` | cámara lenta | MIT (el programa) | El programa es MIT y trae sus modelos | No dice la licencia de los modelos ni la del proyecto RIFE original: **no confirmado** |
+| Real-ESRGAN (versión de programa con Vulkan) | agrandar la imagen | BSD-3-Clause (la del repositorio de sus autores); el programa es MIT | El [repositorio de Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) es BSD-3-Clause y publica los modelos en sus entregas; el [programa con Vulkan](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan) es MIT | Ninguna de las dos páginas dice bajo qué licencia están los pesos ni habla de uso comercial: **sin declaración propia**, se tratan como BSD-3-Clause. Del entrenamiento solo dice que fue «con datos sintéticos» |
+| RIFE (versión de programa con Vulkan), modelo `rife-v4.6` | cámara lenta | MIT | El [programa](https://github.com/nihui/rife-ncnn-vulkan) es MIT y trae los modelos. El proyecto original, [Practical-RIFE](https://github.com/hzwer/Practical-RIFE), es MIT y dice que los modelos entrenados que enlaza están «bajo la misma licencia MIT que el proyecto» | Confirmado para los modelos del proyecto original. La lista que hoy muestra esa página no nombra el 4.6 uno por uno, y el programa no dice de dónde sacó cada archivo. No dice nada de los datos de entrenamiento |
 | Modelo español → inglés de Argos Translate, derivado de OPUS-MT | traducir subtítulos | CC-BY 4.0 | Según la nota del instalador | Pide **atribución**: queda hecha acá (OPUS-MT y Argos Translate). «Acerca de» solo nombra la función, no a los autores del modelo |
 
-Lo que sigue **sin confirmar** (pesos de U²-Net, de Real-ESRGAN y de RIFE, y la licencia de origen de Whisper, SAM 2.1 y LaMa) es
-una tarea abierta: se confirma leyendo el repositorio de cada autor y se actualiza esta tabla. Mientras tanto, ninguno de esos
+«Sin declaración propia» quiere decir que los autores publican los pesos en un repositorio con licencia libre, pero no escribieron
+una frase que diga «los pesos también»: es lo habitual, y la lectura corriente es que llevan la licencia del repositorio, pero no es
+lo mismo que tenerlo por escrito. Así están los pesos de U²-Net y de Real-ESRGAN; los de RIFE sí lo tienen por escrito. Lo que
+sigue **sin confirmar** (la licencia de origen de Whisper, SAM 2.1 y LaMa) es una tarea abierta: se confirma leyendo el repositorio
+de cada autor y se actualiza esta tabla. Mientras tanto, ninguno de esos
 modelos viaja dentro del instalador (el `.zip` solo trae datos de prueba de las bibliotecas) ni del paquete portátil, y quien
 los baja lo hace sabiendo lo que dice esta tabla.
 
