@@ -4,6 +4,19 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+## [1.5.6] - 2026-12-20
+
+Un arreglo en la descarga de YouTube (Windows y Linux).
+
+### Corregido
+- **La descarga de YouTube ya no falla con títulos que traen «|», emojis u otros símbolos.** El video se bajaba, pero yt-dlp borraba esos
+  caracteres al informar el nombre del archivo, Moviola no lo encontraba y mostraba «No se pudo bajar el video» seguido de la ruta. Ahora se
+  le pide que la escriba en UTF-8. El teléfono no tenía el problema.
+
+### Cambios internos
+- **`PUBLICAR.md`: antes de publicar hay que bajar un video de YouTube de verdad,** con un título con símbolos. La suite usa un yt-dlp de
+  mentira y no ve este tipo de falla.
+
 ## [1.5.5] - 2026-12-19
 
 Saltar de corte en corte con las flechas, y arreglos en el selector de Linux y en el teléfono.

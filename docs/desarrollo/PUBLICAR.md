@@ -65,6 +65,10 @@ El detalle está en [`PRUEBAS.md`](PRUEBAS.md).
 - [ ] Instalar el `.deb` en un Linux sin Moviola y hacer la prueba de humo.
 - [ ] Instalar encima de la versión anterior: los ajustes y los proyectos recientes siguen ahí.
 - [ ] Abrir un proyecto `.moviola` guardado con la versión anterior.
+- [ ] **Obligatorio: bajar un video de YouTube de verdad,** con la versión instalada (Windows, Linux y teléfono), cuyo título traiga una barra
+  «|», un emoji o letras con acento. Tiene que terminar sin error y el archivo se tiene que abrir. La suite no lo cubre: usa un yt-dlp de
+  mentira para no depender de internet, y no ve lo que cambian yt-dlp o YouTube (con la 1.5.5 la descarga fallaba con esos títulos y la
+  suite pasaba). Anotar en las notas de la versión en qué sistemas se hizo y en cuáles no.
 
 ### 7. Publicar
 

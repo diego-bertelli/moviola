@@ -234,6 +234,9 @@ def descargar(url, carpeta, calidad="1080", cancelar=None, avisar=None):
     plantilla = os.path.join(carpeta, "%(title).120B [%(id)s].%(ext)s")
     cmd = ([sys.executable, exe] if exe.lower().endswith(".py") else [exe]) + [
         "--ignore-config", "--no-playlist", "--no-mtime", "--no-overwrites", "--windows-filenames", "--newline", "--no-colors",
+        # la ruta del archivo vuelve por la salida: sin esto, yt-dlp.exe borra lo que no entra en la codificación de Windows (el «｜»
+        # que pone donde el título traía «|», un emoji...) y Moviola no encuentra el archivo que acaba de bajar
+        "--encoding", "utf-8",
         "--ffmpeg-location", os.path.dirname(ffmpeg) if os.path.dirname(ffmpeg) else ffmpeg,
         "-f", CALIDADES[calidad][1], "-o", plantilla, "--print", "after_move:filepath", "--no-simulate"]
     cmd += (["-x", "--audio-format", "mp3", "--audio-quality", "0"] if calidad == "audio" else ["--merge-output-format", "mp4"])

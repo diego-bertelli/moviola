@@ -132,6 +132,8 @@ def main():
     ok(r2["archivo"] != r["archivo"] and os.path.isfile(r["archivo"]) and os.path.isfile(r2["archivo"]), "bajar de nuevo el mismo video NO pisa el anterior", os.path.basename(r2["archivo"]))
     ra = descargas.descargar("https://youtu.be/dQw4w9WgXcQ", carpeta, "audio")
     ok(ra["archivo"].endswith(".mp3") and "-x" in argumentos()[-1] and "--merge-output-format" not in argumentos()[-1], "«Solo el audio» baja un MP3 (sin juntar video)", ra["nombre"])
+    rb = descargas.descargar("https://youtu.be/barra000001", carpeta, "480")
+    ok(os.path.isfile(rb["archivo"]) and "｜" in rb["nombre"], "un título con «|» (yt-dlp lo escribe «｜»): se encuentra el archivo bajado", rb["nombre"])
     for malo, kw in (("una calidad que no existe", {"calidad": "4k"}),):
         e = da_error(descargas.descargar, "https://youtu.be/dQw4w9WgXcQ", carpeta, kw["calidad"])
         ok(e is not None, malo + ": error claro", e)
