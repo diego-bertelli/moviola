@@ -12,6 +12,8 @@ tras cortar y borrar se VE el cuadro de la fuente que corresponde, no solo que l
 
 import json
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -249,26 +251,31 @@ def _correr(w):
     tecla(w, "Delete")                                  # se borra del segundo 2,5 al 4,5 (cuadros 75-135)
     ok(js(w, "S.totalCuadros") == 300, "se borraron 2 s (quedan 300 cuadros)")
     ir_a(w, 60)                                         # segundo 2,0: 0,5 s antes del corte
-    t0 = js(w, "document.getElementById('capa-video').currentTime")
     w.evaluate_js("reproducir()")
-    time.sleep(2.3)
-    e = js(w, """({rep: S.reproduciendo, ct: document.getElementById('capa-video').currentTime, k: S.cuadro,
+    # no se espera un tiempo fijo (en una maquina lenta la reproduccion arranca mas tarde): se espera a que pase el corte y
+    # se miran cursor y video tomados en el mismo instante
+    esperar(w, "S.segIdx === 1 && document.getElementById('capa-video').currentTime > 5.5", 15)
+    e = js(w, """({rep: S.reproduciendo, ct: document.getElementById('capa-video').currentTime, k: S.cuadro, tl: tiempoDe(S.cuadro),
                    seg: S.segIdx, err: !!document.getElementById('capa-video').error})""")
     ok(e["rep"] and not e["err"], "reproduce sin errores")
     ok(e["seg"] == 1, "paso al segundo tramo (salto el borrado)", f"tramo {e['seg']}")
     ok(e["ct"] > 4.5, "el video avanzo mas alla de lo borrado: segundo %.2f de la fuente" % e["ct"], "no se quedo en el tramo viejo")
-    # 2,3 s despues de t=2,0 de la linea => ~4,3 s de la linea => ~6,3 s de la fuente
-    ok(abs(e["ct"] - 6.3) < 0.7, "y la posicion es la esperada (4,3 s de la linea = 6,3 s de la fuente)", f"{e['ct']:.2f} s")
-    ok(abs(js(w, "tiempoDe(S.cuadro)") - 4.3) < 0.5, "el contador va por el tiempo de la linea de tiempo, no de la fuente", f"{js(w, 'tiempoDe(S.cuadro)'):.2f} s")
+    # pasado el corte, la fuente va 2 s adelante de la linea (los 2 s que se borraron)
+    # (el cursor se actualiza cuando la pagina puede pintar: en una maquina lenta queda unas decimas atras del video)
+    ok(5.5 < e["ct"] < 8.5 and abs(e["ct"] - e["tl"] - 2.0) < 0.7, "y la posicion es la esperada (la fuente va 2 s adelante de la linea)", f"fuente {e['ct']:.2f} s, linea {e['tl']:.2f} s")
+    ok(2.8 < e["tl"] < 6.5, "el contador va por el tiempo de la linea de tiempo, no de la fuente", f"{e['tl']:.2f} s")
     w.evaluate_js("pausar()")
     time.sleep(1.6)
     k = js(w, "S.cuadro")
     ok(js(w, "S.ultimoPintado && S.ultimoPintado.n") == k, "al pausar se pinta el cuadro de la pausa")
     ok(codigo_en_pantalla(w, k) == js(w, "fuenteDe(%d)" % k), "y se ve el cuadro de la fuente que corresponde", f"k={k}")
-    ir_a(w, 280)
-    w.evaluate_js("reproducir()")
-    ok(esperar(w, "S.reproduciendo", 10), "empieza a reproducir cerca del final")
+    ir_a(w, 240)
+    # son 60 cuadros (2 s; con 20, en una maquina lenta el video llegaba al final antes de que la pagina se diera por
+    # enterada de que habia arrancado). Y mirando desde aca de a ratos se puede llegar tarde: la pagina misma anota si reprodujo
+    w.evaluate_js("window.__vio = 0; window.__mira = setInterval(() => { if (S.reproduciendo) window.__vio++; }, 20); reproducir(); if (S.reproduciendo) window.__vio++;")
+    ok(esperar(w, "window.__vio > 0", 10), "empieza a reproducir cerca del final")
     ok(esperar(w, "!S.reproduciendo", 15), "reproducir hasta el final termina solo")
+    w.evaluate_js("clearInterval(window.__mira)")
     ok(js(w, "S.cuadro") >= 298, "y deja el cursor en el ultimo cuadro", f"cuadro {js(w, 'S.cuadro')}")
     tecla(w, "KeyZ", ctrl=True)
 
@@ -282,11 +289,23 @@ def _correr(w):
     ok(px > 2000, "con su onda dibujada", f"{px} pixeles")
     ok(js(w, "document.querySelector('.pista-extra .carril__rotulo').textContent") == "A2", "rotulado A2")
     ir_a(w, 80)                                          # segundo 2,67: la musica esta sonando
-    w.evaluate_js("reproducir()")
+    # WebKitGTK (Linux) no deja sonar un <audio> si la persona todavia no toco la pagina, y reproducir() llamado desde aca no
+    # cuenta como tocarla: ahi hace falta un clic de verdad en el boton (con xdotool). En Windows alcanza con llamar.
+    con_clic = sys.platform.startswith("linux")
+    puede_sonar = not con_clic or bool(shutil.which("xdotool"))
+    if con_clic and puede_sonar:
+        b = js(w, "(() => { const r = document.getElementById('btn-play').getBoundingClientRect(); return {x: window.screenX + r.left + r.width / 2, y: window.screenY + (window.outerHeight - window.innerHeight) + r.top + r.height / 2}; })()")
+        subprocess.run(["xdotool", "mousemove", str(int(b["x"])), str(int(b["y"])), "click", "1"])
+        puede_sonar = esperar(w, "S.reproduciendo", 5)       # si el clic no cayo en el boton, no se puede saber nada
+    if not con_clic or not puede_sonar:
+        w.evaluate_js("reproducir()")
     time.sleep(1.5)
     e = js(w, """(() => { const m = previa.extras; const id = [...m.keys()][0]; const a = m.get(id);
                    return a ? {n: m.size, pausado: a.paused, t: a.currentTime} : null; })()""")
-    ok(e is not None and e["pausado"] is False, "durante la reproduccion el audio extra suena", str(e))
+    if puede_sonar:
+        ok(e is not None and e["pausado"] is False, "durante la reproduccion el audio extra suena", str(e))
+    else:
+        print("  SALTEADA  durante la reproduccion el audio extra suena (hace falta un clic de verdad y no esta xdotool)")
     ok(e and 0.5 < e["t"] < 3.0, "desde el punto correcto de la musica", f"{e and e['t']:.2f} s")
     w.evaluate_js("pausar()")
     time.sleep(0.7)

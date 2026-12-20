@@ -134,9 +134,14 @@ def _correr(w):
     time.sleep(0.5)
     w.evaluate_js("reproducir()")
     ok(esperar(w, "S.reproduciendo === true && document.getElementById('capa-video').playbackRate === 2", 10), "al reproducir, el <video> corre al doble de velocidad")
-    time.sleep(1.2)
-    e = js(w, "({cuadro: S.cuadro, ct: document.getElementById('capa-video').currentTime})")
-    ok(30 < e["cuadro"] < 70 and e["ct"] > 1.8, "y el cursor avanza al ritmo de la linea de tiempo (no al de la fuente)", str(e))
+    # no se espera un tiempo fijo (en una maquina lenta la reproduccion arranca mas tarde): se espera a que el cursor pase el
+    # cuadro 30 y se miran cursor y video tomados en el mismo instante. A 2x, el video va por el doble que el cursor (si el
+    # cursor fuera al ritmo de la fuente, la cuenta daria -1,8 o menos; el margen es porque el cursor se actualiza cuando la
+    # pagina puede pintar, y en una maquina lenta queda unas decimas atras del video).
+    llego = esperar(w, "S.cuadro > 30 && document.getElementById('capa-video').currentTime > 1.8", 15)
+    e = js(w, "({cuadro: S.cuadro, ct: document.getElementById('capa-video').currentTime, tl: tiempoDe(S.cuadro), rep: S.reproduciendo})")
+    ok(llego and e["rep"] and 30 < e["cuadro"] < 110 and abs(e["ct"] - 2 * e["tl"]) < 1.0,
+       "y el cursor avanza al ritmo de la linea de tiempo (no al de la fuente)", str(e))
     w.evaluate_js("pausar()")
     time.sleep(0.8)
     ok(js(w, "document.getElementById('capa-video').playbackRate") == 1, "al pausar vuelve a 1")
