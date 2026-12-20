@@ -15,7 +15,10 @@ def sintetizar(ruta, texto):
     """Escribe `ruta` (.wav) con la voz de Windows diciendo `texto`. True si salio."""
     ps = ("Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
           "try { $s.SelectVoice('Microsoft Pablo') } catch { }; $s.SetOutputToWaveFile('%s'); $s.Speak('%s'); $s.Dispose()" % (ruta, texto.replace("'", "''")))
-    r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    try:
+        r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    except OSError:                                        # fuera de Windows no hay PowerShell ni esa voz
+        return False
     return r.returncode == 0 and os.path.isfile(ruta)
 
 

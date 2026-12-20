@@ -201,8 +201,11 @@ def _correr(w):
                     "-pix_fmt", "yuv420p", h264], check=True)
     w.evaluate_js("abrir(%s)" % json.dumps(h264))
     ok(esperar(w, "S.ruta === %s && document.getElementById('cargando').hidden" % json.dumps(h264), 30), "abre con modo GPU")
-    ok("decodifica con GPU" in js(w, "document.getElementById('meta-archivo').textContent"), "la cabecera lo indica",
-       js(w, "document.getElementById('meta-archivo').textContent"))
+    if os.name == "nt":
+        ok("decodifica con GPU" in js(w, "document.getElementById('meta-archivo').textContent"), "la cabecera lo indica",
+           js(w, "document.getElementById('meta-archivo').textContent"))
+    else:
+        print("  SALTEADA  la cabecera lo indica (el caso inventado usa d3d11va, que solo existe en Windows: aca decodifica el procesador)")
     w.evaluate_js("irA(40, 540)")
     time.sleep(0.8)
     ok(js(w, "S.ultimoPintado && S.ultimoPintado.n") == 40, "y el cuadro por cuadro anda")

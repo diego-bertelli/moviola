@@ -94,8 +94,13 @@ def main():
     det = gpu.detectar()
     dt = time.time() - t0
     ok(dt < 60, "detectar() termina en un tiempo razonable", f"{dt:.1f} s")
-    ok(det["procesador"] != "" and len(det["gpus"]) >= 1, "reconoce el procesador y la placa de video",
-       f"{det['procesador']} / {[g['nombre'] for g in det['gpus']]}")
+    ok(det["procesador"] != "", "reconoce el procesador", det["procesador"])
+    # una maquina virtual o un servidor puede no tener ninguna placa: en Linux se sabe mirando /sys/class/drm
+    import glob
+    if os.name != "nt" and not glob.glob("/sys/class/drm/card*") and not det["gpus"]:
+        print("  SALTEADA  reconoce la placa de video (esta computadora no tiene ninguna: /sys/class/drm esta vacio)")
+    else:
+        ok(len(det["gpus"]) >= 1, "y la placa de video", str([g["nombre"] for g in det["gpus"]]))
     principales = {"h264_nvenc", "h264_qsv", "h264_amf"} | ({"h264_mf"} if os.name == "nt" else {"h264_vaapi"})
     ok(set(det["codificadores"]) >= principales, "prueba los codificadores principales", str(sorted(det["codificadores"])))
     todos_explicados = all(c["ok"] or c["motivo"] for c in det["codificadores"].values())
@@ -178,7 +183,11 @@ def main():
     ffmpeg("-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=4", "-c:v", "libx264", "-pix_fmt", "yuv420p", h264)
     with Video(h264) as cpu, Video(h264, aceleracion="d3d11va") as hw:
         ok(cpu.info()["decodifica_con"] == "cpu", "sin pedir nada decodifica con el procesador")
-        ok(hw.info()["decodifica_con"] == "gpu", "pidiendo d3d11va decodifica con la GPU", hw.info()["decodifica_con"])
+        if os.name == "nt":
+            ok(hw.info()["decodifica_con"] == "gpu", "pidiendo d3d11va decodifica con la GPU", hw.info()["decodifica_con"])
+        else:
+            ok(hw.info()["decodifica_con"] == "cpu", "d3d11va es de Windows: aca cae al procesador, sin romper", hw.info()["decodifica_con"])
+            print("  SALTEADA  pidiendo d3d11va decodifica con la GPU (d3d11va solo existe en Windows)")
         ok(cpu.tabla_tiempos() == hw.tabla_tiempos(), "misma tabla de tiempos")
         for n in (0, 30, 77, 119):
             d = parecido(jpg(cpu.cuadro(n, 320)), jpg(hw.cuadro(n, 320)))
@@ -228,7 +237,8 @@ def main():
        f"{len(avance)} avisos")
     # un codificador "de hardware" que funciona (simulado con Media Foundation por software)
     original = dict(gpu._ARGS_CODIFICADOR)
-    gpu._ARGS_CODIFICADOR["h264_mf"] = ["-c:v", "h264_mf", "-b:v", "2M"]
+    # (Media Foundation es de Windows: en el resto, el mismo nombre con libx264, que alcanza para probar el camino)
+    gpu._ARGS_CODIFICADOR["h264_mf"] = ["-c:v", "h264_mf" if os.name == "nt" else "libx264", "-b:v", "2M"]
     try:
         r = proxy.generar(fuente, os.path.join(TMP, "c2"), codificador="h264_mf")
         ok(tabla_igual(fuente, r["archivo"]), "con un codificador alternativo el proxy sigue teniendo la misma tabla de tiempos",
@@ -348,7 +358,10 @@ def main():
     api.modo_acel = "gpu"
     info = api.abrir(h264)
     ok("error" not in info and info["decodifica_con"] in ("gpu", "cpu"), "abrir() informa con que decodifica", info.get("decodifica_con"))
-    ok(info["decodifica_con"] == "gpu", "con modo GPU y d3d11va disponible, decodifica por GPU")
+    if os.name == "nt":
+        ok(info["decodifica_con"] == "gpu", "con modo GPU y d3d11va disponible, decodifica por GPU")
+    else:
+        print("  SALTEADA  con modo GPU y d3d11va disponible, decodifica por GPU (el caso inventado usa d3d11va, que solo existe en Windows)")
     api.modo_acel = "auto"
     info = api.abrir(h264)
     ok(info["decodifica_con"] == "cpu", "con modo Auto en una PC donde la GPU pierde, decodifica por el procesador")

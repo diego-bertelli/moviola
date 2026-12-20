@@ -109,7 +109,20 @@ def main():
     ok("Unblock-File" in texto, "el instalador tambien quita la marca de todo lo que copia")
 
     # de aca en adelante tampoco se abre de verdad: se anota la direccion
-    app._abrir_como_app = lambda url, programa=None: abiertos.append(url) or True
+    paginas = []
+
+    def anotar(url, programa=None):
+        # fuera de Windows no se abre la direccion sino una pagina de arranque que redirige (se borra enseguida: se lee ahora)
+        if url.startswith("file:"):
+            import urllib.parse
+            import urllib.request
+            try:
+                paginas.append(open(urllib.request.url2pathname(urllib.parse.urlparse(url).path), encoding="utf-8").read())
+            except OSError as e:
+                paginas.append(repr(e))
+        abiertos.append(url)
+        return True
+    app._abrir_como_app = anotar
     app._navegador_como_app = lambda: "chrome-inventado"      # sin esto, sin Chrome iria a webbrowser.open: el navegador de verdad
 
     print("=== 1d. la direccion con el token no va en la linea de comandos (Linux, auditoria L3) ===")
@@ -148,7 +161,13 @@ def main():
     t0 = time.time()
     app._navegador(api, srv)
     dt = time.time() - t0
-    ok(len(abiertos) == 1 and abiertos[0] == srv.url_inicio(), "abre el navegador en la direccion con token")
+    if os.name == "nt":
+        ok(len(abiertos) == 1 and abiertos[0] == srv.url_inicio(), "abre el navegador en la direccion con token")
+    else:
+        import html
+        ok(len(abiertos) == 1 and abiertos[0].startswith("file:") and "token" not in abiertos[0] and srv.url_inicio() not in abiertos[0],
+           "abre el navegador en la pagina de arranque: la direccion con token no va en la linea de comandos", str(abiertos))
+        ok(len(paginas) == 1 and html.escape(srv.url_inicio(), quote=True) in paginas[0], "y esa pagina lleva a la direccion con token")
     ok(3.0 < dt < 9.0, "termina unos segundos despues del ultimo latido", f"{dt:.1f} s (latidos durante ~3 s + 2,5 s de espera)")
     api.cerrar()
 

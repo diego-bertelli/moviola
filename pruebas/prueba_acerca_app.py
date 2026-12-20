@@ -113,8 +113,10 @@ def _correr(w, api):
         app.subprocess.Popen = real_popen
         if real is not None:
             os.startfile = real
-    ok(len(abiertos) == 1 and isinstance(abiertos[0], list) and abiertos[0][0].lower().endswith("notepad.exe")
-       and abiertos[0][1:] == [os.path.join(app.AQUI, "LICENSE")], "«Ver la licencia» abre LICENSE del programa (y solo ese) con el Bloc de notas", str(abiertos))
+    # en Windows, con el Bloc de notas; en Linux, con lo que tenga el sistema (xdg-open)
+    visor = "notepad.exe" if os.name == "nt" else "xdg-open"
+    ok(len(abiertos) == 1 and isinstance(abiertos[0], list) and os.path.basename(abiertos[0][0]).lower() == visor
+       and abiertos[0][1:] == [os.path.join(app.AQUI, "LICENSE")], "«Ver la licencia» abre LICENSE del programa (y solo ese) con " + visor, str(abiertos))
     ok(js(w, "document.getElementById('ac-error').hidden"), "(sin error)")
     # en el teléfono el archivo esta en la carpeta privada de la app y ninguna otra puede abrirlo: la licencia se lee en el dialogo
     import api.sistema as sistema_mod

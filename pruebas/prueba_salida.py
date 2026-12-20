@@ -180,7 +180,13 @@ def main():
     gcon, _ = exportar_perfil(p, "gif_subs", perfil="gif", gif={"ancho": 320, "fps": 10}, subtitulos={"quemar": True})
     gsin, _ = exportar_perfil(ex.armar(src)[0], "gif_sinsubs", perfil="gif", gif={"ancho": 320, "fps": 10})
     c1, c2 = im.todos_los_cuadros(gcon), im.todos_los_cuadros(gsin)
-    ok(im.dif_media(c1[15], c2[15]) > 2 * max(im.dif_media(c1[5], c2[5]), 0.5), "un GIF con subtitulos quemados los muestra en su momento")
+    # se mira el tercio de abajo, que es donde van: en el cuadro entero la diferencia se pierde en el ruido de la paleta
+    # (dos GIF del mismo video no salen iguales punto por punto, y cuanto difieren depende de la version de FFmpeg)
+    def abajo(img):
+        ancho_, alto_ = img.size
+        return img.convert("RGB").crop((0, alto_ * 2 // 3, ancho_, alto_))
+    d_con, d_sin = im.dif_media(abajo(c1[15]), abajo(c2[15])), im.dif_media(abajo(c1[5]), abajo(c2[5]))
+    ok(d_con > 2 * max(d_sin, 0.5), "un GIF con subtitulos quemados los muestra en su momento", f"{d_sin:.2f} sin -> {d_con:.2f} con")
     largo = exportar.GIF_DURACION_MAX
     exportar.GIF_DURACION_MAX = 1.0
     try:

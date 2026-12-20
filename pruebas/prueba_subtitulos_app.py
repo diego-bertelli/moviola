@@ -12,7 +12,6 @@ ver la frase sobre el visor, exportar con subtitulos, y buscar y cortar escenas 
 
 import json
 import os
-import subprocess
 import sys
 import tempfile
 import time
@@ -198,10 +197,8 @@ def _correr(w):
 
     print("=== 6. transcribir de verdad desde la ventana ===")
     voz = os.path.join(ex.TMP, "voz_ui.wav")
-    ps = ("Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; try { $s.SelectVoice('Microsoft Pablo') } catch { }; "
-          "$s.SetOutputToWaveFile('%s'); $s.Speak('Hola, esto es una prueba de subtítulos.'); $s.Dispose()" % voz)
-    r_ = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True)
-    if not (puede and r_.returncode == 0 and os.path.isfile(voz)):
+    import voz as _voz
+    if not (puede and _voz.sintetizar(voz, "Hola, esto es una prueba de subtítulos.")):
         print("  SALTEADA  (falta whisper, su modelo o una voz de Windows)")
     else:
         hablado = os.path.join(ex.TMP, "hablado_ui.mp4")

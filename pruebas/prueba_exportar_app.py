@@ -264,6 +264,10 @@ def main():
         def __init__(self, *a, **k):
             pass
     app.subprocess.Popen = PopenFalso
+    if os.name != "nt":
+        # en Linux el archivo se muestra pidiendoselo al gestor de archivos por D-Bus: tambien es de mentira (se anota y listo)
+        import motor
+        motor._mostrar_por_dbus = lambda ruta: LLAMADOS_EXPLORADOR.append(["dbus", ruta]) or True
     srv = app.crear_servidor(API)
     try:
         webview.create_window("prueba", srv.url_inicio(), width=1280, height=860)

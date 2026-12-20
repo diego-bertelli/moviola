@@ -60,6 +60,9 @@ def main():
                 return archivo, ["DejaVu Sans"]
             return (archivo, [familia]) if familia in instaladas else (archivo, ["DejaVu Sans"])
         letras._fc_match = fc_falso
+        # las carpetas de letras de esta computadora no cuentan: en un Linux de verdad encontraria las instaladas
+        letras.carpetas_de_letras = lambda: [os.path.join(tmp, "ninguna")]
+        letras._indice_de_archivos.cache_clear()
         ok(letras._en_unix("arial") == (archivo, "Liberation Sans"), "sin Arial, usa Liberation Sans (mismas medidas)", str(letras._en_unix("arial")))
         ok(letras._en_unix("times")[1] == "DejaVu Serif", "sin Times ni Liberation Serif, una con serifa (DejaVu Serif)", str(letras._en_unix("times")))
         instaladas.add("Arial")

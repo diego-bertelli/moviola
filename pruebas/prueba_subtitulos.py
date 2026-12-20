@@ -27,6 +27,7 @@ from PIL import ImageChops  # noqa: E402
 
 import prueba_exportar as ex  # noqa: E402
 import prueba_imagen as im  # noqa: E402
+import voz  # noqa: E402
 from motor import subtitulos as sub  # noqa: E402
 from motor.proyecto import ErrorEdicion, Proyecto  # noqa: E402
 
@@ -260,10 +261,7 @@ def main():
     voz1, voz2 = os.path.join(TMP, "voz1.wav"), os.path.join(TMP, "voz2.wav")
     sapi_ok = True
     for ruta_v, texto in ((voz1, "Hola, esto es una prueba de subtítulos."), (voz2, "Ahora hablamos de otra cosa muy distinta.")):
-        ps = ("Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
-              "try { $s.SelectVoice('Microsoft Pablo') } catch { }; $s.SetOutputToWaveFile('%s'); $s.Speak('%s'); $s.Dispose()" % (ruta_v, texto))
-        r_ = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, encoding="utf-8", errors="replace")
-        sapi_ok = sapi_ok and r_.returncode == 0 and os.path.isfile(ruta_v)
+        sapi_ok = sapi_ok and voz.sintetizar(ruta_v, texto)
     if not (est["disponible"] and sapi_ok):
         print("  SALTEADA  la transcripcion real (falta %s)" % ("whisper o su modelo" if not est["disponible"] else "una voz de Windows para el audio de prueba"))
     else:

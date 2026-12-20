@@ -120,7 +120,11 @@ def _correr(w, hablado):
     clic(w, "btn-texto")
     ok(esperar(w, "!document.getElementById('panel-texto').hidden", 5), "se abre el panel (al costado: el video sigue a la vista)")
     e = js(w, "({vacio: !document.getElementById('tx-vacio').hidden, texto: document.getElementById('tx-vacio-texto').textContent, herr: document.getElementById('tx-herr').hidden, area: document.getElementById('tx-texto').hidden, visor: document.getElementById('visor').getBoundingClientRect().width > 100})")
-    ok(e["vacio"] and e["herr"] and e["area"] and "Todavía no hay texto" in e["texto"] and e["visor"], "sin transcripcion: explica que hay que transcribir y no muestra herramientas", e["texto"][:60])
+    # si en esta computadora no se puede transcribir (falta whisper o su modelo), el panel dice eso en vez de invitar a transcribir
+    est_tr = sub.estado_transcripcion()
+    esperado = "Todavía no hay texto" if est_tr["disponible"] else est_tr["motivo"]
+    ok(e["vacio"] and e["herr"] and e["area"] and bool(esperado) and esperado in e["texto"] and e["visor"],
+       "sin transcripcion: %s y no muestra herramientas" % ("explica que hay que transcribir" if est_tr["disponible"] else "dice por que no se puede transcribir aca"), e["texto"][:60])
     frases, ps = palabras_js()
     w.evaluate_js("operar('subtitulos_poner', [%s, %s])" % (json.dumps(frases), json.dumps(ps)))
     ok(esperar(w, "document.querySelectorAll('.tx__pal').length === 12", 10), "al ponerse las palabras, el panel las muestra (12)")
