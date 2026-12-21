@@ -1136,6 +1136,7 @@ function bucle() {
 
 async function reproducir() {
   if (!S.info || S.reproduciendo) return;
+  previaCebar();          // antes del primer await: tiene que pasar dentro del clic o la tecla (ver web/edicion.js)
   const segInicial = S.segs[indiceSegmento(tiempoDe(S.cuadro))];
   if (segInicial && segInicial.fuente && segInicial.fuente !== S.fidPrincipal) {
     // el cursor esta sobre un tramo de otro archivo: se carga ese en el <video>

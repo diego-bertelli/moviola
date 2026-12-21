@@ -1211,6 +1211,35 @@ function audioExtra(c, f) {
   return a || null;
 }
 
+/* WebKitGTK (Linux) solo deja sonar un <audio> si arranca dentro de un gesto de la persona (el clic o la tecla de reproducir).
+   previaTick los arranca más tarde, desde el bucle, cuando ese permiso ya venció: el play() se rechazaba y la música agregada
+   no sonaba en la vista previa. Pero a un <audio> que ya arrancó una vez dentro de un gesto, WebKit lo deja sonar después.
+   Por eso reproducir() llama a esto ANTES de su primer await: cada audio extra que falta sonar arranca mudo, se pausa enseguida
+   y queda habilitado. En WebView2 y Chromium no hacía falta y no cambia nada. Mientras se ceba, previaTick no lo toca. */
+const CEBAR_MAX = 32;
+
+function previaCebar() {
+  if (!S.proy) return;
+  const tl = tiempoDe(S.cuadro);
+  let n = 0;
+  S.proy.pistas.forEach((p) => {
+    if (p.tipo !== 'audio' || p.id === 'A1') return;
+    p.clips.forEach((c) => {
+      if (n >= CEBAR_MAX || finClip(c) <= tl) return;          // los que ya pasaron no suenan en esta reproducción
+      const a = audioExtra(c, S.proy.fuentes[c.fuente]);
+      if (!a || a.cebado || a.cebando || !a.paused) return;
+      n += 1;
+      a.cebando = true;
+      a.muted = true;
+      let promesa;
+      try { promesa = a.play(); } catch (e) { promesa = null; }
+      const listo = (anduvo) => { if (anduvo) a.pause(); a.muted = false; a.cebando = false; a.cebado = anduvo; };
+      if (promesa && promesa.then) promesa.then(() => listo(true), () => listo(false));
+      else listo(false);
+    });
+  });
+}
+
 function previaTick(tl) {
   if (!S.proy) return;
   aplicarFundidoVisor(tl);
@@ -1225,7 +1254,7 @@ function previaTick(tl) {
     if (p.tipo !== 'audio' || p.id === 'A1') return;
     p.clips.forEach((c) => {
       const a = audioExtra(c, S.proy.fuentes[c.fuente]);
-      if (!a) return;
+      if (!a || a.cebando) return;
       const activo = !p.silenciada && tl >= c.inicio && tl < finClip(c);
       if (activo) {
         a.volume = clamp01(valorAnimado(c, c, 'volumen', tl, c.volumen) * gananciaFundido(c, tl));
