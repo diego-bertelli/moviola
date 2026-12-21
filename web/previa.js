@@ -18,6 +18,7 @@ const pv = {
   lista:    $('pre-lista'),
   fallo:    $('pre-fallo'),
   aviso:    $('pre-aviso'),
+  sinAgrandar: $('pre-sin-agrandar'),
   avisoTexto: $('pre-aviso-texto'),
   seguir:   $('pre-seguir'),
   no:       $('pre-no'),
@@ -123,6 +124,7 @@ async function previaPedir(confirmado) {
   catch (e) { previaCerrar(); avisar('No pude armar la vista previa: ' + mensajeDe(e)); return; }
   if (r && r.error) { previaCerrar(); avisar(r.error); return; }
   pv.rutaAlAbrir = S.ruta;
+  pv.sinAgrandar.hidden = !(r && r.sin_agrandar);
   if (r && r.confirmar) { previaAvisar(r.segundos); return; }
   previaDetenerVideo();
   pv.barra.style.width = '0%';

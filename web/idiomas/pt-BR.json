@@ -1772,5 +1772,6 @@
  "El tramo tiene efectos de inteligencia artificial, que se calculan cuadro por cuadro. El tiempo es aproximado.": "Este trecho tem efeitos de inteligência artificial, calculados quadro a quadro. O tempo é aproximado.",
  "Armar igual": "Montar mesmo assim",
  "Armar esta vista previa puede tardar unos {} segundos.": "Montar esta prévia pode levar cerca de {} segundos.",
- "Armar esta vista previa puede tardar unos {} minutos.": "Montar esta prévia pode levar cerca de {} minutos."
+ "Armar esta vista previa puede tardar unos {} minutos.": "Montar esta prévia pode levar cerca de {} minutos.",
+ "La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica.": "A prévia não inclui «Melhorar a resolução (IA)»: ela é aplicada ao exportar."
 }

@@ -48,27 +48,37 @@ def _ventana(p, a, b):
     return a, b
 
 
-# Lo que tarda cada efecto de IA, en segundos por cuadro, medido en una Ryzen 5 5600GT con una RX 6500 XT sobre 640x360.
+# Lo que tarda cada efecto de IA, medido en una Ryzen 5 5600GT con una RX 6500 XT (la imagen, sobre 640x360).
 # Es el punto de partida para avisar: cada computadora lo corrige con lo que le tardan sus propias vistas previas.
-IA_AGRANDAR_POR_MP = 16.0       # por cuadro de la fuente y por megapixel
 IA_LENTA_POR_MP = 0.05          # por cuadro de salida y por megapixel
 IA_POR_CUADRO = {"quitar_fondo_ia": 0.105, "difuminar_caras": 0.012, "difuminar_objeto": 0.02}
+# la voz, por segundo de audio: separar carga primero un modelo grande (una vez por exportacion)
+IA_SEPARAR_ARRANQUE = 6.5
+IA_SEPARAR_POR_S = 0.55
+IA_LIMPIAR_POR_S = 0.065
+# «Mejorar la resolucion (IA)» no va en la muestra (decision de Diego): a 540 de alto casi no se ve y tarda minutos u horas
 
 
 def estimar_ia(copia):
     """Segundos (en la computadora de referencia) que agregan los efectos de IA de la muestra; 0 si no tiene ninguno."""
-    total, fuentes = 0.0, {}
+    total, fuentes, separa = 0.0, {}, False
     for pista in copia.pistas:
-        if pista["tipo"] != "video":
-            continue
         for c in pista["clips"]:
             activos = [e for e in c.get("efectos", []) if e.get("activo", True)]
-            mejora = any(efectos.es_preparado_video(e["tipo"]) for e in activos)
+            tipos = {e["tipo"] for e in activos}
+            largo, vel = copia.fin(c) - c["inicio"], c.get("velocidad", 1.0)
+            # la voz se prepara sobre el tramo de la fuente (con medio segundo de colchon), antes de cambiarle la velocidad
+            if "separar_voz" in tipos:
+                separa = True
+                total += (largo * vel + 0.6) * IA_SEPARAR_POR_S
+            if "limpiar_voz" in tipos:
+                total += (largo * vel + 0.6) * IA_LIMPIAR_POR_S
+            if pista["tipo"] != "video":
+                continue
             por_cuadro = sum(IA_POR_CUADRO.get(e["tipo"], 0.0) for e in activos
                              if efectos.es_caras(e["tipo"]) and not efectos.es_neutro(e["tipo"], e["params"]))
-            vel = c.get("velocidad", 1.0)
             lenta = c.get("interpolar") == "ia" and vel < 1.0
-            if not (mejora or lenta or por_cuadro):
+            if not (lenta or por_cuadro):
                 continue
             fid = c["fuente"]
             if fid not in fuentes:
@@ -78,13 +88,22 @@ def estimar_ia(copia):
                 except Exception:                       # un archivo que no está: el exportador lo va a decir
                     fuentes[fid] = (30.0, 2.0)
             fps, mp = fuentes[fid]
-            largo = copia.fin(c) - c["inicio"]
-            if mejora:
-                total += (largo * vel + 0.5) * fps * mp * IA_AGRANDAR_POR_MP
             if lenta:
                 total += largo * fps * mp * IA_LENTA_POR_MP
             total += largo * fps * por_cuadro
-    return total
+    return total + (IA_SEPARAR_ARRANQUE if separa else 0.0)
+
+
+def _sin_agrandar(copia):
+    """Saca de la COPIA los efectos que agrandan el video. Devuelve True si habia alguno activo."""
+    habia = False
+    for pista in copia.pistas:
+        for c in pista["clips"]:
+            sacar = [e for e in c.get("efectos", []) if efectos.es_preparado_video(e["tipo"])]
+            if sacar:
+                habia = habia or any(e.get("activo", True) for e in sacar)
+                c["efectos"] = [e for e in c["efectos"] if e not in sacar]
+    return habia
 
 
 def recortar(p, t, segundos=SEGUNDOS):
@@ -118,10 +137,7 @@ def recortar(p, t, segundos=SEGUNDOS):
                 sacado = detras if c.get("reversa") else delante        # los efectos van antes de dar vuelta la imagen
                 if sacado > 1e-3:
                     tr = o.get("transicion")
-                    i = enteros.index(o)
-                    sig = enteros[i + 1].get("transicion") if i + 1 < len(enteros) else None
                     ext_ini = tr["duracion"] / 2.0 if tr else 0.0
-                    ext_fin = sig["duracion"] / 2.0 if sig else 0.0
                     c["_antes"] = sacado
                     c["_antes_zoom"] = sacado + ext_ini
                 if delante > 1e-3 or detras > 1e-3:
@@ -136,5 +152,7 @@ def recortar(p, t, segundos=SEGUNDOS):
     subs = copia.subtitulos
     subs["frases"] = [dict(f, inicio=max(0.0, f["inicio"] - a), fin=f["fin"] - a) for f in subs.get("frases", [])
                       if f["fin"] > a and f["inicio"] < b]
-    subs["palabras"] = [dict(w, inicio=w["inicio"] - a, fin=w["fin"] - a) for w in subs.get("palabras", [])]
+    usadas = {i for f in subs["frases"] for i in f.get("palabras") or []}        # cada frase busca las suyas por su numero
+    subs["palabras"] = [dict(w, inicio=w["inicio"] - a, fin=w["fin"] - a) for w in subs.get("palabras", []) if w["id"] in usadas]
+    copia.sin_agrandar = _sin_agrandar(copia)
     return copia, referencia, max(0.0, t - a), max(0.0, fin - a)

@@ -1772,5 +1772,6 @@
  "El tramo tiene efectos de inteligencia artificial, que se calculan cuadro por cuadro. El tiempo es aproximado.": "この区間には、1コマずつ計算するAIエフェクトがあります。時間はおおよその値です。",
  "Armar igual": "このまま作成",
  "Armar esta vista previa puede tardar unos {} segundos.": "このプレビューの作成には約{}秒かかることがあります。",
- "Armar esta vista previa puede tardar unos {} minutos.": "このプレビューの作成には約{}分かかることがあります。"
+ "Armar esta vista previa puede tardar unos {} minutos.": "このプレビューの作成には約{}分かかることがあります。",
+ "La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica.": "プレビューには「解像度を上げる (AI)」が含まれません。書き出すときに適用されます。"
 }

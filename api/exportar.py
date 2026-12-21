@@ -201,7 +201,8 @@ class ExportarAPI:
 
     def previa_iniciar(self, t, confirmado=False):
         """Arma, en segundo plano, unos segundos desde el segundo t tal como van a salir al exportar. Con efectos de IA no arranca
-        sin `confirmado`: devuelve cuánto se calcula que va a tardar, para que la persona decida."""
+        sin `confirmado`: devuelve cuánto se calcula que va a tardar, para que la persona decida. `sin_agrandar` avisa que el tramo
+        usa «Mejorar la resolución (IA)», que la muestra no incluye."""
         if exportar_mod is None:
             return {'error': 'El exportador no está disponible.'}
         try:
@@ -221,8 +222,8 @@ class ExportarAPI:
             copia, referencia, desde, hasta = previa.recortar(self.proyecto, t)
         ia = previa.estimar_ia(copia)
         if ia and confirmado is not True:
-            return {'confirmar': True, 'segundos': round(ia * self._factor_previa_ia())}
-        return self.tr_previa.iniciar(self._previa, copia, referencia, desde, hasta, ia) or {'ok': True}
+            return {'confirmar': True, 'segundos': round(ia * self._factor_previa_ia()), 'sin_agrandar': copia.sin_agrandar}
+        return self.tr_previa.iniciar(self._previa, copia, referencia, desde, hasta, ia) or {'ok': True, 'sin_agrandar': copia.sin_agrandar}
 
     def _factor_previa_ia(self):
         """Cuánto más (o menos) que la computadora de referencia tarda esta: lo aprendido de sus vistas previas anteriores."""
@@ -230,7 +231,7 @@ class ExportarAPI:
         return min(30.0, max(0.1, float(f))) if isinstance(f, (int, float)) and math.isfinite(f) else 1.0
 
     def _aprender_previa_ia(self, segundos, estimado):
-        if segundos < 5:                # tan corto (o ya estaba preparado de antes) que no dice nada de la velocidad
+        if segundos < 5:                # tan corto que casi todo es abrir y codificar: no dice nada de la IA
             return
         nuevo = min(30.0, max(0.1, segundos / estimado))
         if 'previa_ia_factor' in self._ajustes_leidos():

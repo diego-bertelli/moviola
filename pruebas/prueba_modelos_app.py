@@ -148,6 +148,7 @@ def _correr(w):
     ok(esperar(w, "parseFloat(document.getElementById('mo-barra').style.width) > 20 && document.getElementById('mo-barra').getBoundingClientRect().width > 10", 15),
        "la barra avanza (y se ve)", js(w, "document.getElementById('mo-barra').style.width"))
     ok(esperar(w, "document.getElementById('mo-riel').hidden", 30), "termina")
+    esperar(w, "(" + FILAS + ")[0].boton === 'Borrar' && (" + LINEA + ").texto === 'Modelo: Mediano.'", 10)    # la lista se redibuja un instante después
     filas = js(w, FILAS)
     ok(filas[0]["boton"] == "Borrar" and filas[0]["nota"] == "Instalado. Es el que se usa." and filas[1]["boton"] == "Bajar el modelo" and not filas[1]["apagado"],
        "el mediano queda instalado y en uso; el otro se puede bajar", filas)

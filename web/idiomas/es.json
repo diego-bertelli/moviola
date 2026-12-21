@@ -1772,5 +1772,6 @@
  "El tramo tiene efectos de inteligencia artificial, que se calculan cuadro por cuadro. El tiempo es aproximado.": "El tramo tiene efectos de inteligencia artificial, que se calculan cuadro por cuadro. El tiempo es aproximado.",
  "Armar igual": "Armar igual",
  "Armar esta vista previa puede tardar unos {} segundos.": "Armar esta vista previa puede tardar unos {} segundos.",
- "Armar esta vista previa puede tardar unos {} minutos.": "Armar esta vista previa puede tardar unos {} minutos."
+ "Armar esta vista previa puede tardar unos {} minutos.": "Armar esta vista previa puede tardar unos {} minutos.",
+ "La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica.": "La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica."
 }

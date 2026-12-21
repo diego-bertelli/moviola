@@ -112,7 +112,23 @@ def main():
         con_fondo = previa.estimar_ia(previa.recortar(p, 2.0)[0])
         ok(5 < con_fondo < 60, "quitar el fondo: estima algo para 5 s de video", "%.1f s" % con_fondo)
         p.agregar_efecto(cid, "mejorar_resolucion", {"escala": "2"})
-        ok(previa.estimar_ia(previa.recortar(p, 2.0)[0]) > con_fondo + 100, "agrandar pesa mucho más en la cuenta")
+        muestra = previa.recortar(p, 2.0)[0]
+        ok(muestra.sin_agrandar and not any(e["tipo"] == "mejorar_resolucion" for c in muestra.pistas[0]["clips"] for e in c["efectos"]),
+           "la muestra sale sin «Agrandar resolución» y lo avisa")
+        ok(abs(previa.estimar_ia(muestra) - con_fondo) < 0.01, "y no cuenta para la demora")
+        ok(any(e["tipo"] == "mejorar_resolucion" for e in clip(p, 0)["efectos"]), "el proyecto conserva el efecto")
+
+        for tipo, piso, techo in (("separar_voz", 8, 20), ("limpiar_voz", 0.1, 2)):
+            p, _, _ = ex.armar(video)
+            audio = next(c for x in p.pistas if x["tipo"] == "audio" for c in x["clips"])
+            p.agregar_efecto(audio["id"], tipo, {})
+            seg = previa.estimar_ia(previa.recortar(p, 2.0)[0])
+            ok(piso < seg < techo, "%s avisa (está en la pista de audio)" % tipo, "%.1f s" % seg)
+
+        p, _, _ = ex.armar(video)
+        p.subtitulos["palabras"] = [{"id": i, "inicio": float(i), "fin": i + 0.5, "texto": "x"} for i in (1, 12)]
+        p.subtitulos["frases"] = [{"inicio": 1.0, "fin": 1.5, "texto": "x", "palabras": [1]}, {"inicio": 12.0, "fin": 12.5, "texto": "x", "palabras": [12]}]
+        ok([w["id"] for w in previa.recortar(p, 11.0)[0].subtitulos["palabras"]] == [12], "solo viajan las palabras de las frases del tramo")
 
         copia, referencia, desde, hasta = previa.recortar(p, 20.0)
         ok(3.9 < copia.duracion() and hasta - desde > 4.9, "con el cursor al final muestra los últimos segundos", "%.2f a %.2f" % (desde, hasta))

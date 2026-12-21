@@ -135,7 +135,20 @@ def _correr(w):
         estado = API_EN_USO.tr_previa.estado()["estado"]
         ok(estado == "cancelado" and not js(w, "document.getElementById('dlg-previa').open"), "se cancela y el cuadro se cierra", estado)
 
-    print("=== 5. otro pedido mientras exporta, y solo audio ===")
+    print("=== 5. agrandar no va en la muestra ===")
+    ok(abrir(w, src), "vuelve al video")
+    clip_v = API_EN_USO.proyecto.pistas[0]["clips"][0]
+    for e in list(clip_v["efectos"]):
+        API_EN_USO.proyecto.quitar_efecto(clip_v["id"], e["id"])
+    API_EN_USO.proyecto.agregar_efecto(clip_v["id"], "mejorar_resolucion", {"escala": "2"})
+    w.evaluate_js("document.getElementById('btn-previa').click()")
+    ok(esperar(w, "!document.getElementById('pre-lista').hidden", 90), "arma la muestra sin pedir confirmación")
+    ok(js(w, "!document.getElementById('pre-sin-agrandar').hidden"), "y dice que no incluye el agrandado")
+    ok(any(e["tipo"] == "mejorar_resolucion" for e in API_EN_USO.proyecto.pistas[0]["clips"][0]["efectos"]), "el proyecto lo conserva")
+    w.evaluate_js("document.getElementById('pre-cerrar').click()")
+    ok(esperar(w, "!document.getElementById('dlg-previa').open", 5), "se cierra")
+
+    print("=== 6. otro pedido mientras exporta, y solo audio ===")
     ok(abrir(w, musica), "abre un audio")
     ok(js(w, "document.getElementById('btn-previa').hidden"), "en un proyecto de solo audio el botón no se ve")
     w.evaluate_js("document.dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyP', key: 'p', bubbles: true}))")

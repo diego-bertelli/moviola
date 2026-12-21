@@ -1772,5 +1772,6 @@
  "El tramo tiene efectos de inteligencia artificial, que se calculan cuadro por cuadro. El tiempo es aproximado.": "This section has AI effects, which are computed frame by frame. The time is approximate.",
  "Armar igual": "Build it anyway",
  "Armar esta vista previa puede tardar unos {} segundos.": "Building this preview may take about {} seconds.",
- "Armar esta vista previa puede tardar unos {} minutos.": "Building this preview may take about {} minutes."
+ "Armar esta vista previa puede tardar unos {} minutos.": "Building this preview may take about {} minutes.",
+ "La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica.": "The preview doesn't include “Upscale (AI)”: it is applied when you export."
 }

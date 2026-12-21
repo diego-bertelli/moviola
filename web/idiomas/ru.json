@@ -1772,5 +1772,6 @@
  "El tramo tiene efectos de inteligencia artificial, que se calculan cuadro por cuadro. El tiempo es aproximado.": "В этом фрагменте есть эффекты искусственного интеллекта, они рассчитываются покадрово. Время указано приблизительно.",
  "Armar igual": "Всё равно создать",
  "Armar esta vista previa puede tardar unos {} segundos.": "Создание этого предпросмотра может занять около {} секунд.",
- "Armar esta vista previa puede tardar unos {} minutos.": "Создание этого предпросмотра может занять около {} минут."
+ "Armar esta vista previa puede tardar unos {} minutos.": "Создание этого предпросмотра может занять около {} минут.",
+ "La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica.": "Предпросмотр не включает «Повысить разрешение (ИИ)»: оно применяется при экспорте."
 }
