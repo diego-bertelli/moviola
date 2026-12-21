@@ -1788,5 +1788,10 @@
  "La animación usa una cámara 3D y Moviola no la puede dibujar.": "アニメーションが 3D カメラを使っているため、Moviola では描画できません。",
  "La animación es demasiado larga (hasta {} minutos).": "アニメーションが長すぎます（最長 {} 分）。",
  "La animación tiene efectos o capas 3D que Moviola no dibuja: puede verse distinta del original.": "Moviola が描画しない効果や 3D レイヤーが含まれています。元のアニメーションと見た目が異なることがあります。",
- "La animación trae sonido: Moviola usa solo la imagen.": "アニメーションに音声が含まれていますが、Moviola は映像だけを使います。"
+ "La animación trae sonido: Moviola usa solo la imagen.": "アニメーションに音声が含まれていますが、Moviola は映像だけを使います。",
+ "El tramo tiene efectos de inteligencia artificial, que se calculan cuadro por cuadro. El tiempo es aproximado.": "この区間には、1コマずつ計算するAIエフェクトがあります。時間はおおよその値です。",
+ "Armar igual": "このまま作成",
+ "Armar esta vista previa puede tardar unos {} segundos.": "このプレビューの作成には約{}秒かかることがあります。",
+ "Armar esta vista previa puede tardar unos {} minutos.": "このプレビューの作成には約{}分かかることがあります。",
+ "La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica.": "プレビューには「解像度を上げる (AI)」が含まれません。書き出すときに適用されます。"
 }

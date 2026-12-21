@@ -1788,5 +1788,10 @@
  "La animación usa una cámara 3D y Moviola no la puede dibujar.": "В анимации есть 3D-камера, Moviola не может её нарисовать.",
  "La animación es demasiado larga (hasta {} minutos).": "Анимация слишком длинная (не более {} мин).",
  "La animación tiene efectos o capas 3D que Moviola no dibuja: puede verse distinta del original.": "В анимации есть эффекты или 3D-слои, которые Moviola не рисует: она может отличаться от оригинала.",
- "La animación trae sonido: Moviola usa solo la imagen.": "В анимации есть звук: Moviola использует только изображение."
+ "La animación trae sonido: Moviola usa solo la imagen.": "В анимации есть звук: Moviola использует только изображение.",
+ "El tramo tiene efectos de inteligencia artificial, que se calculan cuadro por cuadro. El tiempo es aproximado.": "В этом фрагменте есть эффекты искусственного интеллекта, они рассчитываются покадрово. Время указано приблизительно.",
+ "Armar igual": "Всё равно создать",
+ "Armar esta vista previa puede tardar unos {} segundos.": "Создание этого предпросмотра может занять около {} секунд.",
+ "Armar esta vista previa puede tardar unos {} minutos.": "Создание этого предпросмотра может занять около {} минут.",
+ "La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica.": "Предпросмотр не включает «Повысить разрешение (ИИ)»: оно применяется при экспорте."
 }

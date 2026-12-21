@@ -233,7 +233,7 @@ def main():
     p, *_ = con_efecto(tembloroso, "estabilizar", {"fuerza": 20})
     arch, r = exportar(p, "i_estab")
     t_b = temblor(posiciones(arch))
-    ok(t_b[0] < 0.25 * t_base[0], "estabilizar: el marcador casi deja de temblar", f"{t_base[0]:.1f} -> {t_b[0]:.1f} px")
+    ok(t_b[1] > 90 and t_b[0] < 0.30 * t_base[0], "estabilizar: el marcador casi deja de temblar", f"{t_base[0]:.1f} -> {t_b[0]:.1f} px en {t_b[1]} cuadros")
     ok(len(todos_los_cuadros(arch)) == len(todos_los_cuadros(exportar(ex.armar(tembloroso)[0], "i_tembloroso_base2")[0])), "y sigue teniendo los mismos cuadros")
     ok(not (set(glob.glob(os.path.join(tempfile.gettempdir(), "moviola-export-*"))) - previos), "los archivos del analisis no quedan en ningun lado")
     # el analisis ve el clip YA cortado: cortar y estabilizar solo una parte

@@ -17,6 +17,12 @@ const pv = {
   armando:  $('pre-armando'),
   lista:    $('pre-lista'),
   fallo:    $('pre-fallo'),
+  aviso:    $('pre-aviso'),
+  sinAgrandar: $('pre-sin-agrandar'),
+  avisoTexto: $('pre-aviso-texto'),
+  seguir:   $('pre-seguir'),
+  no:       $('pre-no'),
+  momento: 0,
   estado:   $('pre-estado'),
   barra:    $('pre-barra'),
   cancelar: $('pre-cancelar'),
@@ -33,6 +39,7 @@ const pv = {
 };
 
 function previaPaso(paso) {
+  pv.aviso.hidden = paso !== 'aviso';
   pv.armando.hidden = paso !== 'armando';
   pv.lista.hidden = paso !== 'lista';
   pv.fallo.hidden = paso !== 'fallo';
@@ -96,16 +103,34 @@ async function abrirPrevia() {
   if (!S.info || !S.proy || S.soloAudio || pv.dlg.open) return;
   if (document.querySelector('dialog[open]')) return;
   if (S.reproduciendo) { try { await pausar(); } catch (e) { /* sigue */ } }
+  pv.momento = tiempoDe(S.cuadro);
+  previaPedir(false);
+}
+
+// Con efectos de IA el motor no arranca solo: dice cuánto calcula y la persona decide
+function previaAvisar(segundos) {
+  pv.avisoTexto.textContent = segundos < 90
+    ? 'Armar esta vista previa puede tardar unos ' + Math.max(10, Math.ceil(segundos / 10) * 10) + ' segundos.'
+    : 'Armar esta vista previa puede tardar unos ' + Math.ceil(segundos / 60) + ' minutos.';
+  previaDetenerVideo();
+  previaPaso('aviso');
+  if (!pv.dlg.open) pv.dlg.showModal();
+  pv.no.focus();
+}
+
+async function previaPedir(confirmado) {
   let r;
-  try { r = await llamar('previa_iniciar', [tiempoDe(S.cuadro)]); }
-  catch (e) { avisar('No pude armar la vista previa: ' + mensajeDe(e)); return; }
-  if (r && r.error) { avisar(r.error); return; }
+  try { r = await llamar('previa_iniciar', [pv.momento, confirmado]); }
+  catch (e) { previaCerrar(); avisar('No pude armar la vista previa: ' + mensajeDe(e)); return; }
+  if (r && r.error) { previaCerrar(); avisar(r.error); return; }
   pv.rutaAlAbrir = S.ruta;
+  pv.sinAgrandar.hidden = !(r && r.sin_agrandar);
+  if (r && r.confirmar) { previaAvisar(r.segundos); return; }
   previaDetenerVideo();
   pv.barra.style.width = '0%';
   pv.estado.textContent = 'Armando la vista previa…';
   previaPaso('armando');
-  pv.dlg.showModal();
+  if (!pv.dlg.open) pv.dlg.showModal();
   pv.cancelar.focus();
   pv.generacion += 1;
   previaSondear(pv.generacion);
@@ -125,6 +150,8 @@ pv.video.addEventListener('ended', () => { if (pv.dlg.open && !pv.lista.hidden) 
 
 pv.boton.addEventListener('click', () => { abrirPrevia(); pv.boton.blur(); });
 pv.cancelar.addEventListener('click', previaCancelar);
+pv.no.addEventListener('click', previaCerrar);
+pv.seguir.addEventListener('click', () => { previaPedir(true); });
 pv.repetir.addEventListener('click', previaVolver);
 pv.cerrar.addEventListener('click', previaCerrar);
 pv.falloCerrar.addEventListener('click', previaCerrar);
@@ -153,5 +180,8 @@ window.alActualizarProyecto = function () {
   pv.boton.hidden = !S.proy || S.soloAudio;
   pv.boton.disabled = !S.proy || S.soloAudio;
   // Se abrió otro archivo con el cuadro abierto: lo que muestra ya es de otro proyecto
-  if (pv.dlg.open && S.ruta !== pv.rutaAlAbrir) previaCerrar();
+  if (pv.dlg.open && S.ruta !== pv.rutaAlAbrir) {
+    if (!pv.armando.hidden) previaCancelar();          // lo que se estaba armando ya no le sirve a nadie
+    previaCerrar();
+  }
 };

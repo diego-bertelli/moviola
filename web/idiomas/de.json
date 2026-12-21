@@ -1788,5 +1788,10 @@
  "La animación usa una cámara 3D y Moviola no la puede dibujar.": "Die Animation verwendet eine 3D-Kamera, und Moviola kann sie nicht zeichnen.",
  "La animación es demasiado larga (hasta {} minutos).": "Die Animation ist zu lang (höchstens {} Minuten).",
  "La animación tiene efectos o capas 3D que Moviola no dibuja: puede verse distinta del original.": "Die Animation hat Effekte oder 3D-Ebenen, die Moviola nicht zeichnet: Sie kann anders aussehen als das Original.",
- "La animación trae sonido: Moviola usa solo la imagen.": "Die Animation enthält Ton: Moviola verwendet nur das Bild."
+ "La animación trae sonido: Moviola usa solo la imagen.": "Die Animation enthält Ton: Moviola verwendet nur das Bild.",
+ "El tramo tiene efectos de inteligencia artificial, que se calculan cuadro por cuadro. El tiempo es aproximado.": "Dieser Abschnitt enthält KI-Effekte, die Bild für Bild berechnet werden. Die Zeitangabe ist ungefähr.",
+ "Armar igual": "Trotzdem erstellen",
+ "Armar esta vista previa puede tardar unos {} segundos.": "Das Erstellen dieser Vorschau kann etwa {} Sekunden dauern.",
+ "Armar esta vista previa puede tardar unos {} minutos.": "Das Erstellen dieser Vorschau kann etwa {} Minuten dauern.",
+ "La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica.": "Die Vorschau enthält „Auflösung verbessern (KI)“ nicht: Es wird beim Exportieren angewendet."
 }

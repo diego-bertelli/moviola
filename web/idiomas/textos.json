@@ -1788,5 +1788,10 @@
  "La animación usa una cámara 3D y Moviola no la puede dibujar.": "",
  "La animación es demasiado larga (hasta {} minutos).": "el dato es un número",
  "La animación tiene efectos o capas 3D que Moviola no dibuja: puede verse distinta del original.": "",
- "La animación trae sonido: Moviola usa solo la imagen.": ""
+ "La animación trae sonido: Moviola usa solo la imagen.": "",
+ "El tramo tiene efectos de inteligencia artificial, que se calculan cuadro por cuadro. El tiempo es aproximado.": "Vista previa corta: nota del aviso cuando el tramo tiene efectos de IA",
+ "Armar igual": "Vista previa corta: botón para armarla aunque vaya a tardar",
+ "Armar esta vista previa puede tardar unos {} segundos.": "Vista previa corta: aviso de cuánto va a tardar; {} es un número de segundos",
+ "Armar esta vista previa puede tardar unos {} minutos.": "Vista previa corta: aviso de cuánto va a tardar; {} es un número de minutos",
+ "La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica.": "Vista previa corta: nota de que la muestra sale sin el efecto que agranda el video"
 }

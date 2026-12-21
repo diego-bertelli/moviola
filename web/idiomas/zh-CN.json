@@ -1788,5 +1788,10 @@
  "La animación usa una cámara 3D y Moviola no la puede dibujar.": "动画使用了 3D 摄像机，Moviola 无法绘制。",
  "La animación es demasiado larga (hasta {} minutos).": "动画过长（最长 {} 分钟）。",
  "La animación tiene efectos o capas 3D que Moviola no dibuja: puede verse distinta del original.": "动画包含 Moviola 不绘制的效果或 3D 图层：看起来可能与原作不同。",
- "La animación trae sonido: Moviola usa solo la imagen.": "动画带有声音：Moviola 只使用画面。"
+ "La animación trae sonido: Moviola usa solo la imagen.": "动画带有声音：Moviola 只使用画面。",
+ "El tramo tiene efectos de inteligencia artificial, que se calculan cuadro por cuadro. El tiempo es aproximado.": "这一段包含人工智能效果，需要逐帧计算。时间为估计值。",
+ "Armar igual": "仍然生成",
+ "Armar esta vista previa puede tardar unos {} segundos.": "生成此预览大约需要 {} 秒。",
+ "Armar esta vista previa puede tardar unos {} minutos.": "生成此预览大约需要 {} 分钟。",
+ "La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica.": "预览不包含“提高分辨率 (AI)”：导出时会应用。"
 }

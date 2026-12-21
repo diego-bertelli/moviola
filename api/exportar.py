@@ -199,8 +199,10 @@ class ExportarAPI:
 
     # --- la vista previa corta (motor/previa.py) ---
 
-    def previa_iniciar(self, t):
-        """Arma, en segundo plano, unos segundos desde el segundo t tal como van a salir al exportar."""
+    def previa_iniciar(self, t, confirmado=False):
+        """Arma, en segundo plano, unos segundos desde el segundo t tal como van a salir al exportar. Con efectos de IA no arranca
+        sin `confirmado`: devuelve cuánto se calcula que va a tardar, para que la persona decida. `sin_agrandar` avisa que el tramo
+        usa «Mejorar la resolución (IA)», que la muestra no incluye."""
         if exportar_mod is None:
             return {'error': 'El exportador no está disponible.'}
         try:
@@ -218,9 +220,28 @@ class ExportarAPI:
                 return {'error': 'Este proyecto no tiene video.'}
             from motor import previa
             copia, referencia, desde, hasta = previa.recortar(self.proyecto, t)
-        return self.tr_previa.iniciar(self._previa, copia, referencia, desde, hasta) or {'ok': True}
+        ia = previa.estimar_ia(copia)
+        if ia and confirmado is not True:
+            return {'confirmar': True, 'segundos': round(ia * self._factor_previa_ia()), 'sin_agrandar': copia.sin_agrandar}
+        return self.tr_previa.iniciar(self._previa, copia, referencia, desde, hasta, ia) or {'ok': True, 'sin_agrandar': copia.sin_agrandar}
 
-    def _previa(self, trabajo, evento, copia, referencia, desde, hasta):
+    def _factor_previa_ia(self):
+        """Cuánto más (o menos) que la computadora de referencia tarda esta: lo aprendido de sus vistas previas anteriores."""
+        f = self._ajustes_leidos().get('previa_ia_factor')
+        return min(30.0, max(0.1, float(f))) if isinstance(f, (int, float)) and math.isfinite(f) else 1.0
+
+    def _aprender_previa_ia(self, segundos, estimado):
+        if segundos < 5:                # tan corto que casi todo es abrir y codificar: no dice nada de la IA
+            return
+        nuevo = min(30.0, max(0.1, segundos / estimado))
+        if 'previa_ia_factor' in self._ajustes_leidos():
+            nuevo = (nuevo + self._factor_previa_ia()) / 2.0
+        try:
+            self._cambiar_ajustes(lambda a: a.__setitem__('previa_ia_factor', round(nuevo, 3)))
+        except Exception as e:          # sin poder guardarlo, la próxima vez estima igual que hoy
+            _registrar('no pude guardar la velocidad de la IA: ' + repr(e))
+
+    def _previa(self, trabajo, evento, copia, referencia, desde, hasta, ia=0.0):
         carpeta = os.path.join(self.temp, 'previa')
         os.makedirs(carpeta, exist_ok=True)
         for viejo in os.listdir(carpeta):
@@ -228,9 +249,12 @@ class ExportarAPI:
                 os.remove(os.path.join(carpeta, viejo))
             except OSError:
                 pass                    # el visor todavía lo está leyendo: se borra la próxima vez, o al cerrar
+        empezo = time.time()
         r = exportar_mod.exportar(copia, carpeta, 'previa', 'original', 'recortar', al_progresar=trabajo.avance, cancelar=evento,
                                   subtitulos={'quemar': bool(copia.subtitulos['frases'])}, calidad='liviana',
                                   previa={'referencia': referencia, 'alto': 540})
+        if ia:
+            self._aprender_previa_ia(time.time() - empezo, ia)
         return {'url': self.servidor.publicar_extra(r['archivo']), 'desde': round(desde, 3), 'hasta': round(hasta, 3)}
 
     def previa_estado(self):
