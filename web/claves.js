@@ -6,7 +6,8 @@
 /* ============================================================
    Moviola — claves (keyframes)
    Un ajuste animable (los que el catalogo marca con "animable", y el volumen de un clip de audio) puede cambiar con el
-   tiempo: se le ponen claves en la linea roja y entre una y otra el valor va en linea recta (motor/claves.py).
+   tiempo: se le ponen claves en la linea roja y entre una y otra el valor va en linea recta, o con la curva que se le
+   elija a la clave de la que sale (motor/claves.py).
    Las claves se guardan en SEGUNDOS DE LA FUENTE: aca se pasa de la linea de tiempo a la fuente con la velocidad y la
    reversa del clip, igual que el motor (Proyecto.a_fuente).
    Se carga despues de edicion.js y antes de efectos.js.
@@ -59,11 +60,26 @@ function valorEnClaves(lista, s, fijo, minimo, maximo) {
   return ult[1];
 }
 
+/* como se le dice a cada curva (los nombres guardados son los de CURVAS_CLAVE) */
+const NOMBRE_CURVA = { recta: 'Recta', entra: 'Suave al empezar', sale: 'Suave al terminar', suave: 'Suave en las dos puntas', resorte: 'Resorte' };
+
+/* el rango de un ajuste, para recortar el resorte igual que el motor: [min, max] o [null, null] si no se sabe.
+   dueno: el efecto (tiene tipo y esta en el catalogo) o el clip (su volumen va de 0 a 4) */
+function rangoDeAjuste(dueno, id) {
+  if (dueno && dueno.tipo) {
+    const def = typeof fx !== 'undefined' && fx.catalogo ? fx.catalogo[dueno.tipo] : null;
+    const spec = def ? (def.params || []).find((s) => s.id === id) : null;
+    return spec && typeof spec.min === 'number' && typeof spec.max === 'number' ? [spec.min, spec.max] : [null, null];
+  }
+  return id === 'volumen' ? [0, 4] : [null, null];
+}
+
 /* el valor de un ajuste en el segundo tl de la linea de tiempo. dueno: el efecto (params) o el clip (volumen) */
 function valorAnimado(c, dueno, id, tl, fijo) {
   const lista = dueno && dueno.claves ? dueno.claves[id] : null;
   if (!lista || !lista.length || !c) return fijo;
-  return valorEnClaves(lista, fuenteEn(c, Math.min(Math.max(tl, c.inicio), finClip(c))), fijo);
+  const [minimo, maximo] = rangoDeAjuste(dueno, id);
+  return valorEnClaves(lista, fuenteEn(c, Math.min(Math.max(tl, c.inicio), finClip(c))), fijo, minimo, maximo);
 }
 
 /* los params de un efecto con lo animado ya resuelto en tl (para la vista previa) */
@@ -95,7 +111,7 @@ function clavesEnLinea(c, lista) {
 function dentroDelClip(c, tl) { return tl >= c.inicio - 1e-6 && tl <= finClip(c) + 1e-6; }
 
 /* ---------- el control: ◆ (poner o quitar la clave de la linea roja), ◀ ▶ (ir a la clave anterior o siguiente),
-   cuantas hay y «Sin claves» ---------- */
+   cuantas hay, la curva de la clave de la linea roja (solo si despues de ella hay otra) y «Sin claves» ---------- */
 function crearControlClaves(o) {
   // o: {cid, eid ('' para el volumen), id, nombre, dueno: () => efecto o clip actual, valor: () => numero del deslizador,
   //     al_mover: (v) => pinta el deslizador con el valor de la linea roja}
@@ -117,8 +133,21 @@ function crearControlClaves(o) {
   const cuenta = document.createElement('span');
   cuenta.className = 'kf__cuenta';
   caja.appendChild(cuenta);
+  const curva = document.createElement('select');
+  curva.className = 'kf__curva';
+  curva.title = 'Cómo va el valor desde esta clave hasta la siguiente';
+  curva.setAttribute('aria-label', 'Curva desde esta clave hasta la siguiente: ' + o.nombre);
+  CURVAS_CLAVE.forEach((k) => {
+    const op = document.createElement('option');
+    op.value = k;
+    op.textContent = NOMBRE_CURVA[k];
+    curva.appendChild(op);
+  });
+  curva.hidden = true;
+  caja.appendChild(curva);
   const borrar = mk('Sin claves', 'Quitar todas las claves (vuelve al valor fijo)', 'kf__borrar');
   rombo.dataset.fxk = (o.eid || o.cid) + ':' + o.id + ':clave';
+  curva.dataset.fxk = (o.eid || o.cid) + ':' + o.id + ':curva';
   const ctl = { caja, o, actualizar: null };
 
   function hallado() {
@@ -141,6 +170,11 @@ function crearControlClaves(o) {
     sig.disabled = !tiempos.some((t) => t > tl + 1e-3);
     ant.hidden = sig.hidden = borrar.hidden = !(l && l.length);
     cuenta.textContent = l && l.length ? (l.length === 1 ? '1 clave' : l.length + ' claves') : '';
+    // la curva es de la clave que esta en la linea roja y vale hasta la siguiente: en la ultima no hay nada que elegir
+    const i = aca ? claveEnLinea(c, l, tl) : -1;
+    const conCurva = i >= 0 && i < l.length - 1;
+    curva.hidden = !conCurva;
+    if (conCurva && document.activeElement !== curva) curva.value = l[i][2] || 'recta';
     if (l && l.length && o.al_mover) o.al_mover(valorAnimado(c, o.dueno(), o.id, tl, null));
   };
 
@@ -164,6 +198,14 @@ function crearControlClaves(o) {
   ant.addEventListener('click', (ev) => { ev.preventDefault(); saltar(-1); });
   sig.addEventListener('click', (ev) => { ev.preventDefault(); saltar(1); });
   borrar.addEventListener('click', (ev) => { ev.preventDefault(); operar('claves_borrar', [o.cid, o.eid, o.id]); });
+  curva.addEventListener('change', () => {
+    const c = hallado();
+    if (!c) return;
+    const tl = lineaRoja(), l = lista(), i = claveEnLinea(c, l, tl);
+    if (i < 0 || (l[i][2] || 'recta') === curva.value) { ctl.actualizar(); return; }
+    curva.blur();                    // asi el control vuelve a mostrar lo que quedo guardado (tambien si el motor lo rechaza)
+    operar('clave_curva', [o.cid, o.eid, o.id, tl, curva.value]);
+  });
   kf.vivos.add(ctl);
   ctl.actualizar();
   return ctl;
@@ -207,6 +249,7 @@ kf.abierto = null;                  // el grupo cuyos carriles se ven (o null)
 kf.caja = $('kf-carriles');
 kf.drag = null;
 const KF_ALTO = 22;                 // alto de cada carril, en px
+const KF_PUNTOS = 24;               // en cuantos pedazos se dibuja un tramo con curva
 
 /* los ajustes animados de un grupo: [{c, eid, id, nombre, min, max, lista, dueno}] */
 function ajustesAnimados(grupo) {
@@ -272,7 +315,7 @@ function pintarCarrilesClaves() {
     fila.className = 'kf-carril';
     fila.style.height = KF_ALTO + 'px';
     const x0 = pxDe(a.c.inicio), x1 = pxDe(finClip(a.c));
-    // el tramo del clip y la curva del valor (recta entre claves: el valor va en línea recta en el tiempo de la fuente)
+    // el tramo del clip y la curva del valor: recta entre dos claves, o con varios puntos si la clave tiene otra curva
     const tramo = document.createElement('div');
     tramo.className = 'kf-carril__tramo';
     tramo.style.left = x0 + 'px';
@@ -280,8 +323,15 @@ function pintarCarrilesClaves() {
     fila.appendChild(tramo);
     const rango = Math.max(a.max - a.min, 1e-9);
     const yDe = (v) => (KF_ALTO - 4 - (v - a.min) / rango * (KF_ALTO - 8)).toFixed(1);
-    const ts = [a.c.inicio, ...a.lista.map((p) => lineaDeClave(a.c, p[0])), finClip(a.c)]
-      .filter((t) => t >= a.c.inicio - 1e-6 && t <= finClip(a.c) + 1e-6).sort((p, q) => p - q);
+    const ts = [a.c.inicio, finClip(a.c)];
+    a.lista.forEach((p, i) => {
+      ts.push(lineaDeClave(a.c, p[0]));
+      if (p.length > 2 && i + 1 < a.lista.length) {           // un tramo con curva: puntos intermedios para dibujarla
+        const t0 = lineaDeClave(a.c, p[0]), t1 = lineaDeClave(a.c, a.lista[i + 1][0]);
+        for (let k = 1; k < KF_PUNTOS; k++) ts.push(t0 + (t1 - t0) * k / KF_PUNTOS);
+      }
+    });
+    const dentro = ts.filter((t) => t >= a.c.inicio - 1e-6 && t <= finClip(a.c) + 1e-6).sort((p, q) => p - q);
     const svgNS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(svgNS, 'svg');
     svg.setAttribute('class', 'kf-carril__curva');
@@ -289,7 +339,7 @@ function pintarCarrilesClaves() {
     svg.setAttribute('height', KF_ALTO);
     svg.setAttribute('aria-hidden', 'true');
     const linea = document.createElementNS(svgNS, 'polyline');
-    linea.setAttribute('points', ts.map((t) => pxDe(t).toFixed(1) + ',' + yDe(valorAnimado(a.c, a.dueno, a.id, t, a.lista[0][1]))).join(' '));
+    linea.setAttribute('points', dentro.map((t) => pxDe(t).toFixed(1) + ',' + yDe(valorAnimado(a.c, a.dueno, a.id, t, a.lista[0][1]))).join(' '));
     svg.appendChild(linea);
     fila.appendChild(svg);
     const rotulo = document.createElement('span');
@@ -299,7 +349,7 @@ function pintarCarrilesClaves() {
     a.lista.forEach((p) => {
       const t = lineaDeClave(a.c, p[0]);
       if (t < a.c.inicio - 1e-6 || t > finClip(a.c) + 1e-6) return;          // recortada: queda guardada, no se ve
-      fila.appendChild(romboDeClave(a, t, p[1]));
+      fila.appendChild(romboDeClave(a, t, p[1], p[2]));
     });
     caja.appendChild(fila);
   });
@@ -307,12 +357,13 @@ function pintarCarrilesClaves() {
 
 function textoValor(v) { return String(Number(Number(v).toFixed(2))).replace('.', ','); }
 
-function romboDeClave(a, t, valor) {
+function romboDeClave(a, t, valor, curva) {
   const r = document.createElement('button');
   r.type = 'button';
   r.className = 'kf-rombo';
   r.style.left = pxDe(t).toFixed(1) + 'px';
   r.dataset.t = String(t);
+  r.dataset.curva = curva || 'recta';
   const ayuda = a.nombre + ' = ' + textoValor(valor) + ' en ' + t.toFixed(2).replace('.', ',') + ' s';
   r.title = ayuda + '. Arrastrá para correrla; clic: llevar la línea roja; Supr: borrarla';
   r.setAttribute('aria-label', 'Clave de ' + ayuda);
