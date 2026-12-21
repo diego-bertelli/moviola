@@ -1775,5 +1775,18 @@
  "Suave en las dos puntas": "缓入缓出",
  "Resorte": "弹簧",
  "Cómo va el valor desde esta clave hasta la siguiente": "数值从这个关键帧到下一个关键帧的变化方式",
- "Curva desde esta clave hasta la siguiente: {}": "从这个关键帧到下一个关键帧的曲线：{}"
+ "Curva desde esta clave hasta la siguiente: {}": "从这个关键帧到下一个关键帧的曲线：{}",
+ "La animación está dañada y no se puede abrir.": "动画已损坏，无法打开。",
+ "La animación es demasiado pesada para dibujarla en Moviola.": "动画过于复杂，Moviola 无法绘制。",
+ "No pude leer la animación.": "无法读取动画。",
+ "Eso es un paquete .lottie. Moviola abre el archivo .json que trae adentro.": "这是一个 .lottie 包。Moviola 打开的是其中的 .json 文件。",
+ "La animación es demasiado grande (hasta {} MB).": "动画文件过大（最大 {} MB）。",
+ "Ese archivo no es una animación Lottie.": "该文件不是 Lottie 动画。",
+ "La animación usa expresiones (programas escritos en After Effects) y Moviola no las ejecuta. Pedí una versión con las expresiones convertidas a fotogramas clave.": "动画使用了表达式（在 After Effects 中编写的程序），Moviola 不会运行它们。请索取一个已将表达式转换为关键帧的版本。",
+ "La animación tiene texto y no trae las letras incluidas. Pedí una versión con el texto convertido a dibujos.": "动画中有文字，但没有包含字形。请索取一个已将文字转换为形状的版本。",
+ "La animación usa archivos que no vienen adentro (imágenes, letras o datos) y Moviola no los va a buscar. Pedí una versión con todo incluido en el .json.": "动画使用了未包含在内的文件（图片、字体或数据），Moviola 不会去获取它们。请索取一个将所有内容都包含在 .json 中的版本。",
+ "La animación usa una cámara 3D y Moviola no la puede dibujar.": "动画使用了 3D 摄像机，Moviola 无法绘制。",
+ "La animación es demasiado larga (hasta {} minutos).": "动画过长（最长 {} 分钟）。",
+ "La animación tiene efectos o capas 3D que Moviola no dibuja: puede verse distinta del original.": "动画包含 Moviola 不绘制的效果或 3D 图层：看起来可能与原作不同。",
+ "La animación trae sonido: Moviola usa solo la imagen.": "动画带有声音：Moviola 只使用画面。"
 }

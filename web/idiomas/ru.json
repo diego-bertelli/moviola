@@ -1775,5 +1775,18 @@
  "Suave en las dos puntas": "Плавно в начале и в конце",
  "Resorte": "Пружина",
  "Cómo va el valor desde esta clave hasta la siguiente": "Как значение меняется от этого ключевого кадра до следующего",
- "Curva desde esta clave hasta la siguiente: {}": "Кривая от этого ключевого кадра до следующего: {}"
+ "Curva desde esta clave hasta la siguiente: {}": "Кривая от этого ключевого кадра до следующего: {}",
+ "La animación está dañada y no se puede abrir.": "Анимация повреждена, её не удаётся открыть.",
+ "La animación es demasiado pesada para dibujarla en Moviola.": "Анимация слишком тяжёлая, Moviola не сможет её нарисовать.",
+ "No pude leer la animación.": "Не удалось прочитать анимацию.",
+ "Eso es un paquete .lottie. Moviola abre el archivo .json que trae adentro.": "Это пакет .lottie. Moviola открывает файл .json, который лежит внутри.",
+ "La animación es demasiado grande (hasta {} MB).": "Файл анимации слишком большой (не более {} МБ).",
+ "Ese archivo no es una animación Lottie.": "Этот файл не является анимацией Lottie.",
+ "La animación usa expresiones (programas escritos en After Effects) y Moviola no las ejecuta. Pedí una versión con las expresiones convertidas a fotogramas clave.": "В анимации есть выражения (программы, написанные в After Effects), и Moviola их не выполняет. Попросите версию, где выражения преобразованы в ключевые кадры.",
+ "La animación tiene texto y no trae las letras incluidas. Pedí una versión con el texto convertido a dibujos.": "В анимации есть текст, но нет самих букв. Попросите версию, где текст преобразован в фигуры.",
+ "La animación usa archivos que no vienen adentro (imágenes, letras o datos) y Moviola no los va a buscar. Pedí una versión con todo incluido en el .json.": "Анимация использует файлы, которых в ней нет (изображения, шрифты или данные), и Moviola не станет их искать. Попросите версию, где всё включено в .json.",
+ "La animación usa una cámara 3D y Moviola no la puede dibujar.": "В анимации есть 3D-камера, Moviola не может её нарисовать.",
+ "La animación es demasiado larga (hasta {} minutos).": "Анимация слишком длинная (не более {} мин).",
+ "La animación tiene efectos o capas 3D que Moviola no dibuja: puede verse distinta del original.": "В анимации есть эффекты или 3D-слои, которые Moviola не рисует: она может отличаться от оригинала.",
+ "La animación trae sonido: Moviola usa solo la imagen.": "В анимации есть звук: Moviola использует только изображение."
 }

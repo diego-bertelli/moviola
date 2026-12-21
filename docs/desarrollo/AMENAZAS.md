@@ -45,6 +45,7 @@ Moviola defiende tres cosas: que nada salga de la computadora, que ningún archi
 
 | Amenaza | Defensa | Se comprueba en |
 | --- | --- | --- |
+| Una animación Lottie (`.json`) armada a propósito pide direcciones de internet, cuelga la página o acaba con la memoria | `motor/lottie.py` la revisa antes de que la vea la página: nada de afuera, sin expresiones, sin ciclos, con tope a todo lo que multiplica, y cada propiedad con su forma exacta. La página recibe el JSON vuelto a escribir, nunca el archivo. **Todavía no lo usa nadie:** falta quien dibuje, que tiene que atajar los errores de lottie-web y fijar `Math.random` | `prueba_lottie` |
 | Un proyecto con texto que termina dentro del filtro de FFmpeg | Ningún texto del usuario se escribe en el filtro. Cada valor se revisa contra su lista | `prueba_auditoria_123` |
 | Un video o un proyecto que hace que FFmpeg abra una dirección de red | Las entradas llevan `-protocol_whitelist file` | `prueba_revision`, `prueba_cuadros` |
 | Un proyecto con rutas de red | No se abre | `prueba_auditoria_123` |

@@ -1775,5 +1775,18 @@
  "Suave en las dos puntas": "curva de una clave: despacio al arrancar y al llegar",
  "Resorte": "curva de una clave: se pasa del valor y vuelve, como un resorte",
  "Cómo va el valor desde esta clave hasta la siguiente": "",
- "Curva desde esta clave hasta la siguiente: {}": "el dato es el nombre de un ajuste"
+ "Curva desde esta clave hasta la siguiente: {}": "el dato es el nombre de un ajuste",
+ "La animación está dañada y no se puede abrir.": "",
+ "La animación es demasiado pesada para dibujarla en Moviola.": "",
+ "No pude leer la animación.": "",
+ "Eso es un paquete .lottie. Moviola abre el archivo .json que trae adentro.": "",
+ "La animación es demasiado grande (hasta {} MB).": "el dato es un número",
+ "Ese archivo no es una animación Lottie.": "",
+ "La animación usa expresiones (programas escritos en After Effects) y Moviola no las ejecuta. Pedí una versión con las expresiones convertidas a fotogramas clave.": "",
+ "La animación tiene texto y no trae las letras incluidas. Pedí una versión con el texto convertido a dibujos.": "",
+ "La animación usa archivos que no vienen adentro (imágenes, letras o datos) y Moviola no los va a buscar. Pedí una versión con todo incluido en el .json.": "",
+ "La animación usa una cámara 3D y Moviola no la puede dibujar.": "",
+ "La animación es demasiado larga (hasta {} minutos).": "el dato es un número",
+ "La animación tiene efectos o capas 3D que Moviola no dibuja: puede verse distinta del original.": "",
+ "La animación trae sonido: Moviola usa solo la imagen.": ""
 }

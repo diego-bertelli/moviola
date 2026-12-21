@@ -1775,5 +1775,18 @@
  "Suave en las dos puntas": "Suave nas duas pontas",
  "Resorte": "Mola",
  "Cómo va el valor desde esta clave hasta la siguiente": "Como o valor vai deste quadro-chave até o seguinte",
- "Curva desde esta clave hasta la siguiente: {}": "Curva deste quadro-chave até o seguinte: {}"
+ "Curva desde esta clave hasta la siguiente: {}": "Curva deste quadro-chave até o seguinte: {}",
+ "La animación está dañada y no se puede abrir.": "A animação está danificada e não pode ser aberta.",
+ "La animación es demasiado pesada para dibujarla en Moviola.": "A animação é pesada demais para ser desenhada no Moviola.",
+ "No pude leer la animación.": "Não consegui ler a animação.",
+ "Eso es un paquete .lottie. Moviola abre el archivo .json que trae adentro.": "Isso é um pacote .lottie. O Moviola abre o arquivo .json que vem dentro dele.",
+ "La animación es demasiado grande (hasta {} MB).": "A animação é grande demais (até {} MB).",
+ "Ese archivo no es una animación Lottie.": "Esse arquivo não é uma animação Lottie.",
+ "La animación usa expresiones (programas escritos en After Effects) y Moviola no las ejecuta. Pedí una versión con las expresiones convertidas a fotogramas clave.": "A animação usa expressões (programas escritos no After Effects) e o Moviola não as executa. Peça uma versão com as expressões convertidas em quadros-chave.",
+ "La animación tiene texto y no trae las letras incluidas. Pedí una versión con el texto convertido a dibujos.": "A animação tem texto e não traz as letras incluídas. Peça uma versão com o texto convertido em formas.",
+ "La animación usa archivos que no vienen adentro (imágenes, letras o datos) y Moviola no los va a buscar. Pedí una versión con todo incluido en el .json.": "A animação usa arquivos que não vêm dentro dela (imagens, fontes ou dados) e o Moviola não vai buscá-los. Peça uma versão com tudo incluído no .json.",
+ "La animación usa una cámara 3D y Moviola no la puede dibujar.": "A animação usa uma câmera 3D e o Moviola não consegue desenhá-la.",
+ "La animación es demasiado larga (hasta {} minutos).": "A animação é longa demais (até {} minutos).",
+ "La animación tiene efectos o capas 3D que Moviola no dibuja: puede verse distinta del original.": "A animação tem efeitos ou camadas 3D que o Moviola não desenha: pode ficar diferente do original.",
+ "La animación trae sonido: Moviola usa solo la imagen.": "A animação traz som: o Moviola usa apenas a imagem."
 }

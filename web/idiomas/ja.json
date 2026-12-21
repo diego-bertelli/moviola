@@ -1775,5 +1775,18 @@
  "Suave en las dos puntas": "両端をなめらかに",
  "Resorte": "ばね",
  "Cómo va el valor desde esta clave hasta la siguiente": "このキーフレームから次のキーフレームまでの値の変わり方",
- "Curva desde esta clave hasta la siguiente: {}": "このキーフレームから次のキーフレームまでのカーブ: {}"
+ "Curva desde esta clave hasta la siguiente: {}": "このキーフレームから次のキーフレームまでのカーブ: {}",
+ "La animación está dañada y no se puede abrir.": "アニメーションが壊れているため開けません。",
+ "La animación es demasiado pesada para dibujarla en Moviola.": "アニメーションが重すぎて Moviola では描画できません。",
+ "No pude leer la animación.": "アニメーションを読み込めませんでした。",
+ "Eso es un paquete .lottie. Moviola abre el archivo .json que trae adentro.": "これは .lottie パッケージです。Moviola で開けるのは、その中の .json ファイルです。",
+ "La animación es demasiado grande (hasta {} MB).": "アニメーションのファイルが大きすぎます（最大 {} MB）。",
+ "Ese archivo no es una animación Lottie.": "そのファイルは Lottie アニメーションではありません。",
+ "La animación usa expresiones (programas escritos en After Effects) y Moviola no las ejecuta. Pedí una versión con las expresiones convertidas a fotogramas clave.": "このアニメーションはエクスプレッション（After Effects で書かれたプログラム）を使っており、Moviola では実行しません。エクスプレッションをキーフレームに変換した版を入手してください。",
+ "La animación tiene texto y no trae las letras incluidas. Pedí una versión con el texto convertido a dibujos.": "アニメーションに文字がありますが、字形が含まれていません。文字をシェイプに変換した版を入手してください。",
+ "La animación usa archivos que no vienen adentro (imágenes, letras o datos) y Moviola no los va a buscar. Pedí una versión con todo incluido en el .json.": "このアニメーションは中に含まれていないファイル（画像、フォント、データ）を使っており、Moviola は取りに行きません。すべてが .json に含まれた版を入手してください。",
+ "La animación usa una cámara 3D y Moviola no la puede dibujar.": "アニメーションが 3D カメラを使っているため、Moviola では描画できません。",
+ "La animación es demasiado larga (hasta {} minutos).": "アニメーションが長すぎます（最長 {} 分）。",
+ "La animación tiene efectos o capas 3D que Moviola no dibuja: puede verse distinta del original.": "Moviola が描画しない効果や 3D レイヤーが含まれています。元のアニメーションと見た目が異なることがあります。",
+ "La animación trae sonido: Moviola usa solo la imagen.": "アニメーションに音声が含まれていますが、Moviola は映像だけを使います。"
 }
