@@ -1837,10 +1837,13 @@ body.modo-fotos #panel-texto, body.modo-fotos #dlg-medidores, body.modo-fotos #p
   #barra { column-gap: 6px; }
   #barra .boton { padding-inline: 8px; }
 }
-@media (max-width: 1320px) {        /* con «Cómo queda» al lado de «Exportar…», a 1280 px la barra de un proyecto sin guardar dejaba de entrar en una fila */
+@media (max-width: 1400px) {        /* con «Cómo queda» al lado de «Exportar…», la barra de un proyecto sin guardar dejaba de entrar en una fila (en Linux, ya a 1360 px: las letras son un poco más anchas) */
   #barra { column-gap: 4px; }
   #barra .boton { padding-inline: 6px; }
   #barra .barra__archivo { min-width: 8ch; }
+}
+@media (max-width: 1320px) {        /* a 1280 px en Linux faltaban unos píxeles y al nombre del archivo le quedaban menos de 80 */
+  #barra .boton { padding-inline: 4px; }
 }
 
 /* En Fotos la barra deja solo: marca, conmutador, nombre de la foto, «Abrir…», «Exportar…» y «Acerca de» */
