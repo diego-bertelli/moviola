@@ -22,14 +22,39 @@ function fuenteEn(c, tl) {
   return c.reversa ? c.hasta - (tl - c.inicio) * v : c.desde + (tl - c.inicio) * v;
 }
 
-function valorEnClaves(lista, s, fijo) {
+/* Las curvas: como avanza el valor entre una clave y la siguiente. Una clave [s, valor, curva] dice con que curva se sale de
+   ella; sin tercer dato es la recta. Es la misma cuenta que motor/claves.py (avance, valor_en) y que la expresion que evalua
+   FFmpeg al exportar: si se cambia aca, se cambia en los tres lados (pruebas/prueba_claves_curvas.py los compara). */
+const CURVAS_CLAVE = ['recta', 'entra', 'sale', 'suave', 'resorte'];
+const RESORTE_FRENO = 3.5, RESORTE_GIRO = 7.853982;      // 2,5 x pi con seis decimales, igual que en el motor
+
+function avanceDeCurva(curva, w) {
+  if (curva === 'entra') return w * w;
+  if (curva === 'sale') return w * (2 - w);
+  if (curva === 'suave') return w * w * (3 - 2 * w);
+  if (curva === 'resorte') return 1 - (1 - w) * Math.exp(-RESORTE_FRENO * w) * Math.cos(RESORTE_GIRO * w);
+  return w;
+}
+
+/* minimo y maximo: el rango del ajuste. Solo el resorte se pasa del valor de la clave; lo que se pase del rango se recorta */
+function valorEnClaves(lista, s, fijo, minimo, maximo) {
   if (!lista || !lista.length) return fijo;
   if (s <= lista[0][0]) return lista[0][1];
   const ult = lista[lista.length - 1];
   if (s >= ult[0]) return ult[1];
   for (let i = 0; i + 1 < lista.length; i++) {
-    const [a, va] = lista[i], [b, vb] = lista[i + 1];
-    if (a <= s && s <= b) return b > a ? va + (vb - va) * (s - a) / (b - a) : vb;
+    const a = lista[i][0], va = lista[i][1], b = lista[i + 1][0], vb = lista[i + 1][1];
+    if (a <= s && s <= b) {
+      if (b <= a) return vb;
+      const curva = lista[i][2] || 'recta';
+      if (curva === 'recta') return va + (vb - va) * (s - a) / (b - a);
+      let v = va + (vb - va) * avanceDeCurva(curva, (s - a) / (b - a));
+      if (curva === 'resorte') {
+        if (minimo != null && v < minimo) v = minimo;
+        if (maximo != null && v > maximo) v = maximo;
+      }
+      return v;
+    }
   }
   return ult[1];
 }
