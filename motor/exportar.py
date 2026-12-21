@@ -767,7 +767,7 @@ class _Plan:
         # efectos del clip, en orden, antes del volumen y los fundidos
         for e in c.get("efectos", []):
             if e.get("activo", True):
-                fx = _fx.filtro_audio(e["tipo"], e["params"])
+                fx = _fx.filtro_audio(e["tipo"], e["params"], self._etiqueta("fx") if e["tipo"] == "reverb" else "fx")
                 if fx:
                     cad.append(fx)
                     con_efecto = True

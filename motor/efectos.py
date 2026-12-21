@@ -26,6 +26,7 @@ exportar) y "aviso" con una nota para la persona (por ejemplo, que es lento).
 
 import math
 import os
+import random
 
 from motor import claves as _cl
 
@@ -413,6 +414,17 @@ EFECTOS = {
         "params": [
             {"id": "retardo", "nombre": "Retraso", "tipo": "num", "min": 20, "max": 1500, "paso": 10, "defecto": 300, "unidad": "ms"},
             {"id": "nivel", "nombre": "Nivel del eco", "tipo": "num", "min": 0.05, "max": 0.9, "paso": 0.05, "defecto": 0.4, "unidad": ""},
+        ],
+    },
+    "reverb": {
+        "nombre": "Reverberación",
+        "categoria": "audio",
+        "descripcion": "Como si sonara adentro de un lugar: una pieza, un salón o una iglesia, según cuánto dure. Termina con el clip.",
+        "neutro": {"cantidad": 0},
+        "params": [
+            {"id": "cantidad", "nombre": "Cantidad", "tipo": "num", "min": 0, "max": 100, "paso": 5, "defecto": 30, "unidad": "%"},
+            {"id": "duracion", "nombre": "Cuánto dura", "tipo": "num", "min": 0.3, "max": 6.0, "paso": 0.1, "defecto": 1.8, "unidad": "s"},
+            {"id": "brillo", "nombre": "Brillo", "tipo": "num", "min": 0, "max": 100, "paso": 5, "defecto": 50, "unidad": "%"},
         ],
     },
     "vinilo": {
@@ -875,8 +887,54 @@ def _radio_am(params):
     return ",".join(partes)
 
 
-def filtro_audio(tipo, params):
-    """Filtro de ffmpeg (texto) o None si el efecto no cambia nada o no es de audio."""
+def _ecos(rnd, cuantos, desde, hasta, segundos_60db):
+    """`cuantos` rebotes repartidos al azar entre `desde` y `hasta` segundos, cada vez más bajos (60 dB menos cada segundos_60db)."""
+    paso = (hasta - desde) / cuantos
+    tiempos = [desde + paso * (n + rnd.random()) for n in range(cuantos)]
+    return [(t, 10.0 ** (-3.0 * t / segundos_60db)) for t in tiempos]
+
+
+def _aecho(ecos, directo, volumen):
+    """aecho con esa lista de rebotes (y el sonido directo, si va). El volumen se aplica aparte: aecho no deja pasar de 1."""
+    return "aecho=in_gain=%.4f:out_gain=1:delays=%s:decays=%s,volume=%.5f" % (
+        directo, "|".join("%.3f" % (s * 1000.0) for s, _ in ecos), "|".join("%.5f" % max(g, 0.0001) for _, g in ecos), volumen)
+
+
+def _reverb(params, e):
+    """Reverberación hecha con muchos rebotes. `e`: principio de los nombres de las conexiones de adentro, distinto en cada uso.
+
+    Se podría hacer con `afir` y el sonido de un lugar, pero afir acomoda el volumen de otra manera según la versión de FFmpeg, y
+    Moviola usa la que tenga cada sistema. aecho es una suma sin sorpresas. Primero dos tandas de rebotes muy juntos, que
+    desparraman cada golpe, y después los del lugar: se multiplican y quedan miles por segundo, que ya no se oyen sueltos. Cada
+    canal tiene los suyos (por eso suena ancho), siempre los mismos (dos exportaciones suenan igual). Los agudos se apagan antes,
+    como en un lugar de verdad."""
+    cantidad, dura, brillo = float(params["cantidad"]) / 100.0, float(params["duracion"]), float(params["brillo"]) / 100.0
+    antes = 0.002 + 0.006 * dura                                  # un lugar más grande tarda más en contestar
+    corte = antes + 0.3 * dura
+    agudos = 2500.0 + 9500.0 * brillo
+    lineas = ["asplit=2[%ss][%sw]" % (e, e), "[%sw]highpass=f=130,equalizer=f=330:t=o:w=1.8:g=7,channelsplit=channel_layout=stereo[%s0][%s1]" % (e, e, e)]
+    for canal in (0, 1):
+        rnd = random.Random(1950 + canal)
+        juntas = []
+        for cuantos, hasta in ((14, 0.0093), (20, 0.0371)):
+            ecos = _ecos(rnd, cuantos, 0.0004, hasta, 4.0 * hasta)
+            juntas.append(_aecho(ecos, 0.5, 1.0 / math.sqrt(0.25 + sum(g * g for _, g in ecos))))
+        cerca = _ecos(rnd, max(16, int(60 * (corte - antes))), antes, corte, dura)
+        lejos = _ecos(rnd, max(16, int(45 * (dura - corte))), corte, dura, dura)
+        volumen = 1.0 / math.sqrt(sum(g * g for _, g in cerca + lejos))          # lo que entra sale con la misma fuerza
+        x = "%s%d" % (e, canal)
+        lineas += ["[%s]%s,asplit=2[%sa][%sb]" % (x, ",".join(juntas), x, x),
+                   "[%sa]%s,lowpass=f=%d[%sc]" % (x, _aecho(cerca, 0.0, volumen), agudos, x),
+                   "[%sb]%s,lowpass=f=%d[%sd]" % (x, _aecho(lejos, 0.0, volumen), agudos * 0.45, x),
+                   "[%sc][%sd]amix=inputs=2:normalize=0:duration=longest[%se]" % (x, x, x)]
+    lineas += ["[%s0e][%s1e]join=inputs=2:channel_layout=stereo[%sr]" % (e, e, e),
+               "[%ss][%sr]amix=inputs=2:normalize=0:duration=longest:weights=%.4f %.4f" % (e, e, 1.0 - 0.4 * cantidad, 1.2 * cantidad)]
+    return ";".join(lineas)
+
+
+def filtro_audio(tipo, params, etiqueta="fx"):
+    """Filtro de ffmpeg (texto) o None si el efecto no cambia nada o no es de audio. Va en una cadena, entre comas. `etiqueta`:
+    con qué empiezan los nombres de las conexiones de un efecto que tiene ramas adentro (el exportador da una distinta a cada uno)."""
     if categoria(tipo) != "audio" or es_neutro(tipo, params):
         return None
     if tipo == "pasa_altos":
@@ -908,6 +966,8 @@ def filtro_audio(tipo, params):
         return "alimiter=limit=%.4f:level=0" % max(0.0625, _db_a_lineal(params["tope"]))
     if tipo == "eco":
         return "aecho=0.8:0.6:%d:%.3f" % (int(params["retardo"]), params["nivel"])
+    if tipo == "reverb":
+        return _reverb(params, etiqueta)
     if tipo == "vinilo":
         return _vinilo(params)
     if tipo == "radio_am":

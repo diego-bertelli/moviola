@@ -73,7 +73,7 @@ def main():
     # ------------------------------------------------------------------ 1. el catalogo
     print("=== 1. el catalogo de efectos de audio ===")
     cat = efectos.catalogo()
-    nuevos = ["pasa_bajos", "graves_agudos", "quitar_ruido", "quitar_clics", "nivelar_voz", "compresor", "puerta", "limitador", "eco", "tono", "invertir_audio"]
+    nuevos = ["pasa_bajos", "graves_agudos", "quitar_ruido", "quitar_clics", "nivelar_voz", "compresor", "puerta", "limitador", "eco", "reverb", "tono", "invertir_audio"]
     ok(all(n in cat and cat[n]["categoria"] == "audio" for n in nuevos), "los 11 efectos nuevos estan y son de audio")
     ok(all(efectos.limpiar_params(t, {}) == efectos.defectos(t) for t in cat), "todos aceptan sus valores por defecto")
     ok(efectos.filtro_audio("pasa_altos", efectos.defectos("pasa_altos")) == "highpass=f=80",
@@ -81,7 +81,7 @@ def main():
     ok(efectos.filtro_audio("graves_agudos", efectos.defectos("graves_agudos")) is None and efectos.filtro_audio("tono", efectos.defectos("tono")) is None,
        "los que en su valor inicial no hacen nada (graves y agudos en 0, tono en 0) no entran al grafo")
     ok(efectos.filtro_audio("graves_agudos", {"graves": 6.0, "agudos": 0.0}) == "bass=g=6.00", "graves y agudos arma solo lo que cambia")
-    for t, malo in (("compresor", {"razon": 99}), ("tono", {"semitonos": 13}), ("quitar_ruido", {"reduccion": 0}), ("eco", {"nivel": 1.5})):
+    for t, malo in (("compresor", {"razon": 99}), ("tono", {"semitonos": 13}), ("quitar_ruido", {"reduccion": 0}), ("eco", {"nivel": 1.5}), ("reverb", {"duracion": 60})):
         try:
             efectos.limpiar_params(t, malo)
             ok(False, "fuera de rango en %s se rechaza" % t)
@@ -148,6 +148,31 @@ def main():
     m, r = exportado(p, "a_eco")
     ok(pico(m0, 1.32, 1.4) < 0.01 and pico(m, 1.32, 1.4) > 0.2, "Eco: aparece una repeticion 300 ms despues", f"sin {pico(m0, 1.32, 1.4):.3f}, con {pico(m, 1.32, 1.4):.3f}")
     ok(abs(r["duracion"] - 3.0) < 0.03, "y el eco no alarga el clip (termina con el)", r["duracion"])
+
+    # -------------------- reverb: una cola que se apaga, más larga cuanto más dura, ancha, y sin cambiar la fuerza del sonido
+    golpe = audio("golpe.wav", "0.8*sin(2*PI*600*t)*between(t,1,1.05)", 6)
+    p, _ = con_efecto(golpe, "reverb", {"cantidad": 100, "duracion": 3.0, "brillo": 50})
+    m, r = exportado(p, "a_reverb")
+    m2, _ = exportado(p, "a_reverb_2")
+    r1, r2, r3 = ex.rms(m, 1.1, 1.4), ex.rms(m, 2.0, 2.3), ex.rms(m, 3.2, 3.5)
+    ok(r1 > 0.005 and r1 > 3 * r2 > 9 * r3, "Reverberación: después del golpe queda una cola que se va apagando", f"{r1:.4f} {r2:.4f} {r3:.5f}")
+    ok(ex.rms(m, 0, 0.95) < 1e-4 and ex.rms(m, 4.4, 6) < 1e-4, "antes del golpe no hay nada, y después de lo que dura tampoco")
+    ok(list(m) == list(m2) and abs(r["duracion"] - 6.0) < 0.03, "exportar dos veces da lo mismo, y no alarga el clip", r["duracion"])
+    p, _ = con_efecto(golpe, "reverb", {"cantidad": 100, "duracion": 0.5, "brillo": 50})
+    m, _ = exportado(p, "a_reverb_corta")
+    ok(ex.rms(m, 2.0, 2.3) < 0.02 * r2, "con 0,5 s la cola del segundo 2 ya no está", f"{ex.rms(m, 2.0, 2.3):.6f} contra {r2:.4f}")
+    ok(efectos.filtro_audio("reverb", {"cantidad": 0, "duracion": 2.0, "brillo": 50}) is None, "con cantidad 0 no cambia nada")
+    soplo = ruido("soplo.wav", 0.1, 6)
+    seco = ex.rms(ex.muestras(ex.exportar_a(proyecto_de_audio(soplo), "a_base_soplo", formato="wav")["archivo"]), 3, 5)
+    for cuanto in (30, 100):
+        p, _ = con_efecto(soplo, "reverb", {"cantidad": cuanto, "duracion": 1.8, "brillo": 100})
+        m, _ = exportado(p, "a_reverb_soplo%d" % cuanto)
+        ok(0.6 < ex.rms(m, 3, 5) / seco < 1.4, "con cantidad %d el volumen queda parecido" % cuanto, f"{ex.rms(m, 3, 5) / seco:.2f} del original")
+    p, cid = con_efecto(golpe, "reverb", {"cantidad": 50, "duracion": 1.0, "brillo": 50})
+    p.agregar_efecto(cid, "reverb", {"cantidad": 50, "duracion": 2.0, "brillo": 20})
+    p.dividir(3.0)
+    m, r = exportado(p, "a_reverb_varias")
+    ok(ex.rms(m, 1.2, 1.5) > 0.002 and abs(r["duracion"] - 6.0) < 0.03, "dos reverberaciones en el mismo clip, y el clip cortado: las conexiones de adentro no se mezclan")
 
     a440 = audio("a440.wav", "0.5*sin(2*PI*440*t)", 5)
     p, _ = con_efecto(a440, "tono", {"semitonos": 12.0})
