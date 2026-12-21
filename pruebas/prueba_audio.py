@@ -168,6 +168,24 @@ def main():
     m, r = exportado(p, "a_clics")
     ok(abs(r["duracion"] - 5.0) < 0.03 and ex.rms(m, 1, 4) > 0.2, "Quitar clics: no daña un tono limpio y la duracion es exacta", f"{ex.rms(m, 1, 4):.3f}")
 
+    # -------------------- vintage: el ruido se suma aunque no haya sonido, y el filtro de banda se nota
+    mudo = audio("mudo.wav", "0", 5)
+    for tipo, nombre in (("vinilo", "Disco de vinilo"), ("radio_am", "Radio AM")):
+        p, _ = con_efecto(mudo, tipo)
+        m, r = exportado(p, "a_" + tipo)
+        m2, _ = exportado(p, "a_%s_2" % tipo)
+        ok(0.0005 < ex.rms(m, 1, 4) < 0.1 and abs(r["duracion"] - 5.0) < 0.03, nombre + ": sobre silencio se oye el ruido, bajo, y dura lo mismo", f"{ex.rms(m, 1, 4):.4f}")
+        ok(list(m) == list(m2), nombre + ": exportar dos veces da el mismo sonido")
+    p, _ = con_efecto(mudo, "vinilo", {"fritura": 100, "soplido": 0, "antiguedad": 0})
+    m, _ = exportado(p, "a_fritura")
+    ok(pico(m, 0, 5) > 10 * ex.rms(m, 0, 5), "la fritura son chasquidos sueltos, no un soplido parejo", f"pico {pico(m, 0, 5):.3f}, rms {ex.rms(m, 0, 5):.4f}")
+    ok(efectos.filtro_audio("vinilo", {"fritura": 0, "soplido": 0, "antiguedad": 0}) is None, "vinilo con todo en 0 no cambia nada")
+    grave = audio("grave.wav", "0.5*sin(2*PI*100*t)", 5)
+    base_grave = ex.rms(ex.muestras(ex.exportar_a(proyecto_de_audio(grave), "a_base_grave", formato="wav")["archivo"]), 1, 4)
+    p, _ = con_efecto(grave, "radio_am", {"estatica": 0, "senal": 0})
+    m, _ = exportado(p, "a_am_grave")
+    ok(ex.rms(m, 1, 4) < 0.35 * base_grave, "Radio AM saca los graves (100 Hz)", f"{ex.rms(m, 1, 4):.3f} de {base_grave:.3f}")
+
     # -------------------- varios efectos: en orden, y en un clip cortado (cada mitad con lo suyo)
     print("=== 3. efectos apilados, en orden, y en clips cortados ===")
     p = proyecto_de_audio(tono3k)

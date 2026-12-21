@@ -415,6 +415,26 @@ EFECTOS = {
             {"id": "nivel", "nombre": "Nivel del eco", "tipo": "num", "min": 0.05, "max": 0.9, "paso": 0.05, "defecto": 0.4, "unidad": ""},
         ],
     },
+    "vinilo": {
+        "nombre": "Disco de vinilo",
+        "categoria": "audio",
+        "descripcion": "Suena a disco viejo: fritura y un golpe en cada vuelta, soplido, menos graves y agudos y el tono que flota apenas.",
+        "neutro": {"fritura": 0, "soplido": 0, "antiguedad": 0},
+        "params": [
+            {"id": "fritura", "nombre": "Fritura", "tipo": "num", "min": 0, "max": 100, "paso": 5, "defecto": 40, "unidad": "%"},
+            {"id": "soplido", "nombre": "Soplido", "tipo": "num", "min": 0, "max": 100, "paso": 5, "defecto": 20, "unidad": "%"},
+            {"id": "antiguedad", "nombre": "Antigüedad", "tipo": "num", "min": 0, "max": 100, "paso": 5, "defecto": 50, "unidad": "%"},
+        ],
+    },
+    "radio_am": {
+        "nombre": "Radio AM",
+        "categoria": "audio",
+        "descripcion": "Suena a radio de onda media: finito, en mono, apretado, con estática y la señal que va y viene.",
+        "params": [
+            {"id": "estatica", "nombre": "Estática", "tipo": "num", "min": 0, "max": 100, "paso": 5, "defecto": 30, "unidad": "%"},
+            {"id": "senal", "nombre": "Señal que va y viene", "tipo": "num", "min": 0, "max": 100, "paso": 5, "defecto": 30, "unidad": "%"},
+        ],
+    },
     "tono": {
         "nombre": "Cambiar el tono",
         "categoria": "audio",
@@ -812,6 +832,45 @@ def _db_a_lineal(db):
     return 10.0 ** (float(db) / 20.0)
 
 
+def _con_ruido(expresion):
+    """aeval que le suma ruido a cada muestra. random(1), random(2) y random(3) guardan su semilla en esas variables: se siembran
+    distintas en la primera muestra (con la misma semilla darían los mismos números). Las semillas fijas hacen que dos
+    exportaciones suenen igual, y que los dos canales lleven el mismo ruido (una púa o una radio son mono)."""
+    return "aeval=exprs='if(eq(n,0),st(1,11);st(2,4242);st(3,977));%s':c=same" % expresion
+
+
+def _vinilo(params):
+    fritura, soplido, edad = (float(params[k]) / 100.0 for k in ("fritura", "soplido", "antiguedad"))
+    partes = []
+    if edad > 0:
+        junta = edad / 2.0                                       # hacia mono, del todo con antigüedad 100
+        partes += ["pan=stereo|c0=%.3f*c0+%.3f*c1|c1=%.3f*c0+%.3f*c1" % (1 - junta, junta, junta, 1 - junta),
+                   "highpass=f=%d" % (40 + 220 * edad), "lowpass=f=%d" % (14000 - 9000 * edad),
+                   "vibrato=f=0.55:d=%.3f" % (0.7 * edad),        # el disco apenas descentrado: 33 vueltas por minuto
+                   # vibrato arranca leyendo memoria que todavía no escribió (un chasquido fuerte y distinto cada vez): se la calla
+                   "aeval=exprs='if(lt(t,0.006),0,val(ch))':c=same"]
+    if fritura > 0 or soplido > 0:
+        # variable 0: el chasquido que se apaga; lt(mod(t,1.8),...): el golpe de la misma raya en cada vuelta
+        partes.append(_con_ruido(
+            "st(0,ld(0)*0.9+lt(random(1),%.1f/s)*pow(random(2)*2-1,3)*%.3f);"
+            "val(ch)+ld(0)+lt(mod(t,1.8),0.0015)*(random(2)-0.5)*%.3f+(random(3)-0.5)*%.4f"
+            % (45.0 * fritura, 0.7 * min(1.0, fritura * 2), 0.3 * fritura, 0.035 * soplido)))
+    return ",".join(partes) or None
+
+
+def _radio_am(params):
+    estatica, senal = (float(params[k]) / 100.0 for k in ("estatica", "senal"))
+    partes = ["pan=stereo|c0=0.5*c0+0.5*c1|c1=0.5*c0+0.5*c1", "highpass=f=320", "highpass=f=320", "lowpass=f=3400", "lowpass=f=3400",
+              "acompressor=threshold=0.1:ratio=4:attack=5:release=120:makeup=2", "asoftclip=type=tanh"]
+    if estatica > 0 or senal > 0:
+        # la señal baja y sube con dos ondas lentas; encima, el soplido, las descargas (variable 0) y un silbido de interferencia
+        partes += [_con_ruido(
+            "st(0,ld(0)*0.995+lt(random(1),%.2f/s)*(random(2)-0.5)*%.3f);"
+            "val(ch)*(1-%.3f*(0.5+0.5*sin(2*PI*0.23*t)*sin(2*PI*0.071*t+1)))+ld(0)*(random(3)*2-1)+(random(3)-0.5)*%.4f+%.4f*sin(2*PI*2900*t)"
+            % (2.0 * estatica, 0.5 * estatica, 0.75 * senal, 0.07 * estatica, 0.006 * estatica)), "lowpass=f=4500"]
+    return ",".join(partes)
+
+
 def filtro_audio(tipo, params):
     """Filtro de ffmpeg (texto) o None si el efecto no cambia nada o no es de audio."""
     if categoria(tipo) != "audio" or es_neutro(tipo, params):
@@ -845,6 +904,10 @@ def filtro_audio(tipo, params):
         return "alimiter=limit=%.4f:level=0" % max(0.0625, _db_a_lineal(params["tope"]))
     if tipo == "eco":
         return "aecho=0.8:0.6:%d:%.3f" % (int(params["retardo"]), params["nivel"])
+    if tipo == "vinilo":
+        return _vinilo(params)
+    if tipo == "radio_am":
+        return _radio_am(params)
     if tipo == "tono":
         return "rubberband=pitch=%.6f" % (2.0 ** (float(params["semitonos"]) / 12.0))
     if tipo == "invertir_audio":

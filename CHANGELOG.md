@@ -4,6 +4,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+### Agregado
+- **Dos efectos de sonido «vintage»: «Disco de vinilo»** (fritura, golpe en cada vuelta, soplido y antigüedad) **y «Radio AM»** (finito, en mono,
+  con estática y la señal que va y viene). El ruido se genera al exportar, sin archivos de audio, y sale igual cada vez.
+
 ## [1.5.6] - 2026-12-20
 
 Un arreglo en la descarga de YouTube (Windows y Linux).
