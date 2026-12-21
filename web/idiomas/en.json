@@ -1768,5 +1768,12 @@
  "Ver en cuadrícula": "View as grid",
  "En la nube: se baja al abrirlo": "In the cloud: it downloads when you open it",
  "Una clave tiene una curva que no existe.": "A keyframe has a curve that doesn't exist.",
- "Esa clave ya tiene esa curva.": "That keyframe already has that curve."
+ "Esa clave ya tiene esa curva.": "That keyframe already has that curve.",
+ "Recta": "Straight",
+ "Suave al empezar": "Ease in",
+ "Suave al terminar": "Ease out",
+ "Suave en las dos puntas": "Ease in and out",
+ "Resorte": "Spring",
+ "Cómo va el valor desde esta clave hasta la siguiente": "How the value moves from this keyframe to the next one",
+ "Curva desde esta clave hasta la siguiente: {}": "Curve from this keyframe to the next one: {}"
 }

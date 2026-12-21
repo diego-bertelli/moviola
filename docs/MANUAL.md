@@ -479,6 +479,23 @@ Debajo de cada ajuste animable aparecen los botones **◀ ◆ ▶**:
 - Con el logo animado, **arrastrarlo en el visor** pone una clave en ese lugar.
 - Las claves quedan pegadas a ese momento del video: si cortás o acelerás el clip, siguen en su lugar.
 
+**Cómo pasa de una clave a la otra:** con la línea roja sobre una clave que tiene otra después, al lado de **◆** aparece una
+lista para elegirlo.
+
+| Curva | Qué hace |
+|---|---|
+| **Recta** | Cambia siempre al mismo ritmo. Es la de siempre |
+| **Suave al empezar** | Arranca despacio y va tomando velocidad |
+| **Suave al terminar** | Arranca rápido y llega despacio |
+| **Suave en las dos puntas** | Despacio al arrancar y al llegar; lo más parecido a un movimiento de cámara |
+| **Resorte** | Llega enseguida, se pasa un poco y vuelve. Sirve para que un logo o un texto «rebote» al aparecer |
+
+La curva es de la clave de la que **sale** el cambio y vale hasta la clave siguiente. El resorte nunca se pasa del tope del ajuste
+(una opacidad no pasa de 100 %). Con «Cómo queda» (tecla **P**) se ve el movimiento de verdad.
+
+**Un proyecto con curvas no se abre en Moviola 1.5 o anterior** (avisa que es de otra versión). Los proyectos sin curvas se
+siguen abriendo en las versiones anteriores, y si a un proyecto le sacás todas las curvas, también.
+
 **Ver y mover las claves:** tocá el **triángulo ▸** que aparece abajo a la izquierda del clip. Debajo se abre una fila por cada
 ajuste animado, con la curva del valor y un rombo por clave.
 

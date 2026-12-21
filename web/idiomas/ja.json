@@ -1768,5 +1768,12 @@
  "Ver en cuadrícula": "グリッド表示",
  "En la nube: se baja al abrirlo": "クラウド上: 開くとダウンロードされます",
  "Una clave tiene una curva que no existe.": "存在しないカーブが設定されたキーフレームがあります。",
- "Esa clave ya tiene esa curva.": "そのキーフレームにはすでにそのカーブが設定されています。"
+ "Esa clave ya tiene esa curva.": "そのキーフレームにはすでにそのカーブが設定されています。",
+ "Recta": "直線",
+ "Suave al empezar": "始めをなめらかに",
+ "Suave al terminar": "終わりをなめらかに",
+ "Suave en las dos puntas": "両端をなめらかに",
+ "Resorte": "ばね",
+ "Cómo va el valor desde esta clave hasta la siguiente": "このキーフレームから次のキーフレームまでの値の変わり方",
+ "Curva desde esta clave hasta la siguiente: {}": "このキーフレームから次のキーフレームまでのカーブ: {}"
 }

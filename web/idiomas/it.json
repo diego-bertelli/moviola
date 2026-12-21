@@ -1768,5 +1768,12 @@
  "Ver en cuadrícula": "Mostra come griglia",
  "En la nube: se baja al abrirlo": "Nel cloud: si scarica all'apertura",
  "Una clave tiene una curva que no existe.": "Un fotogramma chiave ha una curva che non esiste.",
- "Esa clave ya tiene esa curva.": "Quel fotogramma chiave ha già quella curva."
+ "Esa clave ya tiene esa curva.": "Quel fotogramma chiave ha già quella curva.",
+ "Recta": "Retta",
+ "Suave al empezar": "Morbida all'inizio",
+ "Suave al terminar": "Morbida alla fine",
+ "Suave en las dos puntas": "Morbida alle due estremità",
+ "Resorte": "Molla",
+ "Cómo va el valor desde esta clave hasta la siguiente": "Come va il valore da questo fotogramma chiave al successivo",
+ "Curva desde esta clave hasta la siguiente: {}": "Curva da questo fotogramma chiave al successivo: {}"
 }

@@ -1768,5 +1768,12 @@
  "Ver en cuadrícula": "Afficher en grille",
  "En la nube: se baja al abrirlo": "Dans le cloud : il se télécharge à l'ouverture",
  "Una clave tiene una curva que no existe.": "Une image clé a une courbe qui n'existe pas.",
- "Esa clave ya tiene esa curva.": "Cette image clé a déjà cette courbe."
+ "Esa clave ya tiene esa curva.": "Cette image clé a déjà cette courbe.",
+ "Recta": "Droite",
+ "Suave al empezar": "Douce au début",
+ "Suave al terminar": "Douce à la fin",
+ "Suave en las dos puntas": "Douce aux deux bouts",
+ "Resorte": "Ressort",
+ "Cómo va el valor desde esta clave hasta la siguiente": "Comment la valeur évolue de cette image clé à la suivante",
+ "Curva desde esta clave hasta la siguiente: {}": "Courbe de cette image clé à la suivante : {}"
 }

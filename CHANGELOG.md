@@ -5,10 +5,18 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 ## [Sin publicar]
 
 ### Agregado
+- **Claves con curvas.** Entre una clave y la siguiente el valor ya no va solo en línea recta: con la línea roja sobre una clave se elige
+  «Suave al empezar», «Suave al terminar», «Suave en las dos puntas» o «Resorte» (se pasa un poco y vuelve, sin salirse del tope del ajuste).
+  La curva se ve dibujada en la fila de claves del clip, en la vista previa y sale igual al exportar. **Un proyecto que usa curvas no se abre en
+  Moviola 1.5 o anterior**; los que no las usan se siguen abriendo.
 - **«Cómo queda»: una vista previa corta del resultado de verdad.** Un botón arriba (o la tecla P) arma unos 5 segundos desde el cursor con el exportador real,
   así que se ven los efectos, las transiciones, los fundidos y los subtítulos como van a salir, sin exportar todo. Se puede cancelar y no guarda nada.
 - **Dos efectos de sonido «vintage»: «Disco de vinilo»** (fritura, golpe en cada vuelta, soplido y antigüedad) **y «Radio AM»** (finito, en mono,
   con estática y la señal que va y viene). El ruido se genera al exportar, sin archivos de audio, y sale igual cada vez.
+
+### Corregido
+- **En Linux, la música agregada no sonaba al reproducir en la vista previa** (sí al exportar). Pasaba casi siempre que la reproducción
+  arrancaba en un punto distinto de donde había quedado el video.
 
 ## [1.5.6] - 2026-12-20
 

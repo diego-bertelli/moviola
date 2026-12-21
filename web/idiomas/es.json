@@ -1768,5 +1768,12 @@
  "Ver en cuadrícula": "Ver en cuadrícula",
  "En la nube: se baja al abrirlo": "En la nube: se baja al abrirlo",
  "Una clave tiene una curva que no existe.": "Una clave tiene una curva que no existe.",
- "Esa clave ya tiene esa curva.": "Esa clave ya tiene esa curva."
+ "Esa clave ya tiene esa curva.": "Esa clave ya tiene esa curva.",
+ "Recta": "Recta",
+ "Suave al empezar": "Suave al empezar",
+ "Suave al terminar": "Suave al terminar",
+ "Suave en las dos puntas": "Suave en las dos puntas",
+ "Resorte": "Resorte",
+ "Cómo va el valor desde esta clave hasta la siguiente": "Cómo va el valor desde esta clave hasta la siguiente",
+ "Curva desde esta clave hasta la siguiente: {}": "Curva desde esta clave hasta la siguiente: {}"
 }

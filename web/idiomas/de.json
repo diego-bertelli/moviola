@@ -1768,5 +1768,12 @@
  "Ver en cuadrícula": "Als Raster anzeigen",
  "En la nube: se baja al abrirlo": "In der Cloud: wird beim Öffnen heruntergeladen",
  "Una clave tiene una curva que no existe.": "Ein Keyframe hat eine Kurve, die es nicht gibt.",
- "Esa clave ya tiene esa curva.": "Dieser Keyframe hat diese Kurve bereits."
+ "Esa clave ya tiene esa curva.": "Dieser Keyframe hat diese Kurve bereits.",
+ "Recta": "Gerade",
+ "Suave al empezar": "Sanft am Anfang",
+ "Suave al terminar": "Sanft am Ende",
+ "Suave en las dos puntas": "Sanft an beiden Enden",
+ "Resorte": "Feder",
+ "Cómo va el valor desde esta clave hasta la siguiente": "Wie der Wert von diesem Keyframe zum nächsten verläuft",
+ "Curva desde esta clave hasta la siguiente: {}": "Kurve von diesem Keyframe zum nächsten: {}"
 }

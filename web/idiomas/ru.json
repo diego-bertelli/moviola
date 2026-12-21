@@ -1768,5 +1768,12 @@
  "Ver en cuadrícula": "Показать сеткой",
  "En la nube: se baja al abrirlo": "В облаке: скачивается при открытии",
  "Una clave tiene una curva que no existe.": "У одного ключевого кадра задана несуществующая кривая.",
- "Esa clave ya tiene esa curva.": "У этого ключевого кадра уже задана эта кривая."
+ "Esa clave ya tiene esa curva.": "У этого ключевого кадра уже задана эта кривая.",
+ "Recta": "Прямая",
+ "Suave al empezar": "Плавно в начале",
+ "Suave al terminar": "Плавно в конце",
+ "Suave en las dos puntas": "Плавно в начале и в конце",
+ "Resorte": "Пружина",
+ "Cómo va el valor desde esta clave hasta la siguiente": "Как значение меняется от этого ключевого кадра до следующего",
+ "Curva desde esta clave hasta la siguiente: {}": "Кривая от этого ключевого кадра до следующего: {}"
 }
