@@ -1837,6 +1837,11 @@ body.modo-fotos #panel-texto, body.modo-fotos #dlg-medidores, body.modo-fotos #p
   #barra { column-gap: 6px; }
   #barra .boton { padding-inline: 8px; }
 }
+@media (max-width: 1320px) {        /* con «Cómo queda» al lado de «Exportar…», a 1280 px la barra de un proyecto sin guardar dejaba de entrar en una fila */
+  #barra { column-gap: 4px; }
+  #barra .boton { padding-inline: 6px; }
+  #barra .barra__archivo { min-width: 8ch; }
+}
 
 /* En Fotos la barra deja solo: marca, conmutador, nombre de la foto, «Abrir…», «Exportar…» y «Acerca de» */
 body.modo-fotos #marca-proyecto, body.modo-fotos #btn-ir-inicio, body.modo-fotos #btn-guardar, body.modo-fotos #btn-guardar-como,

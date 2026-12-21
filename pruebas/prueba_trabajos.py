@@ -2,11 +2,11 @@
 # Copyright (C) 2026 Diego Bertelli y Claude (Anthropic)
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
-"""Los trabajos en segundo plano (motor/trabajos.py): lo mismo para los ocho, en un solo lugar.
+"""Los trabajos en segundo plano (motor/trabajos.py): lo mismo para los nueve, en un solo lugar.
 
 1. La clase Trabajo sola: iniciar dos veces (y ocho a la vez), cancelar enseguida, cancelar al final, un error conocido, uno
    inesperado, el avance, las claves internas, y exportar y los presets que no pueden ir juntos.
-2. Los ocho de la API: cada *_estado y *_cancelar mira su trabajo, «¿cerrar igual?» los nombra, y cerrar Moviola en el medio
+2. Los nueve de la API: cada *_estado y *_cancelar mira su trabajo, «¿cerrar igual?» los nombra, y cerrar Moviola en el medio
    los cancela a todos y espera a que terminen.
 
 Uso:  python -I pruebas/prueba_trabajos.py
@@ -218,7 +218,7 @@ def clase():
 
 
 def api_ocho():
-    print("=== 3. los ocho trabajos de la API ===")
+    print("=== 3. los nueve trabajos de la API ===")
     api = app.API()
     nombres = {
         'tr_export': ('exportar_estado', 'exportar_cancelar', 'exportando', 'una exportación'),
@@ -229,9 +229,10 @@ def api_ocho():
         'tr_fotos': ('fotos_estado', 'fotos_cancelar', 'armando', 'el video con fotos'),
         'tr_descarga': ('descargar_estado', 'descargar_cancelar', 'bajando', 'una descarga'),
         'tr_modelo': ('modelo_bajar_estado', 'modelo_bajar_cancelar', 'bajando', 'la descarga de un modelo de subtítulos'),
+        'tr_previa': ('previa_estado', 'previa_cancelar', 'armando', 'una vista previa'),
     }
-    ok(len(api.trabajos) == 8 and set(id(t) for t in api.trabajos) == set(id(getattr(api, n)) for n in nombres),
-       "la API tiene los ocho trabajos en su lista")
+    ok(len(api.trabajos) == 9 and set(id(t) for t in api.trabajos) == set(id(getattr(api, n)) for n in nombres),
+       "la API tiene los nueve trabajos en su lista")
     metodos = api.metodos()
     for attr, (m_estado, m_cancelar, activo, texto) in nombres.items():
         t = getattr(api, attr)
@@ -256,13 +257,13 @@ def api_ocho():
     for t in api.trabajos:
         t.excluye_guardado, t.excluye = t.excluye, []          # para poder arrancar exportar y presets a la vez en esta prueba
         t.iniciar(espera_cancelar_app, 2000)
-    ok(all(t.corriendo() for t in api.trabajos), "los ocho corriendo a la vez")
+    ok(all(t.corriendo() for t in api.trabajos), "los nueve corriendo a la vez")
     t0 = time.time()
     api._cancelar_todo(espera=6.0)
     dt = time.time() - t0
     estados = [t.estado()['estado'] for t in api.trabajos]
     ok(all(x == 'cancelado' for x in estados) and not api.ocupada() and dt < 3,
-       "al cerrar se cancelan los ocho y se espera a que terminen", "%s en %.1f s" % (estados, dt))
+       "al cerrar se cancelan los nueve y se espera a que terminen", "%s en %.1f s" % (estados, dt))
     for t in api.trabajos:
         t.excluye = t.excluye_guardado
 
