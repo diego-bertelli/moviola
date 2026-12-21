@@ -229,8 +229,10 @@ def _nombre_seguro(texto):
 class _Plan:
     """Todo lo que hace falta para armar el comando: entradas, grafo, duracion."""
 
-    def __init__(self, p, formato, encuadre, foco, fps, con_video, con_audio, medir=None, normalizar=None, trabajo=None, subtitulos=None, gif=None):
+    def __init__(self, p, formato, encuadre, foco, fps, con_video, con_audio, medir=None, normalizar=None, trabajo=None, subtitulos=None, gif=None,
+                 previa=None):
         self.p = p
+        self.previa = previa              # vista previa corta (motor/previa.py): el clip que da tamaño y fps, y el alto máximo
         self.subs = subtitulos            # {'frases', 'estilo'} para quemar sobre el video, o None
         self.gif = gif                    # {'ancho', 'fps'} si la salida es un GIF (la paleta se arma dentro del grafo)
         self.trabajo = trabajo            # carpeta temporal: ahi viven las copias de archivos externos (LUT) y los analisis
@@ -377,10 +379,11 @@ class _Plan:
 
     def _video(self, pista):
         clips = _fusionar(pista["clips"])
-        primera = self._fuente(clips[0]["fuente"])["info"]["video"]
+        referencia = self.previa["referencia"] if self.previa else clips[0]
+        primera = self._fuente(referencia["fuente"])["info"]["video"]
         if self.fps is None:
             self.fps = fps_de_salida(primera)
-        self.ancho, self.alto = self._destino_dims(clips[0])
+        self.ancho, self.alto = self._destino_dims(referencia)
         piezas, t = [], 0.0
         cadena = None                       # (etiqueta, duracion) del tramo que se va armando: los clips pegados con transicion se encadenan
 
@@ -428,6 +431,10 @@ class _Plan:
             # GIF: se baja a los cuadros por segundo y al ancho pedidos y se arma la MEJOR paleta de 256 colores de ESTE video
             self.lineas.append("[%s]fps=%d,scale=%d:-2:flags=lanczos,split[g1][g2];[g1]palettegen=stats_mode=diff[gp];[g2][gp]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle[vout]"
                                % (ultimo, self.gif["fps"], self.gif["ancho"]))
+        if self.previa:
+            # se arma a tamaño real (los efectos se ven como al exportar) y recién al final se achica, para que tarde menos
+            self.lineas[-1] = self.lineas[-1].replace("[vout]", "[vpre]")
+            self.lineas.append("[vpre]scale=-2:'min(%d,ih)'[vout]" % self.previa["alto"])
 
     def _clip_video(self, c, ext_ini=0.0, ext_fin=0.0):
         f = self._fuente(c["fuente"])
@@ -571,6 +578,8 @@ class _Plan:
             return {"ancho": ancho, "alto": alto, "copiar": self._copiar_externo, "preparacion": preparacion,
                     "fuente": self._fuente_letra, "escribir_texto": self._escribir_texto, "fps": self.fps,
                     "fps_n": _fraccion(self.fps), "largo": largo, "t0": ext_ini,
+                    # solo en la vista previa corta: lo que se le sacó adelante al clip (motor/previa.py)
+                    "antes": c.get("_antes", 0.0), "antes_zoom": c.get("_antes_zoom", 0.0), "largo_zoom": c.get("_largo_zoom", largo),
                     # claves (keyframes): segundo de la fuente en cada cuadro. Los efectos van antes de `reverse`, asi que aca
                     # la imagen todavia va para adelante aunque el clip este al reves
                     "claves": (e or {}).get("claves") or {},
@@ -952,7 +961,7 @@ def _duracion_de(ruta):
 
 def exportar(p, carpeta, nombre_base=None, formato="original", encuadre="recortar", foco=(0.5, 0.5),
              normalizar=False, lufs=-14.0, fps=None, codificador=None, al_progresar=None, cancelar=None, subtitulos=None,
-             perfil="mp4_h264", calidad="alta", gif=None):
+             perfil="mp4_h264", calidad="alta", gif=None, previa=None):
     """Exporta el proyecto. Devuelve un dict con archivo, duracion, formato, tamano, fps, usado, respaldo,
     motivo_respaldo y normalizacion.
 
@@ -1026,20 +1035,20 @@ def exportar(p, carpeta, nombre_base=None, formato="original", encuadre="recorta
         if normalizar:
             medicion = _medir_volumen(p, float(lufs), cancelar, trabajo)
         return _exportar(p, carpeta, nombre_base, formato, encuadre, foco, es_audio, extension, destino, parcial, medicion,
-                         fps, codificador, avisar, cancelar, trabajo, subtitulos, perfil, calidad, gif)
+                         fps, codificador, avisar, cancelar, trabajo, subtitulos, perfil, calidad, gif, previa)
     finally:
         shutil.rmtree(trabajo, ignore_errors=True)
 
 
 def _exportar(p, carpeta, nombre_base, formato, encuadre, foco, es_audio, extension, destino, parcial, medicion,
-              fps, codificador, avisar, cancelar, trabajo, subtitulos=None, perfil="mp4_h264", calidad="alta", gif=None):
+              fps, codificador, avisar, cancelar, trabajo, subtitulos=None, perfil="mp4_h264", calidad="alta", gif=None, previa=None):
     subtitulos = subtitulos or {}
     pf = PERFILES[perfil]
     frases = p.subtitulos["frases"] if hasattr(p, "subtitulos") else []
     if (subtitulos.get("quemar") or subtitulos.get("srt") or subtitulos.get("vtt")) and not frases:
         raise ExportError("Pediste subtítulos pero no hay ninguna frase: transcribí o escribí alguna primero.")
     plan = _Plan(p, formato, encuadre, (float(foco[0]), float(foco[1])), fps, not es_audio, not gif,
-                 normalizar=medicion, trabajo=trabajo, gif=gif,
+                 normalizar=medicion, trabajo=trabajo, gif=gif, previa=previa,
                  subtitulos=({"frases": frases, "estilo": p.subtitulos["estilo"], "palabras": p.subtitulos.get("palabras", [])} if (subtitulos.get("quemar") and not es_audio) else None))
     if es_audio and not plan.tiene_audio:
         raise ExportError("No hay audio para exportar (todas las pistas están silenciadas o no hay ninguna).")

@@ -197,6 +197,48 @@ class ExportarAPI:
     def exportar_cancelar(self):
         return self.tr_export.cancelar()
 
+    # --- la vista previa corta (motor/previa.py) ---
+
+    def previa_iniciar(self, t):
+        """Arma, en segundo plano, unos segundos desde el segundo t tal como van a salir al exportar."""
+        if exportar_mod is None:
+            return {'error': 'El exportador no está disponible.'}
+        try:
+            t = float(t)
+            if not math.isfinite(t):
+                raise ValueError('t')
+        except (TypeError, ValueError):
+            return {'error': 'No sé desde dónde mostrar la vista previa.'}
+        if _ffmpeg_viejo():
+            return {'error': _ffmpeg_viejo()}
+        with self._lock_proyecto:
+            if self.proyecto is None:
+                return {'error': 'No hay nada abierto para exportar.'}
+            if not any(p['tipo'] == 'video' and p['clips'] for p in self.proyecto.pistas):
+                return {'error': 'Este proyecto no tiene video.'}
+            from motor import previa
+            copia, referencia, desde, hasta = previa.recortar(self.proyecto, t)
+        return self.tr_previa.iniciar(self._previa, copia, referencia, desde, hasta) or {'ok': True}
+
+    def _previa(self, trabajo, evento, copia, referencia, desde, hasta):
+        carpeta = os.path.join(self.temp, 'previa')
+        os.makedirs(carpeta, exist_ok=True)
+        for viejo in os.listdir(carpeta):
+            try:
+                os.remove(os.path.join(carpeta, viejo))
+            except OSError:
+                pass                    # el visor todavía lo está leyendo: se borra la próxima vez, o al cerrar
+        r = exportar_mod.exportar(copia, carpeta, 'previa', 'original', 'recortar', al_progresar=trabajo.avance, cancelar=evento,
+                                  subtitulos={'quemar': bool(copia.subtitulos['frases'])}, calidad='liviana',
+                                  previa={'referencia': referencia, 'alto': 540})
+        return {'url': self.servidor.publicar_extra(r['archivo']), 'desde': round(desde, 3), 'hasta': round(hasta, 3)}
+
+    def previa_estado(self):
+        return self.tr_previa.estado()
+
+    def previa_cancelar(self):
+        return self.tr_previa.cancelar()
+
     # --- presets y lotes (motor/lotes.py) ---
 
     def presets_catalogo(self):

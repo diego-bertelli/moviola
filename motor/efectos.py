@@ -655,7 +655,7 @@ def subgrafo(tipo, params, ctx, entrada, etiqueta):
             alfa = ",colorchannelmixer=aa=%.3f" % params["opacidad"] if params["opacidad"] < 0.999 else ""
             cad = "movie=%s,scale=%d:-2,format=rgba%s" % (ctx["copiar"](params["archivo"]), w, alfa)
             fin = ""
-        tramo = _tramo(params, ctx.get("t0", 0.0))
+        tramo = _tramo(params, ctx.get("t0", 0.0) - ctx.get("antes", 0.0))
         return ["%s[%s]" % (cad, logo),
                 "[%s][%s]overlay=x='%s':y='%s':format=auto%s%s[%s]" % (entrada, logo, x, y, fin, ":" + tramo if tramo else "", salida)], salida
     if tipo == "quitar_fondo":
@@ -810,14 +810,16 @@ def filtro_video(tipo, params, ctx=None):
             op += ["borderw=%d" % max(1, tam // 14), "bordercolor=black"]
         if params["caja"]:
             op += ["box=1", "boxcolor=black@0.55", "boxborderw=%d" % max(2, tam // 3)]
-        tramo = _tramo(params, ctx.get("t0", 0.0))
+        tramo = _tramo(params, ctx.get("t0", 0.0) - ctx.get("antes", 0.0))
         if tramo:
             op.append(tramo)
         return "drawtext=" + ":".join(op)
     if tipo == "zoom_lento":
-        z, n = float(params["zoom"]), max(1, int(round(ctx["largo"] * ctx["fps_n"])))
-        expr = ("1+(%.4f-1)*on/%d" if params["direccion"] == "acercar" else "%.4f-(%.4f-1)*on/%d")
-        expr = (expr % (z, n)) if params["direccion"] == "acercar" else (expr % (z, z, n))
+        z, n = float(params["zoom"]), max(1, int(round(ctx.get("largo_zoom", ctx["largo"]) * ctx["fps_n"])))
+        hechos = int(round(ctx.get("antes_zoom", 0.0) * ctx["fps_n"]))      # vista previa: cuadros que quedaron antes del tramo
+        cuadro = "(on+%d)" % hechos if hechos else "on"
+        expr = ("1+(%.4f-1)*%s/%d" if params["direccion"] == "acercar" else "%.4f-(%.4f-1)*%s/%d")
+        expr = (expr % (z, cuadro, n)) if params["direccion"] == "acercar" else (expr % (z, z, cuadro, n))
         # se agranda al doble antes de recortar: el recorte de zoompan es de pixeles enteros y asi no "tiembla"
         return ("scale=iw*2:ih*2,zoompan=z='%s':x='(iw-iw/zoom)*%.3f':y='(ih-ih/zoom)*%.3f':d=1:s=%dx%d:fps=%s,setsar=1"
                 % (expr, params["centro_x"], params["centro_y"], ctx["ancho"], ctx["alto"], ctx["fps"]))

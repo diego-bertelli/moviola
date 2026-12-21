@@ -63,6 +63,10 @@ class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, 
                                inicial='ninguno', al_fallar={'resultados': []}, **comun)
         self.tr_export.excluir_con(self.tr_lote, 'Hay un preset procesando archivos: esperá a que termine o cancelalo.',
                                    'Hay una exportación en curso: esperá a que termine.')
+        self.tr_previa = Trabajo('armando', 'una vista previa', 'Ya se está armando una vista previa.', 'No pude armar la vista previa. ',
+                                 conocidos=_clases((exportar_mod, 'ExportError')), inicial='ninguna', **comun)
+        self.tr_previa.excluir_con(self.tr_export, 'Hay una exportación en curso: esperá a que termine.',
+                                   'Se está armando una vista previa: esperá a que termine o cancelala.')
         self.tr_transcripcion = Trabajo('transcribiendo', 'una transcripción', 'Ya hay una transcripción en curso.', 'No pude transcribir. ',
                                         conocidos=_clases((subtitulos_mod, 'ErrorSubtitulo'), (exportar_mod, 'ExportError')), **comun)
         self.tr_traduccion = Trabajo('traduciendo', 'una traducción', 'Ya hay una traducción en curso.', 'No pude traducir. ',
@@ -80,7 +84,7 @@ class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, 
         # En este orden se nombran en «¿cerrar igual?»: lo que más se pierde primero.
         self.fotos_app = None         # la aplicación del modo Fotos, cuando ya se usó (la crea montar_fotos)
         self.trabajos = (self.tr_export, self.tr_lote, self.tr_transcripcion, self.tr_traduccion, self.tr_seguimiento,
-                         self.tr_fotos, self.tr_descarga, self.tr_modelo)
+                         self.tr_fotos, self.tr_descarga, self.tr_modelo, self.tr_previa)
         self._ultima_descarga = None
         self._ultimo_export = None    # lo que abre «Mostrar en la carpeta» (lo escribe exportar o un preset)
         self._traductor = None        # los modelos de traducción quedan cargados entre una traducción y otra
