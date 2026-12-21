@@ -32,6 +32,7 @@ import app  # noqa: E402
 import prueba_exportar as ex  # noqa: E402
 
 fallos = []
+API_EN_USO = None
 
 
 def ok(cond, etiqueta, extra=""):
@@ -110,7 +111,31 @@ def _correr(w):
     ok(esperar(w, "!document.getElementById('dlg-previa').open", 5), "el cuadro se cierra")
     ok(js(w, "document.getElementById('pre-video').getAttribute('src') === null"), "no queda un video colgado")
 
-    print("=== 4. otro pedido mientras exporta, y solo audio ===")
+    print("=== 4. con efectos de IA avisa antes ===")
+    from motor import caras, fondo
+    if caras.falta() or fondo.falta():
+        print("  SALTEADA  faltan los modelos de caras o de fondo", flush=True)
+    else:
+        API_EN_USO.proyecto.agregar_efecto(API_EN_USO.proyecto.pistas[0]["clips"][0]["id"], "quitar_fondo_ia", {})
+        w.evaluate_js("document.getElementById('btn-previa').click()")
+        ok(esperar(w, "document.getElementById('dlg-previa').open && !document.getElementById('pre-aviso').hidden", 30), "primero avisa")
+        texto = js(w, "document.getElementById('pre-aviso-texto').textContent")
+        ok("puede tardar unos" in texto, "y dice cuánto puede tardar", texto)
+        ok(not API_EN_USO.tr_previa.corriendo(), "sin haber empezado nada")
+        w.evaluate_js("document.getElementById('pre-no').click()")
+        ok(esperar(w, "!document.getElementById('dlg-previa').open", 5) and not API_EN_USO.tr_previa.corriendo(), "Cancelar cierra y no arma nada")
+        w.evaluate_js("document.getElementById('btn-previa').click()")
+        esperar(w, "!document.getElementById('pre-aviso').hidden && document.getElementById('dlg-previa').open", 30)
+        w.evaluate_js("document.getElementById('pre-seguir').click()")
+        ok(esperar(w, "!document.getElementById('pre-armando').hidden", 10), "«Armar igual» empieza a armarla")
+        ok(abrir(w, musica), "se abre otro archivo mientras arma")
+        t0 = time.time()
+        while API_EN_USO.tr_previa.corriendo() and time.time() - t0 < 8:
+            time.sleep(0.2)
+        estado = API_EN_USO.tr_previa.estado()["estado"]
+        ok(estado == "cancelado" and not js(w, "document.getElementById('dlg-previa').open"), "se cancela y el cuadro se cierra", estado)
+
+    print("=== 5. otro pedido mientras exporta, y solo audio ===")
     ok(abrir(w, musica), "abre un audio")
     ok(js(w, "document.getElementById('btn-previa').hidden"), "en un proyecto de solo audio el botón no se ve")
     w.evaluate_js("document.dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyP', key: 'p', bubbles: true}))")
@@ -120,7 +145,8 @@ def _correr(w):
 
 
 def main():
-    api = app.API()
+    global API_EN_USO
+    api = API_EN_USO = app.API()
     api.cache = os.path.join(tempfile.mkdtemp(prefix="prueba-previa-app-cache-"), "cache")
     srv = app.crear_servidor(api)
     try:

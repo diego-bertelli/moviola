@@ -13,6 +13,9 @@ muestra no mienta:
   - el tamaño y los cuadros por segundo salen del primer clip del proyecto ENTERO, no del primero del tramo.
 """
 
+from fractions import Fraction
+
+from motor import efectos, exportar, proxy
 from motor.exportar import _fusionar
 
 SEGUNDOS = 5.0
@@ -43,6 +46,45 @@ def _ventana(p, a, b):
             if lo + 1e-3 < b < hi - 1e-3:
                 b, cambio = hi, True
     return a, b
+
+
+# Lo que tarda cada efecto de IA, en segundos por cuadro, medido en una Ryzen 5 5600GT con una RX 6500 XT sobre 640x360.
+# Es el punto de partida para avisar: cada computadora lo corrige con lo que le tardan sus propias vistas previas.
+IA_AGRANDAR_POR_MP = 16.0       # por cuadro de la fuente y por megapixel
+IA_LENTA_POR_MP = 0.05          # por cuadro de salida y por megapixel
+IA_POR_CUADRO = {"quitar_fondo_ia": 0.105, "difuminar_caras": 0.012, "difuminar_objeto": 0.02}
+
+
+def estimar_ia(copia):
+    """Segundos (en la computadora de referencia) que agregan los efectos de IA de la muestra; 0 si no tiene ninguno."""
+    total, fuentes = 0.0, {}
+    for pista in copia.pistas:
+        if pista["tipo"] != "video":
+            continue
+        for c in pista["clips"]:
+            activos = [e for e in c.get("efectos", []) if e.get("activo", True)]
+            mejora = any(efectos.es_preparado_video(e["tipo"]) for e in activos)
+            por_cuadro = sum(IA_POR_CUADRO.get(e["tipo"], 0.0) for e in activos
+                             if efectos.es_caras(e["tipo"]) and not efectos.es_neutro(e["tipo"], e["params"]))
+            vel = c.get("velocidad", 1.0)
+            lenta = c.get("interpolar") == "ia" and vel < 1.0
+            if not (mejora or lenta or por_cuadro):
+                continue
+            fid = c["fuente"]
+            if fid not in fuentes:
+                try:
+                    v = proxy.sondear(copia.fuentes[fid]["ruta"])["video"]
+                    fuentes[fid] = (float(Fraction(exportar.fps_de_salida(v))), int(v.get("width") or 0) * int(v.get("height") or 0) / 1e6)
+                except Exception:                       # un archivo que no está: el exportador lo va a decir
+                    fuentes[fid] = (30.0, 2.0)
+            fps, mp = fuentes[fid]
+            largo = copia.fin(c) - c["inicio"]
+            if mejora:
+                total += (largo * vel + 0.5) * fps * mp * IA_AGRANDAR_POR_MP
+            if lenta:
+                total += largo * fps * mp * IA_LENTA_POR_MP
+            total += largo * fps * por_cuadro
+    return total
 
 
 def recortar(p, t, segundos=SEGUNDOS):

@@ -1768,5 +1768,9 @@
  "Ver en cuadrícula": "Als Raster anzeigen",
  "En la nube: se baja al abrirlo": "In der Cloud: wird beim Öffnen heruntergeladen",
  "Una clave tiene una curva que no existe.": "Ein Keyframe hat eine Kurve, die es nicht gibt.",
- "Esa clave ya tiene esa curva.": "Dieser Keyframe hat diese Kurve bereits."
+ "Esa clave ya tiene esa curva.": "Dieser Keyframe hat diese Kurve bereits.",
+ "El tramo tiene efectos de inteligencia artificial, que se calculan cuadro por cuadro. El tiempo es aproximado.": "Dieser Abschnitt enthält KI-Effekte, die Bild für Bild berechnet werden. Die Zeitangabe ist ungefähr.",
+ "Armar igual": "Trotzdem erstellen",
+ "Armar esta vista previa puede tardar unos {} segundos.": "Das Erstellen dieser Vorschau kann etwa {} Sekunden dauern.",
+ "Armar esta vista previa puede tardar unos {} minutos.": "Das Erstellen dieser Vorschau kann etwa {} Minuten dauern."
 }

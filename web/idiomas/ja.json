@@ -1768,5 +1768,9 @@
  "Ver en cuadrícula": "グリッド表示",
  "En la nube: se baja al abrirlo": "クラウド上: 開くとダウンロードされます",
  "Una clave tiene una curva que no existe.": "存在しないカーブが設定されたキーフレームがあります。",
- "Esa clave ya tiene esa curva.": "そのキーフレームにはすでにそのカーブが設定されています。"
+ "Esa clave ya tiene esa curva.": "そのキーフレームにはすでにそのカーブが設定されています。",
+ "El tramo tiene efectos de inteligencia artificial, que se calculan cuadro por cuadro. El tiempo es aproximado.": "この区間には、1コマずつ計算するAIエフェクトがあります。時間はおおよその値です。",
+ "Armar igual": "このまま作成",
+ "Armar esta vista previa puede tardar unos {} segundos.": "このプレビューの作成には約{}秒かかることがあります。",
+ "Armar esta vista previa puede tardar unos {} minutos.": "このプレビューの作成には約{}分かかることがあります。"
 }

@@ -1768,5 +1768,9 @@
  "Ver en cuadrícula": "以网格查看",
  "En la nube: se baja al abrirlo": "在云端：打开时才会下载",
  "Una clave tiene una curva que no existe.": "有关键帧使用了不存在的曲线。",
- "Esa clave ya tiene esa curva.": "该关键帧已使用这条曲线。"
+ "Esa clave ya tiene esa curva.": "该关键帧已使用这条曲线。",
+ "El tramo tiene efectos de inteligencia artificial, que se calculan cuadro por cuadro. El tiempo es aproximado.": "这一段包含人工智能效果，需要逐帧计算。时间为估计值。",
+ "Armar igual": "仍然生成",
+ "Armar esta vista previa puede tardar unos {} segundos.": "生成此预览大约需要 {} 秒。",
+ "Armar esta vista previa puede tardar unos {} minutos.": "生成此预览大约需要 {} 分钟。"
 }

@@ -105,6 +105,15 @@ def main():
         p.agregar_efecto(clip(p, 0)["id"], "zoom_lento", {"zoom": 1.6})
         comparar("zoom", p, [8.0, 15.0], trabajo)
 
+        p, _, _ = ex.armar(video)
+        cid = clip(p, 0)["id"]
+        ok(previa.estimar_ia(previa.recortar(p, 2.0)[0]) == 0, "sin efectos de IA no hay nada que avisar")
+        eid = p.agregar_efecto(cid, "quitar_fondo_ia", {})
+        con_fondo = previa.estimar_ia(previa.recortar(p, 2.0)[0])
+        ok(5 < con_fondo < 60, "quitar el fondo: estima algo para 5 s de video", "%.1f s" % con_fondo)
+        p.agregar_efecto(cid, "mejorar_resolucion", {"escala": "2"})
+        ok(previa.estimar_ia(previa.recortar(p, 2.0)[0]) > con_fondo + 100, "agrandar pesa mucho más en la cuenta")
+
         copia, referencia, desde, hasta = previa.recortar(p, 20.0)
         ok(3.9 < copia.duracion() and hasta - desde > 4.9, "con el cursor al final muestra los últimos segundos", "%.2f a %.2f" % (desde, hasta))
     finally:

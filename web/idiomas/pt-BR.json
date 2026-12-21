@@ -1768,5 +1768,9 @@
  "Ver en cuadrícula": "Ver em grade",
  "En la nube: se baja al abrirlo": "Na nuvem: é baixado ao abrir",
  "Una clave tiene una curva que no existe.": "Um quadro-chave tem uma curva que não existe.",
- "Esa clave ya tiene esa curva.": "Esse quadro-chave já tem essa curva."
+ "Esa clave ya tiene esa curva.": "Esse quadro-chave já tem essa curva.",
+ "El tramo tiene efectos de inteligencia artificial, que se calculan cuadro por cuadro. El tiempo es aproximado.": "Este trecho tem efeitos de inteligência artificial, calculados quadro a quadro. O tempo é aproximado.",
+ "Armar igual": "Montar mesmo assim",
+ "Armar esta vista previa puede tardar unos {} segundos.": "Montar esta prévia pode levar cerca de {} segundos.",
+ "Armar esta vista previa puede tardar unos {} minutos.": "Montar esta prévia pode levar cerca de {} minutos."
 }

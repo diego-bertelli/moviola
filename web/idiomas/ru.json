@@ -1768,5 +1768,9 @@
  "Ver en cuadrícula": "Показать сеткой",
  "En la nube: se baja al abrirlo": "В облаке: скачивается при открытии",
  "Una clave tiene una curva que no existe.": "У одного ключевого кадра задана несуществующая кривая.",
- "Esa clave ya tiene esa curva.": "У этого ключевого кадра уже задана эта кривая."
+ "Esa clave ya tiene esa curva.": "У этого ключевого кадра уже задана эта кривая.",
+ "El tramo tiene efectos de inteligencia artificial, que se calculan cuadro por cuadro. El tiempo es aproximado.": "В этом фрагменте есть эффекты искусственного интеллекта, они рассчитываются покадрово. Время указано приблизительно.",
+ "Armar igual": "Всё равно создать",
+ "Armar esta vista previa puede tardar unos {} segundos.": "Создание этого предпросмотра может занять около {} секунд.",
+ "Armar esta vista previa puede tardar unos {} minutos.": "Создание этого предпросмотра может занять около {} минут."
 }

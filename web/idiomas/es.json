@@ -1768,5 +1768,9 @@
  "Ver en cuadrícula": "Ver en cuadrícula",
  "En la nube: se baja al abrirlo": "En la nube: se baja al abrirlo",
  "Una clave tiene una curva que no existe.": "Una clave tiene una curva que no existe.",
- "Esa clave ya tiene esa curva.": "Esa clave ya tiene esa curva."
+ "Esa clave ya tiene esa curva.": "Esa clave ya tiene esa curva.",
+ "El tramo tiene efectos de inteligencia artificial, que se calculan cuadro por cuadro. El tiempo es aproximado.": "El tramo tiene efectos de inteligencia artificial, que se calculan cuadro por cuadro. El tiempo es aproximado.",
+ "Armar igual": "Armar igual",
+ "Armar esta vista previa puede tardar unos {} segundos.": "Armar esta vista previa puede tardar unos {} segundos.",
+ "Armar esta vista previa puede tardar unos {} minutos.": "Armar esta vista previa puede tardar unos {} minutos."
 }

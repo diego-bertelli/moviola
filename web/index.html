@@ -852,6 +852,15 @@
   <form method="dialog" id="pre-form" novalidate>
     <h2 id="pre-titulo" class="exp__titulo">Cómo queda</h2>
 
+    <div id="pre-aviso" hidden>
+      <p id="pre-aviso-texto" class="exp__estado" role="alert"></p>
+      <p class="exp__nota">El tramo tiene efectos de inteligencia artificial, que se calculan cuadro por cuadro. El tiempo es aproximado.</p>
+      <div class="exp__pie">
+        <button id="pre-no" class="boton" type="button">Cancelar</button>
+        <button id="pre-seguir" class="boton boton--primario" type="button">Armar igual</button>
+      </div>
+    </div>
+
     <div id="pre-armando">
       <p id="pre-estado" class="exp__estado" role="status">Armando la vista previa…</p>
       <div class="exp__riel" aria-hidden="true"><span id="pre-barra"></span></div>
