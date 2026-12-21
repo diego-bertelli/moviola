@@ -1766,5 +1766,6 @@
  "Más grandes primero": "Selector de archivos: botón del orden (por tamaño)",
  "Ver en lista": "Selector de archivos: botón que pasa de cuadrícula con miniaturas a lista",
  "Ver en cuadrícula": "Selector de archivos: botón que pasa de lista a cuadrícula con miniaturas",
- "En la nube: se baja al abrirlo": "Selector de archivos: aviso de un archivo que está solo en la nube (OneDrive «Archivos a petición»): no se le hace miniatura para no bajarlo entero"
+ "En la nube: se baja al abrirlo": "Selector de archivos: aviso de un archivo que está solo en la nube (OneDrive «Archivos a petición»): no se le hace miniatura para no bajarlo entero",
+ "Una clave tiene una curva que no existe.": ""
 }

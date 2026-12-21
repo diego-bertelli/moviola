@@ -1766,5 +1766,6 @@
  "Más grandes primero": "Сначала самые большие",
  "Ver en lista": "Показать списком",
  "Ver en cuadrícula": "Показать сеткой",
- "En la nube: se baja al abrirlo": "В облаке: скачивается при открытии"
+ "En la nube: se baja al abrirlo": "В облаке: скачивается при открытии",
+ "Una clave tiene una curva que no existe.": "У одного ключевого кадра задана несуществующая кривая."
 }

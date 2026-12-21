@@ -1766,5 +1766,6 @@
  "Más grandes primero": "Largest first",
  "Ver en lista": "View as list",
  "Ver en cuadrícula": "View as grid",
- "En la nube: se baja al abrirlo": "In the cloud: it downloads when you open it"
+ "En la nube: se baja al abrirlo": "In the cloud: it downloads when you open it",
+ "Una clave tiene una curva que no existe.": "A keyframe has a curve that doesn't exist."
 }
