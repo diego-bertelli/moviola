@@ -544,6 +544,7 @@ Elegí un clip de audio (o el video, para su sonido) y en la pestaña **Efectos*
 | Quitar graves / Quitar agudos | Corta los golpes de micrófono o el siseo |
 | Graves y agudos | Como el control de tono de un equipo de música |
 | Quitar clics | Repara chasquidos cortos |
+| Reverberación | Como si sonara adentro de un lugar. **Cuánto dura** decide el tamaño: 0,5 s una pieza, 1,8 s un salón, 4 s o más una iglesia. **Cantidad**, cuánto se oye (en una voz, con 15 a 30 alcanza). **Brillo** bajo es un lugar con cortinas; alto, uno de azulejos. La cola termina con el clip: si se corta, alargá el clip |
 | Disco de vinilo | Para que suene a disco viejo: **Fritura** (chasquidos y un golpe en cada vuelta), **Soplido** y **Antigüedad** (menos graves y agudos, casi mono y el tono que flota). En 0 los tres, no cambia nada |
 | Radio AM | Para que suene a radio de onda media: finito, en mono y apretado, con **Estática** y **Señal que va y viene** |
 | Nivelar la voz | Sube las partes bajas de una voz hasta emparejarlas con las fuertes |

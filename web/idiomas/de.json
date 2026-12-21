@@ -1793,5 +1793,9 @@
  "Armar igual": "Trotzdem erstellen",
  "Armar esta vista previa puede tardar unos {} segundos.": "Das Erstellen dieser Vorschau kann etwa {} Sekunden dauern.",
  "Armar esta vista previa puede tardar unos {} minutos.": "Das Erstellen dieser Vorschau kann etwa {} Minuten dauern.",
- "La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica.": "Die Vorschau enthält „Auflösung verbessern (KI)“ nicht: Es wird beim Exportieren angewendet."
+ "La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica.": "Die Vorschau enthält „Auflösung verbessern (KI)“ nicht: Es wird beim Exportieren angewendet.",
+ "Reverberación": "Hall",
+ "Como si sonara adentro de un lugar: una pieza, un salón o una iglesia, según cuánto dure. Termina con el clip.": "Als würde es in einem Raum erklingen: Zimmer, Saal oder Kirche, je nach Dauer. Endet mit dem Clip.",
+ "Cantidad": "Menge",
+ "Cuánto dura": "Dauer"
 }

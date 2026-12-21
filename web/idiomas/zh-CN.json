@@ -1793,5 +1793,9 @@
  "Armar igual": "仍然生成",
  "Armar esta vista previa puede tardar unos {} segundos.": "生成此预览大约需要 {} 秒。",
  "Armar esta vista previa puede tardar unos {} minutos.": "生成此预览大约需要 {} 分钟。",
- "La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica.": "预览不包含“提高分辨率 (AI)”：导出时会应用。"
+ "La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica.": "预览不包含“提高分辨率 (AI)”：导出时会应用。",
+ "Reverberación": "混响",
+ "Como si sonara adentro de un lugar: una pieza, un salón o una iglesia, según cuánto dure. Termina con el clip.": "仿佛在某个空间中发声：房间、大厅或教堂，取决于持续时间。随片段结束。",
+ "Cantidad": "数量",
+ "Cuánto dura": "持续时间"
 }

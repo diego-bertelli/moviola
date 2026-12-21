@@ -1793,5 +1793,9 @@
  "Armar igual": "Prepara comunque",
  "Armar esta vista previa puede tardar unos {} segundos.": "Preparare questa anteprima può richiedere circa {} secondi.",
  "Armar esta vista previa puede tardar unos {} minutos.": "Preparare questa anteprima può richiedere circa {} minuti.",
- "La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica.": "L'anteprima non include «Migliora la risoluzione (IA)»: viene applicata all'esportazione."
+ "La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica.": "L'anteprima non include «Migliora la risoluzione (IA)»: viene applicata all'esportazione.",
+ "Reverberación": "Riverbero",
+ "Como si sonara adentro de un lugar: una pieza, un salón o una iglesia, según cuánto dure. Termina con el clip.": "Come se suonasse dentro un luogo: una stanza, un salone o una chiesa, a seconda della durata. Finisce con la clip.",
+ "Cantidad": "Quantità",
+ "Cuánto dura": "Durata"
 }

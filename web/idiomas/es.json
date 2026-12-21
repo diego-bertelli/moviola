@@ -1793,5 +1793,9 @@
  "Armar igual": "Armar igual",
  "Armar esta vista previa puede tardar unos {} segundos.": "Armar esta vista previa puede tardar unos {} segundos.",
  "Armar esta vista previa puede tardar unos {} minutos.": "Armar esta vista previa puede tardar unos {} minutos.",
- "La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica.": "La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica."
+ "La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica.": "La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica.",
+ "Reverberación": "Reverberación",
+ "Como si sonara adentro de un lugar: una pieza, un salón o una iglesia, según cuánto dure. Termina con el clip.": "Como si sonara adentro de un lugar: una pieza, un salón o una iglesia, según cuánto dure. Termina con el clip.",
+ "Cantidad": "Cantidad",
+ "Cuánto dura": "Cuánto dura"
 }

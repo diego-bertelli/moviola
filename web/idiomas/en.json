@@ -1793,5 +1793,9 @@
  "Armar igual": "Build it anyway",
  "Armar esta vista previa puede tardar unos {} segundos.": "Building this preview may take about {} seconds.",
  "Armar esta vista previa puede tardar unos {} minutos.": "Building this preview may take about {} minutes.",
- "La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica.": "The preview doesn't include “Upscale (AI)”: it is applied when you export."
+ "La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica.": "The preview doesn't include “Upscale (AI)”: it is applied when you export.",
+ "Reverberación": "Reverb",
+ "Como si sonara adentro de un lugar: una pieza, un salón o una iglesia, según cuánto dure. Termina con el clip.": "As if it were playing inside a place: a room, a hall or a church, depending on how long it lasts. It ends with the clip.",
+ "Cantidad": "Amount",
+ "Cuánto dura": "Length"
 }

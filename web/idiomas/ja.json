@@ -1793,5 +1793,9 @@
  "Armar igual": "このまま作成",
  "Armar esta vista previa puede tardar unos {} segundos.": "このプレビューの作成には約{}秒かかることがあります。",
  "Armar esta vista previa puede tardar unos {} minutos.": "このプレビューの作成には約{}分かかることがあります。",
- "La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica.": "プレビューには「解像度を上げる (AI)」が含まれません。書き出すときに適用されます。"
+ "La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica.": "プレビューには「解像度を上げる (AI)」が含まれません。書き出すときに適用されます。",
+ "Reverberación": "リバーブ",
+ "Como si sonara adentro de un lugar: una pieza, un salón o una iglesia, según cuánto dure. Termina con el clip.": "部屋、ホール、教会など、ある場所の中で鳴っているように聞こえます（長さによって変わります）。クリップと一緒に終わります。",
+ "Cantidad": "量",
+ "Cuánto dura": "長さ"
 }

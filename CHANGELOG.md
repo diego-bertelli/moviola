@@ -13,6 +13,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   así que se ven los efectos, las transiciones, los fundidos y los subtítulos como van a salir, sin exportar todo. Se puede cancelar y no guarda nada.
   Si el tramo tiene efectos de inteligencia artificial, antes avisa cuánto puede tardar (se ajusta con lo que tarda cada computadora).
   «Mejorar la resolución (IA)» no va en la muestra: el cuadro lo dice y al exportar se aplica.
+- **Efecto de sonido «Reverberación»**: como si sonara en una pieza, un salón o una iglesia, con cantidad, duración y brillo.
 - **Dos efectos de sonido «vintage»: «Disco de vinilo»** (fritura, golpe en cada vuelta, soplido y antigüedad) **y «Radio AM»** (finito, en mono,
   con estática y la señal que va y viene). El ruido se genera al exportar, sin archivos de audio, y sale igual cada vez.
 

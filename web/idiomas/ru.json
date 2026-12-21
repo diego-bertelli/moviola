@@ -1793,5 +1793,9 @@
  "Armar igual": "Всё равно создать",
  "Armar esta vista previa puede tardar unos {} segundos.": "Создание этого предпросмотра может занять около {} секунд.",
  "Armar esta vista previa puede tardar unos {} minutos.": "Создание этого предпросмотра может занять около {} минут.",
- "La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica.": "Предпросмотр не включает «Повысить разрешение (ИИ)»: оно применяется при экспорте."
+ "La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica.": "Предпросмотр не включает «Повысить разрешение (ИИ)»: оно применяется при экспорте.",
+ "Reverberación": "Реверберация",
+ "Como si sonara adentro de un lugar: una pieza, un salón o una iglesia, según cuánto dure. Termina con el clip.": "Как будто звучит внутри помещения: комнаты, зала или церкви, в зависимости от длительности. Заканчивается вместе с клипом.",
+ "Cantidad": "Количество",
+ "Cuánto dura": "Длительность"
 }
