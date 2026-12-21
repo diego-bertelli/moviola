@@ -1767,5 +1767,6 @@
  "Ver en lista": "以列表查看",
  "Ver en cuadrícula": "以网格查看",
  "En la nube: se baja al abrirlo": "在云端：打开时才会下载",
- "Una clave tiene una curva que no existe.": "有关键帧使用了不存在的曲线。"
+ "Una clave tiene una curva que no existe.": "有关键帧使用了不存在的曲线。",
+ "Esa clave ya tiene esa curva.": "该关键帧已使用这条曲线。"
 }

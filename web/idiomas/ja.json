@@ -1767,5 +1767,6 @@
  "Ver en lista": "リスト表示",
  "Ver en cuadrícula": "グリッド表示",
  "En la nube: se baja al abrirlo": "クラウド上: 開くとダウンロードされます",
- "Una clave tiene una curva que no existe.": "存在しないカーブが設定されたキーフレームがあります。"
+ "Una clave tiene una curva que no existe.": "存在しないカーブが設定されたキーフレームがあります。",
+ "Esa clave ya tiene esa curva.": "そのキーフレームにはすでにそのカーブが設定されています。"
 }

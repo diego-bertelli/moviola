@@ -1767,5 +1767,6 @@
  "Ver en lista": "Показать списком",
  "Ver en cuadrícula": "Показать сеткой",
  "En la nube: se baja al abrirlo": "В облаке: скачивается при открытии",
- "Una clave tiene una curva que no existe.": "У одного ключевого кадра задана несуществующая кривая."
+ "Una clave tiene una curva que no existe.": "У одного ключевого кадра задана несуществующая кривая.",
+ "Esa clave ya tiene esa curva.": "У этого ключевого кадра уже задана эта кривая."
 }

@@ -1767,5 +1767,6 @@
  "Ver en lista": "Ver em lista",
  "Ver en cuadrícula": "Ver em grade",
  "En la nube: se baja al abrirlo": "Na nuvem: é baixado ao abrir",
- "Una clave tiene una curva que no existe.": "Um quadro-chave tem uma curva que não existe."
+ "Una clave tiene una curva que no existe.": "Um quadro-chave tem uma curva que não existe.",
+ "Esa clave ya tiene esa curva.": "Esse quadro-chave já tem essa curva."
 }

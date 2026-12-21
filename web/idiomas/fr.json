@@ -1767,5 +1767,6 @@
  "Ver en lista": "Afficher en liste",
  "Ver en cuadrícula": "Afficher en grille",
  "En la nube: se baja al abrirlo": "Dans le cloud : il se télécharge à l'ouverture",
- "Una clave tiene una curva que no existe.": "Une image clé a une courbe qui n'existe pas."
+ "Una clave tiene una curva que no existe.": "Une image clé a une courbe qui n'existe pas.",
+ "Esa clave ya tiene esa curva.": "Cette image clé a déjà cette courbe."
 }

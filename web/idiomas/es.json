@@ -1767,5 +1767,6 @@
  "Ver en lista": "Ver en lista",
  "Ver en cuadrícula": "Ver en cuadrícula",
  "En la nube: se baja al abrirlo": "En la nube: se baja al abrirlo",
- "Una clave tiene una curva que no existe.": "Una clave tiene una curva que no existe."
+ "Una clave tiene una curva que no existe.": "Una clave tiene una curva que no existe.",
+ "Esa clave ya tiene esa curva.": "Esa clave ya tiene esa curva."
 }

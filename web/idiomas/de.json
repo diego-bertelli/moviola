@@ -1767,5 +1767,6 @@
  "Ver en lista": "Als Liste anzeigen",
  "Ver en cuadrícula": "Als Raster anzeigen",
  "En la nube: se baja al abrirlo": "In der Cloud: wird beim Öffnen heruntergeladen",
- "Una clave tiene una curva que no existe.": "Ein Keyframe hat eine Kurve, die es nicht gibt."
+ "Una clave tiene una curva que no existe.": "Ein Keyframe hat eine Kurve, die es nicht gibt.",
+ "Esa clave ya tiene esa curva.": "Dieser Keyframe hat diese Kurve bereits."
 }
