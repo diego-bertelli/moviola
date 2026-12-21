@@ -584,7 +584,7 @@ def limpiar_claves(tipo, claves):
         if s is None:
             raise ErrorEfecto("«%s» no se puede animar." % k)
         try:
-            lista = _cl.limpiar(lista, s["min"], s["max"], entero=not isinstance(s["defecto"], float))
+            lista = _cl.limpiar(lista, s["min"], s["max"], entero=not isinstance(s["defecto"], float), curvas=True)
         except _cl.ErrorClaves as e:
             raise ErrorEfecto(str(e))
         if lista:
@@ -592,12 +592,14 @@ def limpiar_claves(tipo, claves):
     return out
 
 
-def _anim(ctx, pid, var="t"):
-    """La expresión de FFmpeg del parámetro animado `pid` (o None si no tiene claves). `var`: la variable de tiempo del filtro."""
+def _anim(ctx, tipo, pid, var="t"):
+    """La expresión de FFmpeg del parámetro animado `pid` del efecto `tipo` (o None si no tiene claves). `var`: la variable de
+    tiempo del filtro. El rango del ajuste va para recortar la curva de resorte, que se pasa del valor de la clave."""
     lista = ((ctx or {}).get("claves") or {}).get(pid)
     if not lista:
         return None
-    return _cl.expresion(lista, ctx["fuente_t"](var))
+    spec = animables(tipo)[pid]
+    return _cl.expresion(lista, ctx["fuente_t"](var), spec["min"], spec["max"])
 
 
 def _xy(posicion, margen, ancho_txt, alto_txt):
@@ -632,12 +634,12 @@ def subgrafo(tipo, params, ctx, entrada, etiqueta):
         logo, salida = etiqueta("lg"), etiqueta("vo")
         if params["posicion"] == "libre":
             # x, y en % del lugar que sobra: 0 = pegado al borde izquierdo (o de arriba), 100 = al otro; la imagen nunca se sale
-            ax, ay = _anim(ctx, "x"), _anim(ctx, "y")
+            ax, ay = _anim(ctx, tipo, "x"), _anim(ctx, tipo, "y")
             x = "(W-w)*(%s)/100" % ax if ax else "(W-w)*%.4f" % (float(params.get("x", 50.0)) / 100.0)
             y = "(H-h)*(%s)/100" % ay if ay else "(H-h)*%.4f" % (float(params.get("y", 50.0)) / 100.0)
         else:
             x, y = _xy(params["posicion"], mx, ("W", "w"), ("H", "h"))
-        at, ao = _anim(ctx, "tamano"), _anim(ctx, "opacidad", "T")
+        at, ao = _anim(ctx, tipo, "tamano"), _anim(ctx, tipo, "opacidad", "T")
         if at or ao:
             # con claves de tamaño u opacidad la imagen se repite en cada cuadro (loop=0), con el mismo reloj que el video,
             # y se escala (eval=frame) o se le baja el alfa (geq) cuadro por cuadro
@@ -765,7 +767,7 @@ def filtro_video(tipo, params, ctx=None):
     if categoria(tipo) != "video" or es_neutro(tipo, params, ctx.get("claves")):
         return None
     if tipo == "color_basico":
-        anim = [_anim(ctx, k) for k in ("brillo", "contraste", "saturacion")]
+        anim = [_anim(ctx, tipo, k) for k in ("brillo", "contraste", "saturacion")]
         if any(anim):
             v = ["'%s'" % a if a else "%.4f" % params[k] for a, k in zip(anim, ("brillo", "contraste", "saturacion"))]
             return "eq=brightness=%s:contrast=%s:saturation=%s:eval=frame" % tuple(v)

@@ -48,17 +48,17 @@ Reglas que cumplen todos:
 
 - Devuelven un diccionario. Un error es `{"error": "texto para una persona"}`. Cancelar un cuadro de archivos es `{"cancelado": true}`.
 - Una operación de edición devuelve el proyecto ya cambiado. Los subtítulos y los objetos viajan solo si cambiaron.
-- Las 50 operaciones `editar_*` se arman de una lista (`OPERACIONES_EDICION`) y llaman al método del mismo nombre del proyecto, con el candado tomado.
+- Las 52 operaciones `editar_*` se arman de una lista (`OPERACIONES_EDICION`) y llaman al método del mismo nombre del proyecto, con el candado tomado.
 - Un trabajo largo tiene tres métodos: `…_iniciar`, `…_estado` y `…_cancelar`. La página consulta el estado hasta que dice `listo` o trae un error.
 - Los números que no son finitos (`NaN`, infinito) se rechazan al entrar y no se escriben al salir.
 
 ## El archivo de proyecto (`.moviola`)
 
-Es JSON, versión 1. Guarda rutas y decisiones, nunca el contenido de los medios.
+Es JSON, versión 1 o 2. Guarda rutas y decisiones, nunca el contenido de los medios.
 
 | Clave | Qué guarda |
 | --- | --- |
-| `version` | `1` |
+| `version` | `1`, o `2` si alguna clave tiene curva (ver abajo) |
 | `fuentes` | Por id: `ruta`, `ruta_relativa`, `tipo`, `duracion`, `ancho`, `alto`, `fps`, `vfr`, `rotacion`, `inicio`, `pistas_audio` |
 | `pistas` | Lista de pistas: `id`, `tipo`, `nombre`, `silenciada`, `clips` |
 | `duracion` | Duración total, en segundos |
@@ -68,6 +68,10 @@ Es JSON, versión 1. Guarda rutas y decisiones, nunca el contenido de los medios
 | `objetos` | Los objetos marcados para seguir |
 
 Cada clip lleva: `id`, `fuente`, `desde`, `hasta`, `inicio`, `grupo`, `volumen`, `fade_in`, `fade_out`, `curva_in`, `curva_out`, `color_fundido`, `efectos`, `transicion`, `velocidad`, `mantener_tono`, `interpolar` y `reversa`.
+
+Las claves (keyframes) de un efecto, y las del volumen de un clip de audio, van en `claves`: por ajuste, una lista de `[segundo de la fuente, valor]`. Desde la versión 2 una clave puede llevar un tercer dato, la curva con la que el valor va hasta la clave siguiente: `[s, valor, "suave"]`. Las curvas son `entra`, `sale`, `suave` y `resorte`; la recta no se escribe.
+
+**La versión 2 es la 1 más ese tercer dato, y nada más.** Un proyecto se guarda como 2 solo si alguna clave tiene curva: todo lo demás sigue siendo 1 y lo abre un Moviola anterior. A un 2, un Moviola anterior le contesta «es de otra versión del programa» en lugar de abrirlo y perder las curvas sin avisar. Si a un proyecto se le sacan todas las curvas, vuelve a guardarse como 1.
 
 Lo que el diseño garantiza:
 

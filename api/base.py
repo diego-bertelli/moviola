@@ -281,7 +281,7 @@ OPERACIONES_EDICION = ('dividir', 'borrar_rango', 'borrar_rangos', 'borrar_grupo
                        'poner_transicion', 'quitar_transicion', 'velocidad', 'reversa', 'repetir_grupo', 'ducking',
                        'insertar_fuente', 'mover_grupo', 'subtitulos_poner', 'subtitulo_agregar', 'subtitulo_cambiar', 'subtitulo_quitar', 'subtitulos_borrar', 'subtitulos_traducidos',
                        'subtitulos_estilo', 'subtitulos_al_dia', 'dividir_varios', 'palabras_borrar', 'palabras_acortar_pausas', 'palabra_cambiar', 'recortar_borde',
-                       'clave_poner', 'claves_poner', 'clave_quitar', 'clave_mover', 'claves_borrar',
+                       'clave_poner', 'claves_poner', 'clave_quitar', 'clave_mover', 'clave_curva', 'claves_borrar',
                        'objeto_poner', 'objeto_nombre', 'objeto_quitar', 'deshacer', 'rehacer')
 
 # Lo que el elemento <audio>/<video> del WebView puede reproducir sin convertir.

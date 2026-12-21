@@ -50,6 +50,11 @@ def curva_de(clave):
     return clave[2] if len(clave) > 2 else "recta"
 
 
+def tiene_curvas(lista):
+    """Si alguna clave de la lista lleva una curva (que no sea la recta)."""
+    return any(len(p) > 2 for p in (lista or []))
+
+
 def avance(curva, w):
     """Cuánto del camino entre dos claves va hecho (0 en la primera, 1 en la segunda) cuando pasó la fracción w del tiempo.
     Solo el resorte se sale de 0..1 (se pasa y vuelve)."""

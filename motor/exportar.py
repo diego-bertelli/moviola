@@ -779,7 +779,7 @@ class _Plan:
         if claves_vol:
             # volumen con claves: se calcula en cada bloque de muestras. Aca el audio ya esta dado vuelta si el clip va al reves
             u = _cl.variable_fuente(c["desde"], c["hasta"], vel, bool(c.get("reversa")), ext_ini)
-            cad.append("volume=eval=frame:volume='%s'" % _cl.expresion(claves_vol, u))
+            cad.append("volume=eval=frame:volume='%s'" % _cl.expresion(claves_vol, u, 0.0, 4.0))
         elif abs(c["volumen"] - 1.0) > 1e-4:
             cad.append("volume=%.4f" % c["volumen"])
         if c["fade_in"] > TOL:

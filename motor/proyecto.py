@@ -74,10 +74,29 @@ def buscar_archivo(f, ruta_proyecto):
     return None
 
 
+# El formato del archivo de proyecto. La versión 2 es la 1 más las curvas de las claves ([s, valor, curva], ver motor/claves.py).
+# Un proyecto se guarda como 2 SOLO si alguna clave tiene curva: así todo lo que no las usa lo sigue abriendo un Moviola anterior
+# (que a un «2» le contesta «es de otra versión del programa» en vez de abrirlo y perder las curvas sin avisar).
+VERSIONES_QUE_ABRE = (1, 2)
+
+
+def version_de(pistas):
+    """La versión del formato que hace falta para guardar estas pistas."""
+    for pista in pistas:
+        for c in pista["clips"]:
+            if any(_cl.tiene_curvas(lista) for lista in (c.get("claves") or {}).values()):
+                return 2
+            for e in c.get("efectos") or ():
+                if any(_cl.tiene_curvas(lista) for lista in (e.get("claves") or {}).values()):
+                    return 2
+    return 1
+
+
 def revisar_datos(datos):
     """Primera revision de un proyecto leido de disco, ANTES de buscar sus archivos: la forma general y que ninguna ruta sea de red.
     Devuelve un mensaje de error o None. La revision a fondo (cada campo de cada clip) la hace `validar` despues de cargarlo."""
-    if not isinstance(datos, dict) or datos.get("version") != 1 or not isinstance(datos.get("fuentes"), dict) or not datos["fuentes"]:
+    if (not isinstance(datos, dict) or type(datos.get("version")) is not int or datos["version"] not in VERSIONES_QUE_ABRE
+            or not isinstance(datos.get("fuentes"), dict) or not datos["fuentes"]):
         return "Ese archivo no es un proyecto de Moviola (o es de otra versión del programa)."
     if not isinstance(datos.get("pistas"), list) or not isinstance(datos.get("n"), dict):
         return "El proyecto está dañado y no se puede abrir."
@@ -615,11 +634,11 @@ class Proyecto:
                 for c in clips:
                     nuevo = c["volumen"] * valor
                     claves = (c.get("claves") or {}).get("volumen")
-                    if nuevo > 4.0 + 1e-9 or (claves and max(v for _, v in claves) * valor > 4.0 + 1e-9):
+                    if nuevo > 4.0 + 1e-9 or (claves and max(k[1] for k in claves) * valor > 4.0 + 1e-9):
                         raise ErrorEdicion("Eso sube el volumen por encima del máximo (400 %): probá con menos.")
                     c["volumen"] = round(nuevo, 4)
                     if claves:
-                        c["claves"]["volumen"] = [[s, round(v * valor, 4)] for s, v in claves]
+                        c["claves"]["volumen"] = [[k[0], round(k[1] * valor, 4)] + list(k[2:]) for k in claves]     # la curva queda
             elif accion in ("fundido_entrada", "fundido_salida"):
                 for c in clips:
                     if (c.get("claves") or {}).get("volumen"):
@@ -757,12 +776,15 @@ class Proyecto:
             raise ErrorEdicion("La clave tiene que caer dentro del clip.")
         return self.a_fuente(c, min(max(float(t), c["inicio"]), self.fin(c)))
 
-    def clave_poner(self, cid, eid, param, t, valor):
+    def clave_poner(self, cid, eid, param, t, valor, curva=None):
         """Pone una clave (keyframe) en el segundo t de la LINEA DE TIEMPO: el ajuste `param` vale `valor` ahí. eid: el efecto
         (o vacío para el volumen del clip de audio). Si ya había una clave en ese lugar, le cambia el valor.
+        curva: cómo va el valor desde esta clave hasta la siguiente (una de motor/claves.CURVAS); None deja la que tenía.
         Se guarda en segundos de la fuente (ver motor/claves.py). Devuelve la lista de claves del ajuste."""
         with self._transaccion():
             c, dueno, spec = self._lugar_clave(cid, eid, param)
+            if curva is not None and (not isinstance(curva, str) or curva not in _cl.CURVAS):
+                raise ErrorEdicion("Una clave tiene una curva que no existe.")
             if eid and param in ("x", "y") and dueno["params"].get("posicion") != "libre":
                 raise ErrorEdicion("Para mover el logo con claves, elegí antes la posición «Donde la deje con el mouse».")
             if isinstance(valor, bool) or not isinstance(valor, (int, float)) or not math.isfinite(valor):
@@ -772,11 +794,30 @@ class Proyecto:
             valor = round(float(valor), 4) if isinstance(spec["defecto"], float) else int(round(valor))
             ts = self._segundo_de_clave(c, t)
             claves = dueno.setdefault("claves", {})
-            lista = _cl.poner(claves.get(param), ts, valor)
+            lista = _cl.poner(claves.get(param), ts, valor, curva)
             if len(lista) > _cl.MAX_CLAVES:
                 raise ErrorEdicion("Ya hay demasiadas claves en ese ajuste (hasta %d)." % _cl.MAX_CLAVES)
             claves[param] = lista
             return [list(x) for x in lista]
+
+    def clave_curva(self, cid, eid, param, t, curva):
+        """Cambia la curva de la clave más cercana al segundo t de la línea de tiempo: cómo va el valor desde ella hasta la
+        siguiente. `curva` es una de motor/claves.CURVAS («recta» es la de siempre). Un paso de «Deshacer». Devuelve la lista."""
+        with self._transaccion():
+            c, dueno, _ = self._lugar_clave(cid, eid, param)
+            if not isinstance(curva, str) or curva not in _cl.CURVAS:
+                raise ErrorEdicion("Una clave tiene una curva que no existe.")
+            lista = (dueno.get("claves") or {}).get(param)
+            ts = self._segundo_de_clave(c, t)
+            if not lista or _cl.quitar(lista, ts, cerca=0.02 * c.get("velocidad", 1.0) + 1e-6) is None:
+                raise ErrorEdicion("Ahí no hay ninguna clave.")
+            i = min(range(len(lista)), key=lambda k: abs(lista[k][0] - ts))
+            if _cl.curva_de(lista[i]) == curva:
+                raise ErrorEdicion("Esa clave ya tiene esa curva.")
+            nueva = [list(k) for k in lista]
+            nueva[i] = nueva[i][:2] + ([curva] if curva != "recta" else [])
+            dueno["claves"][param] = nueva
+            return [list(x) for x in nueva]
 
     def claves_poner(self, cid, eid, t, valores):
         """Varias claves en el mismo lugar y en un solo paso de «Deshacer» (al soltar el logo en el visor: x e y juntas).
@@ -829,7 +870,7 @@ class Proyecto:
             tn = round(self._segundo_de_clave(c, t_nuevo), 4)
             if any(abs(p[0] - tn) < _cl.JUNTAR for p in sin):
                 raise ErrorEdicion("Ahí ya hay otra clave de ese ajuste.")
-            nueva = sorted(sin + [[tn, lista[i][1]]], key=lambda p: p[0])
+            nueva = sorted(sin + [[tn] + list(lista[i][1:])], key=lambda p: p[0])      # con su valor y su curva
             dueno["claves"][param] = nueva
             return [list(x) for x in nueva]
 
@@ -852,9 +893,9 @@ class Proyecto:
 
     def valor_animado(self, cid, eid, param, t):
         """El valor del ajuste en el segundo t de la línea de tiempo (interpolado entre las claves, o el fijo)."""
-        c, dueno, _ = self._lugar_clave(cid, eid, param)
+        c, dueno, spec = self._lugar_clave(cid, eid, param)
         fijo = dueno["params"].get(param) if eid else c["volumen"]
-        return _cl.valor_en((dueno.get("claves") or {}).get(param), self.a_fuente(c, t), fijo)
+        return _cl.valor_en((dueno.get("claves") or {}).get(param), self.a_fuente(c, t), fijo, spec["min"], spec["max"])
 
     # ------------------------------------------------------------ objetos seguidos (fase 19)
 
@@ -939,13 +980,14 @@ class Proyecto:
                 paso = len(muestras) / float(_cl.MAX_CLAVES)
                 muestras = [muestras[min(len(muestras) - 1, int(i * paso))] for i in range(_cl.MAX_CLAVES)]
             tam_claves = (e.get("claves") or {}).get("tamano")
+            tam_spec = _fx.animables("superponer")["tamano"]
             xs, ys = [], []
             for q in muestras:
                 caja = list(q[1:])
                 for x in antes:
                     caja = _fx.caja_tras(x["tipo"], x["params"], caja)
                 cx, cy = (caja[0] + caja[2]) / 2.0, (caja[1] + caja[3]) / 2.0
-                wf = float(_cl.valor_en(tam_claves, q[0], e["params"].get("tamano", 20))) / 100.0
+                wf = float(_cl.valor_en(tam_claves, q[0], e["params"].get("tamano", 20), tam_spec["min"], tam_spec["max"])) / 100.0
                 hf = wf * asp / aspecto_logo
                 vx = 50.0 if wf >= 0.999 else (cx - wf / 2.0) / (1.0 - wf) * 100.0
                 vy = 50.0 if hf >= 0.999 else (cy - hf / 2.0) / (1.0 - hf) * 100.0
@@ -1714,7 +1756,7 @@ class Proyecto:
                     try:
                         cl = c["claves"]
                         if (not isinstance(cl, dict) or not cl or set(cl) != {"volumen"} or p["tipo"] != "audio"
-                                or _cl.limpiar(cl["volumen"], 0.0, 4.0) != cl["volumen"] or not cl["volumen"]):
+                                or _cl.limpiar(cl["volumen"], 0.0, 4.0, curvas=True) != cl["volumen"] or not cl["volumen"]):
                             malos.append("%s: claves invalidas" % c["id"])
                     except _cl.ErrorClaves:
                         malos.append("%s: claves invalidas" % c["id"])
@@ -1861,7 +1903,7 @@ class Proyecto:
         """Todo el proyecto como datos simples (sin la tabla de tiempos de cada fuente, que es enorme).
         partes: cuales de PARTES_PARCIALES van (las demas siempre van). Los subtitulos y los objetos que van son las copias
         guardadas del historial (no se copian de nuevo si no cambiaron): quien use el resultado NO los puede modificar."""
-        d = {"version": 1,
+        d = {"version": version_de(self.pistas),
              "fuentes": {k: {a: b for a, b in v.items() if a != "tiempos"} for k, v in self.fuentes.items()},
              "pistas": copy.deepcopy(self.pistas), "duracion": self.duracion(), "salida": dict(self.salida),
              "n": dict(self._n), "subtitulos_desactualizados": self.subtitulos_desactualizados(),
@@ -1921,7 +1963,8 @@ class Proyecto:
     @classmethod
     def cargar_dict(cls, d, tiempos_de=None):
         """Igual que `cargar`, con los datos ya leidos (el programa puede cambiar de lugar un archivo antes de abrir el proyecto)."""
-        if not isinstance(d, dict) or d.get("version") != 1 or not isinstance(d.get("fuentes"), dict) or not isinstance(d.get("pistas"), list):
+        if (not isinstance(d, dict) or type(d.get("version")) is not int or d["version"] not in VERSIONES_QUE_ABRE
+                or not isinstance(d.get("fuentes"), dict) or not isinstance(d.get("pistas"), list)):
             raise ErrorEdicion("Este archivo no es un proyecto de Moviola (o es de otra versión del programa).")
         # El proyecto nuevo se queda con lo que recibe y lo va a modificar: se copia, por si `d` es de otro proyecto (a_dict
         # entrega las copias guardadas del historial, que no se pueden tocar).

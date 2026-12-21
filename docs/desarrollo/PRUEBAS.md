@@ -17,7 +17,7 @@ La suite completa tarda unos 40 minutos en la PC de desarrollo y 45 en una máqu
 
 | Grupo | Cómo prueba | Archivos |
 | --- | --- | --- |
-| El modelo de edición | Casos concretos y propiedades al azar: 4.000 secuencias, 62.000 operaciones | `prueba_proyecto`, `prueba_historial`, `prueba_claves`, `prueba_claves_curvas`, `prueba_parcial`, `prueba_guardado` |
+| El modelo de edición | Casos concretos y propiedades al azar: 4.000 secuencias, 62.000 operaciones | `prueba_proyecto`, `prueba_historial`, `prueba_claves`, `prueba_claves_curvas`, `prueba_claves_formato`, `prueba_parcial`, `prueba_guardado` |
 | Proyectos guardados en disco | Cinco `.moviola` de referencia (`pruebas/proyectos_referencia/`) que se abren como lo hace la aplicación, se guardan y se exportan; lo exportado se compara con la huella guardada (qué cuadro de la fuente sale en cada cuadro). Red de seguridad para cambiar el formato | `prueba_proyectos_referencia` |
 | Lo exportado, medido | Lee un código de barras en cada cuadro del archivo que sale, y mide frecuencia y nivel del audio | `prueba_exportar`, `prueba_audio`, `prueba_imagen`, `prueba_sin_recodificar`, `prueba_composicion` |
 | Lectura de archivos | Formatos, cuadros por segundo variables, rotación, archivos truncados | `prueba_video`, `prueba_formatos`, `prueba_proxy`, `prueba_medios`, `prueba_rutas_raras` |
