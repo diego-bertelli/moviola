@@ -437,6 +437,8 @@ cursor.
 > La vista previa del visor es **aproximada** para algunos efectos. El archivo exportado siempre es el resultado exacto, y la tarjeta
 > de cada efecto avisa cuándo algo se ve recién al exportar.
 
+**Cómo queda.** Para ver el resultado de verdad sin exportar todo, tocá **Cómo queda** (o la tecla **P**) arriba, junto a **Exportar…**. Moviola arma unos 5 segundos desde donde está el cursor con el mismo exportador que usa al final, así que se ven los efectos, las transiciones, los fundidos y los subtítulos como van a salir. Se ve en calidad reducida y el tramo se repite solo; con **Ver otra vez** vuelve al principio. No guarda ningún archivo y se puede cancelar mientras se arma. Si estás cerca del final, muestra los últimos 5 segundos. No está en los proyectos de solo audio.
+
 ---
 
 ## 12. Poner un logo o un título
@@ -818,6 +820,7 @@ y mejorar la resolución, la cámara lenta con IA y agrandar en Fotos.
 | Ctrl + Z / Ctrl + Y | Deshacer / rehacer |
 | Ctrl + S | Guardar el proyecto |
 | Ctrl + E | Exportar |
+| P | Ver «Cómo queda»: unos segundos desde el cursor, como van a salir |
 | Ctrl + rueda, + / − / 0 | Zoom de la línea de tiempo |
 | Alt (arrastrando) | Apagar el imán por un momento |
 | F1 | Acerca de Moviola |

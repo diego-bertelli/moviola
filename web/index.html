@@ -53,6 +53,8 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.01"/></svg></button>
   <button id="btn-presets" class="boton" type="button" disabled
           title="Reel en un clic: cortar silencios, subtitular, nivelar el volumen y exportar, todo junto">Con un preset…</button>
+  <button id="btn-previa" class="boton" type="button" disabled hidden
+          title="Ver unos segundos desde el cursor tal como van a salir al exportar, con los efectos, las transiciones y los subtítulos (P)">Cómo queda</button>
   <button id="btn-exportar" class="boton boton--primario" type="button" disabled
           title="Guardar lo editado como un archivo nuevo (Ctrl+E)">Exportar…</button>
 </header>
@@ -199,6 +201,7 @@
         <span><kbd>Espacio</kbd> play o pausa</span>
         <span><kbd>Inicio</kbd><kbd>Fin</kbd> extremos</span>
         <span><kbd>↑</kbd><kbd>↓</kbd> entre cortes</span>
+        <span><kbd>P</kbd> cómo queda</span>
         <span><kbd>J</kbd> atrás <kbd>K</kbd> pausa <kbd>L</kbd> play</span>
       </p>
 
@@ -845,6 +848,37 @@
 </dialog>
 
 <!-- ============ exportar ============ -->
+<dialog id="dlg-previa" aria-labelledby="pre-titulo">
+  <form method="dialog" id="pre-form" novalidate>
+    <h2 id="pre-titulo" class="exp__titulo">Cómo queda</h2>
+
+    <div id="pre-armando">
+      <p id="pre-estado" class="exp__estado" role="status">Armando la vista previa…</p>
+      <div class="exp__riel" aria-hidden="true"><span id="pre-barra"></span></div>
+      <p class="exp__nota">Son unos segundos desde donde está el cursor, con los efectos, las transiciones y los subtítulos como van a salir. No guarda nada.</p>
+      <div class="exp__pie">
+        <button id="pre-cancelar" class="boton" type="button">Cancelar</button>
+      </div>
+    </div>
+
+    <div id="pre-lista" hidden>
+      <video id="pre-video" controls playsinline preload="auto"></video>
+      <p class="exp__nota">El tramo se repite solo. Acá se ve en calidad reducida: el archivo exportado se ve mejor.</p>
+      <div class="exp__pie">
+        <button id="pre-repetir" class="boton" type="button">Ver otra vez</button>
+        <button id="pre-cerrar" class="boton boton--primario" type="button">Cerrar</button>
+      </div>
+    </div>
+
+    <div id="pre-fallo" hidden>
+      <p id="pre-fallo-texto" class="exp__estado" role="alert"></p>
+      <div class="exp__pie">
+        <button id="pre-fallo-cerrar" class="boton boton--primario" type="button">Cerrar</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="dlg-exportar" aria-labelledby="exp-titulo">
   <form method="dialog" id="exp-form" novalidate>
     <h2 id="exp-titulo" class="exp__titulo">Exportar</h2>
@@ -1019,6 +1053,7 @@
 <script src="presets.js"></script>
 <script src="escenas.js"></script>
 <script src="exportar.js"></script>
+<script src="previa.js"></script>
 <script src="sincro.js"></script>
 <script src="medidores.js"></script>
 <script src="modo.js"></script>        <!-- el conmutador Video | Fotos: el modo Fotos es otra página de este servidor, en un marco -->
