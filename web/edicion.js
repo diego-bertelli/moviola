@@ -1232,7 +1232,7 @@ function previaCebar() {
       a.cebando = true;
       a.muted = true;
       let promesa;
-      try { promesa = a.play(); } catch (e) { promesa = null; }
+      try { promesa = arrancarMedio(a); } catch (e) { promesa = null; }        // tiene el mismo problema que el <video>: ver arrancarMedio
       const listo = (anduvo) => { if (anduvo) a.pause(); a.muted = false; a.cebando = false; a.cebado = anduvo; };
       if (promesa && promesa.then) promesa.then(() => listo(true), () => listo(false));
       else listo(false);

@@ -277,6 +277,26 @@ def _correr(w):
     ok(esperar(w, "!S.reproduciendo", 15), "reproducir hasta el final termina solo")
     w.evaluate_js("clearInterval(window.__mira)")
     ok(js(w, "S.cuadro") >= 298, "y deja el cursor en el ultimo cuadro", f"cuadro {js(w, 'S.cuadro')}")
+
+    # En WebKitGTK, cerca del final el video corre pero play() no avisa que arranco hasta que termina. Aca se imita en cualquier
+    # sistema: un play() que reproduce y cuya promesa no se cumple nunca. La pagina se tiene que enterar igual, porque el tiempo avanza
+    print("=== 7b. el video corre pero play() no avisa ===")
+    js(w, """(() => { const v = document.getElementById('capa-video');
+                      v.play = function () { HTMLMediaElement.prototype.play.call(this).catch(() => {}); return new Promise(() => {}); }; return 1; })()""")
+    ir_a(w, 60)                                         # 0,5 s antes del corte
+    w.evaluate_js("reproducir()")
+    ok(esperar(w, "S.reproduciendo", 10), "sin el aviso, se entera de que arranco porque el tiempo avanza")
+    ok(esperar(w, "S.segIdx === 1 && S.cuadro > 80", 15), "el cursor avanza y salta lo borrado")
+    w.evaluate_js("pausar()")
+    ok(esperar(w, "!S.reproduciendo && document.getElementById('capa-video').paused", 5), "y se puede pausar")
+    time.sleep(1.6)
+    js(w, """(() => { const v = document.getElementById('capa-video');
+                      v.play = function () { return Promise.reject(new Error('no quiso')); }; return 1; })()""")
+    ir_a(w, 60)
+    w.evaluate_js("reproducir()")
+    time.sleep(1)
+    ok(js(w, "!S.reproduciendo && document.getElementById('capa-video').hidden"), "si play() se rechaza, no queda como si reprodujera")
+    js(w, "(() => { delete document.getElementById('capa-video').play; return 1; })()")
     tecla(w, "KeyZ", ctrl=True)
 
     print("=== 8. audio extra ===")

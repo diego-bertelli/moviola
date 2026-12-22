@@ -232,6 +232,26 @@ function esperarEvento(objetivo, nombre, limiteMs) {
   });
 }
 
+/**
+ * Le da play a un <video> o <audio> y espera a que arranque DE VERDAD: a que cumpla la promesa de play() o a que el tiempo
+ * avance, lo que pase primero. Se rechaza si play() se rechaza.
+ * Hace falta por WebKitGTK (Linux): si lo que queda por reproducir es poco (se dio play cerca del final), el video corre y
+ * suena, pero la promesa y el evento 'playing' llegan recien cuando termina. Esperando solo la promesa, el cursor quedaba
+ * quieto, el boton seguia en «reproducir» y no se saltaban los cortes.
+ */
+function arrancarMedio(medio) {
+  const promesa = medio.play();
+  if (!promesa || !promesa.then) return Promise.resolve();
+  return new Promise((listo, mal) => {
+    let desde = medio.currentTime;
+    const reloj = setInterval(() => {
+      if (medio.paused || medio.seeking) { desde = medio.currentTime; return; }
+      if (medio.currentTime > desde + 0.05) { clearInterval(reloj); listo(); }
+    }, 40);
+    promesa.then(() => { clearInterval(reloj); listo(); }, (e) => { clearInterval(reloj); mal(e); });
+  });
+}
+
 /* ============================================================
    avisos (nada de alert())
    ============================================================ */
@@ -1178,7 +1198,7 @@ async function reproducir() {
     // así no se ve el salto al cuadro cero.
     video.hidden = S.soloAudio;
     if (typeof previaInicio === 'function') previaInicio(t);
-    await video.play();
+    await arrancarMedio(video);
     S.reproduciendo = true;
     pintarPlay();
     detenerBucle();

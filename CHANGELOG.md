@@ -20,6 +20,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 ### Corregido
 - **En Linux, la música agregada no sonaba al reproducir en la vista previa** (sí al exportar). Pasaba casi siempre que la reproducción
   arrancaba en un punto distinto de donde había quedado el video.
+- **En Linux, al reproducir cerca del final el video corría pero el cursor quedaba quieto** y el botón seguía en «reproducir», hasta que
+  terminaba y el cursor saltaba al último cuadro.
 
 ## [1.5.6] - 2026-12-20
 
