@@ -32,17 +32,15 @@ La suite completa tarda unos 40 minutos en la PC de desarrollo y 45 en una máqu
 
 ## Dónde se corre
 
-| Sistema | Qué se corre | Quién | Estado al 22 de diciembre de 2026 (1.6.0) |
+| Sistema | Qué se corre | Quién | Último estado anotado |
 | --- | --- | --- | --- |
-| Windows 11 | La suite completa y las de Fotos | A mano, en la PC de desarrollo | Sobre `e325409`: 114 sin fallas (`prueba_descarga_android` se saltea) y 12 de 12 de Fotos. Una corrida anterior del mismo commit falló en `prueba_previa_app`. Sobre `59b0849`, el publicado, solo las pruebas relacionadas con la vista previa, por decisión de Diego |
-| Linux (Ubuntu 24.04) | La suite sin la portátil ni el instalador, y las de Fotos | A mano, en la auditoría | Sobre `e325409`: 110 de 112 (falla `prueba_modelos_app`, abajo; `prueba_descarga_android` se saltea y corrida aparte pasa) y 12 de 12 de Fotos. Sobre `59b0849`, solo las 13 relacionadas con la vista previa, sin fallas |
-| Android 10 y 14 (emulador) | Armar el APK, abrir, editar, exportar, subtitular | GitHub Actions, en cada subida a `android` e `integracion` | En verde en `59b0849` |
+| Windows 11 | La suite completa y las de Fotos | A mano, en la PC de desarrollo | Al 22 de diciembre de 2026, sobre `e325409` (un commit antes de la 1.6.0): 114 sin fallas y 12 de 12 de Fotos; `prueba_descarga_android` se saltea (falta `yt_dlp`). Una corrida anterior del mismo commit falló en `prueba_previa_app`. Sobre `59b0849` (1.6.0), que solo cambia el cuadro de la vista previa: por decisión de Diego solo las seis pruebas relacionadas, sin fallas |
+| Linux (Ubuntu 24.04) | La suite sin la portátil ni el instalador, y las de Fotos | A mano, en la auditoría | Al 22 de diciembre de 2026, sobre `e325409` (un commit antes de la 1.6.0): 110 de 112; falló `prueba_modelos_app` (está abajo) y `prueba_descarga_android` se saltea, pero corrida aparte con el yt-dlp 2026.12.6 del APK pasa. Las de Fotos, 12 de 12 (`prueba_formatos` en un entorno con pillow-heif y rawpy). Sobre `59b0849` (1.6.0): las trece pruebas relacionadas con la vista previa, sin fallas, y armar y cancelar la vista previa 40 veces seguidas |
+| Android 10 y 14 (emulador) | Armar el APK, abrir, editar, exportar, subtitular | GitHub Actions, en cada subida a `android` e `integracion` | En verde en `59b0849` (1.6.0) |
 | Android 10 y 14 (emulador), la página | `android/probar_webview.py`: dentro del WebView de la app, con toques: el selector con sus miniaturas, elegir un video y reproducirlo; con capturas | GitHub Actions, después de la anterior | Nueva: todavía no corrió ahí, y hasta que pase una vez avisa pero no frena |
 | Un teléfono de verdad | Prueba manual con la lista del plan | Diego, en un Poco X7 (Android 16) | Parcial: ver `ANDROID.md` |
 
 GitHub Actions no corre la suite de escritorio. Lo que pasa en Windows y en Linux se sabe solo cuando alguien la corre.
-
-La descarga de YouTube de verdad se probó a mano con la 1.6.0 publicada, en Windows, Linux y el teléfono, con títulos que tenían la barra «|» y letras con acento: anduvo en los tres. Con emoji no se probó.
 
 ## Lo que las pruebas no cubren
 
@@ -51,7 +49,7 @@ La descarga de YouTube de verdad se probó a mano con la 1.6.0 publicada, en Win
 | La suite corre en un solo idioma | Los cuadros de archivo rotos en ocho idiomas estuvieron dos versiones sin que nadie lo viera. Hoy solo `prueba_dialogos` recorre los diez |
 | Los modelos de IA son de mentira | Un cambio de versión de un modelo o de ONNX Runtime no se prueba |
 | Soltar un archivo sobre la ventana | No hay forma de simularlo |
-| La descarga de YouTube de verdad | Depende de la red y de YouTube |
+| La descarga de YouTube de verdad | Depende de la red y de YouTube. Se hace a mano con la versión instalada antes de publicar ([`PUBLICAR.md`](PUBLICAR.md)); con la 1.6.0 publicada se hizo en Windows, en Linux y en el teléfono, con títulos que tenían la barra «\|» y letras con acento (con emoji no se probó) |
 | El instalador de Windows de punta a punta, en una PC limpia | Se prueba por partes |
 | Un teléfono de verdad | El emulador es x86_64; los teléfonos son de otra arquitectura |
 | Lo que el programa manda a la red | `prueba_privacidad` mira que ONNX Runtime no deje archivos. Ninguna prueba mira las conexiones del programa entero |
@@ -60,7 +58,7 @@ La descarga de YouTube de verdad se probó a mano con la 1.6.0 publicada, en Win
 
 | Problema | Detalle |
 | --- | --- |
-| Una prueba falla en Linux | `prueba_modelos_app` («la barra avanza (y se ve)»), por la placa de video emulada de la máquina de la auditoría: con `WEBKIT_DISABLE_COMPOSITING_MODE=1` pasa |
+| Ninguna prueba falla siempre en Linux | Eran doce (trece hasta que `prueba_adaptable_app` empezó a pasar); diez dependían de Windows sin decirlo (el Bloc de notas, el Explorador, PowerShell, d3d11va, Media Foundation, las letras instaladas) y ahora comparan con lo que corresponde a cada sistema o saltean esa parte diciendo por qué. Las dos comprobaciones de `prueba_edicion_app` que quedaban mostraban errores del programa en WebKitGTK, no de la prueba, y se corrigieron en la 1.6.0: el audio extra que no sonaba en la vista previa, y el cursor que quedaba quieto al reproducir cerca del final (el video corría, pero `play()` avisaba que había arrancado recién al terminar). `prueba_modelos_app` falló en las corridas completas de la 1.6.0 en la máquina de la auditoría, que no tiene placa de video: después de abrir un video la ventana pasa unos segundos casi sin dibujar, y la barra de la descarga avanza con una transición que necesita cuadros. Con `WEBKIT_DISABLE_COMPOSITING_MODE=1` pasaba; ahora la prueba espera a que la página esté dibujando antes de mirar la barra |
 | Las pruebas de ventana miden en píxeles CSS | `pruebas/ventana_css.py` (`poner`) deja la ventana de modo que la página mida lo pedido. `window.resize` de pywebview trabaja en píxeles físicos y con el marco: en una pantalla al 125 %, pedir 390 × 844 daba una página de 300 × 644 y `prueba_adaptable_app`, `prueba_acerca_app` y `prueba_selector_app` probaban pantallas más angostas de lo que decían. Toda prueba nueva que achique la ventana tiene que usar `poner` |
 | Una se saltea entera cuando falta `yt_dlp` | `prueba_descarga_android`. El corredor la lista aparte como `SALTEADA` («SIN FALLAS; SALTEADAS (no corrieron): …»), no como falla; una que pasa saltando una parte sale como «OK (1 parte salteada)». Lo prueba `prueba_corredor` |
 | Las que miden tiempo | `prueba_tiempo_app` y dos comprobaciones de `prueba_edicion_app` esperaban un tiempo fijo y fallaban a veces en máquinas lentas. Ahora esperan a que pase lo que tiene que pasar y comparan cursor y video tomados en el mismo instante. Una prueba de ventana nueva no tiene que usar `time.sleep` para dar por sentado dónde va la reproducción. `prueba_selector_app` falló una vez en una corrida completa de Linux (la lista de «Guardar como» vacía) y no se pudo repetir |
