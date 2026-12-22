@@ -141,6 +141,11 @@ def _correr(w):
 
     print("=== 2. bajar el mediano ===")
     componentes.abrir = Internet(MODELO, lento=0.25)          # despacio: la barra se mira mientras baja
+    # Sin placa de video (una máquina virtual, la de la auditoría), después de abrir un video la ventana pasa unos segundos casi sin
+    # dibujar, y la barra avanza con una transición que necesita cuadros: se espera a que la página esté dibujando antes de mirarla
+    js(w, """(() => { window.__cuadros = []; const g = () => { window.__cuadros.push(performance.now()); if (window.__cuadros.length > 90) window.__cuadros.shift();
+                                                              requestAnimationFrame(g); }; requestAnimationFrame(g); return 1; })()""")
+    esperar(w, "window.__cuadros.filter(t => performance.now() - t < 500).length >= 8", 30)
     boton_de(w, "Mediano")
     ok(esperar(w, "!document.getElementById('mo-riel').hidden && /Bajando Mediano: \\d+ %/.test(document.getElementById('mo-estado').textContent)", 10),
        "muestra el avance con el nombre del modelo", js(w, "document.getElementById('mo-estado').textContent"))
