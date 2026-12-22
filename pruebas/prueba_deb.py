@@ -232,9 +232,9 @@ def parte_repetible(ruta):
         ok(False, "comprobar: un archivo que no es un .deb da un error claro")
     except ValueError as e:
         ok("no es un .deb" in str(e), "comprobar: un archivo que no es un .deb da un error claro", str(e))
-    r = subprocess.run([sys.executable, "-I", os.path.join(RAIZ, "construir_deb.py"), "--comprobar", ruta], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(RAIZ, "construir_deb.py"), "--comprobar", ruta], capture_output=True, text=True, encoding="utf-8", errors="replace")
     ok(r.returncode == 0 and "Es el paquete que sale de este código" in r.stdout, "desde la consola: --comprobar dice que es el mismo", (r.stdout + r.stderr)[-200:])
-    r = subprocess.run([sys.executable, "-I", os.path.join(RAIZ, "construir_deb.py"), "--comprobar", roto], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(RAIZ, "construir_deb.py"), "--comprobar", roto], capture_output=True, text=True, encoding="utf-8", errors="replace")
     ok(r.returncode != 0 and "No pude leer" in (r.stdout + r.stderr), "y con un archivo que no sirve termina con error, sin traza", (r.stdout + r.stderr)[-200:])
 
 
