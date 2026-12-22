@@ -7,6 +7,7 @@
   1. El .deb: el formato «ar» con sus tres partes en orden, la ficha (control) con los campos que pide dpkg, el md5sums que coincide,
      dueño root y permisos (programas 755, lo demás 644), sin .pyc, sin rutas raras ni datos personales, y cada .py compila con la
      sintaxis de Python 3.10 (Linux Mint 21).
+  1b. Armado dos veces sale idéntico (la fecha de adentro es la del commit) y «--comprobar» compara uno ya armado con el código.
   2. Los scripts (postinst, prerm, postrm, los lanzadores): con «#!/bin/sh», fin de línea de Unix y sintaxis válida (sh -n, si hay sh).
   3. El .desktop y el tipo de archivo .moviola.
   4. Lo que cambia según el sistema: carpeta de programas y de datos, «.exe», la opción del grafo con FFmpeg 6 y los avisos.
@@ -170,6 +171,71 @@ def parte_deb():
                 malos.append("%s: %s" % (n, e))
     ok(not malos, "cada .py compila con la sintaxis de Python 3.10", "; ".join(malos[:3]))
     return contenido
+
+
+def parte_repetible(ruta):
+    """El paquete se puede repetir y comprobar: la fecha de adentro es la del commit, no la hora del armado."""
+    print("=== 1b. el mismo código da el mismo .deb ===")
+    import construir_deb
+    reloj, antes = construir_deb.time.time, os.environ.get("SOURCE_DATE_EPOCH")
+    try:
+        os.environ["SOURCE_DATE_EPOCH"] = "1700000000"
+        construir_deb.time.time = lambda: 1.0e9
+        uno = open(construir_deb.armar(os.path.join(TMP, "uno.deb")), "rb").read()
+        construir_deb.time.time = lambda: 2.0e9
+        dos = open(construir_deb.armar(os.path.join(TMP, "dos.deb")), "rb").read()
+        ok(uno == dos, "armado dos veces, con el reloj en otra hora, sale idéntico byte a byte")
+        partes = leer_ar(os.path.join(TMP, "uno.deb"))
+        with tarfile.open(fileobj=io.BytesIO(lzma.decompress(partes[2][1]))) as t:
+            fechas = {m.mtime for m in t.getmembers()}
+        ok(fechas == {1700000000} and all(int(p[2][16:28].decode().strip()) == 1700000000 for p in partes),
+           "y todas las fechas de adentro son la pedida (SOURCE_DATE_EPOCH)", str(sorted(fechas)[:3]))
+        del os.environ["SOURCE_DATE_EPOCH"]
+        git = shutil.which("git")
+        r = subprocess.run([git, "-C", RAIZ, "log", "-1", "--format=%ct"], capture_output=True, text=True) if git else None
+        if r is not None and r.returncode == 0 and r.stdout.strip().isdigit():
+            ok(construir_deb.fecha_del_paquete() == int(r.stdout.strip()), "sin esa variable, la fecha es la del último commit")
+        else:
+            print("  SALTEADA  la fecha del último commit (esta copia no es un repositorio de git, o no hay git)")
+            ok(construir_deb.fecha_del_paquete() == 2000000000, "sin git, la fecha es la hora del armado")
+    finally:
+        construir_deb.time.time = reloj
+        if antes is None:
+            os.environ.pop("SOURCE_DATE_EPOCH", None)
+        else:
+            os.environ["SOURCE_DATE_EPOCH"] = antes
+
+    # comprobar un .deb ya armado contra el código: lo que se hace con el publicado antes de dar por buena una versión
+    ok(construir_deb.comprobar(ruta) == [], "comprobar: el .deb recién armado es el que sale de este código", str(construir_deb.comprobar(ruta)[:3]))
+    ok(construir_deb.comprobar(os.path.join(TMP, "uno.deb")) == [], "y no depende de la fecha con que se armó")
+    real = construir_deb.archivos_del_programa
+    try:
+        lista = real()
+        tocado = next(i for i, (r, c, m) in enumerate(lista) if r == "opt/moviola/app.py")
+        sacado = next(i for i, (r, c, m) in enumerate(lista) if r == "opt/moviola/LICENSE")
+        otra = [(r, (c + b"# otro\n") if i == tocado else c, m) for i, (r, c, m) in enumerate(lista) if i != sacado]
+        otra.append(("opt/moviola/nuevo.py", b"pass\n", 0o644))
+        otra = [(r, c, 0o755 if r == "opt/moviola/moviola.py" else m) for r, c, m in otra]
+        construir_deb.archivos_del_programa = lambda: otra
+        dif = construir_deb.comprobar(ruta)
+    finally:
+        construir_deb.archivos_del_programa = real
+    esperadas = {"data: opt/moviola/app.py: distinto contenido", "data: opt/moviola/LICENSE: está en el .deb y no en este código",
+                 "data: opt/moviola/nuevo.py: falta en el .deb", "data: opt/moviola/moviola.py: permisos 644, esperaba 755",
+                 "control: control: distinto contenido", "control: md5sums: distinto contenido"}
+    ok(set(dif) == esperadas, "con el código cambiado dice qué archivo cambió, cuál falta, cuál sobra y qué permiso es otro", str(sorted(set(dif) ^ esperadas)[:4]))
+    roto = os.path.join(TMP, "roto.deb")
+    with open(roto, "wb") as f:
+        f.write(b"esto no es un paquete")
+    try:
+        construir_deb.comprobar(roto)
+        ok(False, "comprobar: un archivo que no es un .deb da un error claro")
+    except ValueError as e:
+        ok("no es un .deb" in str(e), "comprobar: un archivo que no es un .deb da un error claro", str(e))
+    r = subprocess.run([sys.executable, "-I", os.path.join(RAIZ, "construir_deb.py"), "--comprobar", ruta], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    ok(r.returncode == 0 and "Es el paquete que sale de este código" in r.stdout, "desde la consola: --comprobar dice que es el mismo", (r.stdout + r.stderr)[-200:])
+    r = subprocess.run([sys.executable, "-I", os.path.join(RAIZ, "construir_deb.py"), "--comprobar", roto], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    ok(r.returncode != 0 and "No pude leer" in (r.stdout + r.stderr), "y con un archivo que no sirve termina con error, sin traza", (r.stdout + r.stderr)[-200:])
 
 
 def parte_scripts(contenido):
@@ -447,6 +513,7 @@ def parte_componentes():
 def main():
     try:
         contenido = parte_deb()
+        parte_repetible(os.path.join(TMP, "moviola.deb"))
         parte_scripts(contenido)
         parte_escritorio(contenido)
         parte_aerografo_desplegado(contenido)

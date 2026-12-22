@@ -5,6 +5,7 @@
 """Arma el paquete de Moviola para Linux (Debian, Ubuntu, Linux Mint): dist/moviola_<version>_amd64.deb.
 
 Uso (desde cualquier sistema, no hace falta dpkg):   python construir_deb.py [destino.deb] [--version=1.3.0+prueba1]
+Comprobar uno ya armado (el que se publicó):          python construir_deb.py --comprobar moviola_1.6.0_amd64.deb
 
 Un .deb es un archivo «ar» con tres partes: debian-binary («2.0»), control.tar.gz (la ficha del paquete y los scripts que corren al
 instalar y desinstalar) y data.tar.xz (los archivos, con la ruta donde van). Se arma a mano con tarfile para poder fijar el dueño
@@ -25,6 +26,7 @@ import hashlib
 import io
 import os
 import re
+import subprocess
 import sys
 import tarfile
 import time
@@ -212,6 +214,31 @@ def plantilla_debconf():
     return ("\n".join(lineas) + "\n").encode("utf-8")
 
 
+def fecha_del_paquete():
+    """La fecha que llevan los archivos de adentro del paquete: la del último commit (o SOURCE_DATE_EPOCH, la variable que usan las
+    distribuciones para esto), no la hora en que se arma. Así, armado dos veces desde el mismo commit en la misma computadora, el
+    .deb sale idéntico byte a byte y su suma se puede repetir. Sin git (una copia suelta del código), la hora de ahora."""
+    fija = os.environ.get("SOURCE_DATE_EPOCH", "")
+    if fija.isdigit():
+        return int(fija)
+    try:
+        r = subprocess.run(["git", "-C", AQUI, "log", "-1", "--format=%ct"], capture_output=True, text=True, timeout=30)
+        if r.returncode == 0 and r.stdout.strip().isdigit():
+            return int(r.stdout.strip())
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return int(time.time())
+
+
+def _ficha(v, lista):
+    """Lo que va en control.tar.gz, en orden: (nombre, bytes, permisos)."""
+    md5 = "".join("%s  %s\n" % (hashlib.md5(c).hexdigest(), r) for r, c, _ in lista).encode()
+    piezas = [("control", control(v, lista), 0o644), ("md5sums", md5, 0o644)]
+    piezas += [(n, _texto_lf(os.path.join(LINUX, n)), 0o755) for n in ("config", "postinst", "prerm", "postrm")]
+    piezas.append(("templates", plantilla_debconf(), 0o644))
+    return piezas
+
+
 def _miembro_ar(nombre, datos, mtime):
     cab = "%-16s%-12d%-6d%-6d%-8s%-10d`\n" % (nombre, mtime, 0, 0, "100644", len(datos))
     assert len(cab) == 60
@@ -222,7 +249,7 @@ def armar(destino=None, v=None):
     """v: otra version para el paquete (por ejemplo 1.3.0+prueba1, para probar antes de publicar: apt la toma como mas nueva
     que la 1.3.0)."""
     v = v or version()
-    mtime = int(time.time())
+    mtime = fecha_del_paquete()
     lista = archivos_del_programa()
 
     datos = io.BytesIO()
@@ -231,17 +258,13 @@ def armar(destino=None, v=None):
         t.archivo(ruta, contenido, modo)
     t.cerrar()
 
-    md5 = "".join("%s  %s\n" % (hashlib.md5(c).hexdigest(), r) for r, c, _ in lista).encode()
     ctl_bytes = io.BytesIO()
     with gzip.GzipFile(fileobj=ctl_bytes, mode="wb", mtime=mtime) as gz:
         c = Tar(gz, "w", mtime)
         c.t.addfile(_info("./", 0, 0o755, mtime, tarfile.DIRTYPE))
         c.hechas.add("")
-        c.archivo("control", control(v, lista))
-        c.archivo("md5sums", md5)
-        for n in ("config", "postinst", "prerm", "postrm"):
-            c.archivo(n, _texto_lf(os.path.join(LINUX, n)), 0o755)
-        c.archivo("templates", plantilla_debconf())
+        for n, contenido, modo in _ficha(v, lista):
+            c.archivo(n, contenido, modo)
         c.cerrar()
 
     destino = destino or os.path.join(DIST, "moviola_%s_amd64.deb" % v)
@@ -255,7 +278,94 @@ def armar(destino=None, v=None):
     return destino
 
 
+MAX_COMPROBAR = 600 * 1024 * 1024       # lo más que se lee de un .deb al comprobarlo (el de Moviola pesa unos 5 MB sin comprimir)
+
+
+def _partes_ar(datos):
+    """[(nombre, bytes)] de un archivo «ar» (un .deb)."""
+    if datos[:8] != b"!<arch>\n":
+        raise ValueError("no es un .deb")
+    i, partes = 8, []
+    while i + 60 <= len(datos):
+        cab = datos[i:i + 60]
+        if cab[58:60] != b"`\n":
+            raise ValueError("el .deb está dañado")
+        tam = int(cab[48:58].decode("ascii").strip())
+        partes.append((cab[:16].decode("ascii").strip().rstrip("/"), datos[i + 60:i + 60 + tam]))
+        i += 60 + tam + (tam % 2)
+    return partes
+
+
+def _leer_tar(datos, modo):
+    """{nombre: (permisos, bytes)} de los archivos de un tar, leído en memoria (no se escribe nada en el disco). Lo que no es un
+    archivo común ni una carpeta (un enlace, un dispositivo) queda con bytes None."""
+    salida, total = {}, 0
+    with tarfile.open(fileobj=io.BytesIO(datos), mode=modo) as t:
+        for m in t:
+            if m.isdir():
+                continue
+            nombre = m.name[2:] if m.name.startswith("./") else m.name
+            if not m.isfile():
+                salida[nombre] = (m.mode, None)
+                continue
+            total += m.size
+            if total > MAX_COMPROBAR:
+                raise ValueError("el .deb trae más de %d MB: no es el de Moviola" % (MAX_COMPROBAR // (1024 * 1024)))
+            salida[nombre] = (m.mode, t.extractfile(m).read())
+    return salida
+
+
+def comprobar(ruta_deb, v=None):
+    """Compara un .deb ya armado (por ejemplo, el que se publicó) con el que saldría de este código: los mismos archivos, con el
+    mismo contenido y los mismos permisos, en la ficha y en el programa. No mira las fechas ni cómo está comprimido, que cambian
+    de una computadora a otra. Devuelve la lista de diferencias, vacía si es el mismo paquete."""
+    v = v or version()
+    lista = archivos_del_programa()
+    esperado = {"control.tar.gz": {n: (modo, c) for n, c, modo in _ficha(v, lista)},
+                "data.tar.xz": {r: (modo, c) for r, c, modo in lista}}
+    with open(ruta_deb, "rb") as f:
+        partes = dict(_partes_ar(f.read(MAX_COMPROBAR)))
+    diferencias = []
+    if partes.get("debian-binary") != b"2.0\n":
+        diferencias.append("debian-binary: no dice 2.0")
+    for parte, modo_tar in (("control.tar.gz", "r:gz"), ("data.tar.xz", "r:xz")):
+        if parte not in partes:
+            diferencias.append("%s: falta" % parte)
+            continue
+        hay = _leer_tar(partes[parte], modo_tar)
+        for nombre in sorted(set(hay) | set(esperado[parte])):
+            donde = "%s: %s" % (parte.split(".")[0], nombre)
+            if nombre not in hay:
+                diferencias.append(donde + ": falta en el .deb")
+            elif nombre not in esperado[parte]:
+                diferencias.append(donde + ": está en el .deb y no en este código")
+            elif hay[nombre][1] is None:
+                diferencias.append(donde + ": no es un archivo común")
+            elif hay[nombre][1] != esperado[parte][nombre][1]:
+                diferencias.append(donde + ": distinto contenido")
+            elif hay[nombre][0] != esperado[parte][nombre][0]:
+                diferencias.append(donde + ": permisos %o, esperaba %o" % (hay[nombre][0], esperado[parte][nombre][0]))
+    return diferencias
+
+
 if __name__ == "__main__":
+    if "--comprobar" in sys.argv[1:]:
+        resto = [a for a in sys.argv[1:] if not a.startswith("--")]
+        if len(resto) != 1:
+            sys.exit("Uso: python construir_deb.py --comprobar archivo.deb")
+        try:
+            distinto = comprobar(resto[0])
+        except (OSError, ValueError, tarfile.TarError, EOFError) as e:
+            sys.exit("No pude leer %s: %s" % (resto[0], e))
+        if distinto:
+            print("NO es el paquete que sale de este código (versión %s). %d diferencias:" % (version(), len(distinto)))
+            for d in distinto[:60]:
+                print("  " + d)
+            if len(distinto) > 60:
+                print("  ... y %d más" % (len(distinto) - 60))
+            sys.exit(1)
+        print("Es el paquete que sale de este código (versión %s): los mismos archivos, con el mismo contenido y permisos." % version())
+        sys.exit(0)
     otra = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--version=")), None)
     if otra and not re.fullmatch(r"[0-9][0-9A-Za-z.+~]*", otra):
         sys.exit("--version: solo números, letras y . + ~ (por ejemplo 1.3.0+prueba1)")

@@ -55,7 +55,7 @@ El detalle está en [`PRUEBAS.md`](PRUEBAS.md).
 
 ### 5. Armar
 
-- [ ] Los cuatro archivos, todos desde el mismo commit.
+- [ ] Los cuatro archivos, todos desde el mismo commit. El `.deb` lleva adentro la fecha de ese commit: armado dos veces en la misma computadora sale idéntico.
 - [ ] La suma SHA-256 de cada uno, anotada.
 - [ ] El `versiones.json` de cada paquete dice las versiones de Python, bibliotecas y FFmpeg que van adentro.
 
@@ -82,5 +82,6 @@ Solo cuando Diego lo dice.
 ### 8. Después
 
 - [ ] Bajar cada archivo publicado y comprobar su suma.
+- [ ] Con el `.deb` publicado, parado en la etiqueta: `python construir_deb.py --comprobar moviola_<versión>_amd64.deb`. Tiene que decir que es el paquete que sale de ese código (compara cada archivo de adentro; no mira fechas ni compresión).
 - [ ] El enlace «última versión» del README lleva a la versión nueva.
 - [ ] Lo que quedó pendiente, anotado para la versión siguiente.
