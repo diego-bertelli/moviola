@@ -42,7 +42,9 @@ lo traen. Todavía no traduce los subtítulos ni agranda con IA.
   fotos.
 - **Editar fotos:** luz, color, detalle, recortes, capas, quitar el fondo, borrar objetos, agrandar y procesar carpetas enteras.
   Abre JPG, PNG, TIFF, WebP, HEIC (iPhone) y RAW, y podés llevar un cuadro del video a la foto y traerlo de vuelta.
-- **Logos, títulos, color y transiciones**, con ajustes que cambian con el tiempo (*keyframes*).
+- **Logos, títulos, color y transiciones**, con ajustes que cambian con el tiempo (*keyframes*), en línea recta o con curvas.
+- **Efectos de sonido** como reverberación, disco de vinilo o radio AM.
+- **Ver cómo queda antes de exportar:** una muestra corta, armada con el mismo exportador, desde donde estés.
 - **Exportar para cada lugar:** vertical para Reels y TikTok, horizontal para YouTube, cuadrado, liviano para WhatsApp, solo audio
   o sin recodificar. Usa la placa de video (NVIDIA, AMD, Intel y otras) si la tenés.
 - **Muchos videos de una vez** con presets, y capítulos para YouTube armados solos.

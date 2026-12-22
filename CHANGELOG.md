@@ -4,6 +4,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+## [1.6.0] - 2026-12-22
+
+Claves con curvas, «Cómo queda», reverberación y efectos de sonido vintage.
+
 ### Agregado
 - **Claves con curvas.** Entre una clave y la siguiente el valor ya no va solo en línea recta: con la línea roja sobre una clave se elige
   «Suave al empezar», «Suave al terminar», «Suave en las dos puntas» o «Resorte» (se pasa un poco y vuelve, sin salirse del tope del ajuste).
