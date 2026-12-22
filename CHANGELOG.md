@@ -4,6 +4,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+### Corregido
+- La ayuda de teclas de abajo del visor decía «cómo queda» para la tecla P; ahora dice «vista previa», como el botón.
+
 ## [1.6.0] - 2026-12-22
 
 Claves con curvas, «Vista previa», reverberación y efectos de sonido vintage.
