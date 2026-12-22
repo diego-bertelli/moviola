@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Diego Bertelli y Claude (Anthropic)
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
-"""«Cómo queda» (la vista previa corta) en la interfaz, con la ventana REAL.
+"""«Vista previa» (la vista previa corta) en la interfaz, con la ventana REAL.
 
 Uso:  python -I pruebas/prueba_previa_app.py
 
@@ -89,27 +89,31 @@ def _correr(w):
     time.sleep(0.6)
     w.evaluate_js("document.getElementById('btn-previa').click()")
     ok(esperar(w, "document.getElementById('dlg-previa').open", 5), "el clic abre el cuadro")
-    ok(esperar(w, "!document.getElementById('pre-lista').hidden", 90), "termina de armar y muestra el video")
-    e = js(w, "({src: document.getElementById('pre-video').src, desde: pv.desde, hasta: pv.hasta, fallo: !document.getElementById('pre-fallo').hidden})")
+    ok(esperar(w, "!document.getElementById('vp-lista').hidden", 90), "termina de armar y muestra el video")
+    # lo de arriba no alcanza: con dos elementos de la misma id la prueba miraba el cuadro de «Reel en un clic» y el video no se veía
+    ok(js(w, "(() => { const t = [...document.querySelectorAll('[id]')].map(e => e.id); return t.filter((v, i) => t.indexOf(v) !== i).join(','); })()") == "", "ninguna id repetida en la página")
+    ok(esperar(w, "document.querySelector('#dlg-previa video').getBoundingClientRect().height > 100", 10), "el video se ve adentro del cuadro")
+    ok(js(w, "getComputedStyle(document.getElementById('dlg-previa')).backgroundColor") != "rgb(255, 255, 255)", "el cuadro tiene el fondo de la aplicación")
+    e = js(w, "({src: document.getElementById('vp-video').src, desde: pv.desde, hasta: pv.hasta, fallo: !document.getElementById('vp-fallo').hidden})")
     ok(e["src"] and not e["fallo"] and 0 <= e["desde"] < e["hasta"] <= 12.5, "el tramo llegó con su principio y su final", str(e))
     ok(0 < e["hasta"] - e["desde"] <= 5.5, "dura unos 5 segundos", f"{e['hasta'] - e['desde']:.2f}")
-    ok(esperar(w, "document.getElementById('pre-video').readyState >= 2 && document.getElementById('pre-video').duration > 0", 20), "el video se carga")
-    ok(esperar(w, "document.getElementById('pre-video').currentTime >= pv.desde - 0.05", 10), "arranca en el principio del tramo")
+    ok(esperar(w, "document.getElementById('vp-video').readyState >= 2 && document.getElementById('vp-video').duration > 0", 20), "el video se carga")
+    ok(esperar(w, "document.getElementById('vp-video').currentTime >= pv.desde - 0.05", 10), "arranca en el principio del tramo")
     # se repite solo: se salta cerca del final y tiene que volver al principio
-    w.evaluate_js("(() => { const v = document.getElementById('pre-video'); v.muted = true; v.currentTime = pv.hasta - 0.4; v.play(); })()")
-    ok(esperar(w, "(() => { const v = document.getElementById('pre-video'); return v.currentTime < pv.hasta - 1.0; })()", 15), "al llegar al final vuelve al principio")
-    w.evaluate_js("document.getElementById('pre-cerrar').click()")
-    ok(esperar(w, "!document.getElementById('dlg-previa').open && !document.getElementById('pre-video').getAttribute('src')", 5), "Cerrar cierra y suelta el video")
+    w.evaluate_js("(() => { const v = document.getElementById('vp-video'); v.muted = true; v.currentTime = pv.hasta - 0.4; v.play(); })()")
+    ok(esperar(w, "(() => { const v = document.getElementById('vp-video'); return v.currentTime < pv.hasta - 1.0; })()", 15), "al llegar al final vuelve al principio")
+    w.evaluate_js("document.getElementById('vp-cerrar').click()")
+    ok(esperar(w, "!document.getElementById('dlg-previa').open && !document.getElementById('vp-video').getAttribute('src')", 5), "Cerrar cierra y suelta el video")
 
     print("=== 3. la tecla P y cancelar ===")
     w.evaluate_js("document.dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyP', key: 'p', bubbles: true}))")
     ok(esperar(w, "document.getElementById('dlg-previa').open", 5), "la tecla P abre el cuadro")
-    w.evaluate_js("document.getElementById('pre-cancelar').click()")
-    ok(esperar(w, "!document.getElementById('dlg-previa').open || !document.getElementById('pre-lista').hidden", 60), "se puede cancelar (o ya había terminado)")
+    w.evaluate_js("document.getElementById('vp-cancelar').click()")
+    ok(esperar(w, "!document.getElementById('dlg-previa').open || !document.getElementById('vp-lista').hidden", 60), "se puede cancelar (o ya había terminado)")
     if js(w, "document.getElementById('dlg-previa').open"):
-        w.evaluate_js("document.getElementById('pre-cerrar').click()")
+        w.evaluate_js("document.getElementById('vp-cerrar').click()")
     ok(esperar(w, "!document.getElementById('dlg-previa').open", 5), "el cuadro se cierra")
-    ok(js(w, "document.getElementById('pre-video').getAttribute('src') === null"), "no queda un video colgado")
+    ok(js(w, "document.getElementById('vp-video').getAttribute('src') === null"), "no queda un video colgado")
 
     print("=== 4. con efectos de IA avisa antes ===")
     from motor import caras, fondo
@@ -118,16 +122,16 @@ def _correr(w):
     else:
         API_EN_USO.proyecto.agregar_efecto(API_EN_USO.proyecto.pistas[0]["clips"][0]["id"], "quitar_fondo_ia", {})
         w.evaluate_js("document.getElementById('btn-previa').click()")
-        ok(esperar(w, "document.getElementById('dlg-previa').open && !document.getElementById('pre-aviso').hidden", 30), "primero avisa")
-        texto = js(w, "document.getElementById('pre-aviso-texto').textContent")
+        ok(esperar(w, "document.getElementById('dlg-previa').open && !document.getElementById('vp-aviso').hidden", 30), "primero avisa")
+        texto = js(w, "document.getElementById('vp-aviso-texto').textContent")
         ok("puede tardar unos" in texto, "y dice cuánto puede tardar", texto)
         ok(not API_EN_USO.tr_previa.corriendo(), "sin haber empezado nada")
-        w.evaluate_js("document.getElementById('pre-no').click()")
+        w.evaluate_js("document.getElementById('vp-no').click()")
         ok(esperar(w, "!document.getElementById('dlg-previa').open", 5) and not API_EN_USO.tr_previa.corriendo(), "Cancelar cierra y no arma nada")
         w.evaluate_js("document.getElementById('btn-previa').click()")
-        esperar(w, "!document.getElementById('pre-aviso').hidden && document.getElementById('dlg-previa').open", 30)
-        w.evaluate_js("document.getElementById('pre-seguir').click()")
-        ok(esperar(w, "!document.getElementById('pre-armando').hidden", 10), "«Armar igual» empieza a armarla")
+        esperar(w, "!document.getElementById('vp-aviso').hidden && document.getElementById('dlg-previa').open", 30)
+        w.evaluate_js("document.getElementById('vp-seguir').click()")
+        ok(esperar(w, "!document.getElementById('vp-armando').hidden", 10), "«Armar igual» empieza a armarla")
         ok(abrir(w, musica), "se abre otro archivo mientras arma")
         t0 = time.time()
         while API_EN_USO.tr_previa.corriendo() and time.time() - t0 < 8:
@@ -142,10 +146,10 @@ def _correr(w):
         API_EN_USO.proyecto.quitar_efecto(clip_v["id"], e["id"])
     API_EN_USO.proyecto.agregar_efecto(clip_v["id"], "mejorar_resolucion", {"escala": "2"})
     w.evaluate_js("document.getElementById('btn-previa').click()")
-    ok(esperar(w, "!document.getElementById('pre-lista').hidden", 90), "arma la muestra sin pedir confirmación")
-    ok(js(w, "!document.getElementById('pre-sin-agrandar').hidden"), "y dice que no incluye el agrandado")
+    ok(esperar(w, "!document.getElementById('vp-lista').hidden", 90), "arma la muestra sin pedir confirmación")
+    ok(js(w, "!document.getElementById('vp-sin-agrandar').hidden"), "y dice que no incluye el agrandado")
     ok(any(e["tipo"] == "mejorar_resolucion" for e in API_EN_USO.proyecto.pistas[0]["clips"][0]["efectos"]), "el proyecto lo conserva")
-    w.evaluate_js("document.getElementById('pre-cerrar').click()")
+    w.evaluate_js("document.getElementById('vp-cerrar').click()")
     ok(esperar(w, "!document.getElementById('dlg-previa').open", 5), "se cierra")
 
     print("=== 6. otro pedido mientras exporta, y solo audio ===")

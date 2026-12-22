@@ -437,7 +437,7 @@ cursor.
 > La vista previa del visor es **aproximada** para algunos efectos. El archivo exportado siempre es el resultado exacto, y la tarjeta
 > de cada efecto avisa cuándo algo se ve recién al exportar.
 
-**Cómo queda.** Para ver el resultado de verdad sin exportar todo, tocá **Cómo queda** (o la tecla **P**) arriba, junto a **Exportar…**. Moviola arma unos 5 segundos desde donde está el cursor con el mismo exportador que usa al final, así que se ven los efectos, las transiciones, los fundidos y los subtítulos como van a salir. Se ve en calidad reducida y el tramo se repite solo; con **Ver otra vez** vuelve al principio. No guarda ningún archivo y se puede cancelar mientras se arma. Si estás cerca del final, muestra los últimos 5 segundos. No está en los proyectos de solo audio. Si el tramo tiene efectos de inteligencia artificial (cámara lenta con IA, difuminar caras u objetos, quitar el fondo, limpiar la voz, separar voz y música), antes de empezar te dice cuánto puede tardar y podés cancelar; el tiempo es aproximado y se ajusta con lo que tarda tu computadora. **«Mejorar la resolución (IA)» no se incluye en la muestra** (a ese tamaño casi no se nota y tardaría muchísimo): el cuadro te lo dice, el efecto sigue en tu proyecto y al exportar se aplica. La vista previa no aplica «normalizar el volumen», porque para eso hay que medir todo el video: el volumen de la muestra puede no ser el del archivo final.
+**Vista previa.** Para ver el resultado de verdad sin exportar todo, tocá **Vista previa** (o la tecla **P**) arriba, junto a **Exportar…**. Moviola arma unos 5 segundos desde donde está el cursor con el mismo exportador que usa al final, así que se ven los efectos, las transiciones, los fundidos y los subtítulos como van a salir. Se ve en calidad reducida y el tramo se repite solo; con **Ver otra vez** vuelve al principio. No guarda ningún archivo y se puede cancelar mientras se arma. Si estás cerca del final, muestra los últimos 5 segundos. No está en los proyectos de solo audio. Si el tramo tiene efectos de inteligencia artificial (cámara lenta con IA, difuminar caras u objetos, quitar el fondo, limpiar la voz, separar voz y música), antes de empezar te dice cuánto puede tardar y podés cancelar; el tiempo es aproximado y se ajusta con lo que tarda tu computadora. **«Mejorar la resolución (IA)» no se incluye en la muestra** (a ese tamaño casi no se nota y tardaría muchísimo): el cuadro te lo dice, el efecto sigue en tu proyecto y al exportar se aplica. La vista previa no aplica «normalizar el volumen», porque para eso hay que medir todo el video: el volumen de la muestra puede no ser el del archivo final.
 
 ---
 
@@ -491,7 +491,7 @@ lista para elegirlo.
 | **Resorte** | Llega enseguida, se pasa un poco y vuelve. Sirve para que un logo o un texto «rebote» al aparecer |
 
 La curva es de la clave de la que **sale** el cambio y vale hasta la clave siguiente. El resorte nunca se pasa del tope del ajuste
-(una opacidad no pasa de 100 %). Con «Cómo queda» (tecla **P**) se ve el movimiento de verdad.
+(una opacidad no pasa de 100 %). Con «Vista previa» (tecla **P**) se ve el movimiento de verdad.
 
 **Un proyecto con curvas no se abre en Moviola 1.5 o anterior** (avisa que es de otra versión). Los proyectos sin curvas se
 siguen abriendo en las versiones anteriores, y si a un proyecto le sacás todas las curvas, también.
@@ -838,7 +838,7 @@ y mejorar la resolución, la cámara lenta con IA y agrandar en Fotos.
 | Ctrl + Z / Ctrl + Y | Deshacer / rehacer |
 | Ctrl + S | Guardar el proyecto |
 | Ctrl + E | Exportar |
-| P | Ver «Cómo queda»: unos segundos desde el cursor, como van a salir |
+| P | Ver la vista previa: unos segundos desde el cursor, como van a salir |
 | Ctrl + rueda, + / − / 0 | Zoom de la línea de tiempo |
 | Alt (arrastrando) | Apagar el imán por un momento |
 | F1 | Acerca de Moviola |

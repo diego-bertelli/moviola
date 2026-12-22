@@ -204,7 +204,7 @@ Para aislarse usan dos variables de entorno: `EDITOR_AJUSTES` (otro archivo de a
 | `prueba_auditoria.py` | regresiones de la auditoría del código: NaN/Infinity rechazados, una sola exportación a la vez, archivo dañado no queda abierto |
 | `prueba_efectos_app.py` | los efectos en la **ventana real**: agregar, ajustar (un cambio por vez), apagar, ordenar, quitar, deshacer y la vista previa en el visor |
 | `prueba_previa.py` | la vista previa corta del motor: cada tramo sale igual que el mismo tramo del archivo exportado entero (cortes, velocidad y reversa, fundidos y transición, texto y claves, zoom) |
-| `prueba_previa_app.py` | «Cómo queda» en la **ventana real**: el botón, el cuadro, el tramo que se repite, la tecla P, cancelar y el proyecto de solo audio |
+| `prueba_previa_app.py` | «Vista previa» en la **ventana real**: el botón, el cuadro, el tramo que se repite, la tecla P, cancelar y el proyecto de solo audio |
 | `prueba_audio.py` | los efectos de audio **medidos en el audio exportado** (nivel, frecuencia, picos, duración) y los silencios detectados y cortados, con el video exacto |
 | `prueba_silencios_app.py` | el diálogo de silencios y la medición de volumen en la **ventana real** |
 | `prueba_imagen.py` | los efectos de imagen **medidos en la imagen exportada** (color, curvas, LUT, ruido, enfoque, estabilizar con un marcador, rotar, recortar...) y las transiciones, con grises y tonos conocidos y con código de barras |

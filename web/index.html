@@ -54,7 +54,7 @@
   <button id="btn-presets" class="boton" type="button" disabled
           title="Reel en un clic: cortar silencios, subtitular, nivelar el volumen y exportar, todo junto">Con un preset…</button>
   <button id="btn-previa" class="boton" type="button" disabled hidden
-          title="Ver unos segundos desde el cursor tal como van a salir al exportar, con los efectos, las transiciones y los subtítulos (P)">Cómo queda</button>
+          title="Ver unos segundos desde el cursor tal como van a salir al exportar, con los efectos, las transiciones y los subtítulos (P)">Vista previa</button>
   <button id="btn-exportar" class="boton boton--primario" type="button" disabled
           title="Guardar lo editado como un archivo nuevo (Ctrl+E)">Exportar…</button>
 </header>
@@ -848,43 +848,43 @@
 </dialog>
 
 <!-- ============ exportar ============ -->
-<dialog id="dlg-previa" aria-labelledby="pre-titulo">
-  <form method="dialog" id="pre-form" novalidate>
-    <h2 id="pre-titulo" class="exp__titulo">Cómo queda</h2>
+<dialog id="dlg-previa" aria-labelledby="vp-titulo">
+  <form method="dialog" id="vp-form" novalidate>
+    <h2 id="vp-titulo" class="exp__titulo">Vista previa</h2>
 
-    <p id="pre-sin-agrandar" class="exp__nota" hidden>La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica.</p>
+    <p id="vp-sin-agrandar" class="exp__nota" hidden>La muestra no incluye «Mejorar la resolución (IA)»: al exportar se aplica.</p>
 
-    <div id="pre-aviso" hidden>
-      <p id="pre-aviso-texto" class="exp__estado" role="alert"></p>
+    <div id="vp-aviso" hidden>
+      <p id="vp-aviso-texto" class="exp__estado" role="alert"></p>
       <p class="exp__nota">El tramo tiene efectos de inteligencia artificial, que se calculan cuadro por cuadro. El tiempo es aproximado.</p>
       <div class="exp__pie">
-        <button id="pre-no" class="boton" type="button">Cancelar</button>
-        <button id="pre-seguir" class="boton boton--primario" type="button">Armar igual</button>
+        <button id="vp-no" class="boton" type="button">Cancelar</button>
+        <button id="vp-seguir" class="boton boton--primario" type="button">Armar igual</button>
       </div>
     </div>
 
-    <div id="pre-armando">
-      <p id="pre-estado" class="exp__estado" role="status">Armando la vista previa…</p>
-      <div class="exp__riel" aria-hidden="true"><span id="pre-barra"></span></div>
+    <div id="vp-armando">
+      <p id="vp-estado" class="exp__estado" role="status">Armando la vista previa…</p>
+      <div class="exp__riel" aria-hidden="true"><span id="vp-barra"></span></div>
       <p class="exp__nota">Son unos segundos desde donde está el cursor, con los efectos, las transiciones y los subtítulos como van a salir. No guarda nada.</p>
       <div class="exp__pie">
-        <button id="pre-cancelar" class="boton" type="button">Cancelar</button>
+        <button id="vp-cancelar" class="boton" type="button">Cancelar</button>
       </div>
     </div>
 
-    <div id="pre-lista" hidden>
-      <video id="pre-video" controls playsinline preload="auto"></video>
+    <div id="vp-lista" hidden>
+      <video id="vp-video" controls playsinline preload="auto"></video>
       <p class="exp__nota">El tramo se repite solo. Acá se ve en calidad reducida: el archivo exportado se ve mejor.</p>
       <div class="exp__pie">
-        <button id="pre-repetir" class="boton" type="button">Ver otra vez</button>
-        <button id="pre-cerrar" class="boton boton--primario" type="button">Cerrar</button>
+        <button id="vp-repetir" class="boton" type="button">Ver otra vez</button>
+        <button id="vp-cerrar" class="boton boton--primario" type="button">Cerrar</button>
       </div>
     </div>
 
-    <div id="pre-fallo" hidden>
-      <p id="pre-fallo-texto" class="exp__estado" role="alert"></p>
+    <div id="vp-fallo" hidden>
+      <p id="vp-fallo-texto" class="exp__estado" role="alert"></p>
       <div class="exp__pie">
-        <button id="pre-fallo-cerrar" class="boton boton--primario" type="button">Cerrar</button>
+        <button id="vp-fallo-cerrar" class="boton boton--primario" type="button">Cerrar</button>
       </div>
     </div>
   </form>

@@ -4,7 +4,7 @@
  * Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
  */
 /* ============================================================
-   Moviola — «Cómo queda»
+   Moviola — «Vista previa»
    La vista previa corta: unos segundos desde el cursor, armados por el exportador de verdad (motor/previa.py), así que
    se ven los efectos, las transiciones, los subtítulos y los fundidos como van a salir. No guarda nada.
    Se carga después de exportar.js y usa su estado (S, llamar, avisar, tiempoDe, pausar).
@@ -14,23 +14,23 @@
 const pv = {
   boton:    $('btn-previa'),
   dlg:      $('dlg-previa'),
-  armando:  $('pre-armando'),
-  lista:    $('pre-lista'),
-  fallo:    $('pre-fallo'),
-  aviso:    $('pre-aviso'),
-  sinAgrandar: $('pre-sin-agrandar'),
-  avisoTexto: $('pre-aviso-texto'),
-  seguir:   $('pre-seguir'),
-  no:       $('pre-no'),
+  armando:  $('vp-armando'),
+  lista:    $('vp-lista'),
+  fallo:    $('vp-fallo'),
+  aviso:    $('vp-aviso'),
+  sinAgrandar: $('vp-sin-agrandar'),
+  avisoTexto: $('vp-aviso-texto'),
+  seguir:   $('vp-seguir'),
+  no:       $('vp-no'),
   momento: 0,
-  estado:   $('pre-estado'),
-  barra:    $('pre-barra'),
-  cancelar: $('pre-cancelar'),
-  video:    $('pre-video'),
-  repetir:  $('pre-repetir'),
-  cerrar:   $('pre-cerrar'),
-  falloTexto: $('pre-fallo-texto'),
-  falloCerrar: $('pre-fallo-cerrar'),
+  estado:   $('vp-estado'),
+  barra:    $('vp-barra'),
+  cancelar: $('vp-cancelar'),
+  video:    $('vp-video'),
+  repetir:  $('vp-repetir'),
+  cerrar:   $('vp-cerrar'),
+  falloTexto: $('vp-fallo-texto'),
+  falloCerrar: $('vp-fallo-cerrar'),
   temporizador: 0,
   rutaAlAbrir: null,
   desde: 0,
@@ -156,7 +156,11 @@ pv.repetir.addEventListener('click', previaVolver);
 pv.cerrar.addEventListener('click', previaCerrar);
 pv.falloCerrar.addEventListener('click', previaCerrar);
 pv.dlg.addEventListener('cancel', (e) => { if (!pv.armando.hidden) { e.preventDefault(); previaCancelar(); } });
-pv.dlg.addEventListener('close', () => { clearTimeout(pv.temporizador); pv.temporizador = 0; pv.generacion += 1; previaDetenerVideo(); });
+// El aviso de «se cerró» puede llegar tarde, con el cuadro ya abierto de nuevo: ahí no tiene que cortar el sondeo de la vista nueva
+pv.dlg.addEventListener('close', () => {
+  if (pv.dlg.open) return;
+  clearTimeout(pv.temporizador); pv.temporizador = 0; pv.generacion += 1; previaDetenerVideo();
+});
 
 // Con el cuadro abierto, ninguna tecla llega a los atajos del visor y la edición (Espacio, flechas, S...); el video tiene los suyos
 window.addEventListener('keydown', (e) => {

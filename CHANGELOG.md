@@ -6,14 +6,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [1.6.0] - 2026-12-22
 
-Claves con curvas, «Cómo queda», reverberación y efectos de sonido vintage.
+Claves con curvas, «Vista previa», reverberación y efectos de sonido vintage.
 
 ### Agregado
 - **Claves con curvas.** Entre una clave y la siguiente el valor ya no va solo en línea recta: con la línea roja sobre una clave se elige
   «Suave al empezar», «Suave al terminar», «Suave en las dos puntas» o «Resorte» (se pasa un poco y vuelve, sin salirse del tope del ajuste).
   La curva se ve dibujada en la fila de claves del clip, en la vista previa y sale igual al exportar. **Un proyecto que usa curvas no se abre en
   Moviola 1.5 o anterior**; los que no las usan se siguen abriendo.
-- **«Cómo queda»: una vista previa corta del resultado de verdad.** Un botón arriba (o la tecla P) arma unos 5 segundos desde el cursor con el exportador real,
+- **«Vista previa»: una muestra corta del resultado de verdad.** Un botón arriba (o la tecla P) arma unos 5 segundos desde el cursor con el exportador real,
   así que se ven los efectos, las transiciones, los fundidos y los subtítulos como van a salir, sin exportar todo. Se puede cancelar y no guarda nada.
   Si el tramo tiene efectos de inteligencia artificial, antes avisa cuánto puede tardar (se ajusta con lo que tarda cada computadora).
   «Mejorar la resolución (IA)» no va en la muestra: el cuadro lo dice y al exportar se aplica.
