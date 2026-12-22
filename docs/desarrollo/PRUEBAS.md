@@ -32,15 +32,17 @@ La suite completa tarda unos 40 minutos en la PC de desarrollo y 45 en una máqu
 
 ## Dónde se corre
 
-| Sistema | Qué se corre | Quién | Estado al 14 de diciembre de 2026 |
+| Sistema | Qué se corre | Quién | Estado al 22 de diciembre de 2026 (1.6.0) |
 | --- | --- | --- | --- |
-| Windows 11 | La suite completa y las de Fotos | A mano, en la PC de desarrollo | 88 de 91, y 12 de 12, con los arreglos de la auditoría. Las tres que fallan están abajo |
-| Linux (Ubuntu 24.04) | La suite sin la portátil ni el instalador, y las de Fotos | A mano, en la auditoría | Al 20 de diciembre de 2026, sobre `e46f9db` (1.5.6) con el arreglo de las pruebas que dependían de Windows: 103 de 106 (fallan `prueba_edicion_app` y `prueba_imagen`, que están abajo, y una vez `prueba_selector_app`, que sola pasa siempre); `prueba_descarga_android` se saltea. Las de Fotos, 12 de 12 sobre `e46f9db` |
-| Android 10 y 14 (emulador) | Armar el APK, abrir, editar, exportar, subtitular | GitHub Actions, en cada subida a `android` e `integracion` | En verde en `acc05a4` |
+| Windows 11 | La suite completa y las de Fotos | A mano, en la PC de desarrollo | Sobre `e325409`: 114 sin fallas (`prueba_descarga_android` se saltea) y 12 de 12 de Fotos. Una corrida anterior del mismo commit falló en `prueba_previa_app`. Sobre `59b0849`, el publicado, solo las pruebas relacionadas con la vista previa, por decisión de Diego |
+| Linux (Ubuntu 24.04) | La suite sin la portátil ni el instalador, y las de Fotos | A mano, en la auditoría | Sobre `e325409`: 110 de 112 (falla `prueba_modelos_app`, abajo; `prueba_descarga_android` se saltea y corrida aparte pasa) y 12 de 12 de Fotos. Sobre `59b0849`, solo las 13 relacionadas con la vista previa, sin fallas |
+| Android 10 y 14 (emulador) | Armar el APK, abrir, editar, exportar, subtitular | GitHub Actions, en cada subida a `android` e `integracion` | En verde en `59b0849` |
 | Android 10 y 14 (emulador), la página | `android/probar_webview.py`: dentro del WebView de la app, con toques: el selector con sus miniaturas, elegir un video y reproducirlo; con capturas | GitHub Actions, después de la anterior | Nueva: todavía no corrió ahí, y hasta que pase una vez avisa pero no frena |
 | Un teléfono de verdad | Prueba manual con la lista del plan | Diego, en un Poco X7 (Android 16) | Parcial: ver `ANDROID.md` |
 
 GitHub Actions no corre la suite de escritorio. Lo que pasa en Windows y en Linux se sabe solo cuando alguien la corre.
+
+La descarga de YouTube de verdad se probó a mano con la 1.6.0 publicada, en Windows, Linux y el teléfono, con títulos que tenían la barra «|» y letras con acento: anduvo en los tres. Con emoji no se probó.
 
 ## Lo que las pruebas no cubren
 
@@ -58,7 +60,7 @@ GitHub Actions no corre la suite de escritorio. Lo que pasa en Windows y en Linu
 
 | Problema | Detalle |
 | --- | --- |
-| Dos pruebas fallan en Linux | Eran doce (trece hasta que `prueba_adaptable_app` empezó a pasar); diez dependían de Windows sin decirlo (el Bloc de notas, el Explorador, PowerShell, d3d11va, Media Foundation, las letras instaladas) y ahora comparan con lo que corresponde a cada sistema o saltean esa parte diciendo por qué. Quedan `prueba_imagen` (estabilizar deja el 27 % del temblor con FFmpeg 6.1 y el tope es 25 %: hay que decidir el tope mirando cuánto da en Windows) y `prueba_edicion_app`, con dos comprobaciones que en la máquina de la auditoría muestran algo del programa y no de la prueba: el audio extra no suena en la vista previa de WebKitGTK cuando el arranque tuvo que mover el video (el `<audio>` arranca fuera del clic y WebKit lo rechaza), y la primera reproducción después de saltar lejos se queda esperando y termina al final sin mostrarse. Falta confirmarlas en un Linux con pantalla y sonido |
+| Una prueba falla en Linux | `prueba_modelos_app` («la barra avanza (y se ve)»), por la placa de video emulada de la máquina de la auditoría: con `WEBKIT_DISABLE_COMPOSITING_MODE=1` pasa |
 | Las pruebas de ventana miden en píxeles CSS | `pruebas/ventana_css.py` (`poner`) deja la ventana de modo que la página mida lo pedido. `window.resize` de pywebview trabaja en píxeles físicos y con el marco: en una pantalla al 125 %, pedir 390 × 844 daba una página de 300 × 644 y `prueba_adaptable_app`, `prueba_acerca_app` y `prueba_selector_app` probaban pantallas más angostas de lo que decían. Toda prueba nueva que achique la ventana tiene que usar `poner` |
 | Una se saltea entera cuando falta `yt_dlp` | `prueba_descarga_android`. El corredor la lista aparte como `SALTEADA` («SIN FALLAS; SALTEADAS (no corrieron): …»), no como falla; una que pasa saltando una parte sale como «OK (1 parte salteada)». Lo prueba `prueba_corredor` |
 | Las que miden tiempo | `prueba_tiempo_app` y dos comprobaciones de `prueba_edicion_app` esperaban un tiempo fijo y fallaban a veces en máquinas lentas. Ahora esperan a que pase lo que tiene que pasar y comparan cursor y video tomados en el mismo instante. Una prueba de ventana nueva no tiene que usar `time.sleep` para dar por sentado dónde va la reproducción. `prueba_selector_app` falló una vez en una corrida completa de Linux (la lista de «Guardar como» vacía) y no se pudo repetir |
