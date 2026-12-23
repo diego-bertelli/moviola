@@ -330,6 +330,32 @@ def _correr(w):
     w.evaluate_js("pausar()")
     time.sleep(0.7)
     ok(js(w, "[...previa.extras.values()].every(a => a.paused)"), "al pausar se detiene")
+    # A otra velocidad la musica se tiene que escuchar a esa velocidad. Antes el visor la hacia sonar siempre a la normal (y desde
+    # otro punto): se oia corrida respecto de lo que salia al exportar.
+    w.evaluate_js("operar('velocidad', [S.proy.pistas.find(p => p.id === 'A2').clips[0].grupo, 2, true, 'repetir'])")
+    ok(esperar(w, "S.proy.pistas.find(p => p.id === 'A2').clips[0].velocidad === 2", 10), "(la musica, al doble de velocidad)")
+    time.sleep(0.6)
+    ir_a(w, 75)                                          # segundo 2,5: medio segundo adentro de la musica
+    if con_clic and puede_sonar:
+        b = js(w, "(() => { const r = document.getElementById('btn-play').getBoundingClientRect(); return {x: window.screenX + r.left + r.width / 2, y: window.screenY + (window.outerHeight - window.innerHeight) + r.top + r.height / 2}; })()")
+        subprocess.run(["xdotool", "mousemove", str(int(b["x"])), str(int(b["y"])), "click", "1"])
+        puede_sonar = esperar(w, "S.reproduciendo", 5)
+    if not con_clic or not puede_sonar:
+        w.evaluate_js("reproducir()")
+    time.sleep(1.2)
+    e = js(w, """(() => { const c = S.proy.pistas.find(p => p.id === 'A2').clips[0]; const a = previa.extras.get(c.id);
+                   return a ? {pausado: a.paused, velocidad: a.playbackRate, t: a.currentTime, linea: tiempoDe(S.cuadro), inicio: c.inicio, desde: c.desde} : null; })()""")
+    w.evaluate_js("pausar()")
+    time.sleep(0.7)
+    if puede_sonar:
+        ok(e is not None and e["pausado"] is False and e["velocidad"] == 2, "a otra velocidad, el audio extra suena a esa velocidad", str(e))
+        # por cada segundo de la linea de tiempo, dos del archivo (a velocidad normal seria uno: quedaria a mas de un segundo)
+        ok(e is not None and abs(e["t"] - (e["desde"] + (e["linea"] - e["inicio"]) * 2)) < 1.0, "y va por el punto del archivo que corresponde: el doble de lo que avanzo la linea", str(e))
+    else:
+        print("  SALTEADA  a otra velocidad, el audio extra suena a esa velocidad (hace falta un clic de verdad y no esta xdotool)")
+    w.evaluate_js("llamar('editar_deshacer').then(r => aplicarProyecto(r.proyecto))")
+    ok(esperar(w, "S.proy.pistas.find(p => p.id === 'A2').clips[0].velocidad === 1", 10), "(deshacer: la musica, a velocidad normal)")
+    time.sleep(0.5)
     w.evaluate_js("llamar('editar_deshacer').then(r => aplicarProyecto(r.proyecto))")
     time.sleep(0.8)
     ok(js(w, "document.querySelectorAll('.pista-extra').length") == 0, "al deshacer el audio extra desaparece el carril")

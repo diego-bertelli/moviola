@@ -1259,7 +1259,10 @@ function previaTick(tl) {
       if (activo) {
         a.volume = clamp01(valorAnimado(c, c, 'volumen', tl, c.volumen) * gananciaFundido(c, tl));
         if (a.paused) {
-          try { a.currentTime = c.desde + (tl - c.inicio); } catch (e) { /* todavia no cargo */ }
+          const v = c.velocidad || 1;
+          try { a.currentTime = c.desde + (tl - c.inicio) * v; } catch (e) { /* todavia no cargo */ }
+          // con otra velocidad, a esa velocidad (antes sonaba a la normal y se corría respecto de lo exportado)
+          try { a.playbackRate = v; a.preservesPitch = c.mantener_tono !== false; } catch (e) { /* una velocidad que este WebView no admite: suena a la normal */ }
           a.play().catch(() => {});
         }
       } else if (!a.paused) {
