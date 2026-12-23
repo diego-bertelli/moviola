@@ -119,6 +119,7 @@
         <div id="objetos-visor"></div>
         <div id="logos-visor"></div>
         <div id="fundido-visor" aria-hidden="true"></div>
+        <div id="capas-visor"></div>         <!-- lo que hay en las pistas de video de arriba, encima de la imagen de la principal (capas.js) -->
         <p data-sin-traducir id="subtitulo-visor" aria-hidden="true" hidden></p>
         <div id="preparando" role="status" hidden>
           <span id="preparando-texto">Preparando la reproducción…</span>
@@ -229,6 +230,11 @@
     <p id="props-vacio" class="props__vacio">Elegí un clip con un clic en la línea de tiempo para ver y cambiar sus propiedades.</p>
     <div id="inspector" hidden>
       <p class="inspector__titulo" id="inspector-titulo">Clip</p>
+      <!-- un video puesto encima de otro (2.0): a pantalla completa o en un recuadro. La arma capas.js con lo que dice el motor -->
+      <details class="sec solo-clip" id="sec-capa" open hidden>
+        <summary>Lugar en la imagen</summary>
+        <div class="sec__cuerpo" id="capa-cuerpo"></div>
+      </details>
       <details class="sec solo-clip" id="sec-fundidos" open>
         <summary>Fundidos</summary>
         <div class="sec__cuerpo">
@@ -288,6 +294,8 @@
         <div class="sec__cuerpo">
           <button id="btn-mover-antes" class="herr herr--ancho" type="button" title="Poner este clip antes del anterior (cambia el orden de los videos)">◀ Mover antes</button>
           <button id="btn-mover-despues" class="herr herr--ancho" type="button" title="Poner este clip después del siguiente (cambia el orden de los videos)">Mover después ▶</button>
+          <button id="btn-subir-pista" class="herr herr--ancho" type="button" hidden title="Pasar este clip a la pista de video de más arriba: tapa a lo que haya en la otra">▲ Subir de pista</button>
+          <button id="btn-bajar-pista" class="herr herr--ancho" type="button" hidden title="Pasar este clip a la pista de video de abajo: lo que haya en la otra lo tapa">▼ Bajar de pista</button>
         </div>
       </details>
       <details class="sec solo-clip" id="sec-enlace" open>
@@ -373,6 +381,8 @@
   <div id="lt-desplazador">
   <div id="carriles">
     <canvas id="regla" height="18" aria-hidden="true"></canvas>
+    <!-- las pistas de video de arriba (2.0): un carril por pista, el de más arriba tapa a los demás. Los arma edicion.js -->
+    <div id="arriba" hidden></div>
     <div class="pelicula">
       <div class="perf" aria-hidden="true"></div>
       <div id="tira" data-carril="V1"></div>
@@ -1055,6 +1065,7 @@
 <script src="efectos.js"></script>
 <script src="animacion.js"></script>     <!-- las animaciones Lottie: dibujarlas en el visor y, antes de exportar, cuadro por cuadro -->
 <script src="objetos.js"></script>
+<script src="capas.js"></script>        <!-- un video encima de otro: las capas en el visor y su «lugar en la imagen» -->
 <script src="pestanas.js"></script>
 <script src="franja.js"></script>
 <script src="fotos.js"></script>

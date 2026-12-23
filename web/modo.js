@@ -112,6 +112,7 @@
   async function editarEnFotos() {
     if (!S.proy || S.soloAudio) return;
     const n = S.cuadro;
+    if (esCuadroNegro(n)) { avisar('Acá la pista principal ya terminó: no hay un cuadro para abrir en Fotos.', 'ojo'); return; }
     const fid = fidDe(n) || S.fidPrincipal;
     const fuente = S.proy.fuentes && S.proy.fuentes[fid];
     if (fuente && fuente.foto && fuente.foto.ruta) { await abrirFoto(fuente.foto.ruta); return; }

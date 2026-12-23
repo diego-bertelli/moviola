@@ -8,7 +8,8 @@
    - Zoom y desplazamiento: el lienzo (#carriles) se hace mas ancho dentro de un contenedor que se desplaza; todo lo que ya se dibujaba
      «como fraccion del ancho» (miniaturas, espectro, cursor, marcas) sigue andando igual. Regla de tiempo arriba. Ctrl + rueda, + / - / 0.
    - Arrastrar un clip de video (con su audio) lo cambia de lugar entre los demas (mover_grupo); un audio suelto, la musica, se mueve a
-     donde se suelte (mover_clip).
+     donde se suelte (mover_clip). Un video puesto ENCIMA (pistas «Video 2» y «Video 3») tambien se mueve a donde se suelte, con su
+     audio, y ademas de carril: soltarlo sobre el otro carril de arriba lo pasa a esa pista.
    - Tirar de los bordes de un clip lo recorta o lo estira (recortar_borde): el bloque principal corre lo que sigue; un audio suelto no.
    - Iman: los bordes se pegan al cursor, a las marcas de entrada y salida y a los bordes de los demas clips (Alt lo apaga mientras se arrastra).
      Si no hay nada de eso cerca, a las marcas de ritmo de la musica (ritmo.js); con el iman prendido, tambien el cursor se pega a ellas.
@@ -251,6 +252,7 @@ function golpe(e) {
 
 function esBloquePrincipal(grupo) {
   const g = clipsDelGrupo(grupo);
+  if (g.some((x) => esPistaDeArriba(x.pista))) return false;       // un video de encima es suelto, aunque lleve su audio enlazado
   return g.length > 1 || g.some((x) => x.pista.id === 'V1');
 }
 
@@ -296,6 +298,52 @@ function filasDelGrupo(grupo) {
   const top = Math.min(...filas.map((f) => f.top));
   const bajo = Math.max(...filas.map((f) => f.top + f.alto));
   return { top, alto: bajo - top };
+}
+
+/** Las filas donde dibujar lo que se arrastra. El bloque principal (video y audio, uno debajo del otro) es una sola caja; un video
+ *  de encima y su audio estan en carriles separados (entre los dos queda la pelicula): una caja por carril. */
+function cajasDelGrupo(grupo) {
+  if (!esGrupoDeArriba(grupo)) return [filasDelGrupo(grupo)];
+  return clipsDelGrupo(grupo).map((x) => filaDe(x.pista.id)).filter(Boolean).map((f) => ({ top: f.top, alto: f.alto }));
+}
+
+/* ---------- los carriles de arriba como destino de un arrastre ---------- */
+/** Cuantas pistas de video se pueden armar en este sistema (3 en la computadora, 2 en el telefono): lo dice el motor (efectos_catalogo). */
+function topeDePistasDeVideo() { return (typeof fx !== 'undefined' && fx.pistasDeVideo) || 3; }
+
+/** Mientras se arrastra un video de encima se muestran, vacios, los carriles de arriba que todavia no existen y se pueden crear. */
+function mostrarCarrilesDestino(si) {
+  const zona = $('arriba');
+  if (!zona) return;
+  zona.querySelectorAll('.pista-arriba--destino').forEach((d) => d.remove());
+  if (!si) { zona.hidden = !zona.querySelector('.pista-arriba'); return; }
+  const posibles = ['V3', 'V2'].filter((id) => Number(id.slice(1)) <= topeDePistasDeVideo());        // de arriba hacia abajo, como se ven
+  posibles.forEach((id) => {
+    if (zona.querySelector('.pista-arriba[data-carril="' + id + '"]')) return;
+    const d = document.createElement('div');
+    d.className = 'pista-arriba pista-arriba--destino';
+    d.dataset.carril = id;
+    const r = document.createElement('span');
+    r.className = 'carril__rotulo';
+    r.textContent = nombreDePista(id);
+    d.appendChild(r);
+    // V3 va arriba de todo; V2, debajo de V3 si esta
+    const v3 = zona.querySelector('.pista-arriba[data-carril="V3"]');
+    if (id === 'V3') zona.insertBefore(d, zona.firstChild);
+    else zona.insertBefore(d, v3 ? v3.nextSibling : zona.firstChild);
+  });
+  zona.hidden = false;
+}
+
+/** El carril de arriba que esta bajo el puntero (su id), o null. */
+function carrilDeArribaEn(clientY) {
+  const zona = $('arriba');
+  if (!zona) return null;
+  for (const d of zona.querySelectorAll('.pista-arriba')) {
+    const r = d.getBoundingClientRect();
+    if (clientY >= r.top && clientY <= r.bottom) return d.dataset.carril;
+  }
+  return null;
 }
 
 /* ============================================================
@@ -376,7 +424,9 @@ lt.desp.addEventListener('pointermove', (e) => {
       lt.pendiente = null;
       S.arrastrando = false;                                    // ya no es arrastrar el cursor
       el.carriles.classList.remove('arrastrando');
-      lt.drag = { tipo: p.bloque ? 'mover-bloque' : 'mover-audio', grupo: p.grupo, clip: p.clip, id: e.pointerId, x0: p.x0, nuevo: null, pegado: null };
+      const arriba = esGrupoDeArriba(p.grupo);
+      lt.drag = { tipo: p.bloque ? 'mover-bloque' : (arriba ? 'mover-arriba' : 'mover-audio'), grupo: p.grupo, clip: p.clip, id: e.pointerId, x0: p.x0, nuevo: null, pegado: null };
+      if (arriba && !TACTIL) mostrarCarrilesDestino(true);         // con el dedo no se cambia de carril arrastrando: estan los botones del panel
       document.body.classList.add('lt-arrastrando');
     }
   }
@@ -405,6 +455,7 @@ function terminarPuntero(e, cancelado) {
   el.carriles.classList.remove('arrastrando');
   const hecho = !cancelado && d.nuevo != null;
   limpiarFantasma();
+  mostrarCarrilesDestino(false);
   if (hecho) confirmarArrastre(d);
 }
 lt.desp.addEventListener('pointerup', (e) => terminarPuntero(e, false), true);
@@ -417,6 +468,7 @@ function cancelarArrastre() {
   document.body.classList.remove('lt-arrastrando');
   if (d) { try { lt.desp.releasePointerCapture(d.id); } catch (err) { /* nada */ } }
   limpiarFantasma();
+  mostrarCarrilesDestino(false);
 }
 
 /* ============================================================
@@ -434,6 +486,7 @@ function moverArrastre(e) {
   limpiarFantasma();
   if (d.tipo === 'borde') return moverBorde(e, d);
   if (d.tipo === 'mover-bloque') return moverBloque(e, d);
+  if (d.tipo === 'mover-arriba') return moverArriba(e, d);
   return moverAudio(e, d);
 }
 
@@ -445,16 +498,17 @@ function moverBorde(e, d) {
   const actual = d.lado === 'fin' ? finClip(clip) : clip.inicio;
   const p = pegar(tDeX(e.clientX), puntosIman(d.grupo), e.altKey);
   let t = Math.min(Math.max(p.t, lo), hi);
-  const filas = filasDelGrupo(d.grupo);
   const xa = pxDe(actual), xn = pxDe(t);
   const cambio = t - actual;
   d.nuevo = Math.abs(cambio) < 1e-4 ? null : t;
-  const caja = crearCaja('lt__recorte ' + (cambio < 0 ? 'lt__recorte--saca' : 'lt__recorte--suma'), Math.min(xa, xn), filas.top, Math.abs(xn - xa), filas.alto, '');
-  caja.setAttribute('data-texto', (cambio >= 0 ? '+' : '−') + comaLt(Math.abs(cambio), 2) + ' s');
-  crearCaja('lt__borde-nuevo', xn - 1, filas.top - 2, 2, filas.alto + 4, '');
-  mostrarGuia(p.pegado != null && Math.abs(p.pegado - t) < 1e-6 ? t : null);
   const estiraTope = (t <= lo + 1e-6 && cambio < 0) || (t >= hi - 1e-6 && cambio > 0);
-  caja.setAttribute('data-tope', estiraTope ? 'sí' : 'no');
+  cajasDelGrupo(d.grupo).forEach((filas, i) => {
+    const caja = crearCaja('lt__recorte ' + (cambio < 0 ? 'lt__recorte--saca' : 'lt__recorte--suma'), Math.min(xa, xn), filas.top, Math.abs(xn - xa), filas.alto, '');
+    if (i === 0) caja.setAttribute('data-texto', (cambio >= 0 ? '+' : '−') + comaLt(Math.abs(cambio), 2) + ' s');
+    caja.setAttribute('data-tope', estiraTope ? 'sí' : 'no');
+    crearCaja('lt__borde-nuevo', xn - 1, filas.top - 2, 2, filas.alto + 4, '');
+  });
+  mostrarGuia(p.pegado != null && Math.abs(p.pegado - t) < 1e-6 ? t : null);
 }
 
 /** Los bordes entre clips de V1 a los que puede ir un clip: el principio, el final y el inicio de cada clip. Devuelve {todos, propios}: `propios`
@@ -504,6 +558,35 @@ function moverAudio(e, d) {
   mostrarGuia(guia);
 }
 
+/** Un video de encima (con su audio enlazado, si lo tiene) va a donde se suelte, como la musica, y ademas cambia de carril si se
+ *  lo suelta sobre otro de los de arriba. El motor dice que no si pisa a otro clip de esa pista. */
+function moverArriba(e, d) {
+  const v = clipsDelGrupo(d.grupo).find((x) => esPistaDeArriba(x.pista));
+  if (!v) { cancelarArrastre(); return; }
+  const clip = v.clip;
+  const largo = largoClip(clip);
+  const bruto = Math.max(0, clip.inicio + (e.clientX - d.x0) / Math.max(pxPorSeg(), 1e-6));
+  const puntos = puntosIman(d.grupo);
+  const pa = pegar(bruto, puntos, e.altKey), pb = pegar(bruto + largo, puntos, e.altKey);
+  if (pa.pegado != null && pb.pegado != null && pa.ritmo !== pb.ritmo) { if (pa.ritmo) pa.pegado = null; else pb.pegado = null; }
+  let t = bruto, guia = null;
+  if (pa.pegado != null && (pb.pegado == null || Math.abs(pa.t - bruto) <= Math.abs(pb.t - (bruto + largo)))) { t = pa.t; guia = pa.pegado; }
+  else if (pb.pegado != null) { t = pb.t - largo; guia = pb.pegado; }
+  t = Math.max(0, t);
+  const sobre = TACTIL ? null : carrilDeArribaEn(e.clientY);
+  const destino = sobre || v.pista.id;
+  d.pista = destino === v.pista.id ? null : destino;
+  d.clipVideo = clip.id;
+  d.nuevo = (Math.abs(t - clip.inicio) < 1e-4 && !d.pista) ? null : t;
+  $('arriba').querySelectorAll('.pista-arriba--destino').forEach((n) => n.classList.toggle('pista-arriba--sobre', n.dataset.carril === destino));
+  // la caja del video, en el carril al que va; y la de su audio, en el suyo
+  clipsDelGrupo(d.grupo).forEach((x) => {
+    const fila = filaDe(x.pista === v.pista ? destino : x.pista.id);
+    if (fila) crearCaja('lt__fantasma', pxDe(t), fila.top, pxDe(t + largo) - pxDe(t), fila.alto, '');
+  });
+  mostrarGuia(guia);
+}
+
 /* ============================================================
    arrastrar: soltar
    ============================================================ */
@@ -511,6 +594,7 @@ async function confirmarArrastre(d) {
   let r = null;
   if (d.tipo === 'borde') r = await operar('recortar_borde', [d.grupo, d.lado, Math.round(d.nuevo * 1000) / 1000]);
   else if (d.tipo === 'mover-bloque') r = await operar('mover_grupo', [d.grupo, Math.round(d.nuevo * 1000) / 1000]);
+  else if (d.tipo === 'mover-arriba') r = await operar('mover_clip', d.pista ? [d.clipVideo, Math.round(d.nuevo * 1000) / 1000, d.pista] : [d.clipVideo, Math.round(d.nuevo * 1000) / 1000]);
   else r = await operar('mover_clip', [d.clip.id, Math.round(d.nuevo * 1000) / 1000]);
   if (r && d.tipo === 'borde') {
     const res = r.resultado || {};

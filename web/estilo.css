@@ -67,6 +67,7 @@
   --alto-tira: 62px;
   --alto-onda: 78px;
   --alto-onda-extra: 52px;
+  --alto-arriba: 40px;
   --alto-perf: 8px;
 }
 
@@ -1121,7 +1122,7 @@ select { color-scheme: dark; }
 /* ============ ventanas chicas ============ */
 /* Ventana baja: la línea de tiempo no se negocia, así que lo que se achica es todo lo demás. */
 @media (max-height: 720px) {
-  :root { --alto-tira: 50px; --alto-onda: 60px; }
+  :root { --alto-tira: 50px; --alto-onda: 60px; --alto-arriba: 34px; }
   #barra { min-height: 48px; }
   #espacio { padding-top: 10px; gap: 10px; }
   #zona-tiempo { margin-top: 8px; padding: 10px; }
@@ -1614,7 +1615,7 @@ dialog[open] { max-height: 94vh; max-height: 94dvh; }
   #bienvenida { max-width: min(680px, calc(100% - 24px)); }
 }
 @media (min-height: 940px) {
-  :root { --alto-tira: 74px; --alto-onda: 92px; --alto-onda-extra: 60px; }
+  :root { --alto-tira: 74px; --alto-onda: 92px; --alto-onda-extra: 60px; --alto-arriba: 46px; }
 }
 
 /* el encabezado: de a poco se saca lo que no es imprescindible, y si igual no entra pasa a dos filas */
@@ -1631,7 +1632,7 @@ dialog[open] { max-height: 94vh; max-height: 94dvh; }
 
 /* apaisado bajo (celular de costado, ventanas muy bajas) */
 @media (max-height: 560px) and (min-width: 1001px) {
-  :root { --alto-tira: 40px; --alto-onda: 44px; --alto-onda-extra: 34px; }
+  :root { --alto-tira: 40px; --alto-onda: 44px; --alto-onda-extra: 34px; --alto-arriba: 28px; }
   #barra { min-height: 40px; height: auto; padding-top: 3px; padding-bottom: 3px; }
   .marca__palabra { height: 30px; }
   .marca__logo { width: 26px; height: 26px; }
@@ -1899,3 +1900,44 @@ body.modo-fotos #barra .acel, body.modo-fotos #btn-presets, body.modo-fotos #met
     background: linear-gradient(to right, transparent, var(--panel) 70%);
   }
 }
+
+/* ============ un video encima de otro (2.0): las pistas «Video 2» y «Video 3» ============ */
+/* los carriles, encima de la película: el de más arriba es la pista que tapa a las demás */
+#arriba { display: flex; flex-direction: column; }
+#arriba[hidden] { display: none; }
+.pista-arriba + .pista-arriba { margin-top: 6px; }      /* con margen y no con «gap»: un WebView viejo (Chrome 74) no separa con «gap» en una columna flexible */
+.pista-arriba {
+  position: relative;
+  height: var(--alto-arriba);
+  flex: 0 0 auto;
+  background: var(--pelicula);
+  border-radius: 9px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--borde);
+}
+/* el carril que todavía no existe y al que se puede llevar el clip que se arrastra */
+.pista-arriba--destino { background: transparent; box-shadow: none; outline: 2px dashed var(--borde-fuerte); outline-offset: -2px; }
+.pista-arriba--destino.pista-arriba--sobre { outline-color: var(--menta); }
+.clip--arriba { border-radius: 5px; }
+.clip__recuadro {
+  position: absolute;
+  left: 6px;
+  bottom: 3px;
+  z-index: 2;
+  font-size: 11px;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 1px 2px #000, 0 0 4px #000;
+  pointer-events: none;
+}
+.lt__recorte:not([data-texto])::after { display: none; }      /* el recorte de un video de encima dibuja una caja por carril: el cartel va en una sola */
+/* lo que hay en las pistas de arriba, en el visor: encima de la imagen (y de su fundido), debajo de los subtítulos */
+#capas-visor { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 1; pointer-events: none; overflow: hidden; }      /* sin «inset»: Chrome 74 no lo entiende y la caja quedaría de 0 x 0 */
+.capa-visor { position: absolute; overflow: hidden; pointer-events: auto; user-select: none; touch-action: none; }
+.capa-visor[hidden] { display: none; }
+.capa-visor > img, .capa-visor > video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; max-width: none; display: block; object-fit: cover; pointer-events: none; }
+.capa-visor > img[hidden], .capa-visor > video[hidden] { display: none; }
+.capa-visor > img:not([src]) { visibility: hidden; }
+.capa-visor--recuadro { cursor: grab; }
+.capa-visor--recuadro:hover, .capa-visor--sel.capa-visor--recuadro { outline: 1px dashed var(--coral); outline-offset: 2px; }
+.capa-visor--arrastrando { cursor: grabbing; outline: 1px solid var(--coral); outline-offset: 2px; }

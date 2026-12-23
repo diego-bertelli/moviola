@@ -124,7 +124,7 @@ def _correr(w):
     e = js(w, """({items: [...document.querySelectorAll('#medios-lista .medio-item')].map(x => ({n: x.querySelector('.medio__nombre').textContent, meta: x.querySelector('.medio__meta').textContent,
                     mini: x.querySelector('.medio__mini').style.backgroundImage.length > 20, btns: [...x.querySelectorAll('.medio__btn')].map(b => b.dataset.accion + (b.disabled ? '!' : ''))}))})""")
     ok([x["n"] for x in e["items"]] == ["A.mp4", "B.mp4", "C.mp4"] and "320×180" in e["items"][1]["meta"] and "25 fps" in e["items"][1]["meta"] and "24 fps" in e["items"][2]["meta"], "con sus datos propios", str(e["items"]))
-    ok(e["items"][1]["mini"] and e["items"][2]["mini"] and e["items"][1]["btns"] == ["final", "cursor", "quitar"], "con miniatura y los botones para ponerlos en la linea de tiempo", str(e["items"][1]))
+    ok(e["items"][1]["mini"] and e["items"][2]["mini"] and e["items"][1]["btns"] == ["final", "cursor", "encima", "quitar"], "con miniatura y los botones para ponerlos en la linea de tiempo (al final, en el cursor o encima)", str(e["items"][1]))
     ok(js(w, "S.proy.pistas[0].clips.length") == 1 and js(w, "S.proy.sin_guardar") is True, "todavia no estan en la linea de tiempo")
     w.evaluate_js("sumarRutas(%s)" % json.dumps([b]))
     ok(esperar(w, "document.querySelectorAll('#avisos .aviso').length >= 1", 5) and js(w, "document.querySelectorAll('#medios-lista .medio-item').length") == 3, "sumar uno repetido: avisa y no lo duplica")

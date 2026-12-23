@@ -64,10 +64,11 @@ function valorEnClaves(lista, s, fijo, minimo, maximo) {
 const NOMBRE_CURVA = { recta: 'Recta', entra: 'Suave al empezar', sale: 'Suave al terminar', suave: 'Suave en las dos puntas', resorte: 'Resorte' };
 
 /* el rango de un ajuste, para recortar el resorte igual que el motor: [min, max] o [null, null] si no se sabe.
-   dueno: el efecto (tiene tipo y esta en el catalogo) o el clip (su volumen va de 0 a 4) */
+   dueno: el efecto (tiene tipo y esta en el catalogo), el lugar en la imagen de un video de encima (tiene params y no tiene
+   tipo: sus ajustes los manda el motor en fx.capa) o el clip (su volumen va de 0 a 4) */
 function rangoDeAjuste(dueno, id) {
-  if (dueno && dueno.tipo) {
-    const def = typeof fx !== 'undefined' && fx.catalogo ? fx.catalogo[dueno.tipo] : null;
+  if (dueno && (dueno.tipo || dueno.params)) {
+    const def = typeof fx === 'undefined' ? null : (dueno.tipo ? (fx.catalogo ? fx.catalogo[dueno.tipo] : null) : fx.capa);
     const spec = def ? (def.params || []).find((s) => s.id === id) : null;
     return spec && typeof spec.min === 'number' && typeof spec.max === 'number' ? [spec.min, spec.max] : [null, null];
   }
@@ -240,8 +241,8 @@ pintarPosicion = function () {
 };
 
 /* ============================================================
-   Carriles de claves (fase 20): el triángulo de un clip de V1 abre, debajo de la película, un carril por ajuste animado
-   de ese clip y de su audio (efectos y volumen). Cada clave es un rombo: arrastrarlo la cambia de lugar (un solo
+   Carriles de claves (fase 20): el triángulo de un clip de video abre, debajo de la película, un carril por ajuste animado
+   de ese clip y de su audio (efectos y volumen; en un video de encima, también su lugar en la imagen). Cada clave es un rombo: arrastrarlo la cambia de lugar (un solo
    «Deshacer»), un clic lleva la línea roja hasta ella, y con el foco en el rombo las flechas lo corren de a un cuadro y
    Supr lo borra. El valor se sigue cambiando en el panel, con la línea roja sobre la clave.
    ============================================================ */
@@ -268,6 +269,16 @@ function ajustesAnimados(grupo) {
     });
     if (c.claves && c.claves.volumen && c.claves.volumen.length) {
       out.push({ c, eid: '', id: 'volumen', dueno: c, lista: c.claves.volumen, nombre: 'Volumen (' + pista.id + ')', min: 0, max: 4 });
+    }
+    // el lugar en la imagen de un video de encima: se anima como un efecto, con «capa» donde iria su id. Solo las claves que cuentan
+    if (c.capa && typeof clavesCapa === 'function') {
+      const cuentan = clavesCapa(c.capa);
+      Object.keys(cuentan).forEach((k) => {
+        const spec = fx.capa ? (fx.capa.params || []).find((s) => s.id === k) : null;
+        const lista = cuentan[k];
+        out.push({ c, eid: 'capa', id: k, dueno: c.capa, lista, nombre: (spec ? spec.nombre : k) + ' · ' + (fx.capa ? fx.capa.nombre : 'Lugar en la imagen'),
+                   min: spec ? spec.min : Math.min(...lista.map((p) => p[1])), max: spec ? spec.max : Math.max(...lista.map((p) => p[1])) });
+      });
     }
   });
   return out;
@@ -296,7 +307,7 @@ function botonCarrilesClaves(c) {
     kf.abierto = abierto ? null : c.grupo;
     if (kf.abierto) { S.sel = { grupo: c.grupo, clip: c.id }; if (typeof actualizarSeleccion === 'function') actualizarSeleccion(); }
     construirTira();
-    const otro = el.tira.querySelector('.clip[data-clip="' + c.id + '"] .clip__kf-abrir');
+    const otro = el.carriles.querySelector('.clip[data-clip="' + c.id + '"] .clip__kf-abrir');
     if (otro) otro.focus();
   });
   return b;

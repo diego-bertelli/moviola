@@ -7,7 +7,8 @@
    Moviola — panel de medios: varios videos en el mismo proyecto
    La lista de archivos del proyecto (los videos y la musica), con sus miniaturas: "Agregar videos o fotos…" los suma al panel
    (todavia no a la linea de tiempo), y cada uno se pone al final o en el cursor (editar_insertar_fuente: con su audio, y
-   corriendo lo que sigue). Un video que no esta en uso se saca con la ✕.
+   corriendo lo que sigue), o ENCIMA de lo que hay en el cursor (editar_poner_encima: en una pista de video de arriba, sin
+   correr nada). Un video que no esta en uso se saca con la ✕.
    Tambien pide al motor los datos de cada video que aparece en el proyecto (cuadros por segundo, tabla de cuadros, miniaturas,
    espectro, como reproducirlo) y, cuando llegan, vuelve a armar la linea de tiempo: asegurarMedios() lo llama aplicarProyecto().
    Se carga despues de proyectos.js y usa su estado (S, llamar, operar, avisar, aplicarProyecto...).
@@ -182,6 +183,7 @@ function pintarMedios() {
       const listo = !!(m && !m.error);
       boton('Al final', 'final', 'Poner al final de la línea de tiempo (con su audio)', !listo);
       boton('En el cursor', 'cursor', 'Poner en el borde de clip más cercano al cursor; lo que sigue se corre', !listo);
+      boton('Poner encima', 'encima', 'Ponerlo encima de lo que hay en el cursor, en otra pista de video: tapa lo de abajo mientras dura (o va en un recuadro) y no corre nada', !listo);
     } else {
       boton('Al cursor', 'audio', 'Poner este audio en el cursor (en una pista de audio extra)');
     }
@@ -214,12 +216,26 @@ async function accionMedio(f, accion) {
       if (!r || r.error) avisar((r && r.error) || 'No pude poner el audio.', 'ojo');
     });
   }
+  if (accion === 'encima') return ponerEncima(f);
   const t = accion === 'final' ? null : tiempoDe(S.cuadro);
   const r = await operar('insertar_fuente', t === null ? [f.id] : [f.id, Math.round(t * 1000) / 1000]);
   if (!r) return;
   const res = r.resultado || {};
   avisar('Se puso «' + (f.nombre || 'el video') + '» desde los ' + formatoTiempo(res.inicio).replace(/,\d+$/, '') + '. «Deshacer» (Ctrl+Z) lo saca.', 'info');
   if (typeof res.inicio === 'number') irA(cuadroDe(res.inicio + 0.001), ANCHO_NITIDO);
+}
+
+/** «Poner encima»: el video va a una pista de arriba («Video 2», o «Video 3» si ahí pisa a otro), desde el cursor, con su audio
+ *  enlazado. Queda elegido, y el panel pasa a «Clip», que es donde está su lugar en la imagen. */
+async function ponerEncima(f) {
+  const t = Math.round(tiempoDe(S.cuadro) * 1000) / 1000;
+  const r = await operar('poner_encima', [f.id, t]);
+  if (!r) return;
+  const res = r.resultado || {};
+  S.sel = { grupo: res.grupo, clip: res.clip };
+  actualizarSeleccion();
+  if (typeof elegirPestana === 'function') elegirPestana('clip');
+  avisar('«' + (f.nombre || 'el video') + '» quedó encima, en «' + nombreDePista(res.pista) + '». En «Lugar en la imagen» se lo puede dejar en un recuadro. «Deshacer» (Ctrl+Z) lo saca.', 'info');
 }
 
 async function agregarVideos() {
@@ -241,8 +257,8 @@ async function sumarRutas(rutas) {
     if (!r.repetido) nuevos++;
     else avisar('«' + nombreDe(ruta) + '» ya estaba en el panel.', 'info');
   }
-  if (nuevos) avisar(nuevos === 1 ? 'Se agregó un archivo al panel. Ponelo en la línea de tiempo con «Al final» o «En el cursor».'
-                                  : 'Se agregaron ' + nuevos + ' archivos al panel. Ponelos en la línea de tiempo con «Al final» o «En el cursor».', 'info');
+  if (nuevos) avisar(nuevos === 1 ? 'Se agregó un archivo al panel. Ponelo en la línea de tiempo con «Al final», «En el cursor» o «Poner encima».'
+                                  : 'Se agregaron ' + nuevos + ' archivos al panel. Ponelos en la línea de tiempo con «Al final», «En el cursor» o «Poner encima».', 'info');
 }
 
 /* ---------- conexiones ---------- */

@@ -36,6 +36,8 @@ async function cargarCatalogoEfectos() {
     fx.faltaObjetos = (r && r.falta_objetos) || '';
     fx.tasasObjetos = (r && r.tasas_objetos) || [];
     fx.tasaObjetos = (r && r.tasa_objetos) || 3;
+    fx.capa = (r && r.capa) || null;                       // los ajustes del «lugar en la imagen» de un video puesto encima (2.0)
+    fx.pistasDeVideo = (r && r.pistas_de_video) || 3;      // cuántas pistas de video se pueden armar acá (3; en el teléfono, 2)
   } catch (e) {
     fx.catalogo = {};
     fx.transiciones = {};
@@ -467,7 +469,8 @@ function pruebaCaras(cid, e) {
     estado.textContent = 'Buscando caras…';
     let r;
     try {
-      r = await llamar('caras_cuadro', [tiempoDe(S.cuadro), e.params.sensibilidad, !!e.params.chicas]);
+      // con un video encima de otro se mira el clip que tiene el efecto, solo, y no la imagen compuesta
+      r = await llamar('caras_cuadro', [tiempoDe(S.cuadro), e.params.sensibilidad, !!e.params.chicas].concat(pistasDeArriba().length ? [cid] : []));
     } catch (err) {
       r = { error: 'No pude buscar caras: ' + mensajeDe(err) };
     }
@@ -511,7 +514,7 @@ function pruebaFondo(cid, e) {
     estado.textContent = 'Separando a la persona del fondo…';
     let r;
     try {
-      r = await llamar('fondo_cuadro', [tiempoDe(S.cuadro), e.params]);
+      r = await llamar('fondo_cuadro', [tiempoDe(S.cuadro), e.params].concat(pistasDeArriba().length ? [cid] : []));
     } catch (err) {
       r = { error: 'No pude quitar el fondo: ' + mensajeDe(err) };
     }
@@ -755,7 +758,11 @@ function pintarVelocidad(cs) {
 
   const nota = document.createElement('p');
   nota.className = 'fx__nota';
-  nota.textContent = 'La velocidad cambia lo que dura el clip y corre todo lo que sigue. La vista previa la reproduce; el «al revés» y la cámara lenta suave se ven al exportar.';
+  // un clip suelto (la música, un video de encima) cambia de largo en su lugar: no empuja a nadie
+  const suelto = !cs.some((x) => x.pista.id === 'V1' || x.pista.id === 'A1');
+  nota.textContent = suelto
+    ? 'La velocidad cambia lo que dura el clip; lo demás no se mueve. La vista previa la reproduce; el «al revés» y la cámara lenta suave se ven al exportar.'
+    : 'La velocidad cambia lo que dura el clip y corre todo lo que sigue. La vista previa la reproduce; el «al revés» y la cámara lenta suave se ven al exportar.';
   cuerpo.appendChild(nota);
 }
 

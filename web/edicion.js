@@ -41,8 +41,11 @@ const ed = {
   btnSeparar:  $('btn-separar'),
   btnMoverAntes: $('btn-mover-antes'),
   btnMoverDespues: $('btn-mover-despues'),
+  btnSubirPista: $('btn-subir-pista'),
+  btnBajarPista: $('btn-bajar-pista'),
   marcas:      $('marcas'),
   extras:      $('extras'),
+  arriba:      $('arriba'),
   fundido:     $('fundido-visor'),
   pistaA1:     $('pista-audio')
 };
@@ -136,28 +139,30 @@ function tiraDe(fid) {
     ? { img: m.tira, cant: m.tira_cantidad, ancho: m.tira_ancho_mini, alto: Math.max(1, m.tira_alto_mini), dur: m.duracion } : null;
 }
 
-function renderizarVideo() {
-  const caja = el.tira;
-  caja.textContent = '';
-  const v1 = pistaDe('V1');
-  if (!v1 || !v1.clips.length) return;
+/* ---------- las pistas de video de arriba (2.0): «Video 2» y «Video 3» ----------
+   La pista principal es V1. Un clip de V2 o V3 se ve ENCIMA de lo que haya abajo mientras dura (a pantalla completa o en un
+   recuadro: su «lugar en la imagen», c.capa). Son pistas sueltas, como la música: un clip se pone donde uno quiere. */
+function esPistaDeArriba(pista) { return !!pista && pista.tipo === 'video' && pista.id !== 'V1'; }
 
-  const ancho = caja.clientWidth;
-  const alto = caja.clientHeight;
-  if (ancho < 8 || alto < 4) return;
-  const dur = Math.max(S.duracion, 1e-6);
+/** Las pistas de video de arriba que tienen algo, de la más baja a la más alta (V2, V3). */
+function pistasDeArriba() {
+  return S.proy ? S.proy.pistas.filter((p) => esPistaDeArriba(p) && p.clips.length).sort((a, b) => (a.id < b.id ? -1 : 1)) : [];
+}
 
-  const rotulo = document.createElement('span');
-  rotulo.className = 'carril__rotulo';
-  rotulo.textContent = 'V1';
+/** Cómo se le dice a una pista de video: «Video 2», «Video 3» (la principal es V1). */
+function nombreDePista(id) { return id === 'V2' ? 'Video 2' : (id === 'V3' ? 'Video 3' : id); }
 
-  const fragmento = document.createDocumentFragment();
-  v1.clips.forEach((c) => {
+/** Si el grupo es de una pista de arriba (un video puesto encima, con o sin su audio enlazado). */
+function esGrupoDeArriba(grupo) { return clipsDelGrupo(grupo).some((x) => esPistaDeArriba(x.pista)); }
+
+/** El bloque de un clip de video para su carril: miniaturas, velocidad, transición, efectos, claves y fundidos.
+ *  `caja`: el carril; `ancho`, `alto`: sus medidas; `dur`: lo que dura el proyecto. `arriba`: es de una pista de arriba. */
+function bloqueDeClip(c, caja, ancho, alto, dur, arriba) {
     const x0 = Math.round(c.inicio / dur * ancho);
     const x1 = Math.round(finClip(c) / dur * ancho);
     const w = Math.max(1, x1 - x0);
     const bloque = document.createElement('div');
-    bloque.className = 'clip clip--video';
+    bloque.className = 'clip clip--video' + (arriba ? ' clip--arriba' : '');
     bloque.dataset.clip = c.id;
     bloque.dataset.grupo = c.grupo;
     bloque.style.left = x0 + 'px';
@@ -184,7 +189,7 @@ function renderizarVideo() {
         d.style.backgroundPosition = (-indice * anchoCelda).toFixed(2) + 'px 0';
         bloque.appendChild(d);
       }
-    } else if (!caja.querySelector('.tira__vacia')) {
+    } else if (!arriba && !caja.querySelector('.tira__vacia')) {
       const p = document.createElement('p');
       p.className = 'tira__vacia';
       p.textContent = 'Sin miniaturas';
@@ -211,10 +216,19 @@ function renderizarVideo() {
       fx.title = c.efectos.length + (c.efectos.length === 1 ? ' efecto' : ' efectos');
       bloque.appendChild(fx);
     }
-    // las claves (keyframes) de sus efectos: un rombo chico abajo, en el lugar de cada una
+    if (arriba && c.capa && c.capa.params.modo === 'recuadro') {
+      const r = document.createElement('span');
+      r.className = 'clip__recuadro';
+      r.textContent = '▣';
+      r.title = 'En un recuadro';
+      bloque.appendChild(r);
+    }
+    // las claves (keyframes) de sus efectos y de su lugar en la imagen: un rombo chico abajo, en el lugar de cada una. Del lugar,
+    // solo las que cuentan (las de un recuadro que volvió a una de las nueve posiciones quedan guardadas pero no se usan: capas.js)
     const largo = Math.max(largoClip(c), 1e-6);
     const marcas = new Set();
-    (c.efectos || []).forEach((e) => Object.values(e.claves || {}).forEach((l) => clavesEnLinea(c, l).forEach((t) => marcas.add(Math.round((t - c.inicio) * 1000)))));
+    const delLugar = c.capa && typeof clavesCapa === 'function' ? [{ claves: clavesCapa(c.capa) }] : [];
+    (c.efectos || []).concat(delLugar).forEach((e) => Object.values(e.claves || {}).forEach((l) => clavesEnLinea(c, l).forEach((t) => marcas.add(Math.round((t - c.inicio) * 1000)))));
     marcas.forEach((ms) => {
       const k = document.createElement('span');
       k.className = 'clip__kf';
@@ -226,20 +240,76 @@ function renderizarVideo() {
       const abrir = botonCarrilesClaves(c);
       if (abrir) bloque.appendChild(abrir);
     }
-    // los fundidos se ven como un degradado en el borde del clip
+    // los fundidos se ven como un degradado en el borde del clip (el de un clip de arriba va hacia transparente, no a un color)
     ['in', 'out'].forEach((lado) => {
       const seg = lado === 'in' ? c.fade_in : c.fade_out;
       if (seg > 1e-6) {
         const f = document.createElement('div');
-        f.className = 'clip__fundido clip__fundido--' + lado + (c.color_fundido === 'blanco' ? ' clip__fundido--blanco' : '');
+        f.className = 'clip__fundido clip__fundido--' + lado + (!arriba && c.color_fundido === 'blanco' ? ' clip__fundido--blanco' : '');
         f.style.width = (seg / largo * 100).toFixed(2) + '%';
         bloque.appendChild(f);
       }
     });
-    fragmento.appendChild(bloque);
-  });
+    return bloque;
+}
+
+function renderizarVideo() {
+  renderizarArriba();
+  const caja = el.tira;
+  caja.textContent = '';
+  const v1 = pistaDe('V1');
+  if (!v1 || !v1.clips.length) return;
+
+  const ancho = caja.clientWidth;
+  const alto = caja.clientHeight;
+  if (ancho < 8 || alto < 4) return;
+  const dur = Math.max(S.duracion, 1e-6);
+
+  const rotulo = document.createElement('span');
+  rotulo.className = 'carril__rotulo';
+  rotulo.textContent = 'V1';
+
+  const fragmento = document.createDocumentFragment();
+  v1.clips.forEach((c) => fragmento.appendChild(bloqueDeClip(c, caja, ancho, alto, dur, false)));
   caja.appendChild(fragmento);
   caja.appendChild(rotulo);
+}
+
+/** Los carriles de las pistas de arriba, encima de la película: el de más arriba es la pista que tapa a las demás. */
+function renderizarArriba() {
+  const zona = ed.arriba;
+  if (!zona) return;
+  const pistas = pistasDeArriba().reverse();                 // V3 arriba, V2 abajo: como se ven en la imagen
+  const existentes = new Map();
+  // los carriles «destino» son los que se muestran vacíos mientras se arrastra un clip (linea-tiempo.js): no son de acá
+  const habiaDestinos = !!zona.querySelector('.pista-arriba--destino');
+  zona.querySelectorAll('.pista-arriba:not(.pista-arriba--destino)').forEach((d) => existentes.set(d.dataset.carril, d));
+  existentes.forEach((d, id) => { if (!pistas.find((p) => p.id === id)) d.remove(); });
+  const dur = Math.max(S.duracion, 1e-6);
+  let antes = null;
+  pistas.forEach((p) => {
+    let d = existentes.get(p.id);
+    if (!d) {
+      d = document.createElement('div');
+      d.className = 'pista-arriba';
+      d.dataset.carril = p.id;
+    }
+    // en el orden de la lista (un carril nuevo puede ir antes de uno que ya estaba)
+    if (antes ? antes.nextSibling !== d : zona.firstChild !== d) zona.insertBefore(d, antes ? antes.nextSibling : zona.firstChild);
+    antes = d;
+    d.textContent = '';
+    const ancho = d.clientWidth, alto = d.clientHeight;
+    const fragmento = document.createDocumentFragment();
+    if (ancho >= 8 && alto >= 4) p.clips.forEach((c) => fragmento.appendChild(bloqueDeClip(c, d, ancho, alto, dur, true)));
+    d.appendChild(fragmento);
+    const rotulo = document.createElement('span');
+    rotulo.className = 'carril__rotulo';
+    rotulo.textContent = nombreDePista(p.id);
+    d.appendChild(rotulo);
+  });
+  zona.hidden = !pistas.length;
+  // si se redibuja en medio de un arrastre (la ventana cambió de tamaño), los carriles vacíos vuelven a su lugar
+  if (habiaDestinos && typeof mostrarCarrilesDestino === 'function') mostrarCarrilesDestino(true);
 }
 
 /* ============================================================
@@ -743,7 +813,7 @@ function seleccionarEn(e) {
 }
 
 function actualizarSeleccion() {
-  el.tira.querySelectorAll('.clip').forEach((b) => {
+  el.carriles.querySelectorAll('.clip').forEach((b) => {
     b.classList.toggle('clip--sel', !!(S.sel && b.dataset.grupo === S.sel.grupo));
   });
   renderizarAudios();
@@ -967,14 +1037,15 @@ function pintarInspector() {
   const base = (video || audio).clip;
   const largo = largoClip(base);
   const tope = Math.max(0.1, Math.min(10, largo));
-  ed.titulo.textContent = video ? 'Clip de video y su audio' : ('Audio ' + audio.pista.id);
+  const arriba = !!(video && esPistaDeArriba(video.pista));          // un video puesto encima («Video 2» o «Video 3»)
+  ed.titulo.textContent = arriba ? ('Clip de «' + nombreDePista(video.pista.id) + '»') : (video ? 'Clip de video y su audio' : ('Audio ' + audio.pista.id));
   [[ed.fadeIn, ed.fadeInVal, base.fade_in], [ed.fadeOut, ed.fadeOutVal, base.fade_out]].forEach((x) => {
     x[0].max = String(tope);
     x[0].value = String(x[2]);
     x[1].textContent = x[2].toFixed(1).replace('.', ',') + ' s';
   });
   ed.curva.value = base.curva_in;
-  ed.campoColor.hidden = !video;
+  ed.campoColor.hidden = !video || arriba;              // el fundido de un video de encima va hacia transparente: no hay color que elegir
   ed.color.value = base.color_fundido || 'negro';
   ed.campoVol.hidden = !audio;
   if (ed.kfVol) { ed.kfVol.caja.remove(); ed.kfVol = null; }
@@ -1005,9 +1076,19 @@ function pintarInspector() {
   // orden: un clip de V1 se puede pasar antes o despues de su vecino (cambia el orden de los videos)
   const v1 = pistaDe('V1');
   const ix = video && v1 ? v1.clips.findIndex((c) => c.grupo === video.clip.grupo) : -1;
-  $('sec-orden').hidden = !(video && v1 && v1.clips.length > 1 && ix >= 0 && video.pista.id === 'V1');
+  const ordenable = !!(video && v1 && v1.clips.length > 1 && ix >= 0 && video.pista.id === 'V1');
+  $('sec-orden').hidden = !(ordenable || arriba);
+  ed.btnMoverAntes.hidden = ed.btnMoverDespues.hidden = arriba;
   ed.btnMoverAntes.disabled = ix <= 0;
   ed.btnMoverDespues.disabled = ix < 0 || ix >= (v1 ? v1.clips.length : 0) - 1;
+  // un video de encima cambia de pista: «Video 3» tapa a «Video 2». La tercera pista existe solo donde el motor la deja armar
+  // (en el teléfono no), pero si el proyecto ya la trae se puede usar
+  ed.btnSubirPista.hidden = ed.btnBajarPista.hidden = !arriba;
+  if (arriba) {
+    const hayTercera = (typeof topeDePistasDeVideo === 'function' ? topeDePistasDeVideo() : 3) >= 3 || !!(pistaDe('V3') && pistaDe('V3').clips.length);
+    ed.btnSubirPista.disabled = video.pista.id !== 'V2' || !hayTercera;
+    ed.btnBajarPista.disabled = video.pista.id !== 'V3';
+  }
   // las secciones del panel se muestran solo si tienen algo que mostrar para este clip
   $('sec-audio').hidden = !audio;
   $('sec-enlace').hidden = !(video && audio);
@@ -1072,6 +1153,15 @@ async function moverClip(direccion) {
 }
 ed.btnMoverAntes.addEventListener('click', () => { moverClip(-1); ed.btnMoverAntes.blur(); });
 ed.btnMoverDespues.addEventListener('click', () => { moverClip(1); ed.btnMoverDespues.blur(); });
+/** Pasa el video de encima elegido a la otra pista de arriba, en el mismo lugar del tiempo. */
+async function cambiarDePista(destino) {
+  const v = elegidos().find((x) => esPistaDeArriba(x.pista));
+  if (!v || v.pista.id === destino) return;
+  const r = await operar('mover_clip', [v.clip.id, v.clip.inicio, destino]);
+  if (r) { S.sel = { grupo: v.clip.grupo, clip: v.clip.id }; actualizarSeleccion(); }
+}
+ed.btnSubirPista.addEventListener('click', () => { cambiarDePista('V3'); ed.btnSubirPista.blur(); });
+ed.btnBajarPista.addEventListener('click', () => { cambiarDePista('V2'); ed.btnBajarPista.blur(); });
 ed.btnSeparar.addEventListener('click', async () => {
   if (S.sel) { await operar('desenlazar', [S.sel.grupo]); pintarInspector(); }
   ed.btnSeparar.blur();
@@ -1201,11 +1291,26 @@ function previaInicio(t) {
   previa.extras.forEach((a) => a.pause());
 }
 
+/** De dónde se escucha el archivo de un clip de una pista de audio extra: un audio agregado trae su dirección; el sonido de un
+ *  video puesto encima (su audio enlazado va en una pista de audio extra) sale del mismo archivo con que se reproduce ese video. */
+function urlDeAudioExtra(f) {
+  if (!f) return '';
+  if (f.tipo === 'video') return typeof urlDeFuente === 'function' ? urlDeFuente(f.id) : '';
+  return f.url && f.web_compatible ? f.url : '';
+}
+
 function audioExtra(c, f) {
   let a = previa.extras.get(c.id);
-  if (!a && f && f.url && f.web_compatible) {
-    a = new Audio(f.url);
+  const url = urlDeAudioExtra(f);
+  if (a && url && a.dataset.url !== url) {          // la copia para reproducir de ese video recién quedó lista: se cambia
+    a.pause();
+    previa.extras.delete(c.id);
+    a = null;
+  }
+  if (!a && url) {
+    a = new Audio(url);
     a.preload = 'auto';
+    a.dataset.url = url;
     previa.extras.set(c.id, a);
   }
   return a || null;
