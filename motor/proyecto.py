@@ -1991,6 +1991,20 @@ class Proyecto:
         mitad = min(sobra_a, sobra_b, self.largo(a) - previa_a, self.largo(c) - salida_c)
         return max(0.0, min(DURACION_TRANSICION_MAX, _r(2 * mitad - 1e-6)))
 
+    def forma_de_clip(self, cid):
+        """La forma (ancho / alto) con que se ve la imagen de un clip de video: la de su archivo (como se ve: con el giro del
+        celular) después de los efectos que la cambian (rotar, recortar los bordes). None si del archivo no se saben las medidas
+        (un proyecto viejo). La página la usa para dibujar el recuadro de un video de encima con la misma forma que el exportador."""
+        _, c = self.clip(cid)
+        f = self.fuentes.get(c["fuente"]) or {}
+        w, h = f.get("ancho"), f.get("alto")
+        if isinstance(w, bool) or isinstance(h, bool) or not isinstance(w, (int, float)) or not isinstance(h, (int, float)) or w <= 0 or h <= 0:
+            return None
+        for e in c.get("efectos", []):
+            if e.get("activo", True) and _fx.categoria(e["tipo"]) == "video" and _fx.etapa(e["tipo"]) == "antes":
+                w, h = _fx.dims_tras(e["tipo"], e["params"], w, h)
+        return round(w / float(h), 6) if h > 0 else None
+
     def transicion_maxima(self, cid):
         """Lo que la interfaz necesita saber para ofrecer (o no) una transicion en la entrada de este clip."""
         p, c = self.clip(cid)

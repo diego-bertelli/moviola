@@ -135,6 +135,8 @@ def main():
         cv = clips(p, "V2")[0]
         ok(cv["capa"]["params"]["modo"] == "completa" and cv["transicion_max"] == 0 and clips(p, "A2")[0]["grupo"] == cv["grupo"],
            "cada clip de arriba trae su lugar en la imagen, y no se le ofrece transición")
+        ok(cv.get("forma") == round(640 / 360.0, 6) and "forma" not in clips(p, "V1")[0] and "forma" not in clips(p, "A2")[0],
+           "y la forma con que se ve (para dibujar su recuadro); los de la principal y los de sonido, no", str(cv.get("forma")))
         s, r = c.llamar("editar_poner_encima", f_verde, 3.0)
         ok(r["resultado"]["pista"] == "V3", "otro que se pisa con ese va a V3")
         cid3 = r["resultado"]["clip"]
@@ -308,6 +310,45 @@ def main():
         with api._lock_proyecto:
             problemas = api.proyecto.validar()
         ok(not problemas, "y el proyecto sigue siendo válido", str(problemas[:2]))
+
+        print("=== 8. la forma con que se ve cada clip de arriba: la que va a usar el exportador ===")
+        os.environ.pop("MOVIOLA_ANDROID", None)
+        pixeles = os.path.join(TMP, "pixeles.mp4")          # guardado de 480 x 360 con píxeles anchos: se ve de 640 x 360
+        ffmpeg("-f", "lavfi", "-i", "color=c=blue:s=480x360:r=25:d=3", "-vf", "setsar=4/3", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-an", pixeles)
+        celular = os.path.join(TMP, "celular.mp4")          # guardado de 640 x 360 con la rotación anotada: se ve parado
+        ffmpeg("-display_rotation", "90", "-i", verde, "-c", "copy", celular)
+        s, r = c.llamar("abrir", rojo)
+        ok("error" not in r, "(un proyecto nuevo)", str(r.get("error")))
+        formas, fuentes, cids = {}, {}, {}
+        for nombre, ruta, t in (("pixeles", pixeles, 0.0), ("celular", celular, 4.0)):
+            s, r = c.llamar("agregar_medio", ruta)
+            s, r = c.llamar("editar_poner_encima", r["fuente"], t)
+            cids[nombre] = r["resultado"]["clip"]
+            x = clips(r["proyecto"], "V2")[-1]
+            formas[nombre], fuentes[nombre] = x.get("forma"), r["proyecto"]["fuentes"][x["fuente"]]
+        ok(formas["pixeles"] == round(640 / 360.0, 6) and (fuentes["pixeles"]["ancho"], fuentes["pixeles"]["alto"]) == (480, 360),
+           "un video de píxeles no cuadrados (cámara vieja): la forma es la que se ve, 16:9, aunque el archivo esté guardado de 480 x 360", str(formas["pixeles"]))
+        ok(formas["celular"] == round(360 / 640.0, 6), "un video de celular con la rotación anotada: parado", str(formas["celular"]))
+        s, r = c.llamar("editar_agregar_efecto", cids["pixeles"], "rotar")
+        eid = clips(r["proyecto"], "V2")[0]["efectos"][0]["id"]
+        s, r = c.llamar("editar_cambiar_efecto", cids["pixeles"], eid, {"grados": "90"})
+        ok(clips(r["proyecto"], "V2")[0]["forma"] == round(360 / 640.0, 6), "con el efecto de girar un cuarto de vuelta, la forma ya girada", str(clips(r["proyecto"], "V2")[0].get("forma")))
+        s, r = c.llamar("editar_activar_efecto", cids["pixeles"], eid, False)
+        ok(clips(r["proyecto"], "V2")[0]["forma"] == round(640 / 360.0, 6), "y con el efecto apagado, la de antes")
+        # si el archivo no está a mano (se movió, un disco que no está puesto), la forma sale de lo que guardó el proyecto
+        try:
+            os.replace(pixeles, pixeles + ".no")
+            movido = True
+        except OSError as e:                 # en Windows, si algo lo tiene abierto, no se deja mover
+            movido = False
+            print("SALTEADA la comprobación sin el archivo a mano: no lo pude mover (%s)" % e)
+        if movido:
+            try:
+                s, r = c.llamar("proyecto_estado")
+                ok(s == 200 and clips(r["proyecto"], "V2")[0]["forma"] == round(480 / 360.0, 6),
+                   "sin el archivo a mano no falla: usa las medidas que guardó el proyecto", str(clips(r["proyecto"], "V2")[0].get("forma")))
+            finally:
+                os.replace(pixeles + ".no", pixeles)
     finally:
         os.environ.pop("MOVIOLA_ANDROID", None)
         api.cerrar()

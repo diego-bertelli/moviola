@@ -389,6 +389,28 @@ def parte_capa():
     p.clave_poner(a["id"], eid, "brillo", 2.5, 0.2)
     ok(a["efectos"][0]["claves"] == {"brillo": [[0.5, 0.2]]} and not p.validar(), "un clip de arriba lleva efectos con sus claves como cualquier otro")
 
+    print("=== 5b. la forma con que se ve un clip (para dibujar su recuadro) ===")
+    p, fid, otro, mudo, musica = armar()
+    ok(p.forma_de_clip(clips(p, "V1")[0]["id"]) is None, "de un archivo del que no se guardaron las medidas no se sabe la forma (un proyecto viejo): None")
+    ancho = p.agregar_fuente("ancho.mp4", "video", 4.0, cfr(100, 25.0), 1, ancho=640, alto=360)
+    cid = p.poner_encima(ancho, 1.0)["clip"]
+    ok(p.forma_de_clip(cid) == round(640 / 360.0, 6), "sin efectos es la del archivo", str(p.forma_de_clip(cid)))
+    giro = p.agregar_efecto(cid, "rotar", {"grados": "90"})
+    ok(p.forma_de_clip(cid) == round(360 / 640.0, 6), "girado un cuarto de vuelta queda parado", str(p.forma_de_clip(cid)))
+    p.activar_efecto(cid, giro, False)
+    ok(p.forma_de_clip(cid) == round(640 / 360.0, 6), "un efecto apagado no cuenta")
+    p.agregar_efecto(cid, "recortar_bordes", {"izquierda": 25.0, "derecha": 25.0})
+    w, h = efectos.dims_tras("recortar_bordes", {"izquierda": 25.0, "derecha": 25.0, "arriba": 0.0, "abajo": 0.0}, 640, 360)
+    ok(p.forma_de_clip(cid) == round(w / float(h), 6) and abs(p.forma_de_clip(cid) - 320 / 360.0) < 0.02,
+       "recortar los bordes la cambia, con la misma cuenta que usa el exportador", "%s (%s x %s)" % (p.forma_de_clip(cid), w, h))
+    p.agregar_efecto(cid, "color_basico", {"brillo": 0.1})
+    ok(p.forma_de_clip(cid) == round(w / float(h), 6), "un efecto que no cambia el tamaño de la imagen la deja igual")
+    ok(da_error(p.forma_de_clip, "no-existe") is not None, "de un clip que no existe: error limpio")
+    for malo in ({"ancho": 0, "alto": 360}, {"ancho": 640, "alto": True}, {"ancho": "640", "alto": 360}):
+        f2 = p.agregar_fuente("raro.mp4", "video", 4.0, cfr(100, 25.0), 0, **malo)
+        ok(p.forma_de_clip(p.poner_encima(f2, 6.0)["clip"]) is None, "con medidas que no sirven (%s) no se inventa una forma" % malo)
+        p.deshacer()
+
 
 def parte_objeto():
     print("=== 6. pegar el recuadro a un objeto del video de abajo ===")

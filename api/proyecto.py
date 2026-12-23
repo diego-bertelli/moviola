@@ -116,9 +116,29 @@ class ProyectoAPI:
             f['nombre'] = os.path.basename(f['foto']['ruta'] if isinstance(f.get('foto'), dict) else f['ruta'])
         # cuanto admite una transicion en la entrada de cada clip (0 = no se puede): la interfaz lo usa para ofrecerla o no
         for p in d['pistas']:
+            arriba = p['tipo'] == 'video' and p['id'] != 'V1'
             for c in p['clips']:
                 c['transicion_max'] = self.proyecto.transicion_maxima(c['id'])
+                if arriba:          # un video puesto encima: la forma de su recuadro, para que el visor lo dibuje como va a salir
+                    c['forma'] = self._forma_de_clip(c)
         return d
+
+    def _forma_de_clip(self, c):
+        """Ancho / alto con que el exportador pone la imagen de este clip: la de su archivo como se ve (con el giro del celular y
+        los pixeles no cuadrados de las camaras viejas) despues de los efectos que la cambian (rotar, recortar los bordes). Es la
+        misma cuenta del exportador (motor/exportar.py, _dims_del_clip), sobre el mismo sondeo del archivo, que queda guardado:
+        ffprobe corre una sola vez por archivo. Si el archivo no esta a mano, sale de las medidas que guardo el proyecto."""
+        f = self.proyecto.fuentes.get(c['fuente']) or {}
+        if proxy_mod is not None and exportar_mod is not None:
+            try:
+                v = proxy_mod.sondear(f['ruta']).get('video')
+                if v:
+                    w, h = exportar_mod._dims_del_clip(v, c)
+                    if w > 0 and h > 0:
+                        return round(w / float(h), 6)
+            except (OSError, KeyError, TypeError, ValueError, proxy_mod.ProxyError):
+                pass
+        return self.proyecto.forma_de_clip(c['id'])
 
     def retomar(self):
         """Lo mismo que devolvio abrir() la ultima vez, con el proyecto de AHORA: si la pagina se recarga (F5 en el navegador),
