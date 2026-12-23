@@ -1330,7 +1330,7 @@
  "Solo se pueden bajar videos de YouTube (youtube.com o youtu.be), con una dirección que empiece con https.": "Si possono scaricare solo video di YouTube (youtube.com o youtu.be), con un indirizzo che inizi con https.",
  "Solo se pueden reordenar los clips de video.": "Si possono riordinare solo le clip video.",
  "Solo se silencian las pistas de audio.": "Si silenziano solo le tracce audio.",
- "Solo un logo (una imagen encima) se puede pegar a un objeto.": "Solo un logo (un'immagine sopra) si può attaccare a un oggetto.",
+ "Solo un logo o una animación se pueden pegar a un objeto.": "Solo un logo o un'animazione si possono attaccare a un oggetto.",
  "Soltá el video acá": "Rilascia il video qui",
  "Son demasiados archivos (el máximo es {} por vez).": "Sono troppi file (il massimo è {} per volta).",
  "Son demasiados: se toman los primeros {}.": "Sono troppi: si prendono i primi {}.",
@@ -1858,5 +1858,11 @@
  "No pude preparar las animaciones.": "Non sono riuscito a preparare le animazioni.",
  "Preparando la animación…": "Preparazione dell'animazione…",
  "Preparando la animación… {} %": "Preparazione dell'animazione… {} %",
- "«{}» está en una carpeta de red. Moviola no abre esos archivos: copialo a esta PC y elegilo de nuevo en el efecto.": "«{}» è in una cartella di rete. Moviola non apre questi file: copialo su questo PC e sceglilo di nuovo nell'effetto."
+ "«{}» está en una carpeta de red. Moviola no abre esos archivos: copialo a esta PC y elegilo de nuevo en el efecto.": "«{}» è in una cartella di rete. Moviola non apre questi file: copialo su questo PC e sceglilo di nuovo nell'effetto.",
+ "Objeto al que se pega la animación": "Oggetto a cui si attacca l'animazione",
+ "El centro de la animación va al centro del objeto en cada cuadro (las claves de lugar que haya se reemplazan)": "Il centro dell'animazione va al centro dell'oggetto in ogni fotogramma (i fotogrammi chiave di posizione esistenti vengono sostituiti)",
+ "Hacé clic sobre el objeto en el visor; después se sigue solo y la animación va con él": "Fai clic sull'oggetto nel visore; poi viene seguito da solo e l'animazione va con lui",
+ "Elegí antes el archivo de la animación": "Scegli prima il file dell'animazione",
+ "No pude pegar la animación: {}": "Non sono riuscito ad applicare l'animazione: {}",
+ "La animación sigue al objeto: {} claves de lugar. Se pueden retocar una por una.": "L'animazione segue l'oggetto: {} fotogrammi chiave di posizione. Si possono ritoccare uno per uno."
 }

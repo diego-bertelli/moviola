@@ -1330,7 +1330,7 @@
  "Solo se pueden bajar videos de YouTube (youtube.com o youtu.be), con una dirección que empiece con https.": "ダウンロードできるのは YouTube の動画（youtube.com または youtu.be）だけで、アドレスは https で始まる必要があります。",
  "Solo se pueden reordenar los clips de video.": "並べ替えられるのは動画クリップだけです。",
  "Solo se silencian las pistas de audio.": "ミュートできるのは音声トラックだけです。",
- "Solo un logo (una imagen encima) se puede pegar a un objeto.": "オブジェクトに付けられるのはロゴ（重ねた画像）だけです。",
+ "Solo un logo o una animación se pueden pegar a un objeto.": "オブジェクトに付けられるのはロゴかアニメーションだけです。",
  "Soltá el video acá": "ここに動画をドロップ",
  "Son demasiados archivos (el máximo es {} por vez).": "ファイルが多すぎます（一度に最大 {} 個）。",
  "Son demasiados: se toman los primeros {}.": "多すぎます：最初の {} 個を使います。",
@@ -1858,5 +1858,11 @@
  "No pude preparar las animaciones.": "アニメーションを準備できませんでした。",
  "Preparando la animación…": "アニメーションを準備中…",
  "Preparando la animación… {} %": "アニメーションを準備中… {} %",
- "«{}» está en una carpeta de red. Moviola no abre esos archivos: copialo a esta PC y elegilo de nuevo en el efecto.": "「{}」はネットワークフォルダーにあります。Moviola はそのようなファイルを開きません：この PC にコピーして、エフェクトでもう一度選んでください。"
+ "«{}» está en una carpeta de red. Moviola no abre esos archivos: copialo a esta PC y elegilo de nuevo en el efecto.": "「{}」はネットワークフォルダーにあります。Moviola はそのようなファイルを開きません：この PC にコピーして、エフェクトでもう一度選んでください。",
+ "Objeto al que se pega la animación": "アニメーションを付けるオブジェクト",
+ "El centro de la animación va al centro del objeto en cada cuadro (las claves de lugar que haya se reemplazan)": "各フレームでアニメーションの中心がオブジェクトの中心に移動します（既存の位置キーフレームは置き換えられます）",
+ "Hacé clic sobre el objeto en el visor; después se sigue solo y la animación va con él": "ビューアーでオブジェクトをクリックすると、自動的に追跡し、アニメーションがそれに付いて動きます",
+ "Elegí antes el archivo de la animación": "先にアニメーションのファイルを選んでください",
+ "No pude pegar la animación: {}": "アニメーションを重ねられませんでした：{}",
+ "La animación sigue al objeto: {} claves de lugar. Se pueden retocar una por una.": "アニメーションがオブジェクトを追従します：位置キーフレームは {} 個。1 つずつ調整できます。"
 }

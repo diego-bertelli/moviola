@@ -486,6 +486,8 @@ para bajar (mirá la licencia de cada una): al bajarla, elegí **Lottie JSON**.
 - **Repetir mientras se ve** (viene marcado) la vuelve a empezar cada vez que termina. Sin marcar, pasa una sola vez y queda
   quieta en su último cuadro.
 - Empieza cuando aparece (**Aparece a los**) y va a su propia velocidad, aunque le cambies la velocidad al clip.
+- **Pegar a un objeto** hace que siga a algo que se mueve en el video (una pelota, una cara, un auto), igual que el logo: ver
+  «Difuminar un objeto» en el [capítulo 14](#14-tapar-caras-u-objetos-y-cambiar-el-fondo).
 - La primera vez que exportás, o que mirás la **vista previa**, Moviola la **prepara**: dibuja sus cuadros al tamaño de ese video
   («Preparando la animación…»). Son unos segundos y queda guardado para las veces siguientes.
 
@@ -560,7 +562,7 @@ clip:
 3. **Seguirlo en todo el clip** lo busca cuadro por cuadro, en segundo plano. Se puede cancelar.
 
 Se elige si se difumina, se pixela o se tapa en negro, con un rectángulo o un óvalo. El objeto queda guardado en el proyecto: con
-**Pegar a un objeto**, en el efecto del logo, el logo lo acompaña cuando se mueve.
+**Pegar a un objeto**, en el efecto del logo o en el de la animación, el logo o la animación lo acompañan cuando se mueve.
 
 **Quitar el fondo (IA)** (efecto de video). Separa a la persona del fondo **sin pantalla verde** y pone atrás el mismo fondo
 difuminado, un color liso o una imagen. **Ver cómo queda en este cuadro** lo muestra antes de exportar.

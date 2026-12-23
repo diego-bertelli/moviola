@@ -7,7 +7,7 @@
    Moviola — objetos seguidos (fase 19, motor/objetos.py)
    Marcar un objeto con clics en el visor (con Mayús, lo que NO es), ver su máscara, seguirlo en todo el clip
    (en segundo plano: SAM 2 tarda unos segundos por cuadro) y guardarlo en el proyecto. Lo usan «Difuminar un
-   objeto» (el ajuste de tipo "objeto" de la tarjeta) y el logo («Pegar a un objeto»).
+   objeto» (el ajuste de tipo "objeto" de la tarjeta) y el logo o la animación («Pegar a un objeto»).
    La vista previa dibuja la mancha donde va a ir (aproximada: el difuminado de verdad se hace al exportar).
    Se carga después de efectos.js.
    ============================================================ */
@@ -86,8 +86,20 @@ function campoObjeto(campo, cid, e, spec, valor) {
   if (fx.faltaObjetos && typeof moAcceso === 'function') { const acceso = moAcceso('objetos'); if (acceso) campo.appendChild(acceso); }
 }
 
-/* en la tarjeta del logo: «Pegar a un objeto» (claves de lugar que lo siguen) */
+/* en la tarjeta del logo y en la de la animación: «Pegar a un objeto» (claves de lugar que lo siguen) */
 function filaPegarLogo(cid, e) {
+  // las mismas frases para los dos, cada una entera (así se traducen)
+  const dice = e.tipo === 'animacion' ? {
+    cual: 'Objeto al que se pega la animación',
+    centro: 'El centro de la animación va al centro del objeto en cada cuadro (las claves de lugar que haya se reemplazan)',
+    marcar: 'Hacé clic sobre el objeto en el visor; después se sigue solo y la animación va con él',
+    antes: 'Elegí antes el archivo de la animación',
+  } : {
+    cual: 'Objeto al que se pega el logo',
+    centro: 'El centro del logo va al centro del objeto en cada cuadro (las claves de lugar que haya se reemplazan)',
+    marcar: 'Hacé clic sobre el objeto en el visor; después se sigue solo y el logo va con él',
+    antes: 'Elegí antes la imagen del logo',
+  };
   const fila = document.createElement('div');
   fila.className = 'campo campo--objeto';
   fila.appendChild(document.createTextNode('Pegar a un objeto'));
@@ -95,7 +107,7 @@ function filaPegarLogo(cid, e) {
   const objs = objetosDeFuente(hallado ? hallado.clip.fuente : null);
   const lista = document.createElement('select');
   lista.dataset.fxk = e.id + ':pegar';
-  lista.setAttribute('aria-label', 'Objeto al que se pega el logo');
+  lista.setAttribute('aria-label', dice.cual);
   objs.forEach((o) => {
     const op = document.createElement('option');
     op.value = o.id;
@@ -104,10 +116,16 @@ function filaPegarLogo(cid, e) {
   });
   const pegar = async (oid) => {
     let r;
-    try { r = await llamar('objeto_pegar_logo', [cid, e.id, oid]); } catch (err) { r = { error: 'No pude pegar el logo: ' + mensajeDe(err) }; }
+    try {
+      r = await llamar('objeto_pegar_logo', [cid, e.id, oid]);
+    } catch (err) {
+      if (e.tipo === 'animacion') r = { error: 'No pude pegar la animación: ' + mensajeDe(err) };
+      else r = { error: 'No pude pegar el logo: ' + mensajeDe(err) };
+    }
     if (r && r.proyecto) aplicarProyecto(r.proyecto);
     if (r && r.error) { avisar(r.error, 'ojo'); return; }
-    avisar('El logo sigue al objeto: ' + r.resultado + ' claves de lugar. Se pueden retocar una por una.', 'info');
+    if (e.tipo === 'animacion') avisar('La animación sigue al objeto: ' + r.resultado + ' claves de lugar. Se pueden retocar una por una.', 'info');
+    else avisar('El logo sigue al objeto: ' + r.resultado + ' claves de lugar. Se pueden retocar una por una.', 'info');
   };
   if (objs.length) {
     fila.appendChild(lista);
@@ -116,7 +134,7 @@ function filaPegarLogo(cid, e) {
     boton.className = 'boton boton--chico';
     boton.textContent = 'Pegar';
     boton.dataset.fxk = e.id + ':pegar-ya';
-    boton.title = 'El centro del logo va al centro del objeto en cada cuadro (las claves de lugar que haya se reemplazan)';
+    boton.title = dice.centro;
     boton.addEventListener('click', (ev) => { ev.preventDefault(); pegar(lista.value); });
     fila.appendChild(boton);
   }
@@ -126,7 +144,7 @@ function filaPegarLogo(cid, e) {
   nuevo.textContent = objs.length ? 'Marcar otro…' : 'Marcar uno en el visor…';
   nuevo.dataset.fxk = e.id + ':pegar-marcar';
   nuevo.disabled = !!fx.faltaObjetos || !e.params.archivo;
-  nuevo.title = fx.faltaObjetos || (e.params.archivo ? 'Hacé clic sobre el objeto en el visor; después se sigue solo y el logo va con él' : 'Elegí antes la imagen del logo');
+  nuevo.title = fx.faltaObjetos || (e.params.archivo ? dice.marcar : dice.antes);
   nuevo.addEventListener('click', (ev) => { ev.preventDefault(); empezarMarca(cid, pegar); });
   fila.appendChild(nuevo);
   if (fx.faltaObjetos && typeof moAcceso === 'function') { const acceso = moAcceso('objetos'); if (acceso) fila.appendChild(acceso); }

@@ -11,12 +11,15 @@ Un video de prueba con un disco rojo que cruza la imagen sobre un fondo de cuadr
   2. el proyecto guarda el objeto (un paso de «Deshacer»), lo valida, lo guarda en el archivo y lo saca;
   3. «Difuminar un objeto» al exportar: el disco queda borroso y el resto no (se mide en la salida), también con el clip
      recortado y al doble de velocidad;
-  4. «Pegar el logo al objeto» arma claves de lugar que siguen al disco (se mide el logo en la salida).
+  4. «Pegar el logo al objeto» arma claves de lugar que siguen al disco (se mide el logo en la salida), y lo mismo con una
+     animación («Animación encima»).
 Al final, si está el modelo de verdad (SAM 2), lo sigue con él en el procesador y mide el error.
 
 Uso:  python -I pruebas/prueba_objetos.py
 """
 
+import base64
+import io
 import os
 import subprocess
 import sys
@@ -308,15 +311,45 @@ def parte_logo(video, pista):
             rx, ry = centro_real(s_)
             err = 999 if c is None else float(np.hypot(c[0] - rx, c[1] - ry))
             ok(err < 6, "%s, a los %.1f s: el logo está sobre el disco" % (nombre, t), "a %.1f px" % err)
+    # una animación («Animación encima») se pega igual: se ubica con el mismo lugar y tamaño que el logo
+    import animacion_de_prueba as ap
+    from motor import animaciones as an
+    an.CARPETA = os.path.join(ex.TMP, "cache-lottie")
+    caja = ap.caja(os.path.join(ex.TMP, "caja.json"))
+    info = an.leer(caja)
+    p, fid, _ = ex.armar(video)
+    v1 = p.pista("V1")["clips"][0]["id"]
+    oid = p.objeto_poner(fid, {"s": 2.0, "puntos": [[0.5, 0.5, True]]}, pista, 5)
+    eid = p.agregar_efecto(v1, "animacion", {"archivo": caja, "tamano": 8})
+    n = p.objeto_pegar_logo(v1, eid, oid, W / float(H), info["ancho"] / float(info["alto"]))
+    e = p.pista("V1")["clips"][0]["efectos"][0]
+    ok(n >= 10 and e["params"]["posicion"] == "libre" and len(e["claves"]["x"]) == n == len(e["claves"]["y"]) and not p.validar(),
+       "una animación también: una clave de lugar por cuadro analizado", "%d claves" % n)
+    p.deshacer()
+    ok(not p.pista("V1")["clips"][0]["efectos"][0].get("claves"), "y un solo «Deshacer» saca todas")
+    p.rehacer()
+    # los cuadros los dibujaría la página; acá los hace Pillow: un rectángulo azul que llena el lienzo, así su centro es el de la animación
+    plan = an.medidas(info, an.de_un_proyecto(p, W)[0]["ancho"])
+    lleno = io.BytesIO()
+    Image.new("RGBA", (plan["ancho"], plan["alto"]), (20, 40, 240, 255)).save(lleno, "PNG")
+    an.pedir(info, plan)
+    for k in range(plan["cuadros"]):
+        an.guardar_cuadro(info["huella"], plan["ancho"], k, base64.b64encode(lleno.getvalue()).decode("ascii"))
+    r = ex.exportar_a(p, "animacion-pegada")
+    for t in (0.4, 1.3, 2.5):
+        c = centro_azul(cuadro(r["archivo"], t))
+        rx, ry = centro_real(t)
+        err = 999 if c is None else float(np.hypot(c[0] - rx, c[1] - ry))
+        ok(err < 6, "a los %.1f s: la animación está sobre el disco" % t, "a %.1f px" % err)
     p, fid, _ = ex.armar(video)
     v1 = p.pista("V1")["clips"][0]["id"]
     oid = p.objeto_poner(fid, {"s": 2.0, "puntos": [[0.5, 0.5, True]]}, pista, 5)
     bid = p.agregar_efecto(v1, "color_basico", {})
     try:
         p.objeto_pegar_logo(v1, bid, oid, 1.7, 1.0)
-        ok(False, "solo con un logo")
+        ok(False, "solo con un logo o una animación")
     except ErrorEdicion:
-        ok(True, "solo con un logo")
+        ok(True, "solo con un logo o una animación")
 
 
 # ------------------------------------------------------------------ 5. por la API de la app
@@ -360,6 +393,15 @@ def parte_app(video):
         r = api.objeto_pegar_logo(v1, eid, oid)
         ok("error" not in r and r["resultado"] >= 19, "objeto_pegar_logo pone las claves (mide el logo y el video)", str(r.get("error", r.get("resultado"))))
         ok("error" in api.objeto_pegar_logo(v1, eid, "o99") and "error" in api.objeto_pegar_logo(v1, "e99", oid), "y rechaza ids que no están")
+        aid = api._editar("agregar_efecto", v1, "animacion", {"archivo": os.path.join(ex.TMP, "caja.json"), "tamano": 8})["resultado"]
+        r = api.objeto_pegar_logo(v1, aid, oid)
+        pegada = next(x for x in api.proyecto.pista("V1")["clips"][0]["efectos"] if x["id"] == aid)
+        ok("error" not in r and r["resultado"] >= 19 and len(pegada.get("claves", {}).get("x", [])) == r["resultado"],
+           "objeto_pegar_logo con una animación: pone las claves (mide su lienzo sin dibujarla)", str(r.get("error", r.get("resultado"))))
+        vacia = api._editar("agregar_efecto", v1, "animacion", {})["resultado"]
+        r = api.objeto_pegar_logo(v1, vacia, oid)
+        sin_archivo = next(x for x in api.proyecto.pista("V1")["clips"][0]["efectos"] if x["id"] == vacia)
+        ok("animación" in r.get("error", "") and not sin_archivo.get("claves"), "y con una animación sin archivo avisa, sin tocar nada", str(r)[:120])
         # cancelar: con un rastreador lento de mentira
         os.environ["FALSO_OBJETOS_LENTO"] = "0.2"
         api._rastreador = None

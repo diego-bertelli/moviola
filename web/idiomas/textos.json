@@ -1330,7 +1330,7 @@
  "Solo se pueden bajar videos de YouTube (youtube.com o youtu.be), con una dirección que empiece con https.": "",
  "Solo se pueden reordenar los clips de video.": "",
  "Solo se silencian las pistas de audio.": "",
- "Solo un logo (una imagen encima) se puede pegar a un objeto.": "",
+ "Solo un logo o una animación se pueden pegar a un objeto.": "",
  "Soltá el video acá": "",
  "Son demasiados archivos (el máximo es {} por vez).": "",
  "Son demasiados: se toman los primeros {}.": "",
@@ -1858,5 +1858,11 @@
  "No pude preparar las animaciones.": "",
  "Preparando la animación…": "antes de exportar: la página dibuja los cuadros de la animación",
  "Preparando la animación… {} %": "lo mismo, con el porcentaje (un número)",
- "«{}» está en una carpeta de red. Moviola no abre esos archivos: copialo a esta PC y elegilo de nuevo en el efecto.": "el dato es el nombre del archivo de un efecto: un logo, una LUT o una imagen de fondo"
+ "«{}» está en una carpeta de red. Moviola no abre esos archivos: copialo a esta PC y elegilo de nuevo en el efecto.": "el dato es el nombre del archivo de un efecto: un logo, una LUT o una imagen de fondo",
+ "Objeto al que se pega la animación": "en el efecto «Animación encima»: la lista para elegir a qué objeto seguido se pega",
+ "El centro de la animación va al centro del objeto en cada cuadro (las claves de lugar que haya se reemplazan)": "",
+ "Hacé clic sobre el objeto en el visor; después se sigue solo y la animación va con él": "",
+ "Elegí antes el archivo de la animación": "",
+ "No pude pegar la animación: {}": "el dato es el mensaje del error",
+ "La animación sigue al objeto: {} claves de lugar. Se pueden retocar una por una.": "el dato es la cantidad de claves (un número)"
 }

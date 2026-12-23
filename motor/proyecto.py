@@ -1013,19 +1013,20 @@ class Proyecto:
                     c["efectos"] = [e for e in c.get("efectos", []) if e["params"].get("objeto") != oid]
 
     def objeto_pegar_logo(self, cid, eid, oid, aspecto_cuadro, aspecto_logo):
-        """«Pegar el logo al objeto»: el logo (efecto superponer `eid` del clip `cid`) sigue al objeto `oid` con claves de lugar
-        (x e y), una por cuadro analizado del objeto dentro del clip, en un solo paso de «Deshacer». Las claves de lugar que
-        hubiera se reemplazan. aspecto_cuadro: ancho/alto de la imagen del video tal como se ve (antes de sus efectos);
-        aspecto_logo: ancho/alto de la imagen del logo. El centro del logo va al centro del objeto (lo que no entra, al borde).
-        Donde el objeto no se ve, el logo se queda donde estaba. Devuelve cuántas claves puso."""
+        """«Pegar a un objeto»: el logo o la animación (efecto superponer o animacion `eid` del clip `cid`) sigue al objeto
+        `oid` con claves de lugar (x e y), una por cuadro analizado del objeto dentro del clip, en un solo paso de «Deshacer».
+        Las claves de lugar que hubiera se reemplazan. aspecto_cuadro: ancho/alto de la imagen del video tal como se ve (antes
+        de sus efectos); aspecto_logo: ancho/alto de la imagen del logo o del lienzo de la animación. El centro del logo va al
+        centro del objeto (lo que no entra, al borde). Donde el objeto no se ve, el logo se queda donde estaba. Devuelve
+        cuántas claves puso."""
         for v in (aspecto_cuadro, aspecto_logo):
             if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not 0.05 <= v <= 20:
                 raise ErrorEdicion("No pude medir la imagen del logo o del video.")
         with self._transaccion():
             _, c = self._clip_con_efectos(cid)
             e = self._efecto(c, eid)
-            if e["tipo"] != "superponer":
-                raise ErrorEdicion("Solo un logo (una imagen encima) se puede pegar a un objeto.")
+            if e["tipo"] not in ("superponer", "animacion"):       # los dos se ubican igual: lugar (x, y) y tamaño
+                raise ErrorEdicion("Solo un logo o una animación se pueden pegar a un objeto.")
             o = self.objetos.get(oid)
             if o is None:
                 raise ErrorEdicion("Ese objeto ya no está.")
@@ -1046,14 +1047,14 @@ class Proyecto:
                 paso = len(muestras) / float(_cl.MAX_CLAVES)
                 muestras = [muestras[min(len(muestras) - 1, int(i * paso))] for i in range(_cl.MAX_CLAVES)]
             tam_claves = (e.get("claves") or {}).get("tamano")
-            tam_spec = _fx.animables("superponer")["tamano"]
+            tam_spec = _fx.animables(e["tipo"])["tamano"]
             xs, ys = [], []
             for q in muestras:
                 caja = list(q[1:])
                 for x in antes:
                     caja = _fx.caja_tras(x["tipo"], x["params"], caja)
                 cx, cy = (caja[0] + caja[2]) / 2.0, (caja[1] + caja[3]) / 2.0
-                wf = float(_cl.valor_en(tam_claves, q[0], e["params"].get("tamano", 20), tam_spec["min"], tam_spec["max"])) / 100.0
+                wf = float(_cl.valor_en(tam_claves, q[0], e["params"].get("tamano", tam_spec["defecto"]), tam_spec["min"], tam_spec["max"])) / 100.0
                 hf = wf * asp / aspecto_logo
                 vx = 50.0 if wf >= 0.999 else (cx - wf / 2.0) / (1.0 - wf) * 100.0
                 vy = 50.0 if hf >= 0.999 else (cy - hf / 2.0) / (1.0 - hf) * 100.0

@@ -1330,7 +1330,7 @@
  "Solo se pueden bajar videos de YouTube (youtube.com o youtu.be), con una dirección que empiece con https.": "Seules les vidéos YouTube (youtube.com ou youtu.be) peuvent être téléchargées, avec une adresse qui commence par https.",
  "Solo se pueden reordenar los clips de video.": "Seuls les clips vidéo peuvent être réordonnés.",
  "Solo se silencian las pistas de audio.": "Seules les pistes audio peuvent être coupées.",
- "Solo un logo (una imagen encima) se puede pegar a un objeto.": "Seul un logo (une image par-dessus) peut s'attacher à un objet.",
+ "Solo un logo o una animación se pueden pegar a un objeto.": "Seuls un logo ou une animation peuvent s'attacher à un objet.",
  "Soltá el video acá": "Déposez la vidéo ici",
  "Son demasiados archivos (el máximo es {} por vez).": "Trop de fichiers (le maximum est {} à la fois).",
  "Son demasiados: se toman los primeros {}.": "Il y en a trop : les {} premiers sont pris.",
@@ -1858,5 +1858,11 @@
  "No pude preparar las animaciones.": "Je n'ai pas pu préparer les animations.",
  "Preparando la animación…": "Préparation de l'animation…",
  "Preparando la animación… {} %": "Préparation de l'animation… {} %",
- "«{}» está en una carpeta de red. Moviola no abre esos archivos: copialo a esta PC y elegilo de nuevo en el efecto.": "« {} » se trouve dans un dossier réseau. Moviola n'ouvre pas ces fichiers : copiez-le sur ce PC et choisissez-le à nouveau dans l'effet."
+ "«{}» está en una carpeta de red. Moviola no abre esos archivos: copialo a esta PC y elegilo de nuevo en el efecto.": "« {} » se trouve dans un dossier réseau. Moviola n'ouvre pas ces fichiers : copiez-le sur ce PC et choisissez-le à nouveau dans l'effet.",
+ "Objeto al que se pega la animación": "Objet auquel l'animation s'attache",
+ "El centro de la animación va al centro del objeto en cada cuadro (las claves de lugar que haya se reemplazan)": "Le centre de l'animation va au centre de l'objet à chaque image (les images clés de position existantes sont remplacées)",
+ "Hacé clic sobre el objeto en el visor; después se sigue solo y la animación va con él": "Cliquez sur l'objet dans le visualiseur ; ensuite il est suivi tout seul et l'animation l'accompagne",
+ "Elegí antes el archivo de la animación": "Choisissez d'abord le fichier de l'animation",
+ "No pude pegar la animación: {}": "Je n'ai pas pu coller l'animation : {}",
+ "La animación sigue al objeto: {} claves de lugar. Se pueden retocar una por una.": "L'animation suit l'objet : {} images clés de position. On peut les retoucher une par une."
 }

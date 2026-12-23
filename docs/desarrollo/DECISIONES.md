@@ -780,8 +780,12 @@ de cada decisión para que Diego pueda revisarla y revertirla.
 - **El archivo de la animación no puede estar en una carpeta de red**, y eso se mira antes de tocar el disco, también cuando la
   ruta viene de un proyecto ajeno. Desde el 23/12/2026 la misma regla vale para el archivo de cualquier efecto (la sección
   que sigue).
-- **Queda afuera, por ahora:** los paquetes `.lottie`, el sonido de una animación (se usa solo la imagen) y pegarla a un objeto
-  seguido, que el logo sí puede.
+- **Queda afuera, por ahora:** los paquetes `.lottie` y el sonido de una animación (se usa solo la imagen).
+- **«Pegar a un objeto» también para la animación** (23/12/2026, pedido de Diego). No es código nuevo: la animación se ubica
+  con el mismo lugar (`x`, `y`) y tamaño que el logo, así que `objeto_pegar_logo` acepta los dos efectos y arma las mismas
+  claves de lugar. Lo único distinto es de dónde sale la forma: la del logo, de abrir la imagen; la de la animación, del
+  ancho y el alto de su lienzo, que ya están en el archivo revisado (no hace falta dibujarla). El centro que sigue al objeto
+  es el del **lienzo**, no el del dibujo: una animación que dibuja en un costado de su lienzo queda corrida esa distancia.
 - **Probado** con una animación propia de la que se sabe dónde está el dibujo en cada cuadro (`pruebas/animacion_de_prueba.py`),
   en Linux: sin ventana contra FFmpeg y con la ventana real (WebKitGTK). Además, a mano, las 529 animaciones de prueba de
   lottie-web, lottie-ios y lottie-android que pasan la revisión se abrieron y se dibujaron en la página de Moviola: 522 bien.

@@ -422,7 +422,7 @@ function crearTarjeta(cid, e, def) {
     if (spec.solo_si && Object.keys(spec.solo_si).some((k) => (e.params[k] !== undefined ? e.params[k] : null) !== spec.solo_si[k])) campo.hidden = true;
     cuerpo.appendChild(campo);
   });
-  if (e.tipo === 'superponer') cuerpo.appendChild(filaPegarLogo(cid, e));
+  if (e.tipo === 'superponer' || e.tipo === 'animacion') cuerpo.appendChild(filaPegarLogo(cid, e));
   tarjeta.appendChild(cuerpo);
   const notas = [];
   if (def.aviso) notas.push(def.aviso);

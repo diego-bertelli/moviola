@@ -1330,7 +1330,7 @@
  "Solo se pueden bajar videos de YouTube (youtube.com o youtu.be), con una dirección que empiece con https.": "只能下载 YouTube 视频（youtube.com 或 youtu.be），地址必须以 https 开头。",
  "Solo se pueden reordenar los clips de video.": "只能调整视频片段的顺序。",
  "Solo se silencian las pistas de audio.": "只能将音频轨道静音。",
- "Solo un logo (una imagen encima) se puede pegar a un objeto.": "只有标志（叠加的图片）可以附着到对象。",
+ "Solo un logo o una animación se pueden pegar a un objeto.": "只有标志或动画可以附着到对象。",
  "Soltá el video acá": "将视频拖放到这里",
  "Son demasiados archivos (el máximo es {} por vez).": "文件太多（每次最多 {} 个）。",
  "Son demasiados: se toman los primeros {}.": "太多了：只取前 {} 个。",
@@ -1858,5 +1858,11 @@
  "No pude preparar las animaciones.": "无法准备动画。",
  "Preparando la animación…": "正在准备动画…",
  "Preparando la animación… {} %": "正在准备动画… {} %",
- "«{}» está en una carpeta de red. Moviola no abre esos archivos: copialo a esta PC y elegilo de nuevo en el efecto.": "「{}」位于网络文件夹中。Moviola 不打开这类文件：请把它复制到此电脑，然后在效果中重新选择。"
+ "«{}» está en una carpeta de red. Moviola no abre esos archivos: copialo a esta PC y elegilo de nuevo en el efecto.": "「{}」位于网络文件夹中。Moviola 不打开这类文件：请把它复制到此电脑，然后在效果中重新选择。",
+ "Objeto al que se pega la animación": "动画附着的对象",
+ "El centro de la animación va al centro del objeto en cada cuadro (las claves de lugar que haya se reemplazan)": "每一帧中动画的中心都会移到对象的中心（现有的位置关键帧会被替换）",
+ "Hacé clic sobre el objeto en el visor; después se sigue solo y la animación va con él": "在预览窗口中点击对象；之后会自动跟踪，动画会随之移动",
+ "Elegí antes el archivo de la animación": "请先选择动画文件",
+ "No pude pegar la animación: {}": "无法叠加动画：{}",
+ "La animación sigue al objeto: {} claves de lugar. Se pueden retocar una por una.": "动画跟随对象：共 {} 个位置关键帧。可以逐个修改。"
 }

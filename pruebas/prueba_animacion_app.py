@@ -174,6 +174,18 @@ def _correr(w, datos):
     ok(t["nombre"] == "Animación encima" and t["archivo"] == "Ningún archivo" and t["repetir"] is True, "la tarjeta se arma sola: sin archivo todavía y con «Repetir» marcado", str(t))
     ok("Lottie JSON" in t["nota"] and not t["oculta"] and not t["veAlExportar"], "y dice qué archivo elegir (no dice que se ve recién al exportar)", t["nota"])
     ok(js(w, LIENZO) is None, "sin archivo, en el visor no hay nada")
+    PEGAR = """(() => { const b = document.querySelector('#fx-video .fx [data-fxk$=":pegar-marcar"]');
+                return b && {texto: b.textContent, titulo: b.title, apagado: b.disabled, falta: fx.faltaObjetos || ''}; })()"""
+    # lo mismo, como lo ve una PC que tiene el modelo que sigue los objetos (acá puede faltar): se redibuja sin ese aviso y se deja como estaba
+    PEGAR_CON_MODELO = """(() => { const era = fx.faltaObjetos; fx.faltaObjetos = ''; pintarEfectos();
+                const b = document.querySelector('#fx-video .fx [data-fxk$=":pegar-marcar"]');
+                const r = b && {titulo: b.title, apagado: b.disabled};
+                fx.faltaObjetos = era; pintarEfectos(); return r; })()"""
+    t = js(w, PEGAR)
+    ok(bool(t) and t["texto"] == "Marcar uno en el visor…" and t["apagado"] and t["titulo"] == (t["falta"] or "Elegí antes el archivo de la animación"),
+       "la tarjeta trae «Pegar a un objeto», como la del logo: apagado hasta que haya un archivo", str(t))
+    t = js(w, PEGAR_CON_MODELO)
+    ok(bool(t) and t["apagado"] and t["titulo"] == "Elegí antes el archivo de la animación", "con el modelo puesto, dice que primero hay que elegir la animación", str(t))
     # el selector del sistema no se puede manejar: se reemplaza llamar() y se mira qué se pide
     w.evaluate_js("""(() => { window.__pedido = null; window.__elegir = %s; const orig = window.llamar;
                        window.llamar = async (m, a) => { if (m === 'elegir_lut') { window.__pedido = a; return {ruta: window.__elegir}; } return orig(m, a); }; })()""" % json.dumps(rota))
@@ -188,6 +200,13 @@ def _correr(w, datos):
     time.sleep(0.6)
     t = js(w, """(() => { const f = document.querySelector('#fx-video .fx'); return {archivo: f.querySelector('.fx__archivo').textContent, oculta: f.querySelector('.fx__nota--animacion').hidden}; })()""")
     ok(t["archivo"] == "caja.json" and t["oculta"], "con su nombre a la vista y sin avisos", str(t))
+    t = js(w, PEGAR)
+    ok(bool(t) and t["apagado"] == bool(t["falta"])
+       and t["titulo"] == (t["falta"] or "Hacé clic sobre el objeto en el visor; después se sigue solo y la animación va con él"),
+       "y «Pegar a un objeto» queda listo para marcar el objeto en el visor (si está el modelo que los sigue)", str(t))
+    t = js(w, PEGAR_CON_MODELO)
+    ok(bool(t) and not t["apagado"] and t["titulo"] == "Hacé clic sobre el objeto en el visor; después se sigue solo y la animación va con él",
+       "con el modelo puesto, el botón se prende y habla de la animación, no del logo", str(t))
     ok(js(w, "S.proy.version") in (3, None), "el proyecto pasa a ser del formato 3" if js(w, "S.proy.version") else "el proyecto sigue abierto")
 
     print("=== 2. en el visor ===")

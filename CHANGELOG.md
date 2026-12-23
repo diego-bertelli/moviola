@@ -7,7 +7,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 ### Agregado
 - **Animación encima: stickers y carteles que se mueven (Lottie).** Un efecto nuevo pone sobre el video una animación Lottie (`.json`):
   se elige el archivo y se ubica como el logo (las nueve posiciones o arrastrándola en el visor), con tamaño, opacidad, tramo en que
-  aparece y claves. «Repetir mientras se ve» la vuelve a empezar cuando termina; sin eso pasa una vez y queda en su último cuadro. Se ve
+  aparece y claves. Con «Pegar a un objeto» sigue a algo que se mueve en el video, también como el logo. «Repetir mientras se ve» la
+  vuelve a empezar cuando termina; sin eso pasa una vez y queda en su último cuadro. Se ve
   en el visor mientras se edita y sale igual al exportar, en la vista previa, en un GIF y con los presets. La primera vez que se exporta a
   un tamaño, Moviola la prepara («Preparando la animación…»): dibuja sus cuadros y los guarda para las veces siguientes. Abre las
   animaciones que traen todo adentro; las que usan expresiones, imágenes o letras de afuera, o un paquete `.lottie`, no, y dice por qué.

@@ -1330,7 +1330,7 @@
  "Solo se pueden bajar videos de YouTube (youtube.com o youtu.be), con una dirección que empiece con https.": "Only YouTube videos (youtube.com or youtu.be) can be downloaded, with an address starting with https.",
  "Solo se pueden reordenar los clips de video.": "Only video clips can be reordered.",
  "Solo se silencian las pistas de audio.": "Only audio tracks can be muted.",
- "Solo un logo (una imagen encima) se puede pegar a un objeto.": "Only a logo (an image on top) can stick to an object.",
+ "Solo un logo o una animación se pueden pegar a un objeto.": "Only a logo or an animation can stick to an object.",
  "Soltá el video acá": "Drop the video here",
  "Son demasiados archivos (el máximo es {} por vez).": "Too many files (the maximum is {} at a time).",
  "Son demasiados: se toman los primeros {}.": "Too many: the first {} are taken.",
@@ -1858,5 +1858,11 @@
  "No pude preparar las animaciones.": "I couldn't prepare the animations.",
  "Preparando la animación…": "Preparing the animation…",
  "Preparando la animación… {} %": "Preparing the animation… {} %",
- "«{}» está en una carpeta de red. Moviola no abre esos archivos: copialo a esta PC y elegilo de nuevo en el efecto.": "«{}» is in a network folder. Moviola doesn't open those files: copy it to this PC and choose it again in the effect."
+ "«{}» está en una carpeta de red. Moviola no abre esos archivos: copialo a esta PC y elegilo de nuevo en el efecto.": "«{}» is in a network folder. Moviola doesn't open those files: copy it to this PC and choose it again in the effect.",
+ "Objeto al que se pega la animación": "Object the animation sticks to",
+ "El centro de la animación va al centro del objeto en cada cuadro (las claves de lugar que haya se reemplazan)": "The center of the animation goes to the center of the object in every frame (any position keyframes are replaced)",
+ "Hacé clic sobre el objeto en el visor; después se sigue solo y la animación va con él": "Click on the object in the viewer; then it is tracked by itself and the animation goes with it",
+ "Elegí antes el archivo de la animación": "Choose the animation file first",
+ "No pude pegar la animación: {}": "I couldn't attach the animation: {}",
+ "La animación sigue al objeto: {} claves de lugar. Se pueden retocar una por una.": "The animation follows the object: {} position keyframes. They can be adjusted one by one."
 }

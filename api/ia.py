@@ -233,7 +233,7 @@ class IAAPI:
         return self.tr_seguimiento.cancelar()
 
     def objeto_pegar_logo(self, cid, eid, oid):
-        """El logo (efecto `eid` del clip `cid`) sigue al objeto `oid`: claves de lugar en un paso de «Deshacer»."""
+        """El logo o la animación (efecto `eid` del clip `cid`) sigue al objeto `oid`: claves de lugar en un paso de «Deshacer»."""
         if not all(isinstance(x, str) for x in (cid, eid, oid)):
             return {'error': 'Pedido no válido.'}
         with self._lock_proyecto:
@@ -244,18 +244,30 @@ class IAAPI:
                 e = self.proyecto._efecto(c, eid)
             except ErrorEdicion as ex:
                 return {'error': str(ex)}
-            fid, archivo = c['fuente'], e['params'].get('archivo') or ''
+            fid, archivo, animada = c['fuente'], e['params'].get('archivo') or '', e['tipo'] == 'animacion'
         if efectos_mod.aviso_de_red(archivo):           # antes de abrirla: ver efectos.aviso_de_red
             return {'error': efectos_mod.aviso_de_red(archivo)}
         fuente = self._fuente_objeto(fid)
         if isinstance(fuente, str):
             return {'error': fuente}
-        try:
-            from motor.fotos import abrir_imagen
-            with abrir_imagen(archivo) as im:
-                aspecto_logo = im.width / float(im.height)
-        except (OSError, ValueError, ZeroDivisionError):
-            return {'error': 'No pude abrir la imagen del logo: elegila de nuevo en el efecto.'}
+        if animada:
+            # una animación: la forma de su lienzo sale del archivo revisado (motor/animaciones.py), sin dibujar nada
+            if animaciones_mod is None:
+                return {'error': 'Esta instalación de Moviola no puede mostrar animaciones.'}
+            if not archivo:
+                return {'error': 'Elegí antes el archivo de la animación'}
+            try:
+                info = animaciones_mod.leer(archivo)
+                aspecto_logo = info['ancho'] / float(info['alto'])
+            except animaciones_mod.ErrorLottie as ex:
+                return {'error': str(ex)}
+        else:
+            try:
+                from motor.fotos import abrir_imagen
+                with abrir_imagen(archivo) as im:
+                    aspecto_logo = im.width / float(im.height)
+            except (OSError, ValueError, ZeroDivisionError):
+                return {'error': 'No pude abrir la imagen del logo: elegila de nuevo en el efecto.'}
         return self._editar('objeto_pegar_logo', cid, eid, oid, fuente['ancho'] / float(fuente['alto']), aspecto_logo)
 
     # --- los modelos que se bajan desde la app (solo en el teléfono: ver motor/componentes.py): los de subtítulos y los de IA ---
