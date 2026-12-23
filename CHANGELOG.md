@@ -29,6 +29,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   y elegirlo de nuevo. Elegir para un efecto un archivo de una carpeta de red tampoco se puede. La regla ya valía para los videos, los
   audios, las fotos y las animaciones.
 - La ayuda de teclas de abajo del visor decía «cómo queda» para la tecla P; ahora dice «vista previa», como el botón.
+- **Español (neutro).** Unas cincuenta frases trataban de «vos» en lugar de «usted», y otras tantas mezclaban «bajar» con
+  «descargar», «sacar» con «quitar» o «placa» con «tarjeta de video». Ahora todas tratan de «usted» y usan una sola palabra para
+  cada cosa. El español rioplatense no cambia.
 
 ### Cambios internos
 - El `.deb` lleva adentro la fecha del último commit en lugar de la hora en que se arma: armado dos veces desde el mismo commit sale
