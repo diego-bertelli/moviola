@@ -726,6 +726,15 @@ def parte_resto(F):
     m = leer(res["archivo"], [dentro, ESQUINA])
     ok(len(m) >= 60 and all(es(x[0][1], NEGRO, 12) for x in m[:60]), "la muestra del tramo negro entre el final de la principal y un clip de arriba que está más adelante, también sale",
        "%d cuadros" % len(m))
+    # y si el clip de arriba está tan lejos que en la muestra no entra NINGÚN clip (de 20 a 22: la muestra va de 10,5 a 15,5),
+    # la muestra igual sale, toda negra y con su largo: por eso la copia lleva anotado cuánto dura
+    p.mover_clip(r["clip"], 20.0)
+    copia, referencia, desde, hasta = previa.recortar(p, 10.5)
+    sin_clips = not any(x["clips"] for x in copia.pistas if x["tipo"] == "video")
+    res = exportar.exportar(copia, d, "previa4", "original", "recortar", calidad="liviana", previa={"referencia": referencia, "alto": 540})
+    m = leer(res["archivo"], [dentro, ESQUINA])
+    ok(sin_clips and abs(len(m) - 150) <= 2 and all(es(x[0][0], NEGRO, 12) and es(x[0][1], NEGRO, 12) for x in m),
+       "la muestra de un tramo donde no hay ningún clip (todo negro, lejos de lo que sigue) sale con sus 5 segundos", "%d cuadros, sin clips: %s" % (len(m), sin_clips))
     p.mover_clip(r["clip"], 2.0)
     # los medidores miden lo que se ve: la imagen compuesta
     png = medidores.medir(p, 3.0, "cuadro")
