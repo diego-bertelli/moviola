@@ -556,6 +556,19 @@ def parte_sobrante(F):
     res = exportar_a(p, "sin-principal")
     m = leer(res["archivo"], [(caja[0] + 20, caja[1] + 20), ESQUINA])
     ok(len(m) == cuadro(1.8, 25) and all(es(x[0][0], AZUL) and es(x[0][1], NEGRO, 12) for x in m), "y se exporta: el recuadro sobre negro", "%d cuadros" % len(m))
+    # sin principal y con DOS pistas arriba, manda la de más abajo (V2) aunque en la lista esté después: V3 se creó primero
+    p, fid, tiempos = proyecto(F["base"])
+    azul, parado = sumar(p, F["azul25"]), sumar(p, F["parado"])      # el parado: 360 x 640, a 30 por segundo
+    a = p.poner_encima(azul, 8.5)                            # V2
+    b = p.poner_encima(parado, 9.0)                          # se pisa con el azul: va a V3 (de 9 a 13)
+    p.eliminar_clip(a["clip"])                               # V2 queda vacía y desaparece
+    c = p.poner_encima(azul, 13.5)                           # no pisa a nadie: va a la pista más baja, V2, que se vuelve a crear
+    p.borrar_rango(0.0, 10.0)                                # y se borra toda la principal: lo de arriba se corre al principio
+    ok(b["pista"] == "V3" and c["pista"] == "V2" and [x["id"] for x in p.pistas if x["tipo"] == "video" and x["clips"]] == ["V3", "V2"] and not p.validar(),
+       "(arriba quedaron V3, creada primero, con un video parado, y V2 con uno acostado de 25 por segundo)", str([x["id"] for x in p.pistas]))
+    plan = plan_de(p)
+    ok(plan.fps == "25/1" and (plan.ancho, plan.alto) == (640, 360) and exportar.tamano_de_salida(p) == (640, 360),
+       "el tamaño y los cuadros por segundo son los de la pista de más abajo (V2), no los de la que se creó primero", "%s %dx%d" % (plan.fps, plan.ancho, plan.alto))
 
 
 def parte_principal(F):
