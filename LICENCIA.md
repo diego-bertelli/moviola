@@ -96,6 +96,16 @@ pero el conjunto repartido igual quedaría sujeto a la GPL.
 Los textos de cada licencia están en la carpeta `licencias\`. WebView2 (Microsoft Edge) **no se incluye**: lo trae
 Windows 11 o se instala aparte, con su propia licencia de Microsoft.
 
+### Lo que va dentro del programa, en todas las versiones
+
+| Componente | Para qué se usa | Licencia |
+|---|---|---|
+| lottie-web 5.13.0 (`web/terceros/lottie_light_canvas.min.js`, la versión sin motor de expresiones) | dibujar las animaciones Lottie del efecto «Animación encima» | MIT |
+
+Va sin cambios, tal como lo publicó su autor (se comprueba con SHA-256 en `pruebas/prueba_animacion.py`), y con el texto de
+su licencia al lado: `web/terceros/LICENCIA-lottie-web.txt`. Como está en la carpeta de la página, viaja en la versión de
+Windows, en el paquete `.deb` y en el APK.
+
 ### El APK de Android
 
 El APK no trae FFmpeg ya compilado por otro: lo arma `android/ffmpeg/construir.sh` con el código de cada proyecto, por el

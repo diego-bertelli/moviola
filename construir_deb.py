@@ -130,6 +130,14 @@ def iconos(origen=("logo", "moviola-icono-2026.png"), nombre="moviola"):
     return salida
 
 
+def _licencia_de_lottie():
+    """El texto de la licencia MIT de lottie-web como lo pide el archivo copyright de Debian: cada renglón con un espacio
+    adelante y un punto en los renglones vacíos. Sale del archivo que va al lado de la biblioteca."""
+    texto = _texto_lf(os.path.join(AQUI, "web", "terceros", "LICENCIA-lottie-web.txt")).decode("utf-8")
+    cuerpo = texto[texto.index("Permission is hereby granted"):].strip()
+    return "\n".join(" " + (r.strip() or ".") for r in cuerpo.split("\n"))
+
+
 def archivos_del_programa():
     """(ruta dentro del paquete, bytes, modo) de todo lo que va."""
     v = version()
@@ -174,7 +182,10 @@ def archivos_del_programa():
     copyright = ("Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/\n"
                  "Upstream-Name: Moviola\nSource: https://github.com/diego-bertelli/moviola\n\n"
                  "Files: *\nCopyright: 2026 Diego Bertelli y Claude (Anthropic)\nLicense: GPL-3.0-or-later\n"
-                 " El texto completo está en /opt/moviola/LICENSE y en /usr/share/common-licenses/GPL-3.\n").encode()
+                 " El texto completo está en /opt/moviola/LICENSE y en /usr/share/common-licenses/GPL-3.\n\n"
+                 # lottie-web va adentro, sin cambios, para dibujar las animaciones Lottie (ver LICENCIA.md)
+                 "Files: opt/moviola/web/terceros/lottie_light_canvas.min.js\nCopyright: 2015 Bodymovin\nLicense: Expat\n"
+                 + _licencia_de_lottie() + "\n").encode()
     lista.append(("usr/share/doc/moviola/copyright", copyright, 0o644))
     return lista
 

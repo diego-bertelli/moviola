@@ -11,3 +11,5 @@
 *.wav binary
 *.ps1 text eol=crlf
 *.zip binary
+# Bibliotecas de terceros que van dentro de Moviola: byte por byte como las publicó su autor (se comprueban con SHA-256)
+web/terceros/*.min.js binary

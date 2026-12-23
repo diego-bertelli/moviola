@@ -226,7 +226,8 @@ class SistemaAPI:
                 {'nombre': 'NumPy ' + v('numpy'), 'licencia': 'BSD'},
                 {'nombre': 'ONNX Runtime ' + (v('onnxruntime-directml') or v('onnxruntime') or _version_onnx()), 'licencia': 'MIT'},
                 {'nombre': 'CTranslate2 ' + v('ctranslate2'), 'licencia': 'MIT'}, {'nombre': 'SentencePiece ' + v('sentencepiece'), 'licencia': 'Apache-2.0'},
-                {'nombre': 'Python ' + sys.version.split()[0], 'licencia': 'PSF'}]
+                {'nombre': 'Python ' + sys.version.split()[0], 'licencia': 'PSF'},
+                {'nombre': 'lottie-web 5.13.0', 'licencia': 'MIT'}]         # va adentro del programa: web/terceros/
             + ([{'nombre': 'yt-dlp ' + yt_telefono, 'licencia': 'Unlicense'}, {'nombre': 'yt-dlp-ejs', 'licencia': 'Unlicense'},
                 {'nombre': 'QuickJS', 'licencia': 'MIT'}, {'nombre': 'certifi', 'licencia': 'MPL-2.0'}] if yt_telefono else [])
             + _modelos_de_fotos()

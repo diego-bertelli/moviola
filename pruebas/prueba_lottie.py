@@ -9,6 +9,7 @@
 3. Lo que colgaría la página o acabaría con la memoria: ciclos, composiciones que se multiplican, repetidores, textos.
 4. Lo roto: siempre ErrorLottie con una frase para la persona, nunca otra excepción, y rápido.
 5. Mutaciones al azar de una animación completa: pasa o se rechaza, pero no se cae ni se cuelga.
+6. La biblioteca que las dibuja en la página (lottie-web, en web/terceros/): es la versión autorizada, sin cambios, con su licencia.
 
 Uso:  python -I pruebas/prueba_lottie.py
 """
@@ -32,6 +33,7 @@ from motor import lottie  # noqa: E402
 from motor.lottie import ErrorLottie  # noqa: E402
 
 fallos = []
+SHA_LOTTIE_WEB = "0930bfecb5b5dad59dd9049a139fa957e57f70e0805fc94a311204e524e45e28"      # lottie-web 5.13.0, build/player/lottie_light_canvas.min.js
 LENTO = 5.0                    # segundos: ningún archivo, por malo que sea, puede tardar más que esto en revisarse
 
 
@@ -365,6 +367,52 @@ def parte_azar(carpeta):
     ok(peor < LENTO, "ninguno tarda", "el peor, %.3f s" % peor)
 
 
+def parte_biblioteca():
+    """lottie-web, que dibuja las animaciones en la página, va DENTRO de Moviola: tiene que ser la versión que autorizó Diego,
+    byte por byte, y viajar con su licencia."""
+    import hashlib
+    print("=== 6. la biblioteca que dibuja (lottie-web) ===")
+    with open(os.path.join(RAIZ, "web", "terceros", "lottie_light_canvas.min.js"), "rb") as f:
+        crudo = f.read()
+    ok(hashlib.sha256(crudo).hexdigest() == SHA_LOTTIE_WEB and len(crudo) == 203001,
+       "es lottie_light_canvas.min.js de lottie-web 5.13.0, byte por byte", hashlib.sha256(crudo).hexdigest()[:16])
+    ok(b"5.13.0" in crudo and b"\r" not in crudo, "dice su versión y no se le tocaron los finales de línea")
+    ok(b"expressionsPlugin" in crudo and b"new Function" not in crudo and b"eval(" not in crudo,
+       "es la versión «light»: nombra el motor de expresiones pero no lo trae (no arma código a partir de texto)")
+    with open(os.path.join(RAIZ, "web", "terceros", "LICENCIA-lottie-web.txt"), encoding="utf-8") as f:
+        lic = f.read()
+    ok("The MIT License" in lic and "Copyright (c) 2015 Bodymovin" in lic and "Permission is hereby granted" in lic and SHA_LOTTIE_WEB in lic,
+       "va con su licencia (MIT) al lado, que dice qué archivo es")
+    with open(os.path.join(RAIZ, ".gitattributes"), encoding="utf-8") as f:
+        ok("web/terceros/*.min.js binary" in f.read(), "Git la trata como binaria: no le cambia los finales de línea en Windows")
+    with open(os.path.join(RAIZ, "LICENCIA.md"), encoding="utf-8") as f:
+        ok("lottie-web 5.13.0" in f.read(), "LICENCIA.md la nombra entre los componentes de terceros")
+    import construir_deb
+    paquete = {ruta: datos for ruta, datos, _ in construir_deb.archivos_del_programa()}
+    ok(paquete.get("opt/moviola/web/terceros/lottie_light_canvas.min.js") == crudo and "opt/moviola/web/terceros/LICENCIA-lottie-web.txt" in paquete,
+       "el .deb la lleva igual, con su licencia")
+    derechos = paquete["usr/share/doc/moviola/copyright"].decode("utf-8")
+    ok("Files: opt/moviola/web/terceros/lottie_light_canvas.min.js" in derechos and "Copyright: 2015 Bodymovin" in derechos and "License: Expat" in derechos
+       and " Permission is hereby granted" in derechos and "\n .\n" in derechos, "y el archivo copyright del .deb tiene su parte, en el formato de Debian")
+    # el paquete de Windows junta las licencias de terceros en una carpeta: la de lottie-web también va ahí
+    try:
+        import construir_portatil
+    except ImportError as e:                    # le hace falta `packaging` (o pip): sin eso no se puede mirar
+        print("  SALTEADA: no pude importar construir_portatil (%s)" % e)
+    else:
+        destino = tempfile.mkdtemp(prefix="moviola-licencias-")
+        try:
+            construir_portatil.copiar_licencias_del_programa(destino)
+            with open(os.path.join(destino, "lottie-web-LICENSE.txt"), encoding="utf-8") as f:
+                copiada = f.read()
+        finally:
+            shutil.rmtree(destino, ignore_errors=True)
+        ok(copiada == lic and "lottie-web 5.13.0" in construir_portatil.LEEME_LICENCIAS and "lottie-web-LICENSE.txt" in construir_portatil.LEEME_LICENCIAS,
+           "el paquete de Windows copia su licencia a la carpeta «licencias» y la nombra en el texto que las explica")
+    with open(os.path.join(RAIZ, "api", "sistema.py"), encoding="utf-8") as f:
+        ok("{'nombre': 'lottie-web 5.13.0', 'licencia': 'MIT'}" in f.read(), "y «Acerca de» la lista con esa versión y su licencia")
+
+
 def main():
     carpeta = tempfile.mkdtemp(prefix="moviola-lottie-")
     try:
@@ -373,6 +421,7 @@ def main():
         parte_cuelgues()
         parte_rotas(carpeta)
         parte_azar(carpeta)
+        parte_biblioteca()
     finally:
         shutil.rmtree(carpeta, ignore_errors=True)
     print()

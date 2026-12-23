@@ -82,6 +82,19 @@ def cierre_de_paquetes():
     return listos
 
 
+# Lo de terceros que va DENTRO de la carpeta web (no es un paquete de Python): donde esta su licencia y con que nombre va a "licencias"
+LICENCIAS_DEL_PROGRAMA = (("web/terceros/LICENCIA-lottie-web.txt", "lottie-web-LICENSE.txt"),)
+
+
+def copiar_licencias_del_programa(lic):
+    """Copia a la carpeta de licencias las de lo que viaja adentro de la carpeta web (ademas quedan al lado de cada archivo)."""
+    for origen, final in LICENCIAS_DEL_PROGRAMA:
+        ruta = os.path.join(AQUI, *origen.split("/"))
+        if not os.path.isfile(ruta):
+            raise SystemExit("Falta %s: sin esa licencia no se arma el paquete." % origen)
+        shutil.copy2(ruta, os.path.join(lic, final))
+
+
 def copiar_arbol(origen, destino, excluir_nombres=(), excluir_extensiones=()):
     cantidad = 0
     for raiz, carpetas, archivos in os.walk(origen):
@@ -213,6 +226,7 @@ Esta carpeta junta programas de terceros. Cada uno conserva su licencia, copiada
   ONNX Runtime (DirectML)      MIT (con flatbuffers, protobuf, sympy, mpmath, packaging: Apache-2.0 / BSD / MIT)
   CTranslate2                  MIT (traducir subtitulos)
   SentencePiece                Apache-2.0 (traducir subtitulos)
+  lottie-web 5.13.0            MIT (dibuja las animaciones Lottie; va en web\\terceros\\). Texto: lottie-web-LICENSE.txt
 
 QUE SIGNIFICA PARA VOS
   * Usar el programa en tu trabajo o en tu casa: sin restricciones.
@@ -325,6 +339,7 @@ def main():
         if not os.path.isfile(origen):
             raise SystemExit("Falta %s: sin la licencia no se arma el paquete." % nombre)
         shutil.copy2(origen, os.path.join(destino, final))
+    copiar_licencias_del_programa(lic)
     with open(os.path.join(destino, "LEEME.txt"), "w", encoding="utf-8-sig", newline="\r\n") as f:
         f.write(LEEME)
     with open(os.path.join(lic, "LEEME-LICENCIAS.txt"), "w", encoding="utf-8-sig", newline="\r\n") as f:

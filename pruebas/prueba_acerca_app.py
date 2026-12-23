@@ -84,6 +84,7 @@ def _correr(w, api):
        "dice si estan FFmpeg, whisper, yt-dlp, DeepFilterNet, Real-ESRGAN y RIFE (y por que no, si faltan)", str([(h["nombre"], h["hay"]) for h in d["herramientas"]]))
     ok(d["herramientas"][0]["hay"], "FFmpeg esta (si no, nada de esto andaria)", d["herramientas"][0]["detalle"])
     ok(any("PyAV" in c["nombre"] for c in d["componentes"]) and any("pywebview" in c["nombre"] for c in d["componentes"]) and all(c["licencia"] for c in d["componentes"]), "lista los componentes libres con su licencia")
+    ok({"nombre": "lottie-web 5.13.0", "licencia": "MIT"} in d["componentes"], "entre ellos lottie-web, que va adentro del programa (dibuja las animaciones)")
     ok(os.path.isfile(os.path.join(app.AQUI, "LICENSE")), "el archivo LICENSE esta junto al programa")
 
     print("=== 2. el dialogo ===")
