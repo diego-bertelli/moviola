@@ -39,6 +39,7 @@ from motor import vigilar_cancelacion as _vigilar
 import tempfile
 from fractions import Fraction
 
+from motor import animaciones as _an
 from motor import caras as _caras
 from motor import claves as _cl
 from motor import efectos as _fx
@@ -158,6 +159,34 @@ def _dims_visibles(video):
     return w - w % 2, h - h % 2
 
 
+def _dims_del_clip(v, clip):
+    """El tamaño de la imagen de un clip YA con sus efectos que lo cambian (rotar, recortar bordes): es el de la salida «original»."""
+    w, h = _dims_visibles(v)
+    for e in clip.get("efectos", []):
+        if e.get("activo", True) and _fx.categoria(e["tipo"]) == "video" and _fx.etapa(e["tipo"]) == "antes":
+            w, h = _fx.dims_tras(e["tipo"], e["params"], w, h)
+    return w, h
+
+
+def tamano_de_salida(p, formato="original", referencia=None):
+    """(ancho, alto) de la imagen que arma el exportador para ese formato, sin armar nada más; None si la salida no tiene video.
+    Lo usa quien tiene que preparar algo a medida ANTES de exportar (las animaciones: motor/animaciones.py).
+    referencia: el clip que da el tamaño (la vista previa corta usa el primero del proyecto entero); si no, el primero de `p`."""
+    if formato not in FORMATOS_VIDEO:
+        return None
+    if FORMATOS_VIDEO[formato]:
+        return FORMATOS_VIDEO[formato]
+    if referencia is None:
+        pista = next((t for t in p.pistas if t["tipo"] == "video" and t["clips"]), None)
+        if pista is None:
+            return None
+        referencia = _fusionar(pista["clips"])[0]
+    f = p.fuentes[referencia["fuente"]]
+    if not os.path.isfile(f["ruta"]):
+        raise ExportError("No encuentro el archivo original: %s" % f["ruta"])
+    return _dims_del_clip(_proxy.sondear(f["ruta"])["video"], referencia)
+
+
 def _sar(video):
     txt = video.get("sample_aspect_ratio") or "1:1"
     try:
@@ -239,6 +268,7 @@ class _Plan:
         self.preparaciones = []           # pasadas de analisis que hay que correr ANTES de exportar (estabilizar bien)
         self.sin_caras = 0                # clips con «Difuminar caras» donde no se encontro ninguna (se avisa al terminar)
         self._copias = {}
+        self._animaciones = {}            # (huella, ancho) -> la serie de imágenes de una animación, ya en la carpeta de trabajo
         self._familias = {}              # clave de letra -> familia del archivo que se usa (para el .ass)
         self.formato = formato
         self.encuadre = encuadre
@@ -327,13 +357,7 @@ class _Plan:
         meta = FORMATOS_VIDEO[self.formato]
         if meta:
             return meta
-        v = self._fuente(primer_clip["fuente"])["info"]["video"]
-        w, h = _dims_visibles(v)
-        # "original" es el tamano del primer clip YA con sus efectos que cambian el tamano (rotar, recortar bordes)
-        for e in primer_clip.get("efectos", []):
-            if e.get("activo", True) and _fx.categoria(e["tipo"]) == "video" and _fx.etapa(e["tipo"]) == "antes":
-                w, h = _fx.dims_tras(e["tipo"], e["params"], w, h)
-        return w, h
+        return _dims_del_clip(self._fuente(primer_clip["fuente"])["info"]["video"], primer_clip)
 
     def _copiar_externo(self, ruta):
         """Lleva un archivo externo (una LUT) a la carpeta de trabajo y devuelve un nombre SIN carpetas: asi no hay que
@@ -348,6 +372,28 @@ class _Plan:
         shutil.copyfile(ruta, os.path.join(self.trabajo, nombre))
         self._copias[ruta] = nombre
         return nombre
+
+    def _animacion(self, ruta, ancho):
+        """Los cuadros ya dibujados de una animación Lottie para verla a `ancho` píxeles (motor/animaciones.py), puestos en la
+        carpeta de trabajo: {patron, fps, cuadros}. Los dibuja la página antes de exportar; acá solo se buscan. Si la página no
+        pasó por acá (un preset sobre otro proyecto) se usa la serie que haya quedado de esa animación, del tamaño que sea."""
+        if self.trabajo is None:
+            raise ExportError("No se pueden usar archivos externos en este tipo de exportacion.")
+        try:
+            info = _an.leer(ruta)
+            clave = (info["huella"], ancho)
+            if clave not in self._animaciones:
+                serie = _an.buscar(info["huella"], _an.medidas(info, ancho), la_que_haya=True)
+                if serie is None:
+                    raise ExportError("La animación «%s» todavía no está preparada: abrí el proyecto en la ventana de Moviola y exportalo "
+                                      "desde ahí." % info["nombre"])
+                patron = _an.copiar(serie, self.trabajo, "animacion%d" % (len(self._animaciones) + 1))
+                self._animaciones[clave] = {"patron": patron, "fps": serie["fps"], "cuadros": serie["cuadros"]}
+        except _an.ErrorLottie as e:
+            raise ExportError(str(e))
+        except OSError as e:
+            raise ExportError("No pude leer los cuadros de la animación: %s" % e)
+        return self._animaciones[clave]
 
     def _escribir_texto(self, texto):
         """El texto de un titulo va en un archivo de la carpeta de trabajo (UTF-8): asi no hay que escapar nada en el filtro."""
@@ -575,7 +621,7 @@ class _Plan:
                 self.preparaciones.append({"ruta": self.entradas[k]["ruta"], "ss": self.entradas[k]["ss"], "t": self.entradas[k]["t"],
                                            "indice": 0 if preparado else v["index"], "prefijo": ",".join(cad), "trf": nombre})
                 return nombre
-            return {"ancho": ancho, "alto": alto, "copiar": self._copiar_externo, "preparacion": preparacion,
+            return {"ancho": ancho, "alto": alto, "copiar": self._copiar_externo, "animacion": self._animacion, "preparacion": preparacion,
                     "fuente": self._fuente_letra, "escribir_texto": self._escribir_texto, "fps": self.fps,
                     "fps_n": _fraccion(self.fps), "largo": largo, "t0": ext_ini,
                     # solo en la vista previa corta: lo que se le sacó adelante al clip (motor/previa.py)

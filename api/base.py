@@ -204,6 +204,7 @@ traducir_mod = _opcional('traducir')
 lotes_mod = _opcional('lotes')
 proxy_mod = _opcional('proxy')                # sin el proxy la app anda igual: solo no suena lo que el WebView no reproduce
 exportar_mod = _opcional('exportar')          # sin el exportador se puede editar, pero no exportar
+animaciones_mod = _opcional('animaciones')    # las animaciones Lottie ya dibujadas (el efecto «Animación encima»)
 gpu_mod = _opcional('gpu')                    # sin esto la app anda igual, solo por el procesador
 
 try:

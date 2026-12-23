@@ -142,12 +142,12 @@ class EdicionAPI:
                 'tasa_objetos': objetos_mod.TASA_DEFECTO if objetos_mod else 3}
 
     def elegir_lut(self, extensiones=None):
-        """Dialogo del sistema para elegir un archivo para un efecto: una LUT (.cube / .3dl, por defecto) o una imagen."""
-        permitidas = set(efectos_mod.EXTENSIONES_LUT) | set(efectos_mod.EXTENSIONES_IMAGEN)
+        """Dialogo del sistema para elegir un archivo para un efecto: una LUT (.cube / .3dl, por defecto), una imagen o una animación."""
+        permitidas = set(efectos_mod.EXTENSIONES_LUT) | set(efectos_mod.EXTENSIONES_IMAGEN) | set(efectos_mod.EXTENSIONES_ANIMACION)
         if not (isinstance(extensiones, list) and extensiones and all(isinstance(e, str) and e in permitidas for e in extensiones)):
             extensiones = list(efectos_mod.EXTENSIONES_LUT)
         es_imagen = extensiones[0] in efectos_mod.EXTENSIONES_IMAGEN
-        nombre_tipo = 'Imágenes' if es_imagen else 'Archivos de color'
+        nombre_tipo = 'Imágenes' if es_imagen else ('Animaciones' if extensiones[0] in efectos_mod.EXTENSIONES_ANIMACION else 'Archivos de color')
         exts = ';'.join('*' + e for e in extensiones)
         try:
             ruta = _elegir(self.ventana, 'uno', nombre_tipo, (nombre_tipo + ' (' + exts + ')', 'Todos los archivos (*.*)'))

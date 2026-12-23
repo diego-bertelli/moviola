@@ -111,6 +111,11 @@ class MediosAPI:
             proxy_mod.limpiar(self.cache)
         except Exception as e:
             _registrar('limpiar cache fallo: ' + repr(e))
+        try:
+            if animaciones_mod is not None:
+                animaciones_mod.limpiar()
+        except Exception as e:
+            _registrar('limpiar las animaciones fallo: ' + repr(e))
 
     def _cancelar_proxy_actual(self):
         with self._lock_proxy:

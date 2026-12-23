@@ -32,8 +32,9 @@ from motor import claves as _cl
 
 EXTENSIONES_LUT = (".cube", ".3dl")
 EXTENSIONES_IMAGEN = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
+EXTENSIONES_ANIMACION = (".json",)
 # Efectos que arman un subgrafo con una entrada extra (una imagen, un color de fondo): no son un filtro mas de la cadena.
-COMPLEJOS = ("superponer", "quitar_fondo")
+COMPLEJOS = ("superponer", "quitar_fondo", "animacion")
 POSICIONES = [{"valor": v, "nombre": n} for v, n in (
     ("arriba_izquierda", "Arriba a la izquierda"), ("arriba_centro", "Arriba al centro"), ("arriba_derecha", "Arriba a la derecha"),
     ("centro_izquierda", "Al centro a la izquierda"), ("centro", "En el centro"), ("centro_derecha", "Al centro a la derecha"),
@@ -257,6 +258,28 @@ EFECTOS = {
             {"id": "margen", "nombre": "Margen", "tipo": "num", "min": 0, "max": 20, "paso": 1, "defecto": 3, "unidad": "%"},
             {"id": "desde", "nombre": "Aparece a los", "tipo": "num", "min": 0.0, "max": 3600.0, "paso": 0.1, "defecto": 0.0, "unidad": "s"},
             {"id": "hasta", "nombre": "Desaparece a los (0 = al final)", "tipo": "num", "min": 0.0, "max": 3600.0, "paso": 0.1, "defecto": 0.0, "unidad": "s"},
+        ],
+    },
+    "animacion": {
+        "nombre": "Animación encima",
+        "categoria": "video",
+        "descripcion": "Pone una animación Lottie (.json) encima del video: un sticker, una flecha, un cartel de «suscribite». Se mueve sola; "
+                       "elegís dónde va, de qué tamaño y en qué tramo del clip aparece. Se puede arrastrar con el mouse en el visor.",
+        "vista_previa": True,
+        "neutro": {"archivo": ""},
+        "params": [
+            {"id": "archivo", "nombre": "Animación", "tipo": "archivo", "extensiones": list(EXTENSIONES_ANIMACION), "defecto": "", "contenido": "lottie"},
+            {"id": "posicion", "nombre": "Posición", "tipo": "opcion", "defecto": "centro", "opciones": POSICIONES_LOGO},
+            {"id": "x", "nombre": "Lugar: de izquierda a derecha", "tipo": "num", "min": 0.0, "max": 100.0, "paso": 0.5, "defecto": 50.0, "unidad": "%",
+             "solo_si": {"posicion": "libre"}, "animable": True},
+            {"id": "y", "nombre": "Lugar: de arriba a abajo", "tipo": "num", "min": 0.0, "max": 100.0, "paso": 0.5, "defecto": 50.0, "unidad": "%",
+             "solo_si": {"posicion": "libre"}, "animable": True},
+            {"id": "tamano", "nombre": "Tamaño (del ancho)", "tipo": "num", "min": 3, "max": 100, "paso": 1, "defecto": 30, "unidad": "%", "animable": True},
+            {"id": "opacidad", "nombre": "Opacidad", "tipo": "num", "min": 0.05, "max": 1.0, "paso": 0.05, "defecto": 1.0, "unidad": "", "animable": True},
+            {"id": "margen", "nombre": "Margen", "tipo": "num", "min": 0, "max": 20, "paso": 1, "defecto": 3, "unidad": "%"},
+            {"id": "desde", "nombre": "Aparece a los", "tipo": "num", "min": 0.0, "max": 3600.0, "paso": 0.1, "defecto": 0.0, "unidad": "s"},
+            {"id": "hasta", "nombre": "Desaparece a los (0 = al final)", "tipo": "num", "min": 0.0, "max": 3600.0, "paso": 0.1, "defecto": 0.0, "unidad": "s"},
+            {"id": "repetir", "nombre": "Repetir mientras se ve", "tipo": "bool", "defecto": True},
         ],
     },
     "quitar_fondo": {
@@ -557,7 +580,15 @@ def limpiar_params(tipo, nuevos, base=None, comprobar_archivos=False):
             if v:
                 if os.path.splitext(v)[1].lower() not in s["extensiones"]:
                     raise ErrorEfecto("«%s» tiene que ser un archivo %s." % (s["nombre"], " o ".join(s["extensiones"])))
-                if comprobar_archivos and not os.path.isfile(v):
+                if comprobar_archivos and s.get("contenido") == "lottie":
+                    # una animación se revisa entera al elegirla (motor/lottie.py): la que no pasa no entra al proyecto.
+                    # Ahí mismo se mira si existe y que no esté en una carpeta de red, antes de tocar el disco
+                    from motor import animaciones as _an
+                    try:
+                        _an.leer(v)
+                    except _an.ErrorLottie as e:
+                        raise ErrorEfecto(str(e))
+                elif comprobar_archivos and not os.path.isfile(v):
                     raise ErrorEfecto("No encuentro el archivo: %s" % v)
             out[k] = v
         else:
@@ -640,7 +671,7 @@ def subgrafo(tipo, params, ctx, entrada, etiqueta):
     """Para los efectos COMPLEJOS: (lineas del grafo, etiqueta de la salida). `entrada` es la etiqueta de la imagen que llega;
     `etiqueta(prefijo)` da etiquetas nuevas. Las capas externas (imagen, fondo) se leen con `movie=` desde la carpeta de trabajo."""
     ancho, alto = ctx["ancho"], ctx["alto"]
-    if tipo == "superponer":
+    if tipo in ("superponer", "animacion"):
         mx = int(round(ancho * params["margen"] / 100.0))
         w = max(2, int(ancho * params["tamano"] / 100.0 / 2) * 2)
         logo, salida = etiqueta("lg"), etiqueta("vo")
@@ -652,10 +683,32 @@ def subgrafo(tipo, params, ctx, entrada, etiqueta):
         else:
             x, y = _xy(params["posicion"], mx, ("W", "w"), ("H", "h"))
         at, ao = _anim(ctx, tipo, "tamano"), _anim(ctx, tipo, "opacidad", "T")
-        if at or ao:
-            # con claves de tamaño u opacidad la imagen se repite en cada cuadro (loop=0), con el mismo reloj que el video,
-            # y se escala (eval=frame) o se le baja el alfa (geq) cuadro por cuadro
-            cad = "movie=%s:loop=0,setpts=N/((%s)*TB),format=rgba" % (ctx["copiar"](params["archivo"]), ctx["fps"])
+        t0 = ctx.get("t0", 0.0) - ctx.get("antes", 0.0)
+        if tipo == "animacion" or at or ao:
+            if tipo == "animacion":
+                # Los cuadros ya dibujados de la animación (motor/animaciones.py), cada uno en su momento: el primero cuando el
+                # efecto aparece («desde»), los demás al ritmo de la animación, que no es el del video. Un milésimo antes: un
+                # cuadro que cae justo sobre uno del video no tiene que quedar para el siguiente por un redondeo.
+                # loop=0 la repite sin fin; con loop=1 pasa una vez y el overlay deja quieto el último cuadro.
+                from motor import animaciones as _an
+                serie = ctx["animacion"](params["archivo"], _an.ancho_en((ctx.get("claves") or {}).get("tamano"), params, ancho))
+                empieza = float(params.get("desde", 0.0)) + t0 - 0.001
+                reloj = "N/(%.6f*TB)+(%.6f)/TB" % (serie["fps"], empieza)
+                if float(params.get("desde", 0.0)) <= 0.0 and empieza > 0.001:
+                    # el clip entra con una transición, que lo hace empezar un rato antes: en ese rato se ve el primer cuadro
+                    # quieto (entra con el clip, como un logo) en vez de aparecer de golpe a mitad de la transición
+                    reloj = "'if(eq(N,0),0,%s)'" % reloj
+                cad = "movie=%s:f=image2:loop=%d,settb=AVTB,setpts=%s" % (serie["patron"], 0 if params["repetir"] else 1, reloj)
+                if at or ao:
+                    # con claves, la imagen tiene que llegar en cada cuadro del VIDEO para que el tamaño y la opacidad cambien parejo
+                    cad += (",tpad=stop=-1:stop_mode=clone" if not params["repetir"] else "") + ",fps=%s" % ctx["fps"]
+                cad += ",format=rgba"
+                fin = ":shortest=1" if (params["repetir"] or at or ao) else ""
+            else:
+                # con claves de tamaño u opacidad la imagen se repite en cada cuadro (loop=0), con el mismo reloj que el video,
+                # y se escala (eval=frame) o se le baja el alfa (geq) cuadro por cuadro
+                cad = "movie=%s:loop=0,setpts=N/((%s)*TB),format=rgba" % (ctx["copiar"](params["archivo"]), ctx["fps"])
+                fin = ":shortest=1"
             if at:
                 cad += ",scale=w='max(2,trunc(%d*(%s)/200)*2)':h=-2:eval=frame" % (ancho, at)
             else:
@@ -664,12 +717,11 @@ def subgrafo(tipo, params, ctx, entrada, etiqueta):
                 cad += ",geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='alpha(X,Y)*clip(%s,0,1)'" % ao
             elif params["opacidad"] < 0.999:
                 cad += ",colorchannelmixer=aa=%.3f" % params["opacidad"]
-            fin = ":shortest=1"
         else:
             alfa = ",colorchannelmixer=aa=%.3f" % params["opacidad"] if params["opacidad"] < 0.999 else ""
             cad = "movie=%s,scale=%d:-2,format=rgba%s" % (ctx["copiar"](params["archivo"]), w, alfa)
             fin = ""
-        tramo = _tramo(params, ctx.get("t0", 0.0) - ctx.get("antes", 0.0))
+        tramo = _tramo(params, t0)
         return ["%s[%s]" % (cad, logo),
                 "[%s][%s]overlay=x='%s':y='%s':format=auto%s%s[%s]" % (entrada, logo, x, y, fin, ":" + tramo if tramo else "", salida)], salida
     if tipo == "quitar_fondo":

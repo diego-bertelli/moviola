@@ -81,19 +81,24 @@ def buscar_archivo(f, ruta_proyecto):
 # El formato del archivo de proyecto. La versión 2 es la 1 más las curvas de las claves ([s, valor, curva], ver motor/claves.py).
 # Un proyecto se guarda como 2 SOLO si alguna clave tiene curva: así todo lo que no las usa lo sigue abriendo un Moviola anterior
 # (que a un «2» le contesta «es de otra versión del programa» en vez de abrirlo y perder las curvas sin avisar).
-VERSIONES_QUE_ABRE = (1, 2)
+# La versión 3 es la 2 más el efecto «Animación encima» (una animación Lottie), con la misma regla: se guarda como 3 SOLO el
+# proyecto que lo usa. Un Moviola anterior no conoce ese efecto y diría que el proyecto «está dañado»; con el 3 dice lo que pasa.
+VERSIONES_QUE_ABRE = (1, 2, 3)
 
 
 def version_de(pistas):
     """La versión del formato que hace falta para guardar estas pistas."""
+    version = 1
     for pista in pistas:
         for c in pista["clips"]:
             if any(_cl.tiene_curvas(lista) for lista in (c.get("claves") or {}).values()):
-                return 2
+                version = max(version, 2)
             for e in c.get("efectos") or ():
+                if e.get("tipo") == "animacion":
+                    return 3
                 if any(_cl.tiene_curvas(lista) for lista in (e.get("claves") or {}).values()):
-                    return 2
-    return 1
+                    version = max(version, 2)
+    return version
 
 
 def revisar_datos(datos):

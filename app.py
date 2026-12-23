@@ -20,10 +20,11 @@ from api.ia import IAAPI
 from api.descargas import DescargasAPI
 from api.sistema import SistemaAPI
 from api.selector import SelectorAPI
+from api.animaciones import AnimacionesAPI
 from api import selector as selector_mod
 
 
-class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, SistemaAPI, SelectorAPI):
+class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, SistemaAPI, SelectorAPI, AnimacionesAPI):
     def __init__(self):
         self.video = None
         self._detector_caras = None
@@ -92,6 +93,8 @@ class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, 
         self._lock_rastreador = threading.Lock()
         # Proxy de reproduccion (formatos que el WebView no puede reproducir).
         self.cache = CACHE                # Linux: ~/.cache/moviola; si no, la carpeta cache de los datos
+        if animaciones_mod is not None:
+            animaciones_mod.CARPETA = os.path.join(self.cache, 'lottie')      # los cuadros ya dibujados de las animaciones
         self.estado_proxy = {'ruta': None, 'estado': 'nada', 'progreso': 0.0, 'url': '', 'error': ''}
         self._epoca_proxy = 0
         self._cancelar_proxy = None
@@ -168,6 +171,7 @@ class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, 
              'analizar_silencios': self.analizar_silencios, 'medir_volumen': self.medir_volumen,
              'sincronizar_audio': self.sincronizar_audio, 'ritmo_buscar': self.ritmo_buscar,
              'elegir_lut': self.elegir_lut, 'imagen_efecto': self.imagen_efecto,
+             'animacion_efecto': self.animacion_efecto, 'animacion_cuadro': self.animacion_cuadro, 'animacion_soltar': self.animacion_soltar,
              'guardar_proyecto': self.guardar_proyecto, 'guardar_proyecto_como': self.guardar_proyecto_como,
              'agregar_medio': self.agregar_medio, 'medio_info': self.medio_info, 'medio_estado': self.medio_estado, 'quitar_medio': self.quitar_medio,
              'elegir_videos': self.elegir_videos, 'elegir_medios': self.elegir_medios, 'rutas_soltadas': self.rutas_soltadas,

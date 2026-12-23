@@ -150,6 +150,12 @@ class ExportarAPI:
             copia = self.proyecto.instantanea()             # sin el historial de deshacer: hasta 200 estados que no hacen falta
         if any(subs.values()) and not copia.subtitulos['frases']:
             return {'error': 'Pediste subtítulos pero no hay ninguna frase: transcribí o escribí alguna primero.'}
+        if formato in exportar_mod.FORMATOS_VIDEO and perfil != 'copia':
+            # las animaciones las dibuja la página: si alguna no está al tamaño de esta salida, no se arranca; la página
+            # recibe la lista, las dibuja (animacion_cuadro) y vuelve a pedir lo mismo
+            faltan = self._animaciones_que_faltan(copia, formato)
+            if faltan:
+                return {'animaciones': faltan}
         acel = self._acel_efectiva()
         # Para el archivo FINAL la calidad importa mas que la velocidad: Automatico usa el procesador;
         # solo se usa la GPU si la persona la eligio de forma explicita.
@@ -220,6 +226,9 @@ class ExportarAPI:
                 return {'error': 'Este proyecto no tiene video.'}
             from motor import previa
             copia, referencia, desde, hasta = previa.recortar(self.proyecto, t)
+        faltan = self._animaciones_que_faltan(copia, 'original', referencia)
+        if faltan:
+            return {'animaciones': faltan}          # la página las dibuja y vuelve a pedir (ver exportar_iniciar)
         ia = previa.estimar_ia(copia)
         if ia and confirmado is not True:
             return {'confirmar': True, 'segundos': round(ia * self._factor_previa_ia()), 'sin_agrandar': copia.sin_agrandar}
@@ -304,6 +313,9 @@ class ExportarAPI:
             copia = self._copia_del_proyecto()
             if copia is None:
                 return {'error': 'No hay nada abierto: elegí los archivos que querés procesar.'}
+            faltan = self._animaciones_que_faltan(copia, receta.get('formato'))
+            if faltan:
+                return {'animaciones': faltan}      # la página las dibuja y vuelve a pedir (ver exportar_iniciar)
             principal = next(iter(copia.fuentes.values()))
             if not carpeta:
                 carpeta = os.path.join(os.path.dirname(principal['ruta']), lotes_mod.CARPETA_SALIDA)
