@@ -468,6 +468,17 @@ def main():
     ok(an.de_un_proyecto(p, 640)[0]["ancho"] == 320, "con claves de tamaño, al ancho de la clave más grande (50 %)")
     p.activar_efecto(cid, eid, False)
     ok(an.de_un_proyecto(p, 640) == [], "apagado no pide nada")
+    # la animación de un clip puesto ENCIMA de otro (pista de video de arriba): también se pide, y si el clip va en un recuadro,
+    # al tamaño que tiene dentro del recuadro
+    arriba = p.poner_encima(next(iter(p.fuentes)), 0.5)
+    eid2 = p.agregar_efecto(arriba["clip"], "animacion", {"archivo": caja, "tamano": 30})
+    usos = an.de_un_proyecto(p, 640, 360)
+    ok(usos == [{"cid": arriba["clip"], "eid": eid2, "ruta": caja, "ancho": 192}], "la de un clip de arriba a pantalla completa: al 30 % de la imagen (192)", str(usos))
+    p.capa_cambiar(arriba["clip"], {"modo": "recuadro", "tamano": 50})
+    ok(an.de_un_proyecto(p, 640, 360)[0]["ancho"] == 96, "y si el clip va en un recuadro de la mitad, al 30 % del recuadro (96)", str(an.de_un_proyecto(p, 640, 360)))
+    ok(an.de_un_proyecto(p, 640)[0]["ancho"] == 192, "(sin saber el alto de la salida no se puede calcular el recuadro: se pide para la imagen entera, que sirve igual)")
+    p.eliminar_clip(arriba["clip"])
+    ok(an.de_un_proyecto(p, 640, 360) == [] and p.validar() == [], "(se saca el clip de arriba)")
     ok(exportar.tamano_de_salida(p, "original") == (640, 360) and exportar.tamano_de_salida(p, "vertical") == exportar.FORMATOS_VIDEO["vertical"]
        and exportar.tamano_de_salida(p, "mp3") is None, "el exportador dice de antemano el tamaño de la salida")
 

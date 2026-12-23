@@ -609,8 +609,9 @@ class _Plan:
         # en el overlay el tiempo es el de la película: el clip empieza en su «inicio»
         w, h, x, y = _fx.lugar_capa(capa, self.ancho, self.alto, forma,
                                     lambda var: _cl.variable_fuente(c["desde"], c["hasta"], vel, rev, c["inicio"], var))
+        deja_ver = any(e.get("activo", True) and e["tipo"] == "quitar_fondo" and e["params"]["fondo"] == "transparente" for e in c.get("efectos", []))
         return {"completa": completa, "ancho": w, "alto": h, "x": x, "y": y, "opacidad": float(params["opacidad"]), "claves": claves,
-                "alfa": bool(claves.get("opacidad")) or params["opacidad"] < 0.999 or c["fade_in"] > TOL or c["fade_out"] > TOL}
+                "alfa": bool(claves.get("opacidad")) or params["opacidad"] < 0.999 or c["fade_in"] > TOL or c["fade_out"] > TOL or deja_ver}
 
     def _capas_por_poner(self):
         """Las ISLAS de las pistas de arriba, en el orden en que se pintan (V2, después V3; en cada una, por tiempo). Una isla es
@@ -797,6 +798,8 @@ class _Plan:
                 return nombre
             return {"ancho": ancho, "alto": alto, "copiar": self._copiar_externo, "animacion": self._animacion, "preparacion": preparacion,
                     "fuente": self._fuente_letra, "escribir_texto": self._escribir_texto, "fps": self.fps,
+                    "encima": lugar is not None,          # un clip de una pista de arriba: debajo hay otro video
+
                     "fps_n": _fraccion(self.fps), "largo": largo, "t0": ext_ini,
                     # solo en la vista previa corta: lo que se le sacó adelante al clip (motor/previa.py)
                     "antes": c.get("_antes", 0.0), "antes_zoom": c.get("_antes_zoom", 0.0), "largo_zoom": c.get("_largo_zoom", largo),
@@ -831,20 +834,44 @@ class _Plan:
             cad.append("minterpolate=fps=%s:mi_mode=mci:mc_mode=aobmc:vsbmc=1" % self.fps)
         cad += ["fps=%s" % self.fps, "setsar=1", "format=yuv420p"]
         # 2) el resto de los efectos del clip, en orden, despues de encuadrar y antes de los fundidos
+        # Un clip de arriba puede quedar con TRANSPARENCIA propia en el medio de la cadena (la pantalla verde quitada, con «el
+        # video de abajo» atrás). De ahí en adelante la imagen la lleva consigo, salvo por los efectos que solo cambian el
+        # color: a esos se les aparta antes y se les repone después (ver efectos.SOLO_COLOR).
+        con_alfa, apartada = False, None
         for e in efectos_activos:
             if _fx.etapa(e["tipo"]) == "despues":
-                if _fx.es_complejo(e["tipo"]):
+                complejo = _fx.es_complejo(e["tipo"])
+                if apartada is not None and (complejo or not _fx.solo_color(e["tipo"])):
+                    entrada, cad, apartada = self._reponer_alfa(entrada, cad, apartada), [], None
+                if complejo:
                     # trae una entrada extra (una imagen, un fondo): se cierra la cadena que va y se arma un subgrafo aparte
                     if not _fx.es_neutro(e["tipo"], e["params"], e.get("claves")):
-                        sig = self._etiqueta("vc")
-                        self.lineas.append("[%s]%s[%s]" % (entrada, ",".join(cad) or "null", sig))
+                        deja_ver = lugar is not None and e["tipo"] == "quitar_fondo" and e["params"]["fondo"] == "transparente"
+                        previa_alfa = None
+                        if deja_ver and con_alfa:       # ya traía transparencia (otro color quitado antes): se junta con la nueva
+                            sig, previa_alfa = self._apartar_alfa(entrada, cad)
+                        else:
+                            sig = self._etiqueta("vc")
+                            self.lineas.append("[%s]%s[%s]" % (entrada, ",".join(cad) or "null", sig))
                         lineas, entrada = _fx.subgrafo(e["tipo"], e["params"], ctx(dw, dh, e), sig, self._etiqueta)
                         self.lineas += lineas
                         cad = []
+                        if previa_alfa is not None:
+                            imagen, nueva = self._apartar_alfa(entrada, [])
+                            junta = self._etiqueta("va")
+                            self.lineas.append("[%s][%s]blend=all_mode=multiply[%s]" % (previa_alfa, nueva, junta))
+                            entrada = self._reponer_alfa(imagen, [], junta)
+                        if e["tipo"] == "quitar_fondo":
+                            con_alfa = deja_ver         # con cualquier otro fondo, la imagen vuelve a tapar todo
                     continue
                 fx = _fx.filtro_video(e["tipo"], e["params"], ctx(dw, dh, e))
                 if fx:
+                    if con_alfa and apartada is None and _fx.solo_color(e["tipo"]):
+                        entrada, apartada = self._apartar_alfa(entrada, cad)
+                        cad = []
                     cad.append(fx)
+        if apartada is not None:
+            entrada, cad = self._reponer_alfa(entrada, cad, apartada), []
         if c.get("reversa"):
             # `reverse` guarda TODOS los cuadros del clip en memoria: se avisa antes de que ffmpeg se quede sin ella
             if largo * _fraccion(self.fps) * dw * dh * 1.5 > 3.0e9:
@@ -863,7 +890,7 @@ class _Plan:
             n = int(round(self.p.fin(c) * fps_n)) - int(round(c["inicio"] * fps_n))
             cad.append("tpad=stop=3:stop_mode=clone,trim=end_frame=%d" % max(1, n))
         if lugar is not None:
-            return self._terminar_capa(c, lugar, entrada, cad, largo, max(1, cuadros))
+            return self._terminar_capa(c, lugar, entrada, cad, largo, max(1, cuadros), con_alfa)
         color = "white" if c.get("color_fundido") == "blanco" else "black"
         if c["fade_in"] > TOL:
             cad.append("fade=t=in:st=0:d=%.6f:color=%s" % (c["fade_in"], color))
@@ -873,10 +900,28 @@ class _Plan:
         self.lineas.append("[%s]%s[%s]" % (entrada, ",".join(cad) or "null", e))
         return e
 
-    def _terminar_capa(self, c, lugar, entrada, cad, largo, cuadros):
+    def _apartar_alfa(self, entrada, cad):
+        """Cierra la cadena de una imagen con transparencia y aparta esa transparencia: (etiqueta de la imagen, etiqueta de su alfa)."""
+        imagen, copia, alfa = self._etiqueta("vc"), self._etiqueta("vc"), self._etiqueta("va")
+        self.lineas.append("[%s]%ssplit[%s][%s]" % (entrada, "".join(x + "," for x in cad), imagen, copia))
+        self.lineas.append("[%s]alphaextract[%s]" % (copia, alfa))
+        return imagen, alfa
+
+    def _reponer_alfa(self, entrada, cad, alfa):
+        """Cierra la cadena y le pone a la imagen la transparencia `alfa` (la que se apartó). Devuelve la etiqueta."""
+        if cad:
+            imagen = self._etiqueta("vc")
+            self.lineas.append("[%s]%s[%s]" % (entrada, ",".join(cad), imagen))
+            entrada = imagen
+        e = self._etiqueta("vc")
+        self.lineas.append("[%s][%s]alphamerge[%s]" % (entrada, alfa, e))
+        return e
+
+    def _terminar_capa(self, c, lugar, entrada, cad, largo, cuadros, con_alfa=False):
         """El final de la cadena de un clip de una pista de arriba: su transparencia y, si el tamaño tiene claves, el tamaño de
         cada cuadro. Los fundidos de un clip de arriba van hacia TRANSPARENTE (dejan ver lo de abajo), no hacia negro o blanco.
-        Sin nada de eso el clip queda como está (opaco): componerlo cuesta menos.
+        Sin nada de eso el clip queda como está (opaco): componerlo cuesta menos. `con_alfa`: la imagen ya trae transparencia
+        propia (la pantalla verde quitada); la opacidad se le suma, no la reemplaza.
         El tiempo de estos filtros es el del clip (empieza en 0), y las claves van en segundos de su archivo."""
         vel, rev = c.get("velocidad", 1.0), bool(c.get("reversa"))
         claves = lugar["claves"]
@@ -900,10 +945,19 @@ class _Plan:
         if lugar["alfa"] and claves.get("opacidad"):
             # la opacidad cambia con el tiempo: una imagen gris chica, cuyo brillo es la opacidad de ese cuadro, agrandada y puesta
             # como transparencia del clip. Hacer la cuenta en cada píxel del video (geq, como en el logo) tarda unas 30 veces más
-            imagen, gris = self._etiqueta("vc"), self._etiqueta("va")
-            self.lineas.append("[%s]%s[%s]" % (entrada, ",".join(cad) or "null", imagen))
+            propia = None
+            if con_alfa:
+                imagen, propia = self._apartar_alfa(entrada, cad)
+            else:
+                imagen = self._etiqueta("vc")
+                self.lineas.append("[%s]%s[%s]" % (entrada, ",".join(cad) or "null", imagen))
+            gris = self._etiqueta("va")
             self.lineas.append("color=c=white:s=16x16:r=%s:d=%.6f,format=gray,geq=lum='255*clip(%s,0,1)',scale=%d:%d:flags=neighbor,"
                                "trim=end_frame=%d,setsar=1[%s]" % (self.fps, largo + 1.0, animado("opacidad", "T"), lugar["ancho"], lugar["alto"], cuadros, gris))
+            if propia is not None:
+                junta = self._etiqueta("va")
+                self.lineas.append("[%s][%s]blend=all_mode=multiply[%s]" % (propia, gris, junta))
+                gris = junta
             self.lineas.append("[%s][%s]alphamerge%s[%s]" % (imagen, gris, "".join("," + x for x in cola), e))
             return e
         if lugar["alfa"]:

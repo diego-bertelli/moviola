@@ -10,13 +10,18 @@ Red de seguridad para agregarle al exportador las pistas de video de arriba (2.0
 exportándose exactamente como en la 1.7. Para cada caso de pruebas/grafos_referencia/casos.py (cortes, velocidad, transiciones,
 claves, casi todos los efectos, música, dos archivos, cada formato de salida, la vista previa, los proyectos guardados…) se arma
 el plan de exportación SIN correr FFmpeg y se compara su firma (tamaño, cuadros por segundo, duración, entradas y grafo de
-filtros) con la guardada en grafos.json, línea por línea.
+filtros) con la guardada en grafos.json, línea por línea. Las 35 firmas de la 1.7 tienen además un candado (HUELLA_DE_LA_1_7):
+si alguien las vuelve a guardar, la prueba lo dice.
+
+Los casos con un video encima de otro (casos.CON_CAPAS) no existían en la 1.7: su firma se guardó con el exportador de la 2.0,
+después de medir lo que hace cada mecanismo en el archivo exportado (pruebas/prueba_capas.py).
 
 Es más estricta que mirar los cuadros de lo exportado y tarda menos de un segundo, pero no reemplaza a esas pruebas: dice que el
 exportador pide LO MISMO, no que lo que pide esté bien. Si falla, no se regenera grafos.json para que pase: ver el README.md de
 esa carpeta.
 """
 
+import hashlib
 import json
 import os
 import sys
@@ -29,8 +34,10 @@ sys.path.insert(0, os.path.join(AQUI, "grafos_referencia"))
 os.environ.setdefault("EDITOR_SIN_GPU", "1")
 
 import casos  # noqa: E402
-from motor import efectos, proxy  # noqa: E402
+from motor import capacidades, efectos, proxy  # noqa: E402
 
+# la huella de las 35 firmas que dio el exportador de la 1.7 (el árbol del traspaso 12), tal como quedaron guardadas el 23/12/2026
+HUELLA_DE_LA_1_7 = "e8a4d51b26a9f414756b81f1c10b1dd2f72ad1a2fb4c485c4c9aff7d97f232da"
 fallos = []
 
 
@@ -56,10 +63,14 @@ def diferencia(guardado, hoy):
 def main():
     with open(os.path.join(AQUI, "grafos_referencia", "grafos.json"), encoding="utf-8") as f:
         guardados = json.load(f)
-    sondear = proxy.sondear
+    sondear, tiene_filtro = proxy.sondear, capacidades.tiene_filtro
     ok(sorted(guardados) == sorted(casos.CASOS), "cada caso tiene su firma guardada (y al revés)",
        "faltan %s; sobran %s" % (sorted(set(casos.CASOS) - set(guardados)), sorted(set(guardados) - set(casos.CASOS))))
-    ok(len(casos.CASOS) >= 35, "hay por lo menos los 35 casos con que se empezó", str(len(casos.CASOS)))
+    de_una_pista = {n: guardados[n] for n in guardados if n not in casos.CON_CAPAS}
+    huella = hashlib.sha256(json.dumps(de_una_pista, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
+    ok(len(de_una_pista) == 35 and huella == HUELLA_DE_LA_1_7, "las 35 firmas de una sola pista son las que dio la 1.7: nadie las volvió a guardar",
+       "%d firmas, huella %s" % (len(de_una_pista), huella))
+    ok(len(casos.CON_CAPAS) >= 14 and all(n in guardados for n in casos.CON_CAPAS), "y hay por lo menos 14 casos con un video encima de otro", str(len(casos.CON_CAPAS)))
     iguales = 0
     with casos.banco() as b:
         for nombre in casos.CASOS:
@@ -76,7 +87,8 @@ def main():
                 continue
             if hoy == guardados[nombre]:
                 iguales += 1
-            ok(hoy == guardados[nombre], "%s: el exportador pide lo mismo que en la 1.7" % nombre, "" if hoy == guardados[nombre] else diferencia(guardados[nombre], hoy))
+            ok(hoy == guardados[nombre], "%s: el exportador pide lo mismo que %s" % (nombre, "cuando se guardó" if nombre in casos.CON_CAPAS else "en la 1.7"),
+               "" if hoy == guardados[nombre] else diferencia(guardados[nombre], hoy))
 
         # qué parte del catálogo recorren los casos: cada efecto y cada transición, salvo los que no se pueden firmar
         usados, transiciones = set(), set()
@@ -99,7 +111,11 @@ def main():
            "" if tocado != guardados.get("entero") else "no cambió")
         otra = casos.firma(b, casos.cortes(b), formato="vertical")
         ok(otra != guardados.get("cortes"), "y otro formato de salida también")
-    ok(proxy.sondear is sondear, "al terminar, el programa vuelve a preguntarle a FFmpeg por los archivos (no queda la respuesta de mentira)")
+        p = casos.capas_encima(b)
+        p.capa_cambiar(next(c for x in p.pistas_de_arriba() for c in x["clips"])["id"], {"opacidad": 0.9})
+        ok(casos.firma(b, p) != guardados.get("capas-encima"), "y un cambio en el lugar de un clip de arriba")
+    ok(proxy.sondear is sondear and capacidades.tiene_filtro is tiene_filtro,
+       "al terminar, el programa vuelve a preguntarle a FFmpeg por los archivos y por sus filtros (no quedan las respuestas de mentira)")
     print("  %d casos iguales a lo guardado" % iguales)
 
     print()

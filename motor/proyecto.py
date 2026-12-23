@@ -94,6 +94,8 @@ def buscar_archivo(f, ruta_proyecto):
 # (que a un «2» le contesta «es de otra versión del programa» en vez de abrirlo y perder las curvas sin avisar).
 # La versión 3 es la 2 más el efecto «Animación encima» (una animación Lottie), con la misma regla: se guarda como 3 SOLO el
 # proyecto que lo usa. Un Moviola anterior no conoce ese efecto y diría que el proyecto «está dañado»; con el 3 dice lo que pasa.
+# La versión 4 es la de un video encima de otro: clips en las pistas de video de arriba (V2, V3), con su lugar en la imagen, o
+# un fondo de color quitado para dejar ver «el video de abajo». Con la misma regla: se guarda como 4 SOLO el proyecto que lo usa.
 VERSIONES_QUE_ABRE = (1, 2, 3, 4)
 PISTAS_DE_ARRIBA = ("V2", "V3")            # las pistas de video sueltas, de abajo hacia arriba
 PISTAS_DE_VIDEO_MAX = 1 + len(PISTAS_DE_ARRIBA)      # tope del formato; el teléfono deja crear una menos (lo decide la API)
@@ -110,8 +112,10 @@ def version_de(pistas):
             if any(_cl.tiene_curvas(lista) for lista in (c.get("claves") or {}).values()):
                 version = max(version, 2)
             for e in c.get("efectos") or ():
+                if e.get("tipo") == "quitar_fondo" and (e.get("params") or {}).get("fondo") == "transparente":
+                    return 4                   # una opción que una Moviola anterior no conoce (diría que el proyecto está dañado)
                 if e.get("tipo") == "animacion":
-                    return 3
+                    version = max(version, 3)
                 if any(_cl.tiene_curvas(lista) for lista in (e.get("claves") or {}).values()):
                     version = max(version, 2)
     return version

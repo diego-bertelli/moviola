@@ -11,6 +11,8 @@ NO forma parte de la suite. Se corrió con el exportador de la 1.7, antes de emp
 es contra lo que se compara. Un caso que ya está guardado NO se vuelve a guardar por correr esto: si la prueba
 (pruebas/prueba_grafos_referencia.py) falla, primero hay que entender por qué cambió lo que se exporta de un proyecto de una
 sola pista. `--rehacer` es para cuando el cambio es querido, y va explicado en el commit. Ver README.md.
+Los casos con un video encima de otro (casos.CON_CAPAS) se guardaron después, con el exportador de la 2.0. Si se rehace uno de
+los 35 de una sola pista, además hay que cambiar a propósito la huella que guarda la prueba (HUELLA_DE_LA_1_7).
 """
 
 import json

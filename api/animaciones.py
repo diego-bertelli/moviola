@@ -57,7 +57,7 @@ class AnimacionesAPI:
         if not dims:
             return []
         faltan = []
-        for uso in sorted(animaciones_mod.de_un_proyecto(copia, dims[0]), key=lambda u: -u['ancho']):
+        for uso in sorted(animaciones_mod.de_un_proyecto(copia, dims[0], dims[1]), key=lambda u: -u['ancho']):
             try:
                 info = animaciones_mod.leer(uso['ruta'])
                 plan = animaciones_mod.medidas(info, uso['ancho'])

@@ -2,7 +2,8 @@
 # Copyright (C) 2026 Diego Bertelli y Claude (Anthropic)
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
-"""Los proyectos de UNA sola pista de video con que se vigila el exportador mientras se le agregan las pistas de arriba (2.0).
+"""Los proyectos con que se vigila lo que el exportador decide: los de UNA sola pista de video, que tienen que exportarse igual
+que antes de que existieran las pistas de arriba (2.0), y, desde que existen, los de un video encima de otro (CON_CAPAS).
 
 Cada caso arma un proyecto con las operaciones del modelo y dice con qué opciones se exporta. `firma()` devuelve, sin correr
 FFmpeg, todo lo que el exportador decide para ese proyecto: tamaño, cuadros por segundo, duración, las entradas (qué tramo de qué
@@ -19,9 +20,9 @@ import re
 import shutil
 import tempfile
 
-from motor import exportar, proxy
+from motor import capacidades, exportar, proxy
 from motor import previa as _previa
-from motor.proyecto import Proyecto
+from motor.proyecto import CAPA, Proyecto
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 REFERENCIA = os.path.join(os.path.dirname(AQUI), "proyectos_referencia")
@@ -93,10 +94,14 @@ class Banco:
             f.write("LUT_3D_SIZE 2\n" + "".join("%d %d %d\n" % (r, g, b) for b in (0, 1) for g in (0, 1) for r in (0, 1)))
         self._sondear = proxy.sondear
         proxy.sondear = self.sondear
+        # qué filtros tiene FFmpeg tampoco se le pregunta al de esta computadora: se supone el completo
+        self._tiene_filtro = capacidades.tiene_filtro
+        capacidades.tiene_filtro = lambda nombre: True
         return self
 
     def __exit__(self, *_):
         proxy.sondear = self._sondear
+        capacidades.tiene_filtro = self._tiene_filtro
         shutil.rmtree(self.carpeta, ignore_errors=True)
 
     def sondear(self, ruta):
@@ -399,6 +404,131 @@ def _archivo(nombre):
     return caso
 
 
+# ------------------------------------------------------------------------------- un video encima de otro (pistas de arriba)
+# Lo que cada mecanismo hace está MEDIDO en el archivo exportado (pruebas/prueba_capas.py). Acá se guarda el grafo que arma el
+# exportador para proyectos más enredados, para que un cambio no pase sin que alguien lo mire.
+
+def capas_encima(b):
+    p = b.proyecto()
+    r = p.poner_encima(b.fuente(p, "otra.mp4"), 1.517)       # a pantalla completa; otro tamaño, otros cuadros por segundo, dos pistas de sonido
+    p.recortar_borde(r["grupo"], "fin", 4.0)
+    return p
+
+
+def capas_recuadro(b):
+    p = b.proyecto()
+    r = p.poner_encima(b.fuente(p, "otra.mp4"), 0.5)
+    p.capa_cambiar(r["clip"], {"modo": "recuadro", "posicion": "abajo_derecha", "tamano": 30, "margen": 4, "opacidad": 0.8})
+    p.fade(r["clip"], "in", 0.5)
+    p.fade(r["clip"], "out", 0.8)
+    r = p.poner_encima(b.fuente(p, "celular.mov"), 1.0)      # se pisa con el otro: va a V3. Parado y HDR: al 60 % no entra de alto
+    p.capa_cambiar(r["clip"], {"modo": "recuadro", "posicion": "centro", "tamano": 60})
+    return p
+
+
+def capas_claves(b):
+    p = b.proyecto()
+    cid = p.poner_encima(b.fuente(p, "otra.mp4"), 1.0)["clip"]
+    p.capa_cambiar(cid, {"modo": "recuadro", "posicion": "libre", "tamano": 25, "x": 10.0, "y": 20.0})
+    p.clave_poner(cid, CAPA, "x", 1.5, 0.0, "suave")
+    p.clave_poner(cid, CAPA, "x", 3.5, 100.0)
+    p.clave_poner(cid, CAPA, "y", 1.5, 0.0, "resorte")
+    p.clave_poner(cid, CAPA, "y", 3.0, 60.0)
+    p.clave_poner(cid, CAPA, "y", 4.5, 20.0)
+    p.clave_poner(cid, CAPA, "tamano", 2.0, 20, "entra")
+    p.clave_poner(cid, CAPA, "tamano", 4.0, 55)
+    p.clave_poner(cid, CAPA, "opacidad", 1.2, 0.3, "sale")
+    p.clave_poner(cid, CAPA, "opacidad", 2.2, 1.0)
+    p.fade(cid, "out", 0.4)
+    return p
+
+
+def capas_islas(b):
+    p = b.proyecto()
+    r = p.poner_encima(b.fuente(p, "otra.mp4"), 0.5)         # de 0,5 a 4,5
+    p.capa_cambiar(r["clip"], {"modo": "recuadro", "posicion": "arriba_izquierda", "tamano": 35})
+    for desde, hasta in ((3.6, 4.0), (2.2, 2.7), (1.0, 1.4)):     # como después de «Cortar silencios»: cuatro pedazos pegados, UNA isla
+        p.borrar_rango(desde, hasta)
+    r = p.poner_encima(b.fuente(p, "vieja.mpg"), 3.4)        # en la misma pista, más adelante y en otro lugar: otra isla
+    p.recortar_borde(r["grupo"], "fin", 4.4)
+    p.capa_cambiar(r["clip"], {"modo": "recuadro", "posicion": "centro", "tamano": 45})
+    r = p.poner_encima(next(iter(p.fuentes)), 0.2)           # y uno en V3, que tapa a los de V2
+    p.recortar_borde(r["grupo"], "fin", 1.5)
+    p.capa_cambiar(r["clip"], {"modo": "recuadro", "posicion": "arriba_derecha", "tamano": 20, "margen": 1})
+    return p
+
+
+def capas_sobrante(b):
+    p = b.proyecto()                                         # 6 s
+    p.borrar_rango(2.0, 3.0)
+    segundo = v1(p)[1]["grupo"]
+    p.poner_transicion(segundo, "disolver", 0.5)
+    p.velocidad(segundo, 1.25)                               # la principal queda de 4,4 s, con una cadena de dos clips
+    r = p.poner_encima(b.fuente(p, "otra.mp4"), 3.3)         # y el de arriba sigue casi tres segundos después de su final
+    p.capa_cambiar(r["clip"], {"modo": "recuadro", "posicion": "centro", "tamano": 50})
+    return p
+
+
+def capas_principal_vacia(b):
+    p = b.proyecto()
+    p.poner_encima(b.fuente(p, "otra.mp4"), 6.5)
+    p.borrar_rango(0.0, 6.0)                                 # se borra toda la principal: queda el clip de arriba, sobre negro
+    return p
+
+
+def capas_pantalla_verde(b):
+    p = b.proyecto()
+    cid = p.poner_encima(b.fuente(p, "otra.mp4"), 1.0)["clip"]
+    p.agregar_efecto(cid, "color_basico", {"contraste": 1.1})                 # antes de quitar el fondo: un filtro más de la cadena
+    p.agregar_efecto(cid, "quitar_fondo", {"fondo": "transparente"})
+    p.agregar_efecto(cid, "temperatura", {"kelvin": 4500})                    # dos que solo cambian el color: se aparta la transparencia
+    p.agregar_efecto(cid, "enfocar", {"cantidad": 1.5})
+    p.agregar_efecto(cid, "voltear", {})                                      # uno que mueve la imagen: la lleva consigo
+    p.agregar_efecto(cid, "quitar_fondo", {"fondo": "transparente", "color": "azul"})   # otro color: se junta con la anterior
+    p.clave_poner(cid, CAPA, "opacidad", 2.0, 0.4)
+    p.clave_poner(cid, CAPA, "opacidad", 3.0, 1.0)
+    p.agregar_efecto(v1(p)[0]["id"], "quitar_fondo", {"fondo": "transparente"})   # en la principal no hay nada abajo: negro
+    return p
+
+
+def capas_tiempo(b):
+    p = b.proyecto()
+    r = p.poner_encima(b.fuente(p, "variable.mp4"), 0.7)     # de cuadros por segundo variables
+    p.recortar_borde(r["grupo"], "fin", 3.7)
+    p.velocidad(r["grupo"], 1.5)
+    p.reversa(r["grupo"])
+    p.capa_cambiar(r["clip"], {"modo": "recuadro", "posicion": "libre", "tamano": 40, "x": 0.0, "y": 100.0})
+    p.clave_poner(r["clip"], CAPA, "x", 1.0, 0.0)
+    p.clave_poner(r["clip"], CAPA, "x", 2.5, 100.0)
+    return p
+
+
+def capas_vertical(b):
+    return capas_recuadro(b), {"formato": "vertical", "encuadre": "barras"}
+
+
+def capas_a_60(b):
+    return capas_islas(b), {"fps": "60"}
+
+
+def capas_gif(b):
+    return capas_encima(b), {"gif": {"ancho": 320, "fps": 15}}
+
+
+def capas_vista_previa(b):
+    return capas_sobrante(b), {"previa": 3.0}
+
+
+def capas_solo_audio(b):
+    return capas_sobrante(b), {"formato": "mp3"}
+
+
+def capas_subtitulos(b):
+    p = capas_encima(b)
+    p.subtitulos_poner([{"inicio": 1.0, "fin": 3.0, "texto": "Encima de todo"}])
+    return p, {"subtitulos": True}
+
+
 CASOS = {
     "entero": entero, "cortes": cortes, "tramos-de-audio": tramos_de_audio, "tiempo": tiempo, "transiciones": transiciones,
     "todas-las-transiciones": todas_las_transiciones, "claves": claves,
@@ -412,9 +542,16 @@ CASOS = {
     "archivo-cortes": _archivo("cortes"), "archivo-cortes-formato-viejo": _archivo("cortes-formato-viejo"), "archivo-claves": _archivo("claves"),
     "archivo-transicion": _archivo("transicion"), "archivo-velocidad-reversa": _archivo("velocidad-reversa"),
     "archivo-musica": _archivo("musica"), "archivo-subtitulos": _archivo("subtitulos"),
+    # un video encima de otro
+    "capas-encima": capas_encima, "capas-recuadro": capas_recuadro, "capas-claves": capas_claves, "capas-islas": capas_islas,
+    "capas-sobrante": capas_sobrante, "capas-principal-vacia": capas_principal_vacia, "capas-pantalla-verde": capas_pantalla_verde,
+    "capas-tiempo": capas_tiempo, "capas-vertical": capas_vertical, "capas-a-60": capas_a_60, "capas-gif": capas_gif,
+    "capas-vista-previa": capas_vista_previa, "capas-solo-audio": capas_solo_audio, "capas-subtitulos": capas_subtitulos,
 }
+# los que tienen video en las pistas de arriba (o lo dejan ver): no existían en la 1.7
+CON_CAPAS = tuple(n for n in CASOS if n.startswith("capas-"))
 # los que dependen de una letra instalada en la computadora: si no está, ese caso no se puede armar ahí
-CON_LETRA = ("titulo", "subtitulos-quemados")
+CON_LETRA = ("titulo", "subtitulos-quemados", "capas-subtitulos")
 # los efectos que no están en ningún caso: preparan antes un archivo cuyo nombre depende de la ruta (los de IA), o necesitan cuadros
 # ya dibujados (la animación). Si se agrega un efecto al catálogo, va en un caso o va acá, con su motivo.
 SIN_CASO = ("mejorar_resolucion", "difuminar_caras", "difuminar_objeto", "quitar_fondo_ia", "animacion", "limpiar_voz", "separar_voz")

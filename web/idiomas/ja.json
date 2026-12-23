@@ -1883,5 +1883,6 @@
  "Se superpone con otro video de esa pista.": "そのトラックの別の動画と重なっています。",
  "El lugar en la imagen es de los clips que están encima de otro video.": "画面内の位置は、別の動画の上に重ねたクリップのものです。",
  "Para animar el lugar o el tamaño, elegí antes «En un recuadro».": "位置やサイズをアニメーションするには、先に「枠内に表示」を選んでください。",
- "Para mover el recuadro con claves, elegí antes la posición «Donde la deje con el mouse».": "枠をキーフレームで動かすには、先に位置を「マウスで置いた場所」にしてください。"
+ "Para mover el recuadro con claves, elegí antes la posición «Donde la deje con el mouse».": "枠をキーフレームで動かすには、先に位置を「マウスで置いた場所」にしてください。",
+ "El video de abajo": "下の動画"
 }

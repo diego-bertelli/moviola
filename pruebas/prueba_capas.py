@@ -22,7 +22,8 @@ Lo que se comprueba:
   7. lo de arriba sigue después del final de la principal (sobre negro), y la principal vacía;
   8. la pista principal con transiciones y con otra velocidad, en el reloj común;
   9. un clip de arriba más rápido y al revés; sus efectos, en el tamaño del recuadro;
- 10. el sonido de los clips de arriba; subtítulos quemados y GIF; la vista previa corta; los medidores.
+ 10. el sonido de los clips de arriba; subtítulos quemados y GIF; la vista previa corta; los medidores;
+ 11. la pantalla verde con «el video de abajo» atrás: la transparencia pasa por los demás efectos del clip.
 """
 
 import io
@@ -41,14 +42,14 @@ os.environ.setdefault("EDITOR_SIN_GPU", "1")
 import av  # noqa: E402
 from PIL import Image  # noqa: E402
 
-from motor import exportar, medidores, previa  # noqa: E402
-from motor.proyecto import CAPA  # noqa: E402
+from motor import capacidades, efectos, exportar, medidores, previa  # noqa: E402
+from motor.proyecto import CAPA, version_de  # noqa: E402
 from motor.video import Video  # noqa: E402
 from prueba_exportar import BLOQUE, armar, esperados, ffmpeg, goertzel, muestras, sondear  # noqa: E402
 
 TMP = tempfile.mkdtemp(prefix="prueba-capas-")
 W, H = 640, 360
-ROJO, AZUL, VERDE, AMARILLO, NEGRO = (255, 0, 0), (0, 0, 255), (0, 255, 0), (255, 255, 0), (0, 0, 0)
+ROJO, AZUL, VERDE, AMARILLO, NEGRO, MAGENTA = (255, 0, 0), (0, 0, 255), (0, 255, 0), (255, 255, 0), (0, 0, 0), (255, 0, 255)
 fallos = []
 
 
@@ -640,6 +641,112 @@ def parte_resto(F):
     ok(es(en, AZUL) and es(fu, ROJO), "el cuadro que toman los medidores es el compuesto: con el recuadro", "%s %s" % (en, fu))
 
 
+def parte_pantalla_verde(F):
+    print("=== 11. pantalla verde sobre el video de abajo ===")
+    CENTRO, RINCON, IZQ, DER = (320, 130), (40, 40), (160, 180), (480, 180)
+    p, fid, tiempos = proyecto(F["rojo"])
+    medio = sumar(p, F["verde_medio"])                       # fondo verde con un cuadrado magenta en el medio
+    r = p.poner_encima(medio, 1.0)
+    p.recortar_borde(r["grupo"], "fin", 3.0)                 # de 1 a 3: cuadros 30 a 89
+    cid = r["clip"]
+    ok(version_de(p.pistas) == 4, "(con un video encima es versión 4)")
+    eid = p.agregar_efecto(cid, "quitar_fondo", {"fondo": "transparente"})
+    g = plan_de(p).grafo()
+    ok("chromakey=" in g and "color=c=black" not in g and g.count("overlay=") == 1, "con «El video de abajo» atrás no se arma ningún fondo: la imagen sale con transparencia y se compone")
+    m = leer(exportar_a(p, "verde")["archivo"], [CENTRO, RINCON, (600, 320)])
+    ok(all(es(x[0][0], MAGENTA) and es(x[0][1], ROJO) and es(x[0][2], ROJO) for x in m[30:90]) and es(m[29][0][0], ROJO) and es(m[90][0][0], ROJO),
+       "donde estaba el verde se ve el video de abajo, y el cuadrado sigue ahí, en todos los cuadros del clip", "%s %s" % (m[45][0], m[29][0][0]))
+    # con otros efectos DESPUÉS de quitar el fondo: los que solo cambian el color (uno de ellos, reducir ruido, usa un filtro que
+    # no entiende la transparencia), y los que mueven la imagen
+    p.agregar_efecto(cid, "color_basico", {"saturacion": 0.0})
+    p.agregar_efecto(cid, "reducir_ruido_imagen", {})
+    g = plan_de(p).grafo()
+    ok(g.count("alphaextract") == 1 and g.count("alphamerge") == 1 and "eq=" in g and "hqdn3d" in g, "a los efectos de color seguidos se les aparta la transparencia una sola vez y se les repone después")
+    m = leer(exportar_a(p, "verde-color")["archivo"], [CENTRO, RINCON])
+    q = m[45][0]
+    ok(es(q[1], ROJO) and abs(q[0][0] - q[0][2]) < 25 and abs(q[0][0] - q[0][1]) < 25 and not es(q[0], ROJO, 60),
+       "sin saturación y con reducción de ruido: el cuadrado queda gris y alrededor se sigue viendo el video de abajo (no vuelve el verde)", str(q))
+    p2, fid2, _ = proyecto(F["rojo"])
+    izq = sumar(p2, F["verde_izq"])                          # el cuadrado, a la izquierda
+    r2 = p2.poner_encima(izq, 1.0)
+    p2.recortar_borde(r2["grupo"], "fin", 3.0)
+    p2.agregar_efecto(r2["clip"], "quitar_fondo", {"fondo": "transparente"})
+    p2.agregar_efecto(r2["clip"], "voltear", {"horizontal": True})
+    m = leer(exportar_a(p2, "verde-volteado")["archivo"], [IZQ, DER])
+    ok(es(m[45][0][0], ROJO) and es(m[45][0][1], MAGENTA), "volteado después de quitar el fondo: el cuadrado pasa al otro lado, y su transparencia con él", str(m[45][0]))
+    # todos los efectos simples que mueven la imagen o dibujan sobre ella, juntos: alrededor tiene que seguir viéndose lo de abajo
+    simples = {k for k, d in efectos.EFECTOS.items() if d["categoria"] == "video" and efectos.etapa(k) == "despues" and not efectos.es_complejo(k)}
+    mueven = {"voltear", "estabilizar", "lente", "enderezar", "texto", "zoom_lento"}
+    ok(simples == set(efectos.SOLO_COLOR) | mueven and not set(efectos.SOLO_COLOR) & mueven,
+       "cada efecto simple está anotado: o solo cambia el color, o mueve la imagen (uno nuevo hay que anotarlo en efectos.SOLO_COLOR o acá)", str(sorted(simples - set(efectos.SOLO_COLOR) - mueven)))
+    p3, fid3, _ = proyecto(F["rojo"])
+    r3 = p3.poner_encima(sumar(p3, F["verde_medio"]), 1.0)
+    p3.recortar_borde(r3["grupo"], "fin", 3.0)
+    p3.agregar_efecto(r3["clip"], "quitar_fondo", {"fondo": "transparente"})
+    p3.agregar_efecto(r3["clip"], "lente", {"k1": -0.1})
+    p3.agregar_efecto(r3["clip"], "enderezar", {"angulo": 3.0})
+    p3.agregar_efecto(r3["clip"], "zoom_lento", {"zoom": 1.2})
+    p3.agregar_efecto(r3["clip"], "texto", {"texto": "ARRIBA", "posicion": "abajo_centro"})
+    if capacidades.tiene_filtro("vidstabtransform") and capacidades.tiene_filtro("vidstabdetect"):
+        p3.agregar_efecto(r3["clip"], "estabilizar", {})
+    else:
+        print("  SALTEADA estabilizar un clip con transparencia: a este FFmpeg le falta vid.stab")
+    m = leer(exportar_a(p3, "verde-mueven")["archivo"], [CENTRO, (30, 100), (610, 100)])
+    q = m[60][0]
+    ok(es(q[0], MAGENTA) and es(q[1], ROJO) and es(q[2], ROJO) and len(m) == 180,
+       "corregir la lente, enderezar, zoom lento, texto y estabilizar llevan la transparencia: a los costados se sigue viendo el video de abajo", str(q))
+    # la opacidad con claves se SUMA a la transparencia propia (no la reemplaza)
+    for e in list(p.pista("V2")["clips"][0]["efectos"]):
+        if e["id"] != eid:
+            p.quitar_efecto(cid, e["id"])
+    p.clave_poner(cid, CAPA, "opacidad", 1.5, 0.5)
+    g = plan_de(p).grafo()
+    ok("blend=all_mode=multiply" in g and g.count("alphamerge") == 1, "con claves de opacidad, las dos transparencias se multiplican")
+    m = leer(exportar_a(p, "verde-opacidad")["archivo"], [CENTRO, RINCON])
+    q = m[60][0]
+    ok(es(q[0], (255, 0, 127), 16) and es(q[1], ROJO, 12), "al 50 %: el cuadrado, mitad y mitad con lo de abajo; alrededor, lo de abajo entero", str(q))
+    p.claves_borrar(cid, CAPA)
+    p.capa_cambiar(cid, {"opacidad": 0.5})
+    m = leer(exportar_a(p, "verde-opacidad-fija")["archivo"], [CENTRO, RINCON])
+    q = m[60][0]
+    ok(es(q[0], (255, 0, 127), 16) and es(q[1], ROJO, 12), "y lo mismo con la opacidad fija", str(q))
+    p.capa_cambiar(cid, {"opacidad": 1.0, "modo": "recuadro", "posicion": "abajo_derecha", "tamano": 50, "margen": 0})
+    m = leer(exportar_a(p, "verde-recuadro")["archivo"], [(320 + 160, 180 + 65), (320 + 20, 180 + 20), (100, 100)])
+    q = m[60][0]
+    ok(es(q[0], MAGENTA) and es(q[1], ROJO) and es(q[2], ROJO), "en un recuadro: el cuadrado, a la mitad de tamaño, y a su alrededor el video de abajo", str(q))
+    # dos colores quitados, uno después del otro: lo que sacó el primero no vuelve
+    p4, fid4, _ = proyecto(F["rojo"])
+    r4 = p4.poner_encima(sumar(p4, F["verde_azul"]), 1.0)    # mitad izquierda verde, mitad derecha azul, cuadrado magenta al medio
+    p4.recortar_borde(r4["grupo"], "fin", 3.0)
+    p4.agregar_efecto(r4["clip"], "quitar_fondo", {"fondo": "transparente", "color": "verde"})
+    p4.agregar_efecto(r4["clip"], "quitar_fondo", {"fondo": "transparente", "color": "azul"})
+    m = leer(exportar_a(p4, "verde-y-azul")["archivo"], [CENTRO, (60, 60), (580, 60)])
+    q = m[60][0]
+    ok(es(q[0], MAGENTA) and es(q[1], ROJO) and es(q[2], ROJO), "quitar el verde y después el azul: se van los dos", str(q))
+    # en un clip de la pista PRINCIPAL no hay nada abajo: queda negro. Y el proyecto, versión 4 (la opción no existía)
+    p5, fid5, _ = proyecto(F["verde_medio"])
+    c5 = p5.pista("V1")["clips"][0]["id"]
+    ok(version_de(p5.pistas) == 1, "(una pantalla verde sola es versión 1)")
+    p5.agregar_efecto(c5, "quitar_fondo", {"fondo": "negro"})
+    ok(version_de(p5.pistas) == 1, "(con fondo negro, también)")
+    p5.cambiar_efecto(c5, p5.pista("V1")["clips"][0]["efectos"][0]["id"], {"fondo": "transparente"})
+    ok(version_de(p5.pistas) == 4 and p5.a_dict()["version"] == 4 and not p5.validar(), "un proyecto que usa «El video de abajo» se guarda como versión 4, aunque tenga una sola pista")
+    m = leer(exportar_a(p5, "verde-principal")["archivo"], [CENTRO, RINCON])
+    ok(es(m[45][0][0], MAGENTA) and es(m[45][0][1], NEGRO, 14) and len(m) == 120, "y en la pista principal, donde estaba el verde queda negro", str(m[45][0]))
+
+
+def pantalla(nombre, fondo, cuadrado_x=220):
+    """Un video de 4 s para probar la pantalla verde: un fondo liso (o dos mitades) con un cuadrado magenta de 200 x 200."""
+    ruta = os.path.join(TMP, nombre)
+    if fondo == "mitades":
+        base = "color=c=0x00FF00:s=%dx%d:r=30:d=4,drawbox=x=%d:y=0:w=%d:h=%d:color=0x0000FF:t=fill" % (W, H, W // 2, W // 2, H)
+    else:
+        base = "color=c=%s:s=%dx%d:r=30:d=4" % (fondo, W, H)
+    ffmpeg("-f", "lavfi", "-i", base + ",drawbox=x=%d:y=80:w=200:h=200:color=magenta:t=fill,format=yuv420p" % cuadrado_x,
+           "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p", "-an", ruta)
+    return ruta
+
+
 def main():
     try:
         F = {"base": crear("base.mp4", "red", 10, tono="sube"),
@@ -647,7 +754,9 @@ def main():
              "azul25": crear("azul25.mp4", "blue", 6, fps="25", tono=1500),
              "azul": crear("azul.mp4", "blue", 6),
              "verde": crear("verde.mp4", "lime", 5, fps="30000/1001"),
-             "parado": crear("parado.mp4", "yellow", 4, w=360, h=640)}
+             "parado": crear("parado.mp4", "yellow", 4, w=360, h=640),
+             "verde_medio": pantalla("verde-medio.mp4", "0x00FF00"), "verde_izq": pantalla("verde-izq.mp4", "0x00FF00", 60),
+             "verde_azul": pantalla("verde-azul.mp4", "mitades")}
         parte_reloj(F)
         parte_recuadro(F)
         parte_orden(F)
@@ -658,6 +767,7 @@ def main():
         parte_principal(F)
         parte_velocidad(F)
         parte_resto(F)
+        parte_pantalla_verde(F)
     finally:
         shutil.rmtree(TMP, ignore_errors=True)
     print()

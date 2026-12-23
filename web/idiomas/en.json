@@ -1883,5 +1883,6 @@
  "Se superpone con otro video de esa pista.": "It overlaps another video on that track.",
  "El lugar en la imagen es de los clips que están encima de otro video.": "The position in the picture belongs to clips that are on top of another video.",
  "Para animar el lugar o el tamaño, elegí antes «En un recuadro».": "To animate the position or the size, first choose «In a box».",
- "Para mover el recuadro con claves, elegí antes la posición «Donde la deje con el mouse».": "To move the box with keyframes, first choose the position «Wherever I drop it with the mouse»."
+ "Para mover el recuadro con claves, elegí antes la posición «Donde la deje con el mouse».": "To move the box with keyframes, first choose the position «Wherever I drop it with the mouse».",
+ "El video de abajo": "The video underneath"
 }

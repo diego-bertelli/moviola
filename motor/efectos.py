@@ -312,7 +312,10 @@ EFECTOS = {
             {"id": "mezcla", "nombre": "Suavizar el borde", "tipo": "num", "min": 0.0, "max": 0.5, "paso": 0.01, "defecto": 0.05, "unidad": ""},
             {"id": "fondo", "nombre": "Poner atrás", "tipo": "opcion", "defecto": "negro",
              "opciones": [{"valor": "negro", "nombre": "Negro"}, {"valor": "blanco", "nombre": "Blanco"}, {"valor": "gris", "nombre": "Gris"},
-                          {"valor": "imagen", "nombre": "Una imagen"}]},
+                          {"valor": "imagen", "nombre": "Una imagen"},
+                          # solo para un clip puesto encima de otro video: no se le pone nada atrás y se ve lo de abajo. En un clip de
+                          # la pista principal no hay nada abajo: queda negro. El proyecto que lo usa se guarda como versión 4
+                          {"valor": "transparente", "nombre": "El video de abajo"}]},
             {"id": "imagen", "nombre": "Imagen de fondo", "tipo": "archivo", "extensiones": list(EXTENSIONES_IMAGEN), "defecto": ""},
         ],
     },
@@ -720,6 +723,20 @@ def es_complejo(tipo):
     return tipo in COMPLEJOS
 
 
+# Los efectos que solo cambian el COLOR de cada punto, sin mover ni deformar la imagen. Si la imagen trae transparencia (un clip
+# de arriba con la pantalla verde quitada y el video de abajo atrás), esa transparencia tiene que pasar por ellos sin cambios;
+# pero no todos sus filtros de FFmpeg entienden una imagen con transparencia (el de reducir ruido la descarta, y el color que se
+# había quitado vuelve a aparecer). Por eso el exportador la aparta antes de estos efectos y la repone después (motor/exportar.py).
+# Los demás efectos simples (voltear, estabilizar, corregir la lente, enderezar, el texto, el zoom lento) mueven la imagen o
+# dibujan sobre ella: su transparencia tiene que moverse con ella, y sus filtros la llevan (lo comprueba pruebas/prueba_capas.py
+# con el FFmpeg de cada sistema).
+SOLO_COLOR = frozenset(("color_basico", "temperatura", "curvas_luz", "lut", "reducir_ruido_imagen", "enfocar"))
+
+
+def solo_color(tipo):
+    return tipo in SOLO_COLOR
+
+
 def animables(tipo):
     """Los parámetros del efecto que se pueden animar con claves (keyframes): {id: spec}."""
     return {p["id"]: p for p in _ajustes(tipo) if p.get("animable")}
@@ -836,8 +853,13 @@ def subgrafo(tipo, params, ctx, entrada, etiqueta):
         return ["%s[%s]" % (cad, logo),
                 "[%s][%s]overlay=x='%s':y='%s':format=auto%s%s[%s]" % (entrada, logo, x, y, fin, ":" + tramo if tramo else "", salida)], salida
     if tipo == "quitar_fondo":
-        fg, bg, salida = etiqueta("fg"), etiqueta("bg"), etiqueta("vq")
         color = {"verde": "0x00FF00", "azul": "0x0000FF"}[params["color"]]
+        if params["fondo"] == "transparente" and ctx.get("encima"):
+            # un clip puesto encima de otro video: no se le pone nada atrás. La imagen sale con transparencia y el exportador la
+            # compone sobre lo de abajo
+            salida = etiqueta("vq")
+            return ["[%s]chromakey=color=%s:similarity=%.3f:blend=%.3f,format=yuva420p[%s]" % (entrada, color, params["similitud"], params["mezcla"], salida)], salida
+        fg, bg, salida = etiqueta("fg"), etiqueta("bg"), etiqueta("vq")
         lineas = ["[%s]chromakey=color=%s:similarity=%.3f:blend=%.3f,format=yuva420p[%s]" % (entrada, color, params["similitud"], params["mezcla"], fg)]
         if params["fondo"] == "imagen":
             if not params["imagen"]:
@@ -849,8 +871,10 @@ def subgrafo(tipo, params, ctx, entrada, etiqueta):
                           % (ctx["copiar"](params["imagen"]), ancho, alto, ancho, alto, img))
             lineas.append("[%s][%s]overlay=format=auto[%s]" % (lienzo, img, bg))
         else:
+            # «transparente» en un clip de la pista principal: abajo no hay nada, queda negro
             lineas.append("color=c=%s:s=%dx%d:r=%s:d=%.6f,format=yuv420p[%s]"
-                          % ({"negro": "black", "blanco": "white", "gris": "gray"}[params["fondo"]], ancho, alto, ctx["fps"], ctx["largo"] + 1.0, bg))
+                          % ({"negro": "black", "blanco": "white", "gris": "gray", "transparente": "black"}[params["fondo"]], ancho, alto, ctx["fps"],
+                             ctx["largo"] + 1.0, bg))
         lineas.append("[%s][%s]overlay=format=auto:shortest=1[%s]" % (bg, fg, salida))
         return lineas, salida
     raise ErrorEfecto("Ese efecto no arma un subgrafo.")

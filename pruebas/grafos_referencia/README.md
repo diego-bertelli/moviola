@@ -1,9 +1,10 @@
 # Grafos de referencia
 
 Lo que el exportador decide para exportar un proyecto de **una sola pista de video**, guardado para que no cambie sin querer
-mientras se le agregan las pistas de video de arriba (Moviola 2.0).
+mientras se le agregan las pistas de video de arriba (Moviola 2.0). Y, desde que esas pistas existen, también lo que decide
+para catorce proyectos con **un video encima de otro**.
 
-- `casos.py` tiene 35 casos. En 28 arma el proyecto con las operaciones del modelo (cortes, velocidad y reversa, todas las
+- `casos.py` tiene 35 casos de una sola pista. En 28 arma el proyecto con las operaciones del modelo (cortes, velocidad y reversa, todas las
   transiciones, claves, 31 de los 38 efectos de imagen y de sonido, música en otras pistas, dos archivos distintos, video de
   celular, cámara vieja, cuadros por segundo variables, solo audio) y lo exporta de alguna de las maneras (original, vertical,
   horizontal, cuadrado, audio, GIF, nivelado, subtítulos quemados, vista previa). En los otros 7 abre los proyectos guardados
@@ -11,12 +12,19 @@ mientras se le agregan las pistas de video de arriba (Moviola 2.0).
 - De cada uno saca su **firma**: tamaño, cuadros por segundo, duración, las entradas (qué tramo de qué archivo) y el grafo de
   filtros de FFmpeg, línea por línea. **No corre FFmpeg**: arma el plan (`motor.exportar._Plan`) y lee lo que quedó.
 - `grafos.json` tiene las firmas que dio el exportador de la **1.7** (el árbol del traspaso 12), el 23/12/2026.
-- `pruebas/prueba_grafos_referencia.py` las compara con las de hoy. Tarda menos de un segundo.
+- `pruebas/prueba_grafos_referencia.py` las compara con las de hoy. Tarda menos de un segundo. Además guarda la huella
+  (SHA-256) de esas 35 firmas: si alguien las vuelve a guardar, la prueba falla aunque coincidan con lo de hoy.
+- Los 14 casos `capas-…` (`casos.CON_CAPAS`) tienen video en las pistas de arriba: a pantalla completa y en recuadro, con
+  opacidad, fundidos y claves de lugar, tamaño y opacidad, islas de varios pedazos, lo de arriba después del final de la
+  principal, la principal vacía, la pantalla verde con el video de abajo atrás, un clip de arriba al revés, salida vertical,
+  a 60 por segundo, GIF, vista previa, solo audio y subtítulos quemados. No existían en la 1.7: su firma se guardó con el
+  exportador de la 2.0, **después** de medir en el archivo exportado lo que hace cada mecanismo (`pruebas/prueba_capas.py`).
+  Sirven para que un cambio en ese exportador no pase sin que alguien lo mire.
 
 ## Por qué da igual en cualquier sistema
 
 No hay medios de verdad. Los archivos son vacíos, y lo que FFmpeg diría de ellos está escrito a mano en `casos.py` (`MEDIOS`);
-mientras dura la prueba, `proxy.sondear` contesta eso. Las cuentas son las mismas en Linux y en Windows. Lo único que depende de
+mientras dura la prueba, `proxy.sondear` contesta eso, y `capacidades.tiene_filtro` contesta que FFmpeg tiene todos sus filtros. Las cuentas son las mismas en Linux y en Windows. Lo único que depende de
 la computadora es la letra de un título o de los subtítulos: en la firma queda como `letra1.LETRA`, y si la computadora no tiene
 ninguna letra que sirva, esos dos casos se saltean.
 
@@ -42,6 +50,8 @@ ninguna letra que sirva, esos dos casos se saltean.
    python -I -X utf8 pruebas/grafos_referencia/generar.py --rehacer cortes,transiciones
    ```
 
+   Si es uno de los 35 de una sola pista, además hay que cambiar a propósito la huella que guarda la prueba
+   (`HUELLA_DE_LA_1_7`): son dos pasos para que no pase por descuido.
 3. Un caso nuevo se agrega en `casos.py` y se guarda corriendo `generar.py` sin opciones: guarda los que faltan y no toca los
    que están.
 

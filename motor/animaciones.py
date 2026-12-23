@@ -350,17 +350,41 @@ def ancho_en(tipo_claves, params, ancho_salida):
     return max(2, int(ancho_salida * min(100.0, tam) / 100.0 / 2) * 2)
 
 
-def de_un_proyecto(p, ancho_salida):
+def de_un_proyecto(p, ancho_salida, alto_salida=None):
     """Las animaciones que hacen falta para exportar `p` con una imagen de `ancho_salida` píxeles: [{cid, eid, ruta, ancho}],
-    una por cada efecto «animacion» prendido y con archivo de la pista de video que se exporta (la primera con clips)."""
-    pista = next((t for t in p.pistas if t["tipo"] == "video" and t["clips"]), None)
+    una por cada efecto «animacion» prendido y con archivo de los clips de video que se exportan (la pista principal y las de
+    arriba). La animación de un clip de arriba que va en un recuadro se ve a un tamaño relativo AL RECUADRO: con `alto_salida`
+    se calcula el ancho de ese recuadro (hay que mirar el archivo del clip); si no se puede, se pide para la imagen entera,
+    que sirve igual: el exportador achica la serie que haya."""
     out = []
-    for c in (pista["clips"] if pista else ()):
-        for e in c.get("efectos") or ():
-            if e.get("tipo") == "animacion" and e.get("activo", True) and e.get("params", {}).get("archivo"):
-                out.append({"cid": c["id"], "eid": e["id"], "ruta": e["params"]["archivo"],
-                            "ancho": ancho_en((e.get("claves") or {}).get("tamano"), e["params"], ancho_salida)})
+    for pista in p.pistas:
+        if pista["tipo"] != "video":
+            continue
+        for c in pista["clips"]:
+            ancho = None
+            for e in c.get("efectos") or ():
+                if e.get("tipo") == "animacion" and e.get("activo", True) and e.get("params", {}).get("archivo"):
+                    if ancho is None:
+                        ancho = _ancho_del_clip(p, c, ancho_salida, alto_salida)
+                    out.append({"cid": c["id"], "eid": e["id"], "ruta": e["params"]["archivo"],
+                                "ancho": ancho_en((e.get("claves") or {}).get("tamano"), e["params"], ancho)})
     return out
+
+
+def _ancho_del_clip(p, c, ancho_salida, alto_salida):
+    """El ancho de la imagen sobre la que trabajan los efectos de un clip: el de la salida, o el de su recuadro si es un clip de
+    una pista de arriba que no va a pantalla completa."""
+    capa = c.get("capa")
+    if not capa or capa["params"].get("modo") != "recuadro" or not alto_salida or not ancho_salida:
+        return ancho_salida
+    try:
+        from motor import exportar as _ex              # acá adentro: el exportador importa este módulo
+        from motor import efectos as _fx
+        from motor import proxy as _proxy
+        w, h = _ex._dims_del_clip(_proxy.sondear(p.fuentes[c["fuente"]]["ruta"])["video"], c)
+        return _fx.lugar_capa(capa, ancho_salida, alto_salida, w / float(h), lambda var: var)[0]
+    except Exception:                                   # el archivo no está, o no es un video: lo va a decir el exportador
+        return ancho_salida
 
 
 # ---------------------------------------------------------------------------------------------- limpieza
