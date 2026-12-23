@@ -476,6 +476,25 @@ cursor.
 
 **Un título o un texto:** agregá **Texto o título**, escribilo y elegí letra, color, posición y en qué tramo del clip aparece.
 
+**Una animación (un sticker, una flecha, un cartel que se mueve):** agregá **Animación encima** y tocá **Elegir…** para buscar un
+archivo **Lottie** (`.json`). Lottie es el formato más común de animaciones livianas; en sitios como LottieFiles hay muchísimas
+para bajar (mirá la licencia de cada una): al bajarla, elegí **Lottie JSON**.
+
+- Se ubica igual que el logo: una de las nueve posiciones o **arrastrándola en el visor**, con su **tamaño**, **opacidad**,
+  **margen** y el tramo en que aparece. El lugar, el tamaño y la opacidad se pueden animar con claves
+  ([capítulo 13](#13-hacer-que-un-ajuste-cambie-con-el-tiempo)).
+- **Repetir mientras se ve** (viene marcado) la vuelve a empezar cada vez que termina. Sin marcar, pasa una sola vez y queda
+  quieta en su último cuadro.
+- Empieza cuando aparece (**Aparece a los**) y va a su propia velocidad, aunque le cambies la velocidad al clip.
+- La primera vez que exportás, o que mirás la **vista previa**, Moviola la **prepara**: dibuja sus cuadros al tamaño de ese video
+  («Preparando la animación…»). Son unos segundos y queda guardado para las veces siguientes.
+
+Moviola dibuja las animaciones que traen todo adentro del archivo. No abre las que usan **expresiones** (programas de After
+Effects), las que necesitan imágenes o letras que no vienen en el `.json`, ni los paquetes `.lottie`: cuando una no sirve, dice
+por qué. Si trae sonido, usa solo la imagen. Las muy largas se dibujan salteando cuadros, y en el teléfono el tope es más bajo.
+El proyecto guarda dónde está el `.json`, no la animación: si lo movés o lo borrás, avisa que no lo encuentra.
+**Un proyecto con una animación no se abre en Moviola 1.6 o anterior** (avisa que es de otra versión).
+
 **Otro fondo con pantalla verde:** **Quitar el fondo verde o azul** vuelve transparente un fondo de color liso y pone otro detrás
 (un color o una imagen). Esta técnica se llama **chroma key**. Para quitar el fondo **sin** pantalla verde, ver el
 [capítulo 14](#14-tapar-caras-u-objetos-y-cambiar-el-fondo).
@@ -936,6 +955,7 @@ detalles: si nos lo mandás, nos ayuda a arreglarlo.
 | **Pulso / BPM** | Cada golpe del ritmo de una música / cuántos pulsos hay por minuto |
 | **Chroma key** | Quitar un fondo verde o azul y reemplazarlo |
 | **LUT** | Un archivo con un «look» de color listo para aplicar |
+| **Lottie** | Un formato de animaciones livianas, hechas con dibujos y no con video: un archivo `.json` |
 | **Quemar subtítulos** | Dibujarlos sobre la imagen (no se pueden apagar) |
 | **.srt / .vtt** | Archivos de subtítulos aparte, que se activan o no en el reproductor |
 | **GPU / CPU** | La placa de video / el procesador |

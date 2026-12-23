@@ -147,6 +147,9 @@ python moviola.py herramientas                                  # que hay instal
 (en un lote, al menos un archivo; los demás se procesan igual), 2 pedido mal escrito, 130 cancelado con Ctrl+C. Sin `-o`, cada resultado va a una
 carpeta `moviola-salida` al lado del original. Nunca pisa archivos (`-v1`, `-v2`...).
 
+Un proyecto con el efecto «Animación encima» no se exporta desde la línea de comandos: a la animación la dibuja la página
+(lottie-web) y sin ventana no hay quien la dibuje. El comando lo dice y hay que exportarlo desde la ventana.
+
 ## Cómo está armado
 
 Este resumen quedó en la 1.4. La descripción al día, con el modo Fotos, Android y las tres plataformas, está en
@@ -168,7 +171,8 @@ web/edicion.js      la edicion en la interfaz: clips en los carriles, herramient
 web/exportar.js     el dialogo Exportar: formato, encuadre, destino, progreso, cancelar, resultado
 motor/tiras.py      tira de miniaturas de la timeline
 motor/servidor.py   servidor HTTP local con token: interfaz, API, cuadros y medio (Range)
-web/                interfaz: HTML, CSS y JS a mano, sin frameworks
+web/                interfaz: HTML, CSS y JS a mano, sin frameworks (la unica biblioteca de terceros es lottie-web,
+                    en web/terceros/, que dibuja las animaciones Lottie)
 pruebas/            pruebas automaticas (ver "Pruebas")
 ```
 
@@ -207,6 +211,8 @@ Para aislarse usan dos variables de entorno: `EDITOR_AJUSTES` (otro archivo de a
 | `prueba_previa_app.py` | «Vista previa» en la **ventana real**: el botón, el cuadro, el tramo que se repite, la tecla P, cancelar y el proyecto de solo audio |
 | `prueba_ritmo.py` | buscar el ritmo de una música (`motor/ritmo.py`) con temas de pulso conocido (`musica_de_prueba.py`): acierto, corrimiento, tempo que cambia, lo que no tiene pulso; las marcas en el proyecto (poner, deshacer, «Doble», «Mitad», a mano, guardar, abrir un archivo con marcas rotas) y por la API, con FFmpeg de verdad |
 | `prueba_ritmo_app.py` | el ritmo en la **ventana real**: el panel, «Buscar el ritmo», las marcas dibujadas y raleadas con el zoom, el imán y el cursor pegándose a ellas, la tecla M y un audio sin pulso |
+| `prueba_animacion.py` | el efecto «Animación encima» sin ventana (Pillow hace de página): qué se dibuja para cada tamaño, recibir los cuadros y todo lo que se rechaza, las series guardadas y su limpieza, el proyecto (formato 3), **lo exportado medido cuadro por cuadro** (repetir, una sola vez, un tramo, otros cuadros por segundo, salteando cuadros, claves, transición, vista previa, GIF), la API y la biblioteca que va adentro (SHA-256 y licencia) |
+| `prueba_animacion_app.py` | la animación en la **ventana real**, con lottie-web: elegir el archivo, el visor (lugar, tamaño, el cuadro que toca, el color después de agrandarla, «Repetir», arrastrarla, reproducir), exportar desde el cuadro («Preparando la animación…») con el dibujo donde va en cada cuadro del video, cancelar, un error al dibujar, una demasiado lenta y la vista previa |
 | `prueba_audio.py` | los efectos de audio **medidos en el audio exportado** (nivel, frecuencia, picos, duración) y los silencios detectados y cortados, con el video exacto |
 | `prueba_silencios_app.py` | el diálogo de silencios y la medición de volumen en la **ventana real** |
 | `prueba_imagen.py` | los efectos de imagen **medidos en la imagen exportada** (color, curvas, LUT, ruido, enfoque, estabilizar con un marcador, rotar, recortar...) y las transiciones, con grises y tonos conocidos y con código de barras |

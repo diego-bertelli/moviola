@@ -719,4 +719,69 @@ de cada decisión para que Diego pueda revisarla y revertirla.
   un tema que arranca con un golpe en el segundo cero recibe ahí su primera marca (sin esto, un bucle corto quedaba marcado a
   contratiempo).
 - **Probado con música armada golpe por golpe** (`pruebas/musica_de_prueba.py`), que tiene el pulso conocido: 49 temas, marcas
-  sobre los pulsos en todos y nivel exacto en 41 (los otros, al doble o a la mitad). Falta probarlo con música de verdad.
+  sobre los pulsos en todos y nivel exacto en 41 (los otros, al doble o a la mitad). Diego lo probó el 22/12/2026 en Windows con
+  música suya (Serj Tankian, metal y clásico, y Charly García): bien. Falta probarlo en Android.
+
+## Animaciones Lottie: el efecto «Animación encima» (después de la 1.6.0, 22/12/2026)
+
+- **lottie-web va dentro de Moviola** (decisión de Diego al aprobar el plan de pendientes), en `web/terceros/lottie_light_canvas.min.js`: la versión
+  5.13.0 «light» para lienzo, que no trae el motor de expresiones. Diego autorizó esa versión el 21/12/2026. Va sin cambios, con
+  su licencia (MIT) al lado, y `prueba_lottie` comprueba su SHA-256. La licencia está además en `LICENCIA.md`, en el
+  `copyright` del `.deb`, en la carpeta `licencias` del paquete de Windows y en la lista de «Acerca de». Cambiarla es pedirle
+  otra versión a Diego, poner la suma nueva, cambiar el número en esos lugares y cambiar `PINTOR` en `motor/animaciones.py`,
+  para que las series ya dibujadas dejen de valer. La página la carga recién cuando un proyecto tiene una animación.
+- **Solo animaciones que traen todo adentro** (decisión de Diego, del mismo plan): sin expresiones, sin imágenes, letras ni datos de afuera. Lo
+  decide `motor/lottie.py`, que revisa el archivo y lo vuelve a escribir; a la página nunca le llega el archivo original.
+- **Es un efecto del clip, igual que el logo**: mismo lugar, tamaño, opacidad, margen, tramo («desde» y «hasta»), claves y
+  arrastre en el visor, y la misma parte del filtro (`overlay`). Lo único propio es «Repetir mientras se ve».
+- **Dibuja la página, no FFmpeg.** FFmpeg no lee Lottie y lottie-web solo corre en un navegador. Antes de exportar, la página
+  dibuja cada cuadro en un lienzo y lo manda como PNG con transparencia; `motor/animaciones.py` lo abre, comprueba que sea del
+  tamaño pedido, lo vuelve a escribir y lo guarda en la caché. El exportador lee esa serie de imágenes como una entrada más.
+  FFmpeg nunca lee bytes que mandó la página: lee PNG escritos por Moviola.
+- **Se dibuja al tamaño exacto de la salida, cuando hace falta.** `exportar_iniciar`, `previa_iniciar` y `lote_iniciar` no
+  arrancan si falta una serie: contestan `{animaciones: […]}`, la página las dibuja y vuelve a pedir lo mismo. Una serie guardada
+  no se toca más; sirve para ese ancho y para cualquiera más chico. Cada serie es de un contenido (la huella del JSON revisado) y
+  un ancho: dos archivos iguales comparten la serie. Las que no se usan en 30 días se borran al arrancar.
+- **Cada cuadro se escribe una sola vez y la serie aparece entera.** Los cuadros llegan a una carpeta provisoria; el que ya
+  llegó no se recibe de nuevo (un archivo escrito no se vuelve a abrir), y recién con el último la carpeta toma su nombre
+  definitivo. Si ya había una igual, porque la terminó otra ventana, vale la que estaba. En Windows ese renombre puede fallar un
+  momento: el antivirus abre cada archivo recién escrito y, mientras tiene uno abierto, la carpeta no se deja renombrar ni
+  borrar. Por eso se insiste hasta 10 segundos al renombrar y 2 al borrar una serie a medias, como ya hace `motor/proxy.py` con
+  un archivo que FFmpeg acaba de soltar. Está probado simulando la falla; en Windows, sin probar.
+- **Sin la página no se puede dibujar.** Un preset aplicado desde la ventana a otros proyectos `.moviola` (no al que está
+  abierto) no pasa por la página: el exportador usa la serie que haya quedado de esa animación, del tamaño que sea, y si no hay
+  ninguna dice que hay que exportar ese proyecto una vez desde la ventana. La línea de comandos (`moviola.py`) no conoce la caché
+  de la ventana: un proyecto con una animación se exporta desde la ventana, y lo dice.
+- **El tiempo.** La animación va a sus propios cuadros por segundo, no a los del video ni a la velocidad del clip. Su cuadro 0
+  cae cuando el efecto aparece. Cada cuadro se adelanta un milésimo de segundo, para que uno que cae justo sobre un cuadro del
+  video no quede para el siguiente por un redondeo. La página usa la misma cuenta (`animCuadroEn`), así el visor y lo exportado
+  muestran el mismo cuadro. Si el clip entra con una transición, mientras dura la entrada se ve el primer cuadro quieto.
+- **Topes.** Hasta 1.200 cuadros y 1.200 millones de píxeles (sumando todos los cuadros) por serie en la computadora; 450 y 300
+  millones en el teléfono. Una animación que pasa se dibuja salteando cuadros, mientras no baje de 8 por segundo; si baja, no se
+  puede a ese tamaño. En la página, un cuadro que tarda más de 4 segundos corta la preparación, y también una serie que al paso
+  que va llevaría más de 15 minutos: `motor/lottie.py` acota el trabajo que puede pedir un archivo, no el reloj.
+- **`Math.random` con semilla fija** mientras lottie-web trabaja (al abrir y en cada cuadro): hay animaciones que hacen aparecer
+  las letras en orden al azar, y el visor y lo exportado tienen que coincidir.
+- **A lottie-web no se le cambia el tamaño del lienzo.** Recuerda el último color con que pintó y no lo vuelve a poner; cambiarle
+  el tamaño a un lienzo le borra el color al lienzo, no a lottie-web, y el relleno siguiente sale negro. Para otro tamaño la
+  animación se abre de nuevo (en el visor, cuando se ve bastante más grande o más chica).
+- **Lo que a lottie-web le falta, se completa al revisar.** lottie-web da por escritos datos que otros programas omiten
+  cuando valen lo de siempre: la opacidad de un relleno, un borde o un grupo (las animaciones que salen de stickers de Telegram
+  no la escriben cuando es 100), los otros dos giros y la orientación cuando hay un giro en un eje, el eje de una inclinación,
+  las dos partes de una posición partida. Sin ellos no arma la animación. `motor/lottie.py` los completa con el valor que no
+  cambia nada.
+- **Un error de lottie-web al armar una animación no se puede escuchar** (lo avisa antes de devolver el objeto) y, si la
+  animación trae imágenes, salta más tarde y sin que nadie lo ataje. `web/animacion.js` envuelve dos funciones de la clase de
+  lottie-web (`triggerConfigError` y `checkLoaded`) para anotar el error en el objeto: así una animación que no se puede armar
+  se dice enseguida, en vez de esperar 15 segundos o quedar como un error suelto de la página. Depende de esos dos nombres de
+  la versión 5.13.0; si faltan, queda la espera. `prueba_animacion_app` falla si esto deja de andar.
+- **Formato 3.** Un proyecto se guarda como 3 solo si usa este efecto (la misma regla que el 2 con las curvas). Un Moviola
+  anterior, que a un efecto que no conoce le contesta «el proyecto está dañado», a un 3 le contesta «es de otra versión».
+- **El archivo de la animación no puede estar en una carpeta de red**, y eso se mira antes de tocar el disco, también cuando la
+  ruta viene de un proyecto ajeno.
+- **Queda afuera, por ahora:** los paquetes `.lottie`, el sonido de una animación (se usa solo la imagen) y pegarla a un objeto
+  seguido, que el logo sí puede.
+- **Probado** con una animación propia de la que se sabe dónde está el dibujo en cada cuadro (`pruebas/animacion_de_prueba.py`),
+  en Linux: sin ventana contra FFmpeg y con la ventana real (WebKitGTK). Además, a mano, las 529 animaciones de prueba de
+  lottie-web, lottie-ios y lottie-android que pasan la revisión se abrieron y se dibujaron en la página de Moviola: 522 bien.
+  Falta WebView2 (Windows) y el WebView de Android.

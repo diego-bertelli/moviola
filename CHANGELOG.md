@@ -5,6 +5,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 ## [Sin publicar]
 
 ### Agregado
+- **Animación encima: stickers y carteles que se mueven (Lottie).** Un efecto nuevo pone sobre el video una animación Lottie (`.json`):
+  se elige el archivo y se ubica como el logo (las nueve posiciones o arrastrándola en el visor), con tamaño, opacidad, tramo en que
+  aparece y claves. «Repetir mientras se ve» la vuelve a empezar cuando termina; sin eso pasa una vez y queda en su último cuadro. Se ve
+  en el visor mientras se edita y sale igual al exportar, en la vista previa, en un GIF y con los presets. La primera vez que se exporta a
+  un tamaño, Moviola la prepara («Preparando la animación…»): dibuja sus cuadros y los guarda para las veces siguientes. Abre las
+  animaciones que traen todo adentro; las que usan expresiones, imágenes o letras de afuera, o un paquete `.lottie`, no, y dice por qué.
+  Las dibuja lottie-web 5.13.0, que va dentro de Moviola (licencia MIT). **Un proyecto que usa una animación no se abre en Moviola 1.6 o
+  anterior**; los demás se siguen abriendo.
 - **Ritmo: cortar al compás de la música.** Con un clip con sonido elegido, «Buscar el ritmo» (pestaña Clip, sección «Ritmo») marca cada
   pulso de la música en la línea de tiempo y dice a cuántos pulsos por minuto va. Con el imán prendido, el cursor y los bordes de los clips
   se pegan a esas marcas, así que los cortes caen justo en el pulso. «Mitad» y «Doble» corrigen el error típico de un detector (marcar al

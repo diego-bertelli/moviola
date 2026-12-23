@@ -69,13 +69,14 @@ La página solo conoce al servidor. El servidor comprueba cada pedido y lo pasa 
 | Arranque y ventana | `app.py` | Junta la API, levanta el servidor y abre la ventana de pywebview. Si no puede, abre un navegador en modo aplicación |
 | Línea de comandos | `moviola.py`, `motor/lotes.py` | Recetas y lotes sin ventana |
 | Servidor | `motor/servidor.py` | Sirve la página, la API, los cuadros y el medio abierto. Deja montar otra aplicación bajo un prefijo |
-| API | `api/` (8 clases que `app.API` une) | 156 métodos por tema: proyecto, edición, medios, exportar, IA, descargas, sistema y selector |
+| API | `api/` (9 clases que `app.API` une) | 159 métodos por tema: proyecto, edición, medios, exportar, IA, descargas, sistema, selector y animaciones |
 | Modelo de edición | `motor/proyecto.py`, `efectos.py`, `claves.py`, `subtitulos.py` | El proyecto, sus operaciones, la validación de un `.moviola` y el historial |
 | Lectura de video | `motor/cuadros.py`, `video.py`, `video_cli.py`, `proxy.py`, `tiras.py`, `audio.py` | Cuadros exactos, la copia liviana para reproducir, miniaturas y forma de onda. `cuadros.py` elige PyAV o ffprobe y FFmpeg |
 | Exportador | `motor/exportar.py`, `sin_recodificar.py`, `gpu.py`, `capacidades.py` | Arma el filtro, elige codificador, mide lo que sabe hacer el FFmpeg instalado |
+| Animaciones Lottie | `motor/lottie.py`, `motor/animaciones.py`, `api/animaciones.py`, `web/animacion.js`, `web/terceros/` (lottie-web) | `lottie.py` revisa el archivo. La página lo dibuja con lottie-web, en el visor y cuadro por cuadro antes de exportar; `animaciones.py` revisa y guarda esos cuadros, y el exportador los pone encima del video |
 | Análisis e IA | `silencios.py`, `escenas.py`, `sincronizar.py`, `ritmo.py`, `caras.py`, `fondo.py`, `objetos.py`, `separar.py`, `limpiar_voz.py`, `ia_video.py`, `traducir.py` | Cada función en su módulo, con su propio «qué falta» si el componente no está |
 | Servicios | `motor/trabajos.py`, `idiomas.py`, `descargas.py`, `letras.py` | Trabajos en segundo plano, traducciones, YouTube y las letras del sistema |
-| Página | `web/` (25 scripts; el mayor es `app.js`) | Línea de tiempo, visor, paneles, diálogos y el selector Fotos, Audio y Video (`modo.js`) |
+| Página | `web/` (29 scripts propios, el mayor es `app.js`, y una biblioteca de terceros en `web/terceros/`) | Línea de tiempo, visor, paneles, diálogos y el selector Fotos, Audio y Video (`modo.js`) |
 | Fotos | `aerografo/servidor.py`, `aerografo/fotos/`, `aerografo/web/` | El editor de fotos. Usa el `motor` de Moviola para los modelos y las rutas |
 | Android | `android/python/arranque.py`, la actividad en Java, `api/selector.py`, `web/selector.js` | Arranca el mismo servidor dentro del APK y reemplaza el cuadro de archivos del sistema |
 
@@ -87,7 +88,7 @@ La página solo conoce al servidor. El servidor comprueba cada pedido y lo pasa 
 
 **Una edición.** La página manda `POST /<llave>/api/editar_dividir` con JSON. La API toma el candado del proyecto, aplica la operación, guarda un paso en el historial y devuelve el proyecto. Los subtítulos y los objetos viajan solo si cambiaron.
 
-**Exportar.** `exportar_iniciar` arranca un trabajo. El exportador escribe el filtro y lanza FFmpeg. La página consulta `exportar_estado` hasta que termina. El resultado es un archivo nuevo. Hay una sola exportación a la vez.
+**Exportar.** `exportar_iniciar` arranca un trabajo (si el proyecto tiene animaciones Lottie sin dibujar a ese tamaño, antes le pide a la página que las dibuje). El exportador escribe el filtro y lanza FFmpeg. La página consulta `exportar_estado` hasta que termina. El resultado es un archivo nuevo. Hay una sola exportación a la vez.
 
 **Entrar a Fotos.** `modo.js` crea un marco con `aerografo/?dentro=1`. La página de Fotos habla con `aerografo/servidor.py` por el mismo servidor y la misma llave.
 
