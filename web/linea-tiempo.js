@@ -11,6 +11,7 @@
      donde se suelte (mover_clip).
    - Tirar de los bordes de un clip lo recorta o lo estira (recortar_borde): el bloque principal corre lo que sigue; un audio suelto no.
    - Iman: los bordes se pegan al cursor, a las marcas de entrada y salida y a los bordes de los demas clips (Alt lo apaga mientras se arrastra).
+     Si no hay nada de eso cerca, a las marcas de ritmo de la musica (ritmo.js); con el iman prendido, tambien el cursor se pega a ellas.
    Todo cambio pasa por operar() y entra al historial. Se carga despues de texto.js y usa su estado (S, el, operar, avisar, irA...).
    ============================================================ */
 'use strict';
@@ -187,22 +188,30 @@ if (typeof ResizeObserver === 'function') new ResizeObserver(() => { dibujarRegl
 /* ============================================================
    iman
    ============================================================ */
-/** Los instantes a los que se pegan los bordes: el cursor, las marcas, el principio y el final, y los bordes de los clips que no son del grupo dado. */
+/** Los instantes a los que se pegan los bordes: el cursor, las marcas, el principio y el final, y los bordes de los clips que no son del grupo dado.
+ *  En `.ritmo` van aparte las marcas de ritmo de la música (ritmo.js): son muchas y valen solo si no hay otra cosa más cerca. */
 function puntosIman(grupo) {
   const out = [0, S.duracion, tiempoDe(S.cuadro)];
   if (S.marcaIn != null) out.push(S.marcaIn);
   if (S.marcaOut != null) out.push(S.marcaOut);
   if (S.proy) S.proy.pistas.forEach((p) => p.clips.forEach((c) => { if (c.grupo !== grupo) { out.push(c.inicio); out.push(finClip(c)); } }));
+  out.ritmo = typeof ritmoPuntos === 'function' ? ritmoPuntos(grupo) : [];
   return out;
 }
 
-/** El instante `t` pegado al punto mas cercano si esta a menos de UMBRAL_IMAN_PX. Devuelve {t, pegado}. */
+/** El instante `t` pegado al punto mas cercano si esta a menos de UMBRAL_IMAN_PX. Devuelve {t, pegado, ritmo}. Primero los bordes, el cursor y
+ *  las marcas de entrada y salida; si no hay ninguno cerca, las marcas de ritmo (y ahi `ritmo` es true). */
 function pegar(t, puntos, alt) {
   if (!lt.imanOn || alt) return { t, pegado: null };
   const umbral = UMBRAL_IMAN_PX / Math.max(pxPorSeg(), 1e-6);
-  let mejor = null;
-  puntos.forEach((p) => { const d = Math.abs(p - t); if (d <= umbral && (mejor === null || d < Math.abs(mejor - t))) mejor = p; });
-  return mejor === null ? { t, pegado: null } : { t: mejor, pegado: mejor };
+  const cerca = (lista) => {
+    let mejor = null;
+    lista.forEach((p) => { const d = Math.abs(p - t); if (d <= umbral && (mejor === null || d < Math.abs(mejor - t))) mejor = p; });
+    return mejor;
+  };
+  let mejor = cerca(puntos), ritmo = false;
+  if (mejor === null && puntos.ritmo && puntos.ritmo.length) { mejor = cerca(puntos.ritmo); ritmo = mejor !== null; }
+  return mejor === null ? { t, pegado: null } : { t: mejor, pegado: mejor, ritmo };
 }
 
 function mostrarGuia(t) {
@@ -483,6 +492,8 @@ function moverAudio(e, d) {
   const bruto = Math.max(0, clip.inicio + (e.clientX - d.x0) / Math.max(pxPorSeg(), 1e-6));
   const puntos = puntosIman(d.grupo);
   const pa = pegar(bruto, puntos, e.altKey), pb = pegar(bruto + largo, puntos, e.altKey);
+  // una punta que encontro un borde, el cursor o una marca de entrada o salida le gana a la otra si esa solo encontro una marca de ritmo
+  if (pa.pegado != null && pb.pegado != null && pa.ritmo !== pb.ritmo) { if (pa.ritmo) pa.pegado = null; else pb.pegado = null; }
   let t = bruto, guia = null;
   if (pa.pegado != null && (pb.pegado == null || Math.abs(pa.t - bruto) <= Math.abs(pb.t - (bruto + largo)))) { t = pa.t; guia = pa.pegado; }
   else if (pb.pegado != null) { t = pb.t - largo; guia = pb.pegado; }

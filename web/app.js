@@ -1001,7 +1001,10 @@ function fraccionDeEvento(e) {
 }
 
 function cuadroDeEvento(e) {
-  return cuadroDe(fraccionDeEvento(e) * S.duracion);
+  const t = fraccionDeEvento(e) * S.duracion;
+  // con el imán prendido el cursor se pega a las marcas de ritmo de la música (ritmo.js): así un corte cae justo en el pulso
+  const pegado = typeof ritmoCuadroPegado === 'function' ? ritmoCuadroPegado(t, e) : null;
+  return pegado !== null ? pegado : cuadroDe(t);
 }
 
 /* ============================================================

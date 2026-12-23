@@ -42,6 +42,7 @@
   --coral-suave:  rgba(255, 109, 90, .16);
   --rosa:         #FF5C80;      /* errores */
   --menta:        #5FD6A6;      /* información buena */
+  --pulso:        #F2C94C;      /* las marcas de ritmo de la música */
   --lampara:      var(--coral); /* nombre histórico: lo lee el dibujo del espectro */
   /* --- espectro --- */
   --onda-alta:    #B7ABFF;
@@ -1561,6 +1562,17 @@ select { color-scheme: dark; }
 #lt-desplazador { position: relative; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scrollbar-color: var(--borde-fuerte) transparent; }
 #carriles { min-width: 100%; box-sizing: border-box; }
 #regla { display: block; flex: 0 0 auto; width: 100%; height: 18px; pointer-events: auto; }
+/* Las marcas de ritmo de la música (ritmo.js): una raya fina de arriba abajo y una punta más visible arriba. Las dos son un solo
+   <path> cada una, que se estira con el zoom sin engordar (vector-effect). */
+#lt-ritmo { position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; }
+#lt-ritmo svg { position: absolute; left: 0; top: 0; width: 100%; display: block; }
+#lt-ritmo path { fill: none; stroke: var(--pulso); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.lt-ritmo__lineas { height: 100%; opacity: .22; }
+.lt-ritmo__puntas { height: 7px; opacity: .95; }
+.lt-ritmo__puntas path { stroke-width: 2px; }
+.ritmo__dato { margin: 0; font-family: var(--datos); font-size: 13px; color: var(--texto-1); }
+.ritmo__fila { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
 #lt-fantasma, #lt-guia { position: absolute; pointer-events: none; }
 #lt-fantasma { inset: 0; z-index: 4; }
 #lt-guia { top: 0; bottom: 0; width: 0; border-left: 2px dashed var(--menta); margin-left: -1px; z-index: 5; }
