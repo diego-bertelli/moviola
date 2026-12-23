@@ -11,6 +11,7 @@ Uso:  python -I -X utf8 pruebas/prueba_pistas_app.py
   3. arrastrar el recuadro en el visor, las claves de lugar y un solo «Deshacer»;
   4. la línea de tiempo: mover el clip de arriba con su audio, recortarle un borde y cambiarlo de carril (arrastrando y con
      los botones del panel);
+  4b. en una ventana baja, donde los carriles se desplazan dentro de su panel: el carril que se arrastra sigue bajo el puntero;
   5. el tramo negro: lo de arriba sigue después del final de la pista principal y el cursor llega hasta ahí;
   6. reproducir: la capa se mueve, el reloj cruza al tramo negro y la película termina donde tiene que; pausar y saltar ahí;
   6b. a otra velocidad, la imagen del clip de arriba y su sonido van a esa velocidad, juntos;
@@ -379,6 +380,38 @@ def _correr(w, fuentes):
     w.evaluate_js("document.getElementById('btn-bajar-pista').click()")
     ok(esperar(w, "pistasDeArriba().length === 1 && pistasDeArriba()[0].id === 'V2'", 10), "(y de vuelta a «Video 2»)", str(js(w, "__arriba()")))
     time.sleep(0.5)
+
+    print("=== 4b. en una ventana baja los carriles se desplazan: el carril que se arrastra no se va de abajo del puntero ===")
+    # En una ventana baja los carriles no entran y se desplazan dentro de su panel (estilo.css). Al empezar a arrastrar un clip de
+    # arriba aparece el carril vacío «Video 3», ENCIMA: si eso empujara a los demás hacia abajo, el puntero (que no se movió)
+    # quedaría sobre el carril nuevo y el clip cambiaría de pista solo. Acá el puntero va a coordenadas FIJAS, como una mano.
+    ventana_css.poner(w, 1024, 600)
+    time.sleep(1.2)
+    w.evaluate_js("document.getElementById('lt-desplazador').scrollTop = 0")
+    time.sleep(0.3)
+    d = js(w, "(() => { const q = document.getElementById('lt-desplazador'); return {alto: q.clientHeight, todo: q.scrollHeight, fino: matchMedia('(pointer: fine)').matches}; })()")
+    if not (d["fino"] and d["todo"] > d["alto"] + 1):
+        print("SALTEADA la parte de la ventana baja: acá los carriles entran todos (%s de %s px) o la pantalla es táctil" % (d["alto"], d["todo"]))
+    else:
+        antes = js(w, "__clips('V2')")
+        medio = (antes[0][0] + antes[0][1]) / 2.0
+        w.evaluate_js("(() => { window.__fijo = [__px(%s), __y('V2')]; const [x, y] = window.__fijo; __ev('pointerdown', x, y); __ev('pointermove', x + 12, y); __ev('pointermove', x + 30, y); })()" % repr(medio))
+        time.sleep(0.4)
+        e = js(w, "(() => { const [x, y] = window.__fijo; const bajo = document.elementFromPoint(x + 30, y).closest('[data-carril]');"
+                  " return {bajo: bajo ? bajo.dataset.carril : null, destino: lt.drag ? (lt.drag.pista || null) : 'sin arrastre', tipo: lt.drag ? lt.drag.tipo : null,"
+                  " carriles: [...document.querySelectorAll('.pista-arriba')].map(q => q.dataset.carril), corrido: Math.round(document.getElementById('lt-desplazador').scrollTop)}; })()")
+        ok(e["tipo"] == "mover-arriba" and e["carriles"] == ["V3", "V2"], "(se está arrastrando el clip de «Video 2», y apareció el carril «Video 3»)", str(e))
+        ok(e["bajo"] == "V2" and e["destino"] is None, "el carril «Video 2» sigue bajo el puntero: el clip no cambia de pista por haber aparecido el carril vacío", str(e))
+        w.evaluate_js("(() => { const [x, y] = window.__fijo; __ev('pointerup', x + 30, y); })()")
+        time.sleep(0.9)
+        ok(js(w, "__arriba()") == [["V2", 1]] and js(w, "__clips('V2')") != antes, "al soltarlo sigue en «Video 2», corrido en el tiempo", "%s -> %s" % (antes, js(w, "__clips('V2')")))
+        w.evaluate_js("document.getElementById('btn-deshacer').click()")
+        t0 = time.time()
+        while time.time() - t0 < 10 and js(w, "__clips('V2')") != antes:
+            time.sleep(0.2)
+        ok(js(w, "__clips('V2')") == antes, "(deshacer lo devuelve)", str(js(w, "__clips('V2')")))
+    ventana_css.poner(w, 1400, 950)
+    time.sleep(1.0)
     lugar = js(w, "__clips('V2')")[0]
 
     print("=== 5. el tramo negro: lo de arriba sigue después del final de la principal ===")

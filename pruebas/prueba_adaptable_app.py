@@ -142,6 +142,53 @@ def _correr(w, src):
            "%dx%d con un proyecto sin guardar: la barra de arriba va en una sola fila, con «Exportar» arriba" % (an, al), "barra %s px, exportar %s" % (m["barra"]["h"], m["exportar"]))
         ok(nom[0] >= 80, "%dx%d: el nombre del archivo se sigue viendo (cortado con «…»)" % (an, al), "%s de %s px" % tuple(nom))
 
+    print("=== 2b. con muchos carriles (dos videos encima y sus audios): el visor no se queda sin lugar ===")
+    # La linea de tiempo mide lo que miden sus carriles y el visor se queda con el resto. Con seis carriles, en la ventana con
+    # que Moviola se abre en un portatil de 1366x768 al visor le quedaban unos 50 px. Ahora el medio tiene un piso y, si los
+    # carriles no entran, se desplazan hacia abajo dentro de su panel (solo en el modo de columnas y con mouse).
+    poner(w, 1400, 900)
+    time.sleep(0.6)
+    fid = js(w, "S.fidPrincipal")
+    for t in (1.0, 1.5):
+        w.evaluate_js("operar('poner_encima', [%s, %s])" % (json.dumps(fid), t))
+        time.sleep(1.0)
+    ok(esperar(w, "S.proy.pistas.map(p => p.id).join() === 'V1,A1,V2,A2,V3,A3'", 10), "(dos videos puestos encima: seis carriles)", str(js(w, "S.proy.pistas.map(p => p.id)")))
+    CARRILES = ("(() => { const d = document.getElementById('lt-desplazador'), q = d.getBoundingClientRect();"
+                " const filas = [...document.querySelectorAll('#carriles [data-carril]')].map(x => [x.dataset.carril, Math.round(x.getBoundingClientRect().top - q.top), Math.round(x.getBoundingClientRect().bottom - q.top)]);"
+                " return {alto: d.clientHeight, todo: d.scrollHeight, corrido: Math.round(d.scrollTop), filas, fino: matchMedia('(pointer: fine)').matches, barra: getComputedStyle(d).overflowY}; })()")
+    if not js(w, CARRILES)["fino"]:
+        print("SALTEADA la parte de muchos carriles: esta pantalla es tactil y ahi los carriles no se desplazan")
+    else:
+        for an, al, nombre in ((1280, 650, "la ventana con que se abre en un portatil de 1366x768"), (1024, 600, "netbook"), (1366, 500, "ancha pero baja")):
+            poner(w, an, al)
+            time.sleep(1.1)
+            w.evaluate_js("document.getElementById('lt-desplazador').scrollTop = 0")
+            time.sleep(0.3)
+            m, c = js(w, MEDIR), js(w, CARRILES)
+            etiqueta = "%dx%d (%s), seis carriles" % (an, al, nombre)
+            ok(m["visor"]["h"] >= 100, etiqueta + ": el visor conserva su lugar", "%s px de alto" % m["visor"]["h"])
+            ok(m["tiempo"]["b"] <= m["ih"] + 1 and m["transporte"]["b"] <= m["tiempo"]["t"], etiqueta + ": la linea de tiempo entra en la ventana, debajo de los botones de reproduccion", "hasta %s de %s" % (m["tiempo"]["b"], m["ih"]))
+            ok(c["todo"] > c["alto"] + 1 and c["filas"][0][0] == "V3" and c["filas"][0][1] >= 0, etiqueta + ": los carriles no entran todos; arriba se ve el primero", "se ven %s de %s px" % (c["alto"], c["todo"]))
+            ok(c["barra"] in ("auto", "scroll"), etiqueta + ": y la persona los puede desplazar (con la rueda o la barra), no solo un programa", c["barra"])
+            w.evaluate_js("document.getElementById('lt-desplazador').scrollTop = 99999")
+            time.sleep(0.4)
+            c = js(w, CARRILES)
+            ok(c["corrido"] > 0 and c["filas"][-1][0] == "A3" and c["filas"][-1][2] <= c["alto"] + 1, etiqueta + ": desplazando se llega al ultimo carril", str(c["filas"][-1]))
+        poner(w, 1920, 1080)
+        time.sleep(1.1)
+        m, c = js(w, MEDIR), js(w, CARRILES)
+        ok(c["todo"] <= c["alto"] + 1 and m["visor"]["h"] >= 250, "en Full HD los seis carriles entran sin desplazarse y el visor sigue grande", "carriles %s de %s, visor %s" % (c["alto"], c["todo"], m["visor"]["h"]))
+        poner(w, 390, 844)
+        time.sleep(1.1)
+        m, c = js(w, MEDIR), js(w, CARRILES)
+        ok(c["todo"] <= c["alto"] + 1 and m["visor"]["h"] >= 120, "en un celular nada cambia: los carriles van enteros (se desplaza la pagina) y el visor tiene su altura", "carriles %s de %s, visor %s" % (c["alto"], c["todo"], m["visor"]["h"]))
+    poner(w, 1400, 900)
+    time.sleep(0.6)
+    for _ in range(2):
+        w.evaluate_js("document.getElementById('btn-deshacer').click()")
+        time.sleep(0.9)
+    ok(esperar(w, "S.proy.pistas.map(p => p.id).join() === 'V1,A1'", 10), "(se deshace: de vuelta un video solo)", str(js(w, "S.proy.pistas.map(p => p.id)")))
+
     print("=== 3. un dialogo en un celular ===")
     poner(w, 390, 844)
     time.sleep(0.9)

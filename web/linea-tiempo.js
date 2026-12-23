@@ -315,6 +315,15 @@ function topeDePistasDeVideo() { return (typeof fx !== 'undefined' && fx.pistasD
 function mostrarCarrilesDestino(si) {
   const zona = $('arriba');
   if (!zona) return;
+  // En una ventana baja los carriles se desplazan dentro de su panel (estilo.css, «que los carriles no dejen al visor sin
+  // lugar»). Ahi un carril vacio que aparece arriba empuja a los demas hacia abajo, y el puntero, que no se movio, quedaria
+  // sobre otro carril: el clip cambiaria de pista solo. Se anota a que altura de la pantalla estaba el carril del clip agarrado
+  // al empezar a arrastrar (antes de tocar nada) y, cada vez que se arman los carriles vacios, se desplaza el panel lo que haga
+  // falta para dejarlo ahi. Es una altura fija y no una cuenta de «cuanto se movio»: en medio del arrastre la linea de tiempo
+  // se puede volver a dibujar, y eso tambien cambia los carriles de lugar.
+  const agarrado = si && lt.drag && lt.drag.clip ? buscarClip(lt.drag.clip.id) : null;
+  const ancla = agarrado ? el.carriles.querySelector('[data-carril="' + agarrado.pista.id + '"]') : null;
+  if (ancla && lt.drag.alturaDelCarril == null) lt.drag.alturaDelCarril = ancla.getBoundingClientRect().top;
   zona.querySelectorAll('.pista-arriba--destino').forEach((d) => d.remove());
   if (!si) { zona.hidden = !zona.querySelector('.pista-arriba'); return; }
   const posibles = ['V3', 'V2'].filter((id) => Number(id.slice(1)) <= topeDePistasDeVideo());        // de arriba hacia abajo, como se ven
@@ -333,6 +342,10 @@ function mostrarCarrilesDestino(si) {
     else zona.insertBefore(d, v3 ? v3.nextSibling : zona.firstChild);
   });
   zona.hidden = false;
+  if (ancla && ancla.isConnected) {
+    const corrido = ancla.getBoundingClientRect().top - lt.drag.alturaDelCarril;
+    if (Math.abs(corrido) >= 1) lt.desp.scrollTop += corrido;
+  }
 }
 
 /** El carril de arriba que esta bajo el puntero (su id), o null. */

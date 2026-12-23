@@ -1941,3 +1941,20 @@ body.modo-fotos #barra .acel, body.modo-fotos #btn-presets, body.modo-fotos #met
 .capa-visor--recuadro { cursor: grab; }
 .capa-visor--recuadro:hover, .capa-visor--sel.capa-visor--recuadro { outline: 1px dashed var(--coral); outline-offset: 2px; }
 .capa-visor--arrastrando { cursor: grabbing; outline: 1px solid var(--coral); outline-offset: 2px; }
+
+/* ============ que los carriles no dejen al visor sin lugar ============
+   La línea de tiempo mide lo que miden sus carriles, y el visor se queda con el resto. Con varias pistas (dos de video encima,
+   la música, otra voz...) en una pantalla baja, al visor casi no le quedaba nada. En el modo de columnas, y con mouse, el medio
+   (el visor y los botones de reproducción) tiene un piso: si los carriles no entran en lo que queda, se desplazan hacia abajo
+   dentro de su panel. Con pocos carriles o una pantalla normal no cambia nada. Con el dedo no: ahí los carriles no se
+   desplazan (touch-action: none, para poder arrastrar clips) y quedarían carriles a los que no se llega. */
+@media (min-width: 761px) and (min-height: 561px) and (pointer: fine), (min-width: 1001px) and (max-height: 560px) and (pointer: fine) {
+  body { grid-template-rows: auto minmax(250px, 1fr) auto; }
+  #zona-tiempo { display: flex; flex-direction: column; min-height: 0; }
+  #zona-tiempo > .mesa { flex: none; }
+  #lt-desplazador { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+}
+/* la ventana ancha pero baja es más compacta: el piso también */
+@media (min-width: 1001px) and (max-height: 560px) and (pointer: fine) {
+  body { grid-template-rows: auto minmax(190px, 1fr) auto; }
+}
