@@ -6,8 +6,8 @@
 
 Uso:  python -I -X utf8 pruebas/proyectos_referencia/generar.py
 
-NO forma parte de la suite. Se corre a mano, una sola vez por formato de proyecto (hoy: «version 1»), y los archivos que deja se
-suben al repositorio. La prueba (pruebas/prueba_proyectos_referencia.py) los abre tal como están: ese es el punto, que un cambio
+NO forma parte de la suite. Se corre a mano cuando se suma un proyecto, y los archivos que deja se suben al repositorio. Un
+proyecto que ya está guardado NO se vuelve a hacer: solo se arman los que faltan. La prueba (pruebas/prueba_proyectos_referencia.py) los abre tal como están: ese es el punto, que un cambio
 futuro del formato (curvas en las claves, varias pistas) no rompa lo que ya se guardó. Si una prueba falla, NO se vuelve a correr esto
 para hacerla pasar: se arregla el programa para que siga abriendo el proyecto viejo (o se escribe, aparte, cómo se migra).
 
@@ -95,7 +95,42 @@ def proyecto_transicion(video, musica):
     return p
 
 
-PROYECTOS = {"cortes": proyecto_cortes, "velocidad-reversa": proyecto_velocidad, "claves": proyecto_claves, "transicion": proyecto_transicion}
+def proyecto_musica(video, musica):
+    """Sonido en varias pistas: música que baja cuando habla el video, otro audio que la pisa, un tramo mudo."""
+    p = base(video)
+    p.dividir(2.0)
+    p.dividir(3.0)
+    p.borrar_rango(2.0, 3.0)                     # queda de 5 s
+    fid = p.agregar_fuente(musica, "audio", float(DUR), None, 1)
+    cm = p.agregar_audio(fid, 0.5, 1.0, 5.0)
+    p.fade(cm, "in", 1.0)
+    p.fade(cm, "out", 1.0, "log")
+    p.volumen(cm, 0.4)
+    p.ducking(p.clip(cm)[0]["id"], True, 15)
+    otro = p.agregar_audio(fid, 1.0, 0.0, 2.0)   # se pisa con la música: va a otra pista
+    p.agregar_efecto(otro, "compresor", {})
+    p.aplicar_a_tramo(0.5, 1.0, "silencio")
+    return p
+
+
+def proyecto_subtitulos(video, musica):
+    """Lo que el proyecto guarda además de los clips: frases con sus palabras medidas, el estilo, un objeto seguido y el ritmo."""
+    p = base(video)
+    palabras = [{"texto": t, "inicio": a, "fin": b, "voz": a, "habla": b} for t, a, b in
+                (("Hola,", 0.5, 0.9), ("¿qué", 1.0, 1.3), ("tal?", 1.3, 1.9), ("Segunda", 2.5, 3.0), ("frase", 3.1, 3.9))]
+    p.subtitulos_poner([{"inicio": 0.5, "fin": 2.0, "texto": "Hola, ¿qué tal?", "palabras": [0, 1, 2]},
+                        {"inicio": 2.5, "fin": 4.0, "texto": "Segunda frase", "palabras": [3, 4]}], palabras)
+    p.subtitulos_estilo({"tamano": 8, "color": "amarillo", "caja": True, "karaoke": True, "posicion": "arriba"})
+    p.subtitulos_al_dia()
+    fid = next(iter(p.fuentes))
+    p.objeto_poner(fid, {"s": 1.0, "puntos": [[0.5, 0.5, True]]}, [[0.0, 0.4, 0.4, 0.6, 0.6], [1.0, 0.45, 0.4, 0.65, 0.6], [2.0]], 5, "La pelota")
+    p.ritmo_poner(fid, [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5])
+    return p
+
+
+PROYECTOS = {"cortes": proyecto_cortes, "velocidad-reversa": proyecto_velocidad, "claves": proyecto_claves, "transicion": proyecto_transicion,
+             # sumados antes de empezar las pistas de video de arriba (2.0), guardados con la 1.7
+             "musica": proyecto_musica, "subtitulos": proyecto_subtitulos}
 
 
 def viejo(p):
@@ -137,7 +172,13 @@ def main():
     try:
         video, musica = medios(trabajo)
         huellas = {}
+        if os.path.isfile(os.path.join(AQUI, "huellas.json")):
+            with open(os.path.join(AQUI, "huellas.json"), encoding="utf-8") as f:
+                huellas = json.load(f)
         for nombre, hacer in PROYECTOS.items():
+            if os.path.isfile(os.path.join(AQUI, nombre + ".moviola")):
+                print("  ya está", nombre, "(no se toca)", flush=True)      # lo guardado no se vuelve a hacer: ver la nota de arriba
+                continue
             p = hacer(video, musica)
             assert not p.validar(), (nombre, p.validar())
             ruta = os.path.join(trabajo, nombre + ".moviola")
@@ -147,12 +188,13 @@ def main():
             shutil.copyfile(ruta, os.path.join(AQUI, nombre + ".moviola"))
             print("  listo", nombre, huellas[nombre]["duracion"], "s", huellas[nombre]["cuadros"], "cuadros", flush=True)
         # el mismo de «cortes», sin los campos que se sumaron después: lo que escribía una versión vieja
-        with open(os.path.join(AQUI, "cortes.moviola"), encoding="utf-8") as f:
-            d = viejo(json.load(f))
-        with open(os.path.join(AQUI, "cortes-formato-viejo.moviola"), "w", encoding="utf-8", newline="\n") as f:
-            json.dump(d, f, ensure_ascii=False, indent=1)
-            f.write("\n")
-        huellas["cortes-formato-viejo"] = huellas["cortes"]
+        if not os.path.isfile(os.path.join(AQUI, "cortes-formato-viejo.moviola")):
+            with open(os.path.join(AQUI, "cortes.moviola"), encoding="utf-8") as f:
+                d = viejo(json.load(f))
+            with open(os.path.join(AQUI, "cortes-formato-viejo.moviola"), "w", encoding="utf-8", newline="\n") as f:
+                json.dump(d, f, ensure_ascii=False, indent=1)
+                f.write("\n")
+            huellas["cortes-formato-viejo"] = huellas["cortes"]
         with open(os.path.join(AQUI, "huellas.json"), "w", encoding="utf-8", newline="\n") as f:
             json.dump(huellas, f, ensure_ascii=False, indent=1)
             f.write("\n")

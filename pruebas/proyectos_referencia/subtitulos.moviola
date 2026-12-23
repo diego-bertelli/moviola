@@ -1,0 +1,217 @@
+{
+ "version": 1,
+ "fuentes": {
+  "s1": {
+   "inicio": 0.0,
+   "id": "s1",
+   "ruta": "medios/fuente.mp4",
+   "tipo": "video",
+   "duracion": 6.0,
+   "pistas_audio": 1,
+   "ruta_relativa": "medios/fuente.mp4"
+  }
+ },
+ "pistas": [
+  {
+   "id": "V1",
+   "tipo": "video",
+   "nombre": "Video",
+   "silenciada": false,
+   "clips": [
+    {
+     "id": "c1",
+     "fuente": "s1",
+     "desde": 0.0,
+     "hasta": 6.0,
+     "inicio": 0.0,
+     "grupo": "g1",
+     "volumen": 1.0,
+     "fade_in": 0.0,
+     "fade_out": 0.0,
+     "curva_in": "tri",
+     "curva_out": "tri",
+     "color_fundido": "negro",
+     "efectos": [],
+     "transicion": null,
+     "velocidad": 1.0,
+     "mantener_tono": true,
+     "interpolar": false,
+     "reversa": false
+    }
+   ]
+  },
+  {
+   "id": "A1",
+   "tipo": "audio",
+   "nombre": "Audio",
+   "silenciada": false,
+   "clips": [
+    {
+     "id": "c2",
+     "fuente": "s1",
+     "desde": 0.0,
+     "hasta": 6.0,
+     "inicio": 0.0,
+     "grupo": "g1",
+     "volumen": 1.0,
+     "fade_in": 0.0,
+     "fade_out": 0.0,
+     "curva_in": "tri",
+     "curva_out": "tri",
+     "color_fundido": "negro",
+     "efectos": [],
+     "transicion": null,
+     "velocidad": 1.0,
+     "mantener_tono": true,
+     "interpolar": false,
+     "reversa": false,
+     "pista_audio": 0
+    }
+   ]
+  }
+ ],
+ "duracion": 6.0,
+ "salida": {
+  "formato": "original"
+ },
+ "n": {
+  "clip": 2,
+  "grupo": 1,
+  "fuente": 1,
+  "efecto": 0,
+  "sub": 2,
+  "pal": 5,
+  "objeto": 1
+ },
+ "subtitulos": {
+  "frases": [
+   {
+    "id": "s1",
+    "inicio": 0.5,
+    "fin": 2.0,
+    "texto": "Hola, ¿qué tal?",
+    "palabras": [
+     "w1",
+     "w2",
+     "w3"
+    ]
+   },
+   {
+    "id": "s2",
+    "inicio": 2.5,
+    "fin": 4.0,
+    "texto": "Segunda frase",
+    "palabras": [
+     "w4",
+     "w5"
+    ]
+   }
+  ],
+  "estilo": {
+   "fuente": "segoeuib",
+   "tamano": 8.0,
+   "color": "amarillo",
+   "contorno": true,
+   "caja": true,
+   "mayusculas": false,
+   "posicion": "arriba",
+   "margen": 8.0,
+   "karaoke": true,
+   "resaltado": "amarillo"
+  },
+  "huella": "ed8a9ea776e4",
+  "palabras": [
+   {
+    "id": "w1",
+    "texto": "Hola,",
+    "inicio": 0.5,
+    "fin": 0.9,
+    "voz": 0.5,
+    "habla": 0.9
+   },
+   {
+    "id": "w2",
+    "texto": "¿qué",
+    "inicio": 1.0,
+    "fin": 1.3,
+    "voz": 1.0,
+    "habla": 1.3
+   },
+   {
+    "id": "w3",
+    "texto": "tal?",
+    "inicio": 1.3,
+    "fin": 1.9,
+    "voz": 1.3,
+    "habla": 1.9
+   },
+   {
+    "id": "w4",
+    "texto": "Segunda",
+    "inicio": 2.5,
+    "fin": 3.0,
+    "voz": 2.5,
+    "habla": 3.0
+   },
+   {
+    "id": "w5",
+    "texto": "frase",
+    "inicio": 3.1,
+    "fin": 3.9,
+    "voz": 3.1,
+    "habla": 3.9
+   }
+  ]
+ },
+ "objetos": {
+  "o1": {
+   "id": "o1",
+   "nombre": "La pelota",
+   "fuente": "s1",
+   "tasa": 5,
+   "marca": {
+    "s": 1.0,
+    "puntos": [
+     [
+      0.5,
+      0.5,
+      true
+     ]
+    ]
+   },
+   "pista": [
+    [
+     0.0,
+     0.4,
+     0.4,
+     0.6,
+     0.6
+    ],
+    [
+     1.0,
+     0.45,
+     0.4,
+     0.65,
+     0.6
+    ],
+    [
+     2.0
+    ]
+   ]
+  }
+ },
+ "ritmo": {
+  "s1": {
+   "bpm": 120.0,
+   "marcas": [
+    0.5,
+    1.0,
+    1.5,
+    2.0,
+    2.5,
+    3.0,
+    3.5
+   ]
+  }
+ }
+}

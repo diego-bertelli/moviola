@@ -85,7 +85,7 @@ def main():
             huellas = json.load(f)
         nombres = sorted(n[:-len(".moviola")] for n in os.listdir(CARPETA) if n.endswith(".moviola"))
         ok(nombres == sorted(huellas), "cada proyecto de referencia tiene su huella (y al revés)", str(nombres))
-        ok(len(nombres) >= 5, "hay al menos cinco (cortes, velocidad y reversa, claves, transición, formato viejo)", str(len(nombres)))
+        ok(len(nombres) >= 7, "hay al menos siete (cortes, velocidad y reversa, claves, transición, formato viejo, música, subtítulos)", str(len(nombres)))
 
         for nombre in nombres:
             print("=== %s ===" % nombre, flush=True)
@@ -129,6 +129,24 @@ def main():
             if nombre == "velocidad-reversa":
                 clips = p.pistas[0]["clips"]
                 ok(clips[0]["velocidad"] == 2.0 and clips[1]["reversa"] is True, "la velocidad doble y la reversa siguen puestas")
+            if nombre == "musica":
+                extras = [pista for pista in p.pistas if pista["tipo"] == "audio" and pista["id"] != "A1"]
+                con_ducking = [pista for pista in extras if (pista.get("ducking") or {}).get("activo")]
+                ok(len(extras) == 2 and len(con_ducking) == 1 and con_ducking[0]["ducking"]["reduccion"] == 15,
+                   "las dos pistas de sonido extra siguen ahí, y la música sigue bajando 15 dB cuando habla el video", str([(x["id"], x.get("ducking")) for x in extras]))
+                clips = [c for pista in extras for c in pista["clips"]]
+                ok(any(c["fade_out"] == 1.0 and c["curva_out"] == "log" for c in clips) and any(c["volumen"] == 0.0 for c in clips)
+                   and any(e["tipo"] == "compresor" for c in clips for e in c["efectos"]),
+                   "con sus fundidos, su tramo mudo y su efecto", str([(c["volumen"], c["fade_in"], c["fade_out"]) for c in clips]))
+            if nombre == "subtitulos":
+                sub = p.subtitulos
+                ok([f["texto"] for f in sub["frases"]] == ["Hola, ¿qué tal?", "Segunda frase"] and len(sub["palabras"]) == 5
+                   and [len(f.get("palabras") or []) for f in sub["frases"]] == [3, 2], "las frases siguen con sus palabras medidas", str(sub["frases"])[:120])
+                ok(sub["estilo"]["karaoke"] is True and sub["estilo"]["posicion"] == "arriba" and sub["estilo"]["color"] == "amarillo"
+                   and not p.subtitulos_desactualizados(), "con su estilo, y al día con el montaje", str(sub["estilo"])[:120])
+                ok(len(p.objetos) == 1 and next(iter(p.objetos.values()))["nombre"] == "La pelota" and len(next(iter(p.objetos.values()))["pista"]) == 3,
+                   "el objeto seguido sigue ahí, con su recorrido", str(list(p.objetos)))
+                ok(len(p.ritmo) == 1 and next(iter(p.ritmo.values()))["marcas"] == [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5], "y las marcas de ritmo", str(p.ritmo)[:120])
             if nombre == "cortes-formato-viejo":
                 ok(all("velocidad" not in c for pista in datos["pistas"] for c in pista["clips"]), "(el archivo de verdad no trae los campos nuevos)")
     finally:
