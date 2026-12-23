@@ -66,6 +66,7 @@ Moviola tiene que permitir que una persona sin conocimientos técnicos edite vid
 | RF-20 | Instalarse en Windows sin administrador, en Linux desde un `.deb`, y correr como copia portátil | `prueba_instalador`, `prueba_deb`, `prueba_portatil` |
 | RF-21 | Correr en Android con la misma interfaz y un selector de archivos propio que no salga de las carpetas permitidas | `prueba_selector`, `prueba_selector_app`, `prueba_android_simulado`, y el emulador en GitHub Actions |
 | RF-22 | Abrir la ventana propia y, si no puede, la misma interfaz en el navegador | `prueba_app`, `prueba_navegador` |
+| RF-23 | Marcar el pulso de una música en la línea de tiempo y que el imán y el cursor se peguen a esas marcas, con corrección a mano | `prueba_ritmo`, `prueba_ritmo_app` |
 
 ## Requisitos de calidad
 

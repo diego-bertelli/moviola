@@ -205,6 +205,8 @@ Para aislarse usan dos variables de entorno: `EDITOR_AJUSTES` (otro archivo de a
 | `prueba_efectos_app.py` | los efectos en la **ventana real**: agregar, ajustar (un cambio por vez), apagar, ordenar, quitar, deshacer y la vista previa en el visor |
 | `prueba_previa.py` | la vista previa corta del motor: cada tramo sale igual que el mismo tramo del archivo exportado entero (cortes, velocidad y reversa, fundidos y transición, texto y claves, zoom) |
 | `prueba_previa_app.py` | «Vista previa» en la **ventana real**: el botón, el cuadro, el tramo que se repite, la tecla P, cancelar y el proyecto de solo audio |
+| `prueba_ritmo.py` | buscar el ritmo de una música (`motor/ritmo.py`) con temas de pulso conocido (`musica_de_prueba.py`): acierto, corrimiento, tempo que cambia, lo que no tiene pulso; las marcas en el proyecto (poner, deshacer, «Doble», «Mitad», a mano, guardar, abrir un archivo con marcas rotas) y por la API, con FFmpeg de verdad |
+| `prueba_ritmo_app.py` | el ritmo en la **ventana real**: el panel, «Buscar el ritmo», las marcas dibujadas y raleadas con el zoom, el imán y el cursor pegándose a ellas, la tecla M y un audio sin pulso |
 | `prueba_audio.py` | los efectos de audio **medidos en el audio exportado** (nivel, frecuencia, picos, duración) y los silencios detectados y cortados, con el video exacto |
 | `prueba_silencios_app.py` | el diálogo de silencios y la medición de volumen en la **ventana real** |
 | `prueba_imagen.py` | los efectos de imagen **medidos en la imagen exportada** (color, curvas, LUT, ruido, enfoque, estabilizar con un marcador, rotar, recortar...) y las transiciones, con grises y tonos conocidos y con código de barras |

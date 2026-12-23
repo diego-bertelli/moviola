@@ -51,7 +51,7 @@ Cuatro objetivos mandan sobre todo lo demás. El detalle está en [`REQUISITOS.m
 |          |                                       |                          |
 |          v                                       v                          |
 |   API                         ---->   Motor                                 |
-|   api/: 8 clases, 141 métodos         motor/: proyecto, exportar, IA        |
+|   api/: 8 clases, 156 métodos         motor/: proyecto, exportar, IA        |
 |                                                                             |
 +-----------------------------------------------------------------------------+
            |                                       ^
@@ -69,11 +69,11 @@ La página solo conoce al servidor. El servidor comprueba cada pedido y lo pasa 
 | Arranque y ventana | `app.py` | Junta la API, levanta el servidor y abre la ventana de pywebview. Si no puede, abre un navegador en modo aplicación |
 | Línea de comandos | `moviola.py`, `motor/lotes.py` | Recetas y lotes sin ventana |
 | Servidor | `motor/servidor.py` | Sirve la página, la API, los cuadros y el medio abierto. Deja montar otra aplicación bajo un prefijo |
-| API | `api/` (8 clases que `app.API` une) | 141 métodos por tema: proyecto, edición, medios, exportar, IA, descargas, sistema y selector |
+| API | `api/` (8 clases que `app.API` une) | 156 métodos por tema: proyecto, edición, medios, exportar, IA, descargas, sistema y selector |
 | Modelo de edición | `motor/proyecto.py`, `efectos.py`, `claves.py`, `subtitulos.py` | El proyecto, sus operaciones, la validación de un `.moviola` y el historial |
 | Lectura de video | `motor/cuadros.py`, `video.py`, `video_cli.py`, `proxy.py`, `tiras.py`, `audio.py` | Cuadros exactos, la copia liviana para reproducir, miniaturas y forma de onda. `cuadros.py` elige PyAV o ffprobe y FFmpeg |
 | Exportador | `motor/exportar.py`, `sin_recodificar.py`, `gpu.py`, `capacidades.py` | Arma el filtro, elige codificador, mide lo que sabe hacer el FFmpeg instalado |
-| Análisis e IA | `silencios.py`, `escenas.py`, `sincronizar.py`, `caras.py`, `fondo.py`, `objetos.py`, `separar.py`, `limpiar_voz.py`, `ia_video.py`, `traducir.py` | Cada función en su módulo, con su propio «qué falta» si el componente no está |
+| Análisis e IA | `silencios.py`, `escenas.py`, `sincronizar.py`, `ritmo.py`, `caras.py`, `fondo.py`, `objetos.py`, `separar.py`, `limpiar_voz.py`, `ia_video.py`, `traducir.py` | Cada función en su módulo, con su propio «qué falta» si el componente no está |
 | Servicios | `motor/trabajos.py`, `idiomas.py`, `descargas.py`, `letras.py` | Trabajos en segundo plano, traducciones, YouTube y las letras del sistema |
 | Página | `web/` (25 scripts; el mayor es `app.js`) | Línea de tiempo, visor, paneles, diálogos y el selector Fotos, Audio y Video (`modo.js`) |
 | Fotos | `aerografo/servidor.py`, `aerografo/fotos/`, `aerografo/web/` | El editor de fotos. Usa el `motor` de Moviola para los modelos y las rutas |

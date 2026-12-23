@@ -690,3 +690,33 @@ de cada decisión para que Diego pueda revisarla y revertirla.
 - **Deno viene incluido**, en Linux y en el instalador de Windows: sin un motor de JavaScript, yt-dlp ya no puede bajar de
   YouTube. Versión fija con SHA-256, como todo lo que se baja.
 - **Acceso directo en el escritorio** también en Linux.
+
+## Ritmo y corte al compás (después de la 1.6.0, 22/12/2026)
+
+- **Código propio con numpy**, sin modelos ni bibliotecas nuevas (`motor/ritmo.py`): una curva de «golpes» (cuánto sube el sonido
+  en 32 bandas, a 11 kHz y 86 mediciones por segundo), el tempo por autocorrelación con preferencia cerca de 120 por minuto, y los
+  pulsos elegidos todos juntos por programación dinámica (la idea de Ellis, 2007). No se copió código de librosa, Essentia ni Mixxx.
+- **Las marcas son del archivo, en segundos de la fuente** (`Proyecto.ritmo[fuente]`), no de cada clip ni de la línea de tiempo:
+  así siguen al clip al moverlo, cortarlo, cambiarle la velocidad o darlo vuelta sin llevar ninguna cuenta. «Buscar el ritmo»
+  analiza solo el tramo que usa el clip elegido y reemplaza las marcas de ese tramo.
+- **No suben la versión del formato.** Son una guía para cortar: no cambian lo que se exporta. Un Moviola anterior abre el proyecto,
+  no las muestra y, si lo guarda, las pierde (se vuelven a buscar con un clic). Un proyecto sin marcas se guarda igual que antes,
+  sin la parte `ritmo`. Al abrir, lo que venga mal en `ritmo` se descarta sin rechazar el proyecto.
+- **El error de nivel se corrige a mano**: «Doble», «Mitad» (el cursor elige cuál mitad) y una marca en el cursor (tecla M). El
+  detector prefiere equivocarse de nivel, que se corrige, antes que marcar cada tres corcheas, que no: por eso cuenta también
+  cuánto se repite la curva a la mitad del período.
+- **Los graves pesan el triple** en la curva de golpes: el pulso lo llevan el bombo y el bajo, y sin eso una nota aguda a
+  contratiempo se llevaba las marcas.
+- **Lo que no tiene pulso no recibe marcas**: si la curva no se repite (fuerza menor a 0,2) o no tiene golpes (un tono parejo), se
+  avisa y no se marca nada.
+- **El imán**: un borde de clip, el cursor o una marca de entrada o salida le ganan a una marca de ritmo; las de ritmo valen si no
+  hay otra cosa cerca. Un clip no se pega a sus propias marcas, que van con él. Con el imán prendido también el cursor se pega,
+  para cortar con S justo en el pulso; Alt lo suelta.
+- **Límites**: de 5 segundos a 20 minutos por búsqueda (el audio se lee de a pedazos; quedan unos 13 MB de mediciones en memoria) y
+  hasta 20.000 marcas por archivo.
+- **Se escuchan hasta 2 segundos antes y después del tramo del clip**, si el archivo los tiene: lo que suena alrededor ayuda a
+  ubicar el primer pulso y el último, y el corte del clip no se toma por un golpe. Antes del principio del archivo hay silencio:
+  un tema que arranca con un golpe en el segundo cero recibe ahí su primera marca (sin esto, un bucle corto quedaba marcado a
+  contratiempo).
+- **Probado con música armada golpe por golpe** (`pruebas/musica_de_prueba.py`), que tiene el pulso conocido: 49 temas, marcas
+  sobre los pulsos en todos y nivel exacto en 41 (los otros, al doble o a la mitad). Falta probarlo con música de verdad.

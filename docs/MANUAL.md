@@ -276,7 +276,8 @@ quedarte solo con ese tramo y tirar el resto, usá **Recortar**. **Sacar marcas*
   **Mover después ▶**.
 - **Tirá del borde** de un clip para acortarlo (o alargarlo, si el archivo original tiene más material).
 - El **Imán** pega los bordes al cursor, a las marcas y a los otros cortes, para que no queden huecos de un cuadro. Mantené **Alt**
-  mientras arrastrás para soltarlo un momento. **Esc** cancela el arrastre.
+  mientras arrastrás para soltarlo un momento. **Esc** cancela el arrastre. Si le buscaste el ritmo a una música
+  ([sección 6](#6-sumar-videos-fotos-música-y-voces)), también pega a cada pulso.
 
 **Editar la imagen y el sonido por separado:** **Separar audio** (en la pestaña **Clip**) despega el sonido del video, para cortar
 uno sin el otro.
@@ -312,6 +313,24 @@ Moviola lo pone en su lugar exacto:
 
 Funciona aunque ya hayas cortado el video. Si los dos audios no grabaron lo mismo, avisa y no mueve nada. Todo se deshace con
 **Ctrl + Z**.
+
+**Cortar al compás de la música.** Moviola puede escuchar una música y marcar cada **pulso**: cada golpe del ritmo, lo que marcarías
+con el pie.
+
+1. Elegí el clip de la música (o el audio de un video que tenga música) y, en la pestaña **Clip**, sección **Ritmo**, tocá
+   **Buscar el ritmo**. Tarda unos segundos.
+2. En la línea de tiempo aparece una raya amarilla en cada pulso, y el panel dice a cuántos pulsos por minuto va la música.
+3. Con el **Imán** prendido, el cursor y los bordes de los clips se pegan a esas marcas: llevá el cursor cerca de una y cortá con
+   **S**, o arrastrá el borde de un clip, y el corte cae justo en el pulso. Con **Alt** apretado no se pega.
+
+Si las marcas quedaron al doble o a la mitad de lo que marcarías con el pie (le pasa a cualquier detector), tocá **Mitad** o
+**Doble**. **Mitad** deja una marca de cada dos y conserva la que está más cerca del cursor: poné antes el cursor sobre un pulso
+fuerte. Para corregir una sola marca, llevá el cursor ahí y tocá **Poner o sacar una marca en el cursor** (o la tecla **M**); con la
+música sonando, la **M** sirve para marcar el pulso a mano.
+
+Las marcas siguen al clip si lo movés o lo cortás, y se guardan con el proyecto. No cambian nada de lo que se exporta: son una guía
+para cortar. Anda mejor con música de pulso marcado; si no encuentra un ritmo claro, avisa y no marca nada. Se puede buscar el ritmo
+en clips de entre 5 segundos y 20 minutos.
 
 **Medir el volumen del proyecto** (en la pestaña **Clip**) te dice qué tan fuerte va a sonar el video exportado.
 
@@ -839,6 +858,7 @@ y mejorar la resolución, la cámara lenta con IA y agrandar en Fotos.
 | Ctrl + S | Guardar el proyecto |
 | Ctrl + E | Exportar |
 | P | Ver la vista previa: unos segundos desde el cursor, como van a salir |
+| M | Poner o sacar una marca de ritmo en el cursor (con un clip con sonido elegido) |
 | Ctrl + rueda, + / − / 0 | Zoom de la línea de tiempo |
 | Alt (arrastrando) | Apagar el imán por un momento |
 | F1 | Acerca de Moviola |
@@ -913,6 +933,7 @@ detalles: si nos lo mandás, nos ayuda a arreglarlo.
 | **dB (decibel)** | La unidad del volumen |
 | **LUFS** | El volumen como lo percibe una persona; las redes piden −14 |
 | **Ducking** | Bajar la música automáticamente cuando alguien habla |
+| **Pulso / BPM** | Cada golpe del ritmo de una música / cuántos pulsos hay por minuto |
 | **Chroma key** | Quitar un fondo verde o azul y reemplazarlo |
 | **LUT** | Un archivo con un «look» de color listo para aplicar |
 | **Quemar subtítulos** | Dibujarlos sobre la imagen (no se pueden apagar) |

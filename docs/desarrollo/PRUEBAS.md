@@ -1,6 +1,6 @@
 # Plan de pruebas de Moviola
 
-Moviola se prueba con 106 programas de prueba propios y 12 del modo Fotos, que se corren solos y terminan en `TODO BIEN` o listan lo que falló. Este plan dice qué prueba cada grupo, en qué sistema se corre, qué no cubren y cuándo alcanza para publicar. La tabla de [`../DESARROLLO.md`](../DESARROLLO.md) describe 62 de esos 96 archivos, uno por uno.
+Moviola se prueba con 116 programas de prueba propios y 12 del modo Fotos, que se corren solos y terminan en `TODO BIEN` o listan lo que falló. Este plan dice qué prueba cada grupo, en qué sistema se corre, qué no cubren y cuándo alcanza para publicar. La tabla de [`../DESARROLLO.md`](../DESARROLLO.md) describe 62 de esos 96 archivos, uno por uno.
 
 ## Cómo se corren
 
@@ -19,6 +19,7 @@ La suite completa tarda unos 40 minutos en la PC de desarrollo y 45 en una máqu
 | --- | --- | --- |
 | El modelo de edición | Casos concretos y propiedades al azar: 4.000 secuencias, 62.000 operaciones | `prueba_proyecto`, `prueba_historial`, `prueba_claves`, `prueba_claves_curvas`, `prueba_claves_formato`, `prueba_lottie`, `prueba_parcial`, `prueba_guardado` |
 | Proyectos guardados en disco | Cinco `.moviola` de referencia (`pruebas/proyectos_referencia/`) que se abren como lo hace la aplicación, se guardan y se exportan; lo exportado se compara con la huella guardada (qué cuadro de la fuente sale en cada cuadro). Red de seguridad para cambiar el formato | `prueba_proyectos_referencia` |
+| El ritmo de la música | Música armada golpe por golpe, con el pulso conocido (`musica_de_prueba.py`): cuánto aciertan las marcas y cuánto se corren, que lo que no tiene pulso no reciba marcas, las marcas en el proyecto (poner, «Doble», «Mitad», a mano, guardar y abrir un archivo con marcas rotas) y, en la ventana, el dibujo, el imán y el cursor | `prueba_ritmo`, `prueba_ritmo_app` |
 | Lo exportado, medido | Lee un código de barras en cada cuadro del archivo que sale, y mide frecuencia y nivel del audio | `prueba_exportar`, `prueba_audio`, `prueba_imagen`, `prueba_sin_recodificar`, `prueba_composicion` |
 | Lectura de archivos | Formatos, cuadros por segundo variables, rotación, archivos truncados | `prueba_video`, `prueba_formatos`, `prueba_proxy`, `prueba_medios`, `prueba_rutas_raras` |
 | La API por HTTP | Llama al servidor como lo hace la página: errores, concurrencia, un trabajo a la vez | `prueba_edicion_api`, `prueba_exportar_api`, `prueba_concurrencia`, `prueba_trabajos`, `prueba_recientes_mini`, `prueba_llamadas_pagina` |
@@ -48,6 +49,7 @@ GitHub Actions no corre la suite de escritorio. Lo que pasa en Windows y en Linu
 | --- | --- |
 | La suite corre en un solo idioma | Los cuadros de archivo rotos en ocho idiomas estuvieron dos versiones sin que nadie lo viera. Hoy solo `prueba_dialogos` recorre los diez |
 | Los modelos de IA son de mentira | Un cambio de versión de un modelo o de ONNX Runtime no se prueba |
+| La música de las pruebas de ritmo es de mentira | Se arma golpe por golpe para saber dónde cae cada pulso. Qué tan bien anda con un tema cualquiera (voz adelante, batería floja, cambios de tempo) se prueba a mano |
 | Soltar un archivo sobre la ventana | No hay forma de simularlo |
 | La descarga de YouTube de verdad | Depende de la red y de YouTube. Se hace a mano con la versión instalada antes de publicar ([`PUBLICAR.md`](PUBLICAR.md)); con la 1.6.0 publicada se hizo en Windows, en Linux y en el teléfono, con títulos que tenían la barra «\|» y letras con acento (con emoji no se probó) |
 | El instalador de Windows de punta a punta, en una PC limpia | Se prueba por partes |

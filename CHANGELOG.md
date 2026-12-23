@@ -4,6 +4,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+### Agregado
+- **Ritmo: cortar al compás de la música.** Con un clip con sonido elegido, «Buscar el ritmo» (pestaña Clip, sección «Ritmo») marca cada
+  pulso de la música en la línea de tiempo y dice a cuántos pulsos por minuto va. Con el imán prendido, el cursor y los bordes de los clips
+  se pegan a esas marcas, así que los cortes caen justo en el pulso. «Mitad» y «Doble» corrigen el error típico de un detector (marcar al
+  doble o a la mitad), y con «Poner o sacar una marca en el cursor» (tecla M) se corrige una sola o se marca a mano mientras suena. Las
+  marcas siguen al clip si se lo mueve o se lo corta, se guardan con el proyecto y no cambian lo que se exporta: un Moviola anterior abre
+  el proyecto igual, sin mostrarlas. El análisis es código propio (numpy), sin modelos ni descargas; busca en clips de 5 segundos a 20 minutos.
+
 ### Corregido
 - La ayuda de teclas de abajo del visor decía «cómo queda» para la tecla P; ahora dice «vista previa», como el botón.
 

@@ -30,13 +30,13 @@ La página viaja con esta política: `default-src 'none'; script-src 'self'; sty
 
 ## La API
 
-Son 141 métodos. `app.API` hereda de ocho clases de `api/` y arma el diccionario que el servidor atiende: un método que no está ahí no existe para la página.
+Son 156 métodos. `app.API` hereda de ocho clases de `api/` y arma el diccionario que el servidor atiende: un método que no está ahí no existe para la página.
 
 | Clase | Archivo | Métodos | Ejemplos |
 | --- | --- | --- | --- |
 | `ProyectoAPI` | `api/proyecto.py` | 15 | `abrir`, `abrir_proyecto`, `guardar_proyecto`, `recientes`, `abrir_recuperacion`, `elegir_archivo` |
-| `EdicionAPI` | `api/edicion.py` | 10 | `agregar_audio`, `analizar_silencios`, `analizar_escenas`, `sincronizar_audio`, `medir_volumen` |
-| Operaciones de edición | `api/base.py`, `motor/proyecto.py` | 50 | `editar_dividir`, `editar_borrar_rango`, `editar_mover_clip`, `editar_deshacer`, `editar_subtitulos_poner` |
+| `EdicionAPI` | `api/edicion.py` | 11 | `agregar_audio`, `analizar_silencios`, `analizar_escenas`, `sincronizar_audio`, `ritmo_buscar`, `medir_volumen` |
+| Operaciones de edición | `api/base.py`, `motor/proyecto.py` | 56 | `editar_dividir`, `editar_borrar_rango`, `editar_mover_clip`, `editar_deshacer`, `editar_subtitulos_poner` |
 | `MediosAPI` | `api/medios.py` | 16 | `agregar_medio`, `elegir_medios`, `rutas_soltadas`, `fotos_iniciar`, `proxy_estado`, `cuadro_a_fotos` |
 | `ExportarAPI` | `api/exportar.py` | 11 | `exportar_opciones`, `exportar_iniciar`, `exportar_estado`, `lote_iniciar`, `mostrar_en_carpeta` |
 | `IAAPI` | `api/ia.py` | 19 | `transcribir_iniciar`, `traducir_iniciar`, `objeto_seguir_iniciar`, `caras_cuadro`, `fondo_cuadro`, `modelos_estado`, `modelo_bajar` |
