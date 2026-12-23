@@ -728,7 +728,7 @@ def es_complejo(tipo):
 # pero no todos sus filtros de FFmpeg entienden una imagen con transparencia (el de reducir ruido la descarta, y el color que se
 # había quitado vuelve a aparecer). Por eso el exportador la aparta antes de estos efectos y la repone después (motor/exportar.py).
 # Los demás efectos simples (voltear, estabilizar, corregir la lente, enderezar, el texto, el zoom lento) mueven la imagen o
-# dibujan sobre ella: su transparencia tiene que moverse con ella, y sus filtros la llevan (lo comprueba pruebas/prueba_capas.py
+# dibujan sobre ella: su transparencia tiene que moverse con ella, y sus filtros la llevan (lo comprueba pruebas/prueba_pistas_exportar.py
 # con el FFmpeg de cada sistema).
 SOLO_COLOR = frozenset(("color_basico", "temperatura", "curvas_luz", "lut", "reducir_ruido_imagen", "enfocar"))
 

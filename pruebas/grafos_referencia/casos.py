@@ -405,7 +405,7 @@ def _archivo(nombre):
 
 
 # ------------------------------------------------------------------------------- un video encima de otro (pistas de arriba)
-# Lo que cada mecanismo hace está MEDIDO en el archivo exportado (pruebas/prueba_capas.py). Acá se guarda el grafo que arma el
+# Lo que cada mecanismo hace está MEDIDO en el archivo exportado (pruebas/prueba_pistas_exportar.py). Acá se guarda el grafo que arma el
 # exportador para proyectos más enredados, para que un cambio no pase sin que alguien lo mire.
 
 def capas_encima(b):
@@ -547,6 +547,7 @@ CASOS = {
     "capas-sobrante": capas_sobrante, "capas-principal-vacia": capas_principal_vacia, "capas-pantalla-verde": capas_pantalla_verde,
     "capas-tiempo": capas_tiempo, "capas-vertical": capas_vertical, "capas-a-60": capas_a_60, "capas-gif": capas_gif,
     "capas-vista-previa": capas_vista_previa, "capas-solo-audio": capas_solo_audio, "capas-subtitulos": capas_subtitulos,
+    "capas-archivo-dos-pistas": _archivo("dos-pistas"),
 }
 # los que tienen video en las pistas de arriba (o lo dejan ver): no existían en la 1.7
 CON_CAPAS = tuple(n for n in CASOS if n.startswith("capas-"))

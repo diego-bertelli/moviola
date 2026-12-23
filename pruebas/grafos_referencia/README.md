@@ -2,7 +2,7 @@
 
 Lo que el exportador decide para exportar un proyecto de **una sola pista de video**, guardado para que no cambie sin querer
 mientras se le agregan las pistas de video de arriba (Moviola 2.0). Y, desde que esas pistas existen, también lo que decide
-para catorce proyectos con **un video encima de otro**.
+para quince proyectos con **un video encima de otro**.
 
 - `casos.py` tiene 35 casos de una sola pista. En 28 arma el proyecto con las operaciones del modelo (cortes, velocidad y reversa, todas las
   transiciones, claves, 31 de los 38 efectos de imagen y de sonido, música en otras pistas, dos archivos distintos, video de
@@ -14,11 +14,12 @@ para catorce proyectos con **un video encima de otro**.
 - `grafos.json` tiene las firmas que dio el exportador de la **1.7** (el árbol del traspaso 12), el 23/12/2026.
 - `pruebas/prueba_grafos_referencia.py` las compara con las de hoy. Tarda menos de un segundo. Además guarda la huella
   (SHA-256) de esas 35 firmas: si alguien las vuelve a guardar, la prueba falla aunque coincidan con lo de hoy.
-- Los 14 casos `capas-…` (`casos.CON_CAPAS`) tienen video en las pistas de arriba: a pantalla completa y en recuadro, con
+- Los 15 casos `capas-…` (`casos.CON_CAPAS`) tienen video en las pistas de arriba (el último es el proyecto guardado
+  `dos-pistas`, abierto como lo abre el programa): a pantalla completa y en recuadro, con
   opacidad, fundidos y claves de lugar, tamaño y opacidad, islas de varios pedazos, lo de arriba después del final de la
   principal, la principal vacía, la pantalla verde con el video de abajo atrás, un clip de arriba al revés, salida vertical,
   a 60 por segundo, GIF, vista previa, solo audio y subtítulos quemados. No existían en la 1.7: su firma se guardó con el
-  exportador de la 2.0, **después** de medir en el archivo exportado lo que hace cada mecanismo (`pruebas/prueba_capas.py`).
+  exportador de la 2.0, **después** de medir en el archivo exportado lo que hace cada mecanismo (`pruebas/prueba_pistas_exportar.py`).
   Sirven para que un cambio en ese exportador no pase sin que alguien lo mire.
 
 ## Por qué da igual en cualquier sistema

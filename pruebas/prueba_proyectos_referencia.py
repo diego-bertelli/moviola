@@ -85,7 +85,7 @@ def main():
             huellas = json.load(f)
         nombres = sorted(n[:-len(".moviola")] for n in os.listdir(CARPETA) if n.endswith(".moviola"))
         ok(nombres == sorted(huellas), "cada proyecto de referencia tiene su huella (y al revés)", str(nombres))
-        ok(len(nombres) >= 7, "hay al menos siete (cortes, velocidad y reversa, claves, transición, formato viejo, música, subtítulos)", str(len(nombres)))
+        ok(len(nombres) >= 8, "hay al menos ocho (cortes, velocidad y reversa, claves, transición, formato viejo, música, subtítulos, dos pistas)", str(len(nombres)))
 
         for nombre in nombres:
             print("=== %s ===" % nombre, flush=True)
@@ -147,6 +147,22 @@ def main():
                 ok(len(p.objetos) == 1 and next(iter(p.objetos.values()))["nombre"] == "La pelota" and len(next(iter(p.objetos.values()))["pista"]) == 3,
                    "el objeto seguido sigue ahí, con su recorrido", str(list(p.objetos)))
                 ok(len(p.ritmo) == 1 and next(iter(p.ritmo.values()))["marcas"] == [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5], "y las marcas de ritmo", str(p.ritmo)[:120])
+            if nombre == "dos-pistas":
+                rec = h["recuadro"]
+                x0, y0, w, alto = rec["caja"]
+                adentro = ex.leer_codigos(r["archivo"], lambda x, y: (x0 + x * w / 640.0, y0 + y * alto / 360.0))[rec["desde"]:rec["hasta"]]
+                ok(adentro == rec["codigos"] and adentro == list(range(60)), "en el recuadro de arriba se ven, cuadro por cuadro, los primeros 60 cuadros de la fuente, como dice la huella",
+                   "primeros distintos: %s" % [i for i, (a, b) in enumerate(zip(adentro, rec["codigos"])) if a != b][:5])
+                arriba = p.pistas_de_arriba()
+                ok(datos["version"] == 4 and [x["id"] for x in arriba] == ["V2", "V3"], "es del formato 4, con sus dos pistas de video de arriba", str(datos["version"]))
+                c2, c3 = arriba[0]["clips"][0], arriba[1]["clips"][0]
+                ok(c2["capa"]["params"]["modo"] == "recuadro" and c2["capa"]["params"]["tamano"] == 40 and c2["fade_out"] == 0.5 and "claves" not in c2["capa"],
+                   "el clip de V2 sigue en su recuadro, con su fundido de salida", str(c2["capa"]))
+                # la opacidad va de 0,3 a 1 con la curva «suave»: a un cuarto del tramo lleva hecho 0,15625 del camino (con la recta, 0,25)
+                ok(sorted(c3["capa"]["claves"]) == ["opacidad", "x"] and abs(p.valor_animado(c3["id"], "capa", "opacidad", 2.25) - 0.409375) < 1e-6
+                   and abs(p.valor_animado(c3["id"], "capa", "x", 3.75) - 85.0) < 1e-6, "y el de V3, con sus claves de opacidad (con su curva) y de lugar", str(c3["capa"].get("claves")))
+                ok(all(any(pista["tipo"] == "audio" and pista["id"] != "A1" and any(c["grupo"] == cv["grupo"] for c in pista["clips"]) for pista in p.pistas) for cv in (c2, c3)),
+                   "cada uno con su sonido enlazado en una pista de audio extra")
             if nombre == "cortes-formato-viejo":
                 ok(all("velocidad" not in c for pista in datos["pistas"] for c in pista["clips"]), "(el archivo de verdad no trae los campos nuevos)")
     finally:

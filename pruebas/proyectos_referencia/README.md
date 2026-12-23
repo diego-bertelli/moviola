@@ -1,6 +1,6 @@
 # Proyectos de referencia
 
-Proyectos `.moviola` guardados con el formato de hoy (`version: 1`). La prueba `pruebas/prueba_proyectos_referencia.py` los abre,
+Proyectos `.moviola` guardados con el formato de cada momento (`version: 1`, y uno de `version: 4`). La prueba `pruebas/prueba_proyectos_referencia.py` los abre,
 los guarda, los vuelve a abrir y los exporta, y compara lo exportado con `huellas.json` (qué cuadro de la fuente sale en cada cuadro).
 
 - No traen medios: la prueba hace de nuevo el video (con el número de cada cuadro dibujado) y la música en una carpeta temporal.
@@ -13,3 +13,7 @@ los guarda, los vuelve a abrir y los exporta, y compara lo exportado con `huella
 - `generar.py` no pisa lo guardado: solo arma los proyectos que faltan.
 - `cortes-formato-viejo.moviola` es `cortes` sin los campos que se sumaron después en cada clip, como lo escribía una versión vieja.
   Cuando haya un formato nuevo (por ejemplo el de las curvas), se suman acá los proyectos del formato nuevo y estos siguen igual.
+- `dos-pistas.moviola` es el primero del **formato 4** (un video encima de otro), guardado el 23/12/2026 con el motor de la 2.0:
+  la pista principal en dos clips, un clip en `V2` en un recuadro arriba a la izquierda con un fundido de salida, otro en `V3`
+  con claves de opacidad y de lugar, sus dos audios enlazados y una música. Su huella trae además lo que se lee ADENTRO del
+  recuadro de `V2` (`recuadro`): qué cuadro del clip de arriba se ve en cada cuadro exportado. Los siete anteriores no cambiaron.

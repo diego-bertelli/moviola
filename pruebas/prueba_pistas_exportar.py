@@ -4,7 +4,7 @@
 # Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
 """Exportar con un video encima de otro (las pistas de video de arriba), medido en el ARCHIVO que sale.
 
-Uso:  python -I -X utf8 pruebas/prueba_capas.py
+Uso:  python -I -X utf8 pruebas/prueba_pistas_exportar.py
 
 Los videos de prueba son de un solo color y llevan el número de cada cuadro en un código de barras en el centro (como los de
 prueba_exportar). Así se sabe, cuadro por cuadro, QUÉ video se ve en cada punto de la imagen y qué cuadro suyo es. Las cuentas
@@ -17,7 +17,7 @@ Lo que se comprueba:
   2. el recuadro: su tamaño y su lugar (las nueve posiciones, a mano, un video parado que no entra, uno girado);
   3. el orden de las tres pistas;
   4. la transparencia: opacidad fija y con claves, y los fundidos, que van hacia transparente;
-  5. el recuadro con claves de lugar y de tamaño;
+  5. el recuadro con claves de lugar y de tamaño, y pegado a un objeto del video de abajo;
   6. las islas: clips de arriba que se tocan se ponen con UN solo overlay, y siguen entrando en su cuadro;
   7. lo de arriba sigue después del final de la principal (sobre negro), y la principal vacía;
   8. la pista principal con transiciones y con otra velocidad, en el reloj común;
@@ -47,7 +47,7 @@ from motor.proyecto import CAPA, version_de  # noqa: E402
 from motor.video import Video  # noqa: E402
 from prueba_exportar import BLOQUE, armar, esperados, ffmpeg, goertzel, muestras, sondear  # noqa: E402
 
-TMP = tempfile.mkdtemp(prefix="prueba-capas-")
+TMP = tempfile.mkdtemp(prefix="prueba-pistas-exportar-")
 W, H = 640, 360
 ROJO, AZUL, VERDE, AMARILLO, NEGRO, MAGENTA = (255, 0, 0), (0, 0, 255), (0, 255, 0), (255, 255, 0), (0, 0, 0), (255, 0, 255)
 fallos = []
@@ -412,6 +412,40 @@ def parte_claves_de_lugar(F):
     ok("eval=frame" not in g and all(es(x[0][0], AZUL) and es(x[0][1], AZUL) for x in m[30:120]), "a pantalla completa, las claves de tamaño que tenía no cuentan")
 
 
+def parte_pegado(F):
+    print("=== 5b. el recuadro pegado a un objeto del video de abajo ===")
+    p, fid, tiempos = proyecto(F["rojo"])
+    # un «objeto» que cruza la imagen en diagonal entre los 1,5 s y los 4,5 s del video de abajo (lo que mediría el seguimiento:
+    # una caja cada 0,1 s, en fracciones de la imagen). Su centro va de (0,2; 0,25) a (0,8; 0,7)
+    recorrido = []
+    for i in range(31):
+        u = i / 30.0
+        cx, cy = 0.2 + 0.6 * u, 0.25 + 0.45 * u
+        recorrido.append([round(1.5 + 0.1 * i, 4), round(cx - 0.05, 4), round(cy - 0.05, 4), round(cx + 0.05, 4), round(cy + 0.05, 4)])
+    oid = p.objeto_poner(fid, {"s": 1.5, "puntos": [[0.2, 0.25, True]]}, recorrido, 10, "El objeto")
+    azul = sumar(p, F["azul"])
+    r = p.poner_encima(azul, 1.0)
+    p.recortar_borde(r["grupo"], "fin", 5.0)                 # de 1 a 5: el objeto aparece medio segundo después y se va medio segundo antes
+    p.capa_cambiar(r["clip"], {"tamano": 20})
+    n = p.objeto_pegar_capa(r["clip"], oid, 16 / 9.0, 16 / 9.0)
+    ok(n == 31, "(una clave de lugar por cada muestra del objeto)", str(n))
+    res = exportar_a(p, "pegado")
+    cont = av.open(res["archivo"])
+    quiero = (50, 60, 75, 90, 105, 120, 130)
+    imagenes = {i: f.to_image() for i, f in enumerate(cont.decode(cont.streams.video[0])) if i in quiero}
+    cont.close()
+    mal = []
+    for k in quiero:
+        u = min(1.0, max(0.0, (k / 30.0 - 1.5) / 3.0))
+        cx, cy = (0.2 + 0.6 * u) * W, (0.25 + 0.45 * u) * H        # el centro del objeto en ese cuadro, en píxeles
+        img = imagenes[k]
+        en = [img.getpixel((int(cx + dx), int(cy + dy))) for dx, dy in ((0, -25), (-50, 20), (50, 20), (-55, -28), (55, 28))]      # adentro de un recuadro de 128 x 72 centrado ahí
+        fu = [img.getpixel(q) for q in ((int(cx - 78), int(cy)), (int(cx + 78), int(cy)), (int(cx), int(cy - 50)), (int(cx), int(cy + 50))) if 0 <= q[0] < W and 0 <= q[1] < H]
+        if not (all(es(q, AZUL) for q in en) and all(es(q, ROJO) for q in fu)):
+            mal.append("cuadro %d: el objeto está en (%d, %d); adentro %s, afuera %s" % (k, cx, cy, en, fu))
+    ok(not mal, "en siete cuadros el recuadro (128 x 72) está centrado sobre el objeto, midiendo el archivo exportado", "; ".join(mal[:2]))
+
+
 def parte_islas(F):
     print("=== 6. islas: los clips de arriba que se tocan van con un solo overlay ===")
     p, fid, tiempos = proyecto(F["base"])
@@ -593,7 +627,7 @@ def parte_velocidad(F):
     logo = os.path.join(TMP, "logo.png")
     Image.new("RGBA", (200, 100), (255, 255, 0, 255)).save(logo)
     p.agregar_efecto(r["clip"], "superponer", {"archivo": logo, "posicion": "arriba_izquierda", "tamano": 50, "margen": 0, "opacidad": 1.0})
-    trabajo = tempfile.mkdtemp(prefix="prueba-capas-plan-")
+    trabajo = tempfile.mkdtemp(prefix="prueba-pistas-exportar-plan-")
     try:
         g = plan_de(p, trabajo=trabajo).grafo()
     finally:
@@ -794,6 +828,7 @@ def main():
         parte_orden(F)
         parte_transparencia(F)
         parte_claves_de_lugar(F)
+        parte_pegado(F)
         parte_islas(F)
         parte_sobrante(F)
         parte_principal(F)

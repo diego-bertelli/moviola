@@ -14,7 +14,7 @@ filtros) con la guardada en grafos.json, línea por línea. Las 35 firmas de la 
 si alguien las vuelve a guardar, la prueba lo dice.
 
 Los casos con un video encima de otro (casos.CON_CAPAS) no existían en la 1.7: su firma se guardó con el exportador de la 2.0,
-después de medir lo que hace cada mecanismo en el archivo exportado (pruebas/prueba_capas.py).
+después de medir lo que hace cada mecanismo en el archivo exportado (pruebas/prueba_pistas_exportar.py).
 
 Es más estricta que mirar los cuadros de lo exportado y tarda menos de un segundo, pero no reemplaza a esas pruebas: dice que el
 exportador pide LO MISMO, no que lo que pide esté bien. Si falla, no se regenera grafos.json para que pase: ver el README.md de
@@ -70,7 +70,7 @@ def main():
     huella = hashlib.sha256(json.dumps(de_una_pista, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
     ok(len(de_una_pista) == 35 and huella == HUELLA_DE_LA_1_7, "las 35 firmas de una sola pista son las que dio la 1.7: nadie las volvió a guardar",
        "%d firmas, huella %s" % (len(de_una_pista), huella))
-    ok(len(casos.CON_CAPAS) >= 14 and all(n in guardados for n in casos.CON_CAPAS), "y hay por lo menos 14 casos con un video encima de otro", str(len(casos.CON_CAPAS)))
+    ok(len(casos.CON_CAPAS) >= 15 and all(n in guardados for n in casos.CON_CAPAS), "y hay por lo menos 15 casos con un video encima de otro", str(len(casos.CON_CAPAS)))
     iguales = 0
     with casos.banco() as b:
         for nombre in casos.CASOS:

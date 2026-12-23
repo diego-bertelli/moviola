@@ -42,7 +42,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 - **El motor ya sabe poner un video encima de otro** (para la 2.0; todavía no se puede usar desde la ventana). El proyecto admite
   dos pistas de video más (`V2` y `V3`), el exportador las compone y la API las ofrece: a pantalla completa o en un recuadro, con
   opacidad, fundidos hacia transparente, claves de lugar, tamaño y opacidad, y la pantalla verde sobre el video de abajo. Un
-  proyecto de una sola pista se exporta exactamente igual que antes.
+  proyecto de una sola pista se exporta exactamente igual que antes. Tres pruebas nuevas (`prueba_pistas`, `prueba_pistas_exportar`
+  y `prueba_pistas_api`) lo miden en el archivo exportado, cuadro por cuadro, y los proyectos de referencia suman el primero del
+  formato 4 (`dos-pistas`).
 - El `.deb` lleva adentro la fecha del último commit en lugar de la hora en que se arma: armado dos veces desde el mismo commit sale
   idéntico. `python construir_deb.py --comprobar archivo.deb` compara un paquete ya armado (el publicado) con el código, archivo por archivo.
 

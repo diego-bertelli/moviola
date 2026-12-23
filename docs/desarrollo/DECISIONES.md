@@ -872,7 +872,7 @@ Cómo quedó hecho el motor (modelo, exportador y API; la página va aparte), y 
 - **La pantalla verde sobre el video de abajo.** La transparencia tiene que pasar por los efectos que vienen después en
   el clip. Los que solo cambian el color (`efectos.SOLO_COLOR`) no siempre la entienden (el filtro de reducir ruido la
   descarta, y el verde vuelve): el exportador la aparta antes y la repone después. Los que mueven la imagen o dibujan
-  sobre ella la llevan consigo; `prueba_capas` lo comprueba con el FFmpeg de cada sistema, y obliga a anotar cada
+  sobre ella la llevan consigo; `prueba_pistas_exportar` lo comprueba con el FFmpeg de cada sistema, y obliga a anotar cada
   efecto nuevo en uno de los dos grupos. En un clip de la pista principal no hay nada abajo: queda negro.
 - **«Pegar a un objeto»** el recuadro: el objeto es del video de ABAJO. Supone que la salida tiene la forma del video de
   abajo, como ya hace el logo.

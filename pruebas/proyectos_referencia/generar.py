@@ -128,9 +128,40 @@ def proyecto_subtitulos(video, musica):
     return p
 
 
+# dónde va el recuadro del proyecto «dos-pistas»: (x0, y0, ancho, alto) en la imagen de 640 x 360, y en qué cuadros se lee
+RECUADRO = {"caja": [0, 0, 256, 144], "desde": 30, "hasta": 90}
+
+
+def proyecto_dos_pistas(video, musica):
+    """Formato 4: un video encima de otro. En V2, un tramo del mismo archivo en un recuadro arriba a la izquierda (con un fundido
+    de salida); en V3, otro más chico abajo a la derecha, con claves de opacidad y de lugar; y música. Ninguno tapa el centro
+    de la imagen: el número de cuadro de la principal se sigue leyendo, y el del recuadro de V2 se lee adentro del recuadro."""
+    from motor.proyecto import CAPA
+    p = base(video)
+    p.borrar_rango(3.0, 4.0)                     # la principal queda de 5 s, en dos clips
+    fid = next(iter(p.fuentes))
+    a = p.poner_encima(fid, 1.0)                 # V2: de 1 a 3,5, desde el primer cuadro del archivo
+    p.recortar_borde(a["grupo"], "fin", 3.5)
+    p.capa_cambiar(a["clip"], {"modo": "recuadro", "posicion": "arriba_izquierda", "tamano": 40, "margen": 0})
+    p.fade(a["clip"], "out", 0.5)
+    b = p.poner_encima(fid, 2.0)                 # se pisa con el otro: va a V3, de 2 a 4,5
+    p.recortar_borde(b["grupo"], "fin", 4.5)
+    p.capa_cambiar(b["clip"], {"modo": "recuadro", "posicion": "libre", "tamano": 20, "x": 100.0, "y": 100.0})
+    p.clave_poner(b["clip"], CAPA, "opacidad", 2.0, 0.3, "suave")     # la curva va en la clave de la que SALE el tramo
+    p.clave_poner(b["clip"], CAPA, "opacidad", 3.0, 1.0)
+    p.clave_poner(b["clip"], CAPA, "x", 3.0, 100.0)
+    p.clave_poner(b["clip"], CAPA, "x", 4.5, 70.0)
+    p.volumen(next(c["id"] for x in p.pistas if x["tipo"] == "audio" for c in x["clips"] if c["grupo"] == b["grupo"]), 0.0)
+    fm = p.agregar_fuente(musica, "audio", float(DUR), None, 1)
+    p.agregar_audio(fm, 0.0, 0.0, 5.0)
+    return p
+
+
 PROYECTOS = {"cortes": proyecto_cortes, "velocidad-reversa": proyecto_velocidad, "claves": proyecto_claves, "transicion": proyecto_transicion,
              # sumados antes de empezar las pistas de video de arriba (2.0), guardados con la 1.7
-             "musica": proyecto_musica, "subtitulos": proyecto_subtitulos}
+             "musica": proyecto_musica, "subtitulos": proyecto_subtitulos,
+             # el primero del formato 4 (un video encima de otro), guardado con el motor de la 2.0
+             "dos-pistas": proyecto_dos_pistas}
 
 
 def viejo(p):
@@ -164,6 +195,11 @@ def huella(p, carpeta):
     h = {"duracion": round(p.duracion(), 3), "cuadros": len(codigos), "codigos": codigos}
     if p.pistas[0]["clips"] and any(c.get("transicion") for c in p.pistas[0]["clips"]):
         h["ignorar"] = [60, 110]          # el fundido encadenado mezcla los dos codigos: ahi no se lee
+    if any(x["tipo"] == "video" and x["id"] != "V1" and x["clips"] for x in p.pistas):
+        # un video encima de otro: además, el número de cuadro que se lee ADENTRO del recuadro de V2 mientras se ve entero
+        x0, y0, w, alto = RECUADRO["caja"]
+        adentro = ex.leer_codigos(r["archivo"], lambda x, y: (x0 + x * w / 640.0, y0 + y * alto / 360.0))
+        h["recuadro"] = dict(RECUADRO, codigos=adentro[RECUADRO["desde"]:RECUADRO["hasta"]])
     return h
 
 
