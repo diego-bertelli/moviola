@@ -9,6 +9,7 @@ Uso:  python3 android/probar_emulador.py <apk>
 Instala el APK de prueba (el «debug»), lo abre, lee la dirección de su servidor local (el APK de prueba la deja en un archivo que se lee
 con `run-as`; el de verdad no), y desde esta PC hace por HTTP, a través de `adb forward`, lo que haría la página: abrir un video de
 «Cámara», pedir un cuadro, borrar un tramo y exportar a «Videos». Después baja lo exportado y lo revisa con ffprobe.
+El caso de un video encima de otro (`dos_pistas`) también lo corre pruebas/prueba_android_simulado.py, en una PC.
 Sale con 0 si todo anduvo; si no, 1 (e imprime el registro de la app).
 """
 
@@ -57,6 +58,90 @@ def terminar(codigo):
         print("--- servicio ---")
         print(chr(10).join(l for l in adb("shell", "dumpsys", "activity", "services", PAQUETE).stdout.splitlines() if "MoviolaService" in l or "isForeground" in l)[:1500])
     sys.exit(codigo)
+
+
+def _punto(ffmpeg, archivo, segundo, x, y):
+    """El color (r, g, b) del punto (x, y) del cuadro que se ve en ese segundo del archivo; None si ahí ya no hay imagen."""
+    p = subprocess.run([ffmpeg, "-v", "error", "-ss", "%.3f" % segundo, "-i", archivo, "-frames:v", "1", "-vf", "crop=2:2:%d:%d" % (x, y),
+                        "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True)
+    return tuple(p.stdout[:3]) if len(p.stdout) == 12 else None
+
+
+def _es(color, cual):
+    """Si un color leído de un video (con su pérdida) es el rojo de abajo, el azul de arriba o la mezcla de los dos por mitades."""
+    if color is None:
+        return False
+    r, g, b = color
+    return {"rojo": r > 170 and g < 90 and b < 90, "azul": b > 170 and r < 90 and g < 90, "mezcla": 70 < r < 190 and 70 < b < 190 and g < 90}[cual]
+
+
+def dos_pistas(llamar, subir, traer, ffmpeg, tmp, carpeta):
+    """Un video encima de otro (Moviola 2.0), con el FFmpeg del teléfono: lo que la página le va a pedir a la API, y lo exportado
+    mirado punto por punto. Dos exportaciones de 6 s de 640 x 360: un recuadro quieto y opaco, y uno que se mueve y se va haciendo
+    transparente (claves de lugar y de opacidad), que es lo que más le pide al FFmpeg.
+
+    No sabe de `adb`: recibe cómo llamar a la API (`llamar`), cómo dejar un archivo de esta PC en el teléfono (`subir(local, nombre)`,
+    que devuelve la ruta que quedó) y cómo traer uno (`traer(ruta, local)`, verdadero si pudo). Así pruebas/prueba_android_simulado.py
+    corre ESTE MISMO caso en una PC, contra Moviola levantada como en el teléfono, y un cambio de la API que lo rompa se ve antes de
+    armar el APK. Lo que solo se sabe en el emulador es si el FFmpeg del teléfono hace lo mismo con estos filtros."""
+    print("=== un video encima de otro (dos pistas de video) ===", flush=True)
+    abajo, encima = os.path.join(tmp, "abajo.mp4"), os.path.join(tmp, "encima.mp4")
+    hechos = [subprocess.run([ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=%s:s=640x360:r=%d:d=%d" % (color, fps, dur),
+                              "-f", "lavfi", "-i", "sine=f=%d:d=%d" % (tono, dur), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", ruta]).returncode
+              for ruta, color, fps, dur, tono in ((abajo, "red", 25, 6, 440), (encima, "blue", 30, 3, 1500))]
+    ok(hechos == [0, 0], "armar en esta PC los dos videos de prueba (uno rojo de 6 s y uno azul de 3 s)", str(hechos))
+    r = llamar("abrir", subir(abajo, "abajo.mp4")) or {}
+    ok(not r.get("error"), "abre el video de abajo", r.get("error") or "")
+    cat = llamar("efectos_catalogo") or {}
+    ok(cat.get("pistas_de_video") == 2, "en el teléfono se arman dos pistas de video (en la computadora, tres)", str(cat.get("pistas_de_video")))
+    r = llamar("agregar_medio", subir(encima, "encima.mp4")) or {}
+    fid = r.get("fuente")
+    ok(fid is not None and not r.get("error"), "suma el otro video al proyecto", r.get("error") or "")
+    r = llamar("editar_poner_encima", fid, 1.0) or {}
+    res = r.get("resultado") or {}
+    cid = res.get("clip")
+    ok(not r.get("error") and res.get("pista") == "V2" and res.get("inicio") == 1.0, "lo pone encima, en «Video 2», desde el segundo 1", str(r.get("error") or res))
+    r = llamar("editar_capa_cambiar", cid, {"modo": "recuadro", "posicion": "arriba_derecha", "tamano": 50, "margen": 0}) or {}
+    ok(not r.get("error"), "lo deja en un recuadro de la mitad del ancho, arriba a la derecha", r.get("error") or "")
+    r = llamar("editar_poner_encima", fid, 2.0) or {}
+    arriba = [[len(x.get("clips") or []) for x in (r.get("proyecto") or {}).get("pistas", []) if x.get("id") == pid] for pid in ("V2", "V3")]
+    # sin mirar el texto del aviso: la app habla el idioma del teléfono
+    ok(bool(r.get("error")) and arriba == [[1], []], "otro que se pisa con ese no entra: en el teléfono no hay tercera pista de video", "%s %s" % (arriba, str(r.get("error"))[:120]))
+
+    def exportar(nombre, que):
+        r = llamar("exportar_iniciar", {"formato": "original", "normalizar": False, "carpeta": carpeta, "nombre": nombre}) or {}
+        e, t0 = {"estado": "error", "error": r.get("error")}, time.time()
+        while not r.get("error") and time.time() - t0 < 600:
+            e = llamar("exportar_estado") or {}
+            if e.get("estado") in ("listo", "error", "cancelado"):
+                break
+            time.sleep(1)
+        local = os.path.join(tmp, nombre + ".mp4")
+        ok(e.get("estado") == "listo" and traer(str(e.get("archivo") or ""), local), que, "%s %s (%.0f s)" % (e.get("estado"), e.get("error") or "", time.time() - t0))
+        print("  DATO  exportar 6 s de 640 x 360 con un video encima: %.0f s" % (time.time() - t0), flush=True)
+        return local if os.path.isfile(local) else None
+
+    def colores(archivo, puntos):
+        return [_punto(ffmpeg, archivo, s, x, y) for s, x, y in puntos]
+
+    # los momentos caen en la mitad de un cuadro (a 25 por segundo), lejos de donde el clip de arriba entra (1 s) y sale (4 s)
+    quieto = exportar("prueba-dos-pistas", "exporta con el video de arriba en su recuadro")
+    if quieto:
+        c = colores(quieto, [(0.5, 480, 90), (2.5, 480, 90), (2.5, 160, 270), (5.02, 480, 90), (5.82, 160, 270), (6.5, 160, 270)])
+        ok(_es(c[1], "azul") and _es(c[2], "rojo"), "mientras está el clip de arriba, su recuadro tapa esa parte de la imagen y nada más", str(c[1:3]))
+        ok(_es(c[0], "rojo") and _es(c[3], "rojo"), "antes de que entre y después de que sale se ve el video de abajo", str([c[0], c[3]]))
+        ok(_es(c[4], "rojo") and c[5] is None, "y lo exportado dura lo que la pista principal (6 s)", str(c[4:]))
+
+    r = llamar("editar_capa_cambiar", cid, {"posicion": "libre", "x": 100.0, "y": 0.0}) or {}
+    claves = [llamar("editar_clave_poner", cid, "capa", param, t, valor) or {} for param, t, valor in (("x", 1.0, 100.0), ("x", 3.5, 0.0), ("opacidad", 1.0, 1.0), ("opacidad", 3.5, 0.5))]
+    ok(not r.get("error") and not any(k.get("error") for k in claves), "le pone claves: de la derecha a la izquierda, y de opaco a medio transparente",
+       str([x for x in [r.get("error")] + [k.get("error") for k in claves] if x] or ""))
+    movido = exportar("prueba-dos-pistas-claves", "exporta con el recuadro animado")
+    if movido:
+        c = colores(movido, [(1.22, 560, 90), (1.22, 100, 90), (3.82, 100, 90), (3.82, 560, 90), (5.02, 100, 90)])
+        ok(_es(c[0], "azul") and _es(c[1], "rojo"), "al entrar el recuadro está a la derecha, casi opaco", str(c[0:2]))
+        ok(_es(c[2], "mezcla") and _es(c[3], "rojo"), "al final llegó a la izquierda y deja ver la mitad del video de abajo", str(c[2:4]))
+        ok(_es(c[4], "rojo"), "y cuando sale no queda nada", str(c[4]))
 
 
 def main():
@@ -360,6 +445,15 @@ def main():
         ok(False, "el subtítulo quedó dibujado en el video", "no pude traer el archivo exportado")
     falta = [l for l in adb("logcat", "-d", "-s", "python.stderr", "python.stdout").stdout.splitlines() if "no tiene la letra" in l.lower()]
     ok(not falta, "no avisa que falte una letra", str(falta)[:160])
+
+    def subir(local, nombre):
+        adb("push", local, "/sdcard/DCIM/Camera/" + nombre)
+        return "/sdcard/DCIM/Camera/" + nombre
+
+    def traer(remoto, local):
+        return bool(remoto) and adb("pull", remoto, local).returncode == 0 and os.path.isfile(local)
+
+    dos_pistas(llamar, subir, traer, ffmpeg, tmp, "/sdcard/Movies")
 
     print("=== transcribir lo que se dice (whisper dentro del APK) ===")
     # El registro (logcat) del emulador se llena y tira las líneas viejas: la línea «no se duerme» puede perderse. Por eso se

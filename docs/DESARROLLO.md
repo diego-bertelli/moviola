@@ -257,7 +257,7 @@ Para aislarse usan dos variables de entorno: `EDITOR_AJUSTES` (otro archivo de a
 | `prueba_instalador.py` | el instalador y el desinstalador, sin internet y sin tocar el perfil del usuario |
 | `prueba_revision.py` | regresiones de la revisión de la 1.1.0: programa plantado en la carpeta actual, proyecto con `NaN`, cerrar con trabajos en curso, ajustes que se pisaban, transcripción larga |
 | `prueba_video_cli.py`, `prueba_cuadros.py` | Android: el motor sin PyAV (`motor/video_cli.py`, `motor/cuadros.py`) **comparado contra PyAV** sobre los mismos archivos: datos, tabla de tiempos, cuadros clave y cuadros |
-| `prueba_android_simulado.py` | Android: Moviola levantada con `android/python/arranque.py`, con PyAV, pywebview, tkinter, GTK y onnxruntime bloqueados y el PATH vacío; abre, entrega cuadros, edita y exporta por HTTP |
+| `prueba_android_simulado.py` | Android: Moviola levantada con `android/python/arranque.py`, con PyAV, pywebview, tkinter, GTK y onnxruntime bloqueados y el PATH vacío; abre, entrega cuadros, edita y exporta por HTTP. Corre además, contra ese teléfono simulado, el caso de un video encima de otro de la prueba del emulador (`android/probar_emulador.py`, `dos_pistas`) |
 | `prueba_imagenes.py` | Que un archivo disfrazado de foto no llegue a otro lector (Ghostscript) y que las HEIC y RAW vayan al modo Fotos |
 | `prueba_privacidad.py` | Que cargar `motor` apague la telemetría de ONNX Runtime y que usar una sesión no deje ningún archivo en la carpeta personal |
 | `prueba_capacidades.py` | Android: Moviola con un FFmpeg al que le faltan partes: no ofrece lo que no puede escribir, lo rechaza si llega igual y dice qué falta con palabras |

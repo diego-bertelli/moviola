@@ -13,6 +13,7 @@ Android no existe. Un proceso aparte arranca con android/python/arranque.py y co
   - MOVIOLA_ANDROID=1: los datos van a la carpeta de la app, no al lado del programa.
 Y hace por HTTP lo mismo que haría el WebView: pide la página, abre un video, pide cuadros, borra un tramo, exporta,
 elige un archivo con el selector de la página, abre un audio, mira «Acerca de» y cierra. Después se revisa el archivo exportado y dónde quedó escrito cada cosa.
+También corre, contra ese teléfono simulado, el caso de un video encima de otro de la prueba del emulador (android/probar_emulador.py).
 """
 
 import json
@@ -156,6 +157,26 @@ try:
     import api.base as base
     import tempfile
     paso("datos", [base.DATOS, tempfile.gettempdir()])
+
+    # un video encima de otro: el MISMO caso que corre en el emulador (android/probar_emulador.py), contra este teléfono simulado.
+    # Ahí los archivos van y vienen con adb; acá se copian a la carpeta «Videos» y desde ella.
+    import contextlib, io, shutil
+    sys.path.insert(0, os.path.join(raiz, "android"))
+    import probar_emulador
+    def subir(local, nombre):
+        shutil.copyfile(local, os.path.join(destino, nombre))
+        return os.path.join(destino, nombre)
+    def traer(remoto, local):
+        try:
+            shutil.copyfile(remoto, local)
+            return True
+        except OSError:
+            return False
+    dicho = io.StringIO()
+    with contextlib.redirect_stdout(dicho):
+        probar_emulador.dos_pistas(llamar, subir, traer, programas["ffmpeg"], tempfile.mkdtemp(prefix="dos-pistas-"), destino)
+    paso("dos_pistas", [list(probar_emulador.fallas), dicho.getvalue().splitlines()])
+    paso("modulos_prohibidos_al_final", sorted(m for m in sys.modules if m.split(".")[0] in PROHIBIDOS))
     arranque.cerrar()
     try:
         pedir("GET", "index.html"); paso("cerrado", False)
@@ -257,8 +278,16 @@ def main():
     ok((ps.get("fotos_export") or [None])[0] is True and ps["fotos_export"][2] is True, "exporta la foto", str(ps.get("fotos_export")))
     ok(ps.get("fotos_modulos") == [], "Fotos anda sin ONNX Runtime ni tkinter (rawpy y pillow-heif no están en el APK; en esta PC sí)", str(ps.get("fotos_modulos")))
 
+    print("=== un video encima de otro: el caso de la prueba del emulador (android/probar_emulador.py), acá ===")
+    dp = ps.get("dos_pistas") or [["no corrió"], []]
+    for linea in dp[1][1:]:
+        print("  " + linea)
+    ok(dp[0] == [] and sum(1 for linea in dp[1] if linea.strip().startswith("OK")) >= 15,
+       "pasa entero: dos pistas en el teléfono, el recuadro quieto y el animado, exportados y mirados punto por punto", str(dp[0])[:300])
+
     print("=== sin nada de lo que en Android no existe ===")
-    ok(ps.get("modulos_prohibidos") == [], "no se cargó PyAV, pywebview, tkinter, GTK, onnxruntime ni ctranslate2", str(ps.get("modulos_prohibidos")))
+    ok(ps.get("modulos_prohibidos") == [] and ps.get("modulos_prohibidos_al_final") == [], "no se cargó PyAV, pywebview, tkinter, GTK, onnxruntime ni ctranslate2",
+       str([ps.get("modulos_prohibidos"), ps.get("modulos_prohibidos_al_final")]))
     m = ps.get("motor") or [None] * 5
     ok(m[0] is False and m[1] == "motor.video_cli", "los cuadros los leyó el motor sin PyAV", str(m[:2]))
     ok(m[2:4] == ["libffmpeg.so", "libffprobe.so"], "ffmpeg y ffprobe: los de la app, con nombre de biblioteca (el PATH estaba vacío)", str(m[2:4]))
