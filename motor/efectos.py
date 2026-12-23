@@ -589,6 +589,59 @@ def capa():
     return {"nombre": CAPA["nombre"], "params": [dict(p) for p in CAPA["params"]]}
 
 
+def fraccion_capa(tamano, aspecto, forma):
+    """(ancho, alto) del recuadro de un clip de arriba, como fracción de la imagen: `tamano` % del ancho, con la forma del clip.
+    aspecto: ancho/alto de la imagen; forma: ancho/alto del clip. Si así quedara más alto que la imagen (un video parado, grande,
+    sobre uno acostado), se achica hasta que entre: el recuadro nunca se sale. La misma cuenta la hacen el exportador, «Pegar a
+    un objeto» (motor/proyecto.py) y el visor de la página."""
+    wf = float(tamano) / 100.0
+    hf = wf * aspecto / forma
+    if hf > 1.0:
+        wf, hf = forma / aspecto, 1.0
+    return wf, hf
+
+
+def tamano_capa(tamano, ancho, alto, forma):
+    """Lo mismo en píxeles pares, para una imagen de ancho x alto."""
+    wf, hf = fraccion_capa(tamano, ancho / float(alto), forma)
+    return _par(ancho * wf), min(_par(alto), max(2, int(round(alto * hf / 2.0)) * 2))
+
+
+def claves_capa(capa):
+    """Las claves del lugar en la imagen que CUENTAN: la opacidad, siempre; el tamaño, solo en un recuadro; el lugar (x, y), solo
+    en un recuadro ubicado a mano. Las otras pueden haber quedado de antes de cambiarle el modo o la posición: no se borran (si
+    se vuelve atrás, siguen ahí), pero no se usan."""
+    params = capa["params"]
+    cuentan = {"opacidad"}
+    if params["modo"] == "recuadro":
+        cuentan.add("tamano")
+        if params["posicion"] == "libre":
+            cuentan |= {"x", "y"}
+    return {k: v for k, v in (capa.get("claves") or {}).items() if k in cuentan and v}
+
+
+def lugar_capa(capa, ancho, alto, forma, reloj):
+    """Dónde va un clip de arriba sobre una imagen de ancho x alto: (w, h, x, y). w y h: el tamaño en píxeles con que se arma
+    el clip (con claves de tamaño, el más grande: después se achica cuadro por cuadro). x e y: expresiones del filtro overlay
+    (W, H: la imagen de abajo; w, h: el clip), con las mismas cuentas que el logo. `forma`: ancho/alto de la imagen del clip.
+    `reloj(var)`: la expresión del segundo del archivo del clip según la variable de tiempo del filtro (para las claves)."""
+    params, claves = capa["params"], claves_capa(capa)
+    if params["modo"] != "recuadro":
+        return ancho, alto, "0", "0"
+    tam = max(k[1] for k in claves["tamano"]) if claves.get("tamano") else params["tamano"]
+    w, h = tamano_capa(tam, ancho, alto, forma)
+    if params["posicion"] == "libre":
+        def anim(pid):
+            spec = animables(TIPO_CAPA)[pid]
+            return _cl.expresion(claves[pid], reloj("t"), spec["min"], spec["max"]) if claves.get(pid) else None
+        ax, ay = anim("x"), anim("y")
+        x = "(W-w)*(%s)/100" % ax if ax else "(W-w)*%.4f" % (float(params["x"]) / 100.0)
+        y = "(H-h)*(%s)/100" % ay if ay else "(H-h)*%.4f" % (float(params["y"]) / 100.0)
+    else:
+        x, y = _xy(params["posicion"], int(round(ancho * params["margen"] / 100.0)), ("W", "w"), ("H", "h"))
+    return w, h, x, y
+
+
 def categoria(tipo):
     return definicion(tipo)["categoria"]
 

@@ -10,7 +10,10 @@ muestra no mienta:
   - lo que depende del tiempo DENTRO del clip (textos y logos con «desde/hasta», el zoom lento) se acuerda de cuánto se le sacó
     adelante, en las claves `_antes`, `_antes_zoom` y `_largo_zoom` del clip (solo existen en la copia);
   - las claves (keyframes) van en segundos de la fuente: quedan igual solas;
-  - el tamaño y los cuadros por segundo salen del primer clip del proyecto ENTERO, no del primero del tramo.
+  - el tamaño y los cuadros por segundo salen del primer clip del proyecto ENTERO, no del primero del tramo;
+  - con video en las pistas de arriba (un video encima de otro) la muestra se compone igual que la exportación: la copia
+    lleva en `muestra_de_capas` cuánto dura, porque el tramo puede no tener ningún clip (el negro que queda entre el final
+    de la pista principal y un clip de arriba que está más adelante).
 """
 
 from fractions import Fraction
@@ -112,8 +115,14 @@ def recortar(p, t, segundos=SEGUNDOS):
     pistas_v = [x for x in p.pistas if x["tipo"] == "video" and x["clips"]]
     if not pistas_v:
         raise ValueError("Este proyecto no tiene video.")
-    total = max(p.fin(c) for c in pistas_v[0]["clips"])
-    referencia = dict(_fusionar(pistas_v[0]["clips"])[0])
+    con_capas = any(x["id"] != "V1" for x in pistas_v)
+    if con_capas:
+        # la película dura hasta donde llegue la imagen, y manda la pista principal (o, si quedó vacía, la de más abajo con algo)
+        total = max(p.fin(c) for x in pistas_v for c in x["clips"])
+        referencia = dict(_fusionar(exportar._pista_de_referencia(p)["clips"])[0])
+    else:
+        total = max(p.fin(c) for c in pistas_v[0]["clips"])
+        referencia = dict(_fusionar(pistas_v[0]["clips"])[0])
     t = min(max(0.0, float(t)), total)
     if total - t < 1.0:                                  # al final no queda nada para ver: se muestran los últimos segundos
         t = max(0.0, total - segundos)
@@ -155,4 +164,6 @@ def recortar(p, t, segundos=SEGUNDOS):
     usadas = {i for f in subs["frases"] for i in f.get("palabras") or []}        # cada frase busca las suyas por su numero
     subs["palabras"] = [dict(w, inicio=w["inicio"] - a, fin=w["fin"] - a) for w in subs.get("palabras", []) if w["id"] in usadas]
     copia.sin_agrandar = _sin_agrandar(copia)
+    if con_capas:
+        copia.muestra_de_capas = round(b - a, 6)
     return copia, referencia, max(0.0, t - a), max(0.0, fin - a)

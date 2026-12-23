@@ -40,6 +40,7 @@ import tempfile
 from fractions import Fraction
 
 from motor import animaciones as _an
+from motor import capacidades as _capacidades
 from motor import caras as _caras
 from motor import claves as _cl
 from motor import efectos as _fx
@@ -177,7 +178,7 @@ def tamano_de_salida(p, formato="original", referencia=None):
     if FORMATOS_VIDEO[formato]:
         return FORMATOS_VIDEO[formato]
     if referencia is None:
-        pista = next((t for t in p.pistas if t["tipo"] == "video" and t["clips"]), None)
+        pista = _pista_de_referencia(p)
         if pista is None:
             return None
         referencia = _fusionar(pista["clips"])[0]
@@ -185,6 +186,13 @@ def tamano_de_salida(p, formato="original", referencia=None):
     if not os.path.isfile(f["ruta"]):
         raise ExportError("No encuentro el archivo original: %s" % f["ruta"])
     return _dims_del_clip(_proxy.sondear(f["ruta"])["video"], referencia)
+
+
+def _pista_de_referencia(p):
+    """La pista de video cuyo primer clip da el tamaño y los cuadros por segundo de la salida: la principal (V1); si quedó vacía
+    y hay videos en las pistas de arriba, la de más abajo que tenga algo. None si el proyecto no tiene imagen."""
+    con = [t for t in p.pistas if t["tipo"] == "video" and t["clips"]]
+    return min(con, key=lambda t: t["id"]) if con else None
 
 
 def _sar(video):
@@ -212,12 +220,21 @@ def _fusionar(clips, audio=False):
                     and _fx.firma(a.get("efectos", [])) == _fx.firma(c.get("efectos", []))
                     and (not audio or (a["volumen"] == c["volumen"] and a.get("pista_audio") == c.get("pista_audio")
                                        and _cl.firma(a.get("claves")) == _cl.firma(c.get("claves"))))
-                    and (audio or a.get("color_fundido") == c.get("color_fundido"))):
+                    and (audio or a.get("color_fundido") == c.get("color_fundido"))
+                    and a.get("capa") == c.get("capa")):          # en una pista de arriba: el mismo lugar en la imagen, con las mismas claves
                 a = dict(a, hasta=c["hasta"], fade_out=c["fade_out"], curva_out=c["curva_out"])
                 out[-1] = a
                 continue
         out.append(dict(c))
     return out
+
+
+def _opacidad(valor):
+    """El filtro que le baja la opacidad a una imagen que ya tiene transparencia (yuva420p): multiplica su canal alfa, sin pasar
+    por RGB. Si a este FFmpeg le faltara `lutyuv`, lo mismo con el filtro que ya usa el logo (ida y vuelta por RGB)."""
+    if _capacidades.tiene_filtro("lutyuv"):
+        return "lutyuv=a=val*%.4f" % valor
+    return "format=rgba,colorchannelmixer=aa=%.4f,format=yuva420p" % valor
 
 
 def _cadena_atempo(v):
@@ -280,6 +297,8 @@ class _Plan:
         self.lineas = []
         self.fuentes = {}
         self.fps = fps
+        self.capas = False                # hay video en las pistas de arriba (V2, V3): la imagen se compone y todo va en el reloj común
+        self._fps_exacto = None
         self.ancho = self.alto = 0
         self.duracion = 0.0
         self.tiene_audio = False
@@ -336,20 +355,39 @@ class _Plan:
         self._n += 1
         return "%s%d" % (prefijo, self._n)
 
+    def _cuadro(self, t):
+        """El número de cuadro de salida del segundo t de la línea de tiempo: el más cercano, y los medios cuadros justos, para
+        arriba. Es EL RELOJ COMÚN de un proyecto con pistas de arriba: toda pieza que ocupa de `a` a `b` sale con
+        _cuadro(b) - _cuadro(a) cuadros, así el cuadro k de cada pista es el mismo instante. Una sola cuenta, con fracciones
+        exactas: con dos maneras de redondear, un borde que cae justo en medio cuadro queda corrido un cuadro."""
+        if self._fps_exacto is None:
+            self._fps_exacto = Fraction(str(self.fps))
+        return int(Fraction(str(round(t, 6))) * self._fps_exacto + Fraction(1, 2))
+
     # -- armado
     def _construir(self):
         p = self.p
         pistas_v = [t for t in p.pistas if t["tipo"] == "video" and t["clips"]]
+        # la muestra corta de un proyecto con pistas de arriba (motor/previa.py) trae su largo: puede no tener ningún clip (un tramo negro)
+        muestra = getattr(p, "muestra_de_capas", None)
+        self.capas = any(t["id"] != "V1" for t in pistas_v) or muestra is not None
         if self.con_video:
-            if not pistas_v:
+            if not pistas_v and muestra is None:
                 raise ExportError("Este proyecto no tiene video: elegí un formato de audio.")
-            self.duracion = max(p.fin(c) for c in pistas_v[0]["clips"])
+            if self.capas:
+                # la película dura hasta donde llegue la imagen, sea de la pista principal o de una de arriba
+                self.duracion = max([p.fin(c) for t in pistas_v for c in t["clips"]] + [muestra or 0.0])
+            else:
+                self.duracion = max(p.fin(c) for c in pistas_v[0]["clips"])
         else:
             self.duracion = p.duracion()
         if self.duracion < TOL:
             raise ExportError("No hay nada para exportar.")
         if self.con_video:
-            self._video(pistas_v[0])
+            if self.capas:
+                self._video(next((t for t in pistas_v if t["id"] == "V1"), None))
+            else:
+                self._video(pistas_v[0])
         if self.con_audio:
             self._audio()
 
@@ -427,12 +465,44 @@ class _Plan:
         return nombre
 
     def _video(self, pista):
-        clips = _fusionar(pista["clips"])
-        referencia = self.previa["referencia"] if self.previa else clips[0]
+        clips = _fusionar(pista["clips"]) if pista is not None else []
+        if self.previa:
+            referencia = self.previa["referencia"]
+        elif clips:
+            referencia = clips[0]
+        else:                               # la principal quedó vacía y hay video arriba: manda el primer clip de la pista de más abajo
+            referencia = _fusionar(_pista_de_referencia(self.p)["clips"])[0]
         primera = self._fuente(referencia["fuente"])["info"]["video"]
         if self.fps is None:
             self.fps = fps_de_salida(primera)
         self.ancho, self.alto = self._destino_dims(referencia)
+        quemar = bool(self.subs and self.subs["frases"] and self.trabajo is not None)
+        if self.capas:
+            self._video_con_capas(clips, "vcat" if (quemar or self.gif) else "vout")
+        else:
+            self._video_sola(clips, "vcat" if (quemar or self.gif) else "vout")
+        ultimo = "vcat"
+        if quemar:
+            # los subtitulos se quemaban sobre el video YA armado: sus tiempos son los de la linea de tiempo
+            est = self.subs["estilo"]
+            self._fuente_letra(est["fuente"])          # la letra viaja a la carpeta de trabajo: libass la busca ahi (fontsdir)
+            with io.open(os.path.join(self.trabajo, "subs.ass"), "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(_sub.a_ass(self.subs["frases"], est, self.ancho, self.alto, self.duracion, self.subs.get("palabras"),
+                                    familia=self._familias.get(est["fuente"])))
+            self.lineas.append("[vcat]ass=filename=subs.ass:fontsdir=.[%s]" % ("vsub" if self.gif else "vout"))
+            ultimo = "vsub"
+        if self.gif:
+            # GIF: se baja a los cuadros por segundo y al ancho pedidos y se arma la MEJOR paleta de 256 colores de ESTE video
+            self.lineas.append("[%s]fps=%d,scale=%d:-2:flags=lanczos,split[g1][g2];[g1]palettegen=stats_mode=diff[gp];[g2][gp]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle[vout]"
+                               % (ultimo, self.gif["fps"], self.gif["ancho"]))
+        if self.previa:
+            # se arma a tamaño real (los efectos se ven como al exportar) y recién al final se achica, para que tarde menos
+            self.lineas[-1] = self.lineas[-1].replace("[vout]", "[vpre]")
+            self.lineas.append("[vpre]scale=-2:'min(%d,ih)'[vout]" % self.previa["alto"])
+
+    def _video_sola(self, clips, salida):
+        """La imagen de un proyecto de una sola pista de video: sus clips, uno detrás del otro, en `salida`. Es lo de siempre: un
+        proyecto sin pistas de arriba tiene que dar el mismo grafo que antes de que existieran (pruebas/prueba_grafos_referencia.py)."""
         piezas, t = [], 0.0
         cadena = None                       # (etiqueta, duracion) del tramo que se va armando: los clips pegados con transicion se encadenan
 
@@ -464,28 +534,122 @@ class _Plan:
                 cadena = (seg, largo_seg)
             t = self.p.fin(c)
         cerrar()
-        quemar = bool(self.subs and self.subs["frases"] and self.trabajo is not None)
-        self.lineas.append("%sconcat=n=%d:v=1:a=0[%s]" % ("".join("[%s]" % s for s in piezas), len(piezas), "vcat" if (quemar or self.gif) else "vout"))
-        ultimo = "vcat"
-        if quemar:
-            # los subtitulos se quemaban sobre el video YA armado: sus tiempos son los de la linea de tiempo
-            est = self.subs["estilo"]
-            self._fuente_letra(est["fuente"])          # la letra viaja a la carpeta de trabajo: libass la busca ahi (fontsdir)
-            with io.open(os.path.join(self.trabajo, "subs.ass"), "w", encoding="utf-8", newline="\n") as fh:
-                fh.write(_sub.a_ass(self.subs["frases"], est, self.ancho, self.alto, self.duracion, self.subs.get("palabras"),
-                                    familia=self._familias.get(est["fuente"])))
-            self.lineas.append("[vcat]ass=filename=subs.ass:fontsdir=.[%s]" % ("vsub" if self.gif else "vout"))
-            ultimo = "vsub"
-        if self.gif:
-            # GIF: se baja a los cuadros por segundo y al ancho pedidos y se arma la MEJOR paleta de 256 colores de ESTE video
-            self.lineas.append("[%s]fps=%d,scale=%d:-2:flags=lanczos,split[g1][g2];[g1]palettegen=stats_mode=diff[gp];[g2][gp]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle[vout]"
-                               % (ultimo, self.gif["fps"], self.gif["ancho"]))
-        if self.previa:
-            # se arma a tamaño real (los efectos se ven como al exportar) y recién al final se achica, para que tarde menos
-            self.lineas[-1] = self.lineas[-1].replace("[vout]", "[vpre]")
-            self.lineas.append("[vpre]scale=-2:'min(%d,ih)'[vout]" % self.previa["alto"])
+        self.lineas.append("%sconcat=n=%d:v=1:a=0[%s]" % ("".join("[%s]" % s for s in piezas), len(piezas), salida))
 
-    def _clip_video(self, c, ext_ini=0.0, ext_fin=0.0):
+    # -- un video encima de otro (las pistas de arriba)
+    def _negro(self, cuadros):
+        """Un tramo negro de exactamente `cuadros` cuadros."""
+        e = self._etiqueta("vh")
+        self.lineas.append("color=c=black:s=%dx%d:r=%s:d=%.6f,trim=end_frame=%d,format=yuv420p,setsar=1[%s]"
+                           % (self.ancho, self.alto, self.fps, (cuadros + 2) / float(self._fps_exacto), cuadros, e))
+        return e
+
+    def _video_con_capas(self, clips, salida):
+        """La imagen de un proyecto con video en las pistas de arriba. Abajo va la pista principal (`clips`, que puede estar
+        vacía), armada como siempre pero EN EL RELOJ COMÚN: cada pieza (hueco, clip, cadena de clips con transiciones) sale con
+        la cantidad exacta de cuadros que le toca (ver _cuadro), y si lo de arriba sigue después de su final se alarga con
+        negro hasta ahí. Encima van las pistas de arriba (_poner_capas)."""
+        piezas, t = [], 0.0
+        cadena = None                       # [etiqueta, duracion, inicio] de una cadena de clips pegados con transiciones
+
+        def cerrar():
+            nonlocal cadena
+            if cadena is not None:
+                e = self._etiqueta("vk")
+                self.lineas.append("[%s]tpad=stop=-1:stop_mode=clone,trim=end_frame=%d[%s]"
+                                   % (cadena[0], self._cuadro(t) - self._cuadro(cadena[2]), e))
+                piezas.append(e)
+                cadena = None
+
+        for i, c in enumerate(clips):
+            tr = self._trans_con(clips, i)
+            ext_ini, ext_fin = self._extensiones(clips, i)
+            if tr is None:
+                cerrar()
+                hueco = self._cuadro(c["inicio"]) - self._cuadro(t)
+                if hueco > 0:
+                    piezas.append(self._negro(hueco))
+            if ext_ini == 0.0 and ext_fin == 0.0:
+                if self._cuadro(self.p.fin(c)) > self._cuadro(c["inicio"]):      # uno que no llega a ocupar un cuadro no se arma
+                    piezas.append(self._clip_video(c))
+            else:
+                seg = self._clip_video(c, ext_ini, ext_fin)
+                largo_seg = (c["hasta"] - c["desde"]) / c.get("velocidad", 1.0) + ext_ini + ext_fin
+                if tr is not None:
+                    x = self._etiqueta("vx")
+                    self.lineas.append("[%s][%s]xfade=transition=%s:duration=%.6f:offset=%.6f[%s]"
+                                       % (cadena[0], seg, _fx.TRANSICIONES[tr[0]]["xfade"], tr[1], cadena[1] - tr[1], x))
+                    cadena = [x, cadena[1] + largo_seg - tr[1], cadena[2]]
+                else:
+                    cadena = [seg, largo_seg, c["inicio"]]
+            t = self.p.fin(c)
+        cerrar()
+        resto = self._cuadro(self.duracion) - self._cuadro(t)
+        if resto > 0:                       # lo de arriba sigue después del final de la principal: negro hasta ahí
+            piezas.append(self._negro(resto))
+        if not piezas:
+            raise ExportError("No hay nada para exportar.")
+        capas = self._capas_por_poner()
+        abajo = salida if not capas else self._etiqueta("vb")
+        self.lineas.append("%sconcat=n=%d:v=1:a=0[%s]" % ("".join("[%s]" % s for s in piezas), len(piezas), abajo))
+        for i, isla in enumerate(capas):
+            abajo = self._poner_isla(isla, abajo, salida if i == len(capas) - 1 else None)
+
+    def _lugar(self, c):
+        """Cómo va sobre la imagen un clip de una pista de arriba (su «capa»: motor/efectos.CAPA): {completa, ancho, alto (el
+        tamaño con que se arma), x, y (expresiones de overlay), opacidad, claves (las que cuentan), alfa (lleva transparencia)}."""
+        capa = c.get("capa") or {"params": _fx.defectos(_fx.TIPO_CAPA)}
+        params, claves = capa["params"], _fx.claves_capa(capa)
+        completa = params["modo"] != "recuadro"
+        forma = None
+        if not completa:
+            vw, vh = _dims_del_clip(self._fuente(c["fuente"])["info"]["video"], c)
+            forma = vw / float(vh)
+        vel, rev = c.get("velocidad", 1.0), bool(c.get("reversa"))
+        # en el overlay el tiempo es el de la película: el clip empieza en su «inicio»
+        w, h, x, y = _fx.lugar_capa(capa, self.ancho, self.alto, forma,
+                                    lambda var: _cl.variable_fuente(c["desde"], c["hasta"], vel, rev, c["inicio"], var))
+        return {"completa": completa, "ancho": w, "alto": h, "x": x, "y": y, "opacidad": float(params["opacidad"]), "claves": claves,
+                "alfa": bool(claves.get("opacidad")) or params["opacidad"] < 0.999 or c["fade_in"] > TOL or c["fade_out"] > TOL}
+
+    def _capas_por_poner(self):
+        """Las ISLAS de las pistas de arriba, en el orden en que se pintan (V2, después V3; en cada una, por tiempo). Una isla es
+        un tramo de clips de una pista que se tocan y van en el mismo lugar, sin claves: se pegan entre sí y se ponen encima
+        con UN solo overlay (cuesta lo mismo que un clip; ver el diseño de las pistas de video). Un clip con claves en su lugar
+        es una isla él solo: su lugar depende de su propio tiempo. En los huecos entre islas no hay nada: ni relleno ni mezcla."""
+        islas = []
+        for pista in self.p.pistas_de_arriba():
+            previa = None
+            for c in _fusionar(pista["clips"]):
+                ini, fin = self._cuadro(c["inicio"]), self._cuadro(self.p.fin(c))
+                if fin <= ini:              # no llega a ocupar un cuadro
+                    continue
+                lugar = self._lugar(c)
+                geo = (lugar["ancho"], lugar["alto"], lugar["x"], lugar["y"])
+                if previa is not None and not lugar["claves"] and not previa["claves"] and previa["fin"] == ini and previa["geo"] == geo:
+                    previa["clips"].append((c, lugar))
+                    previa["fin"] = fin
+                    previa["alfa"] = previa["alfa"] or lugar["alfa"]
+                else:
+                    previa = {"clips": [(c, lugar)], "ini": ini, "fin": fin, "geo": geo, "claves": bool(lugar["claves"]), "alfa": lugar["alfa"]}
+                    islas.append(previa)
+        return islas
+
+    def _poner_isla(self, isla, abajo, salida=None):
+        """Pone una isla encima de la imagen `abajo` y devuelve la etiqueta del resultado (`salida`, si se da). La isla empieza
+        en su cuadro exacto: se corre un número ENTERO de cuadros (con un corrimiento en segundos, un clip de 25 por segundo
+        sobre un video de 30 entra un cuadro antes: está medido en pruebas/prueba_capas_ffmpeg.py)."""
+        piezas = [self._clip_video(c, lugar=dict(lugar, alfa=isla["alfa"])) for c, lugar in isla["clips"]]
+        e = self._etiqueta("vi")
+        pegar = "%sconcat=n=%d:v=1:a=0," % ("".join("[%s]" % s for s in piezas), len(piezas)) if len(piezas) > 1 else "[%s]" % piezas[0]
+        self.lineas.append("%ssetpts=PTS-STARTPTS+round(%d/(%s)/TB)[%s]" % (pegar, isla["ini"], self.fps, e))
+        salida = salida or self._etiqueta("vo")
+        self.lineas.append("[%s][%s]overlay=x='%s':y='%s':eof_action=pass[%s]" % (abajo, e, isla["geo"][2], isla["geo"][3], salida))
+        return salida
+
+    def _clip_video(self, c, ext_ini=0.0, ext_fin=0.0, lugar=None):
+        """Arma un clip de video y devuelve la etiqueta de su imagen. `lugar` (solo para un clip de una pista de arriba; ver
+        _lugar): el tamaño al que se arma y su transparencia. Sin `lugar` es un clip de la pista principal: tapa toda la imagen."""
         f = self._fuente(c["fuente"])
         v = f["info"]["video"]
         vel = c.get("velocidad", 1.0)
@@ -537,7 +701,12 @@ class _Plan:
         tapa_obj = [e for e in efectos_activos if e["tipo"] == "difuminar_objeto" and not _fx.es_neutro(e["tipo"], e["params"])]
         antes_hechos = False
         caras_prep = None
-        if (tapa or quita or tapa_obj or self.encuadre == "seguir") and self.con_video:
+        # el tamaño al que se arma: el de la salida, o el de su recuadro si es un clip de arriba que no va a pantalla completa
+        # (ahí no hay encuadre que elegir: el clip entra entero, con su forma, y «seguir a la persona» no se aplica)
+        en_recuadro = lugar is not None and not lugar["completa"]
+        dw, dh = (lugar["ancho"], lugar["alto"]) if lugar is not None else (self.ancho, self.alto)
+        seguir = self.encuadre == "seguir" and not en_recuadro
+        if (tapa or quita or tapa_obj or seguir) and self.con_video:
             pre, w2, h2 = [], vw, vh
             mini = {"fps": self.fps, "fps_n": _fraccion(self.fps), "largo": largo, "t0": ext_ini}
             for e in efectos_activos:
@@ -547,7 +716,7 @@ class _Plan:
                         pre.append(fx)
                         w2, h2 = _fx.dims_tras(e["tipo"], e["params"], w2, h2)
             sigue = None
-            if self.encuadre == "seguir" and self.ancho and abs(w2 / float(h2) - self.ancho / float(self.alto)) > 0.01:
+            if seguir and self.ancho and abs(w2 / float(h2) - self.ancho / float(self.alto)) > 0.01:
                 sigue = _caras.ventana(w2, h2, self.ancho / float(self.alto))
             objs = None
             if tapa_obj:
@@ -645,7 +814,10 @@ class _Plan:
                 if fx:
                     cad.append(fx)
                     vw, vh = _fx.dims_tras(e["tipo"], e["params"], vw, vh)
-        if (vw, vh) != (self.ancho, self.alto):
+        if en_recuadro:
+            if (vw, vh) != (dw, dh):
+                cad.append("scale=%d:%d" % (dw, dh))            # el recuadro ya tiene la forma del clip: no hay nada que recortar
+        elif (vw, vh) != (self.ancho, self.alto):
             if self.encuadre == "barras":
                 cad.append("scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2:color=black"
                            % (self.ancho, self.alto, self.ancho, self.alto))
@@ -666,24 +838,32 @@ class _Plan:
                     if not _fx.es_neutro(e["tipo"], e["params"], e.get("claves")):
                         sig = self._etiqueta("vc")
                         self.lineas.append("[%s]%s[%s]" % (entrada, ",".join(cad) or "null", sig))
-                        lineas, entrada = _fx.subgrafo(e["tipo"], e["params"], ctx(self.ancho, self.alto, e), sig, self._etiqueta)
+                        lineas, entrada = _fx.subgrafo(e["tipo"], e["params"], ctx(dw, dh, e), sig, self._etiqueta)
                         self.lineas += lineas
                         cad = []
                     continue
-                fx = _fx.filtro_video(e["tipo"], e["params"], ctx(self.ancho, self.alto, e))
+                fx = _fx.filtro_video(e["tipo"], e["params"], ctx(dw, dh, e))
                 if fx:
                     cad.append(fx)
         if c.get("reversa"):
             # `reverse` guarda TODOS los cuadros del clip en memoria: se avisa antes de que ffmpeg se quede sin ella
-            if largo * _fraccion(self.fps) * self.ancho * self.alto * 1.5 > 3.0e9:
+            if largo * _fraccion(self.fps) * dw * dh * 1.5 > 3.0e9:
                 raise ExportError("Un clip al revés tan largo y pesado usa demasiada memoria: cortalo en tramos más cortos.")
             cad.append("reverse")
-        if (abs(vel - 1.0) > 1e-9 or c.get("reversa")) and ext_ini == 0.0 and ext_fin == 0.0:
+        if self.capas:
+            # con pistas de arriba, TODAS las piezas van en el reloj común (ver _cuadro). Las de una cadena con transiciones se
+            # cuentan juntas, al cerrar la cadena (_video_con_capas)
+            cuadros = self._cuadro(self.p.fin(c)) - self._cuadro(c["inicio"])
+            if ext_ini == 0.0 and ext_fin == 0.0:
+                cad.append("tpad=stop=-1:stop_mode=clone,trim=end_frame=%d" % max(1, cuadros))
+        elif (abs(vel - 1.0) > 1e-9 or c.get("reversa")) and ext_ini == 0.0 and ext_fin == 0.0:
             # cantidad EXACTA de cuadros: con otra velocidad el largo del clip no es un multiplo del cuadro de salida y el
             # redondeo de cada clip se acumularia (el video terminaria corrido del audio). Se cuenta sobre el tiempo acumulado.
             fps_n = _fraccion(self.fps)
             n = int(round(self.p.fin(c) * fps_n)) - int(round(c["inicio"] * fps_n))
             cad.append("tpad=stop=3:stop_mode=clone,trim=end_frame=%d" % max(1, n))
+        if lugar is not None:
+            return self._terminar_capa(c, lugar, entrada, cad, largo, max(1, cuadros))
         color = "white" if c.get("color_fundido") == "blanco" else "black"
         if c["fade_in"] > TOL:
             cad.append("fade=t=in:st=0:d=%.6f:color=%s" % (c["fade_in"], color))
@@ -691,6 +871,46 @@ class _Plan:
             cad.append("fade=t=out:st=%.6f:d=%.6f:color=%s" % (largo - c["fade_out"], c["fade_out"], color))
         e = self._etiqueta("v")
         self.lineas.append("[%s]%s[%s]" % (entrada, ",".join(cad) or "null", e))
+        return e
+
+    def _terminar_capa(self, c, lugar, entrada, cad, largo, cuadros):
+        """El final de la cadena de un clip de una pista de arriba: su transparencia y, si el tamaño tiene claves, el tamaño de
+        cada cuadro. Los fundidos de un clip de arriba van hacia TRANSPARENTE (dejan ver lo de abajo), no hacia negro o blanco.
+        Sin nada de eso el clip queda como está (opaco): componerlo cuesta menos.
+        El tiempo de estos filtros es el del clip (empieza en 0), y las claves van en segundos de su archivo."""
+        vel, rev = c.get("velocidad", 1.0), bool(c.get("reversa"))
+        claves = lugar["claves"]
+
+        def animado(pid, var):
+            spec = _fx.animables(_fx.TIPO_CAPA)[pid]
+            return _cl.expresion(claves[pid], _cl.variable_fuente(c["desde"], c["hasta"], vel, rev, 0.0, var), spec["min"], spec["max"])
+
+        cola = []                           # lo que va después de darle transparencia al clip
+        if lugar["alfa"]:
+            if c["fade_in"] > TOL:
+                cola.append("fade=t=in:st=0:d=%.6f:alpha=1" % c["fade_in"])
+            if c["fade_out"] > TOL:
+                cola.append("fade=t=out:st=%.6f:d=%.6f:alpha=1" % (largo - c["fade_out"], c["fade_out"]))
+        if claves.get("tamano"):
+            # el clip se armó al tamaño más grande que toma; acá se lleva al de cada cuadro. Va al final: después de este filtro
+            # la imagen cambia de tamaño cuadro a cuadro, y eso solo lo entiende el overlay que la pone encima
+            tope = _fx.tamano_capa(100, self.ancho, self.alto, lugar["ancho"] / float(lugar["alto"]))[0]
+            cola.append("scale=w='min(%d,max(2,trunc(%d*(%s)/200)*2))':h=-2:eval=frame" % (tope, self.ancho, animado("tamano", "t")))
+        e = self._etiqueta("v")
+        if lugar["alfa"] and claves.get("opacidad"):
+            # la opacidad cambia con el tiempo: una imagen gris chica, cuyo brillo es la opacidad de ese cuadro, agrandada y puesta
+            # como transparencia del clip. Hacer la cuenta en cada píxel del video (geq, como en el logo) tarda unas 30 veces más
+            imagen, gris = self._etiqueta("vc"), self._etiqueta("va")
+            self.lineas.append("[%s]%s[%s]" % (entrada, ",".join(cad) or "null", imagen))
+            self.lineas.append("color=c=white:s=16x16:r=%s:d=%.6f,format=gray,geq=lum='255*clip(%s,0,1)',scale=%d:%d:flags=neighbor,"
+                               "trim=end_frame=%d,setsar=1[%s]" % (self.fps, largo + 1.0, animado("opacidad", "T"), lugar["ancho"], lugar["alto"], cuadros, gris))
+            self.lineas.append("[%s][%s]alphamerge%s[%s]" % (imagen, gris, "".join("," + x for x in cola), e))
+            return e
+        if lugar["alfa"]:
+            cad.append("format=yuva420p")
+            if lugar["opacidad"] < 0.999:
+                cad.append(_opacidad(lugar["opacidad"]))
+        self.lineas.append("[%s]%s[%s]" % (entrada, ",".join(cad + cola) or "null", e))
         return e
 
     def _audio(self):

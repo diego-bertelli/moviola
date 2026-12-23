@@ -58,8 +58,8 @@ def medir(p, t, que="onda", cancelar=None, espera=60):
     if isinstance(t, bool) or not isinstance(t, (int, float)):
         raise ErrorMedidor("Falta el momento a medir.")
     dur = p.duracion()
-    v1 = next((x for x in p.pistas if x["id"] == "V1"), None)
-    if not v1 or not v1["clips"] or dur <= 0:
+    # se mide lo que se VE: con video en las pistas de arriba, la imagen ya compuesta (la arma el exportador de siempre)
+    if not any(x["tipo"] == "video" and x["clips"] for x in p.pistas) or dur <= 0:
         raise ErrorMedidor("No hay imagen para medir.")
     copia = p.instantanea()                                  # sin el historial de deshacer: recortarla no toca el original
     _sin_preparaciones(copia)

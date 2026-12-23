@@ -1195,8 +1195,7 @@ class Proyecto:
                     for x in antes:
                         caja = _fx.caja_tras(x["tipo"], x["params"], caja)
                     cx, cy = (caja[0] + caja[2]) / 2.0, (caja[1] + caja[3]) / 2.0
-                    wf = float(_cl.valor_en(tam_claves, s, capa["params"]["tamano"], tam_spec["min"], tam_spec["max"])) / 100.0
-                    hf = wf * asp / forma
+                    wf, hf = _fx.fraccion_capa(_cl.valor_en(tam_claves, s, capa["params"]["tamano"], tam_spec["min"], tam_spec["max"]), asp, forma)
                     vx = 50.0 if wf >= 0.999 else (cx - wf / 2.0) / (1.0 - wf) * 100.0
                     vy = 50.0 if hf >= 0.999 else (cy - hf / 2.0) / (1.0 - hf) * 100.0
                     puntos[round(s, 4)] = (round(min(100.0, max(0.0, vx)), 4), round(min(100.0, max(0.0, vy)), 4))
