@@ -1857,5 +1857,6 @@
  "No pude guardar los cuadros de la animación: {}": "Non sono riuscito a salvare i fotogrammi dell'animazione: {}",
  "No pude preparar las animaciones.": "Non sono riuscito a preparare le animazioni.",
  "Preparando la animación…": "Preparazione dell'animazione…",
- "Preparando la animación… {} %": "Preparazione dell'animazione… {} %"
+ "Preparando la animación… {} %": "Preparazione dell'animazione… {} %",
+ "«{}» está en una carpeta de red. Moviola no abre esos archivos: copialo a esta PC y elegilo de nuevo en el efecto.": "«{}» è in una cartella di rete. Moviola non apre questi file: copialo su questo PC e sceglilo di nuovo nell'effetto."
 }

@@ -48,6 +48,36 @@ def guardar_json(ruta, d):
         json.dump(d, f)
 
 
+class Espia:
+    """Mientras dura, anota cada vez que se le pregunta algo al sistema por una ruta de red: si existe, qué es, abrirla o
+    copiarla. En Windows cualquiera de esas preguntas ya conecta con el servidor y le presenta las credenciales de la sesión."""
+
+    def __enter__(self):
+        import builtins
+        self.vistos, self._antes = [], []
+        for modulo, nombres in ((os.path, ("isfile", "exists", "isdir", "getmtime", "getsize", "realpath")),
+                                (os, ("stat", "lstat", "listdir", "scandir")), (builtins, ("open",)),
+                                (shutil, ("copyfile", "copy", "copy2"))):
+            for n in nombres:
+                self._antes.append((modulo, n, getattr(modulo, n)))
+                setattr(modulo, n, self._anotando(n, getattr(modulo, n)))
+        return self
+
+    def _anotando(self, nombre, original):
+        def f(*a, **k):
+            for x in a[:2]:
+                if isinstance(x, (str, bytes)) or hasattr(x, "__fspath__"):
+                    ruta = os.fsdecode(x)
+                    if pr.es_ruta_de_red(ruta):
+                        self.vistos.append("%s(%s)" % (nombre, ruta))
+            return original(*a, **k)
+        return f
+
+    def __exit__(self, *a):
+        for modulo, n, original in reversed(self._antes):
+            setattr(modulo, n, original)
+
+
 def pedido(srv, metodo, ruta, cabeceras=None, cuerpo=b"", esperar=10):
     c = http.client.HTTPConnection("127.0.0.1", srv.puerto, timeout=esperar)
     c.putrequest(metodo, ruta, skip_host=True)
@@ -115,6 +145,95 @@ def main():
         ok(False, "los presets tambien lo rechazan")
     except lotes.ErrorLote as e:
         ok("red" in str(e), "los presets tambien lo rechazan", str(e))
+
+    # Los archivos de los efectos (un logo, una LUT, una imagen de fondo, una animación) también pueden venir de red en un proyecto
+    # ajeno. El proyecto se abre igual, pero a ese archivo no se le pregunta nada, ni si existe: ni al abrir, ni en el visor, ni al
+    # exportar. Y elegir uno de red no se puede.
+    from PIL import Image
+    import animacion_de_prueba as ap
+    from motor import fondo as fondo_mod
+    with Espia() as espia:
+        os.path.isfile(r"\\192.0.2.10\x\a.png")
+        os.path.exists("//192.0.2.10/x/a.png")
+    ok(any("isfile" in v and "\\" in v for v in espia.vistos) and any("exists" in v and "//" in v for v in espia.vistos),
+       "(el espía de la prueba ve cuando sí se pregunta por una ruta de red)", str(espia.vistos))
+    locales = os.path.join(ex.TMP, "de-los-efectos")
+    os.makedirs(locales)
+    logo, lut = os.path.join(locales, "logo.png"), os.path.join(locales, "color.cube")
+    Image.new("RGBA", (40, 20), (255, 0, 0, 255)).save(logo)
+    with open(lut, "w", encoding="ascii") as f:
+        f.write("LUT_3D_SIZE 2\n" + "".join("%d %d %d\n" % (r, g, b) for b in (0, 1) for g in (0, 1) for r in (0, 1)))
+    caja = ap.caja(os.path.join(locales, "caja.json"))
+    CASOS = (("superponer", {"archivo": logo}, "archivo"), ("lut", {"archivo": lut}, "archivo"),
+             ("quitar_fondo", {"fondo": "imagen", "imagen": logo}, "imagen"),
+             ("quitar_fondo_ia", {"fondo": "imagen", "imagen": logo}, "imagen"), ("animacion", {"archivo": caja}, "archivo"))
+
+    def de_red(local, forma=0):
+        return (r"\\192.0.2.10\x\%s", "//192.0.2.10/x/%s")[forma] % os.path.basename(local)
+
+    p, fid, _ = ex.armar(src)
+    cid = p.pistas[0]["clips"][0]["id"]
+    eids, rechazos = {}, []
+    with Espia() as espia:
+        for tipo, params, clave in CASOS:
+            eids[tipo] = p.agregar_efecto(cid, tipo, params)                # con un archivo de esta PC entra
+            for forma in (0, 1):
+                for intento in (lambda: p.agregar_efecto(cid, tipo, dict(params, **{clave: de_red(params[clave], forma)})),
+                                lambda: p.cambiar_efecto(cid, eids[tipo], {clave: de_red(params[clave], forma)})):
+                    try:
+                        intento()
+                        rechazos.append("%s: entró" % tipo)
+                    except pr.ErrorEdicion as e:
+                        if "carpeta de red" not in str(e):
+                            rechazos.append("%s: %s" % (tipo, e))
+    ok(not rechazos and not p.validar() and len(p.pistas[0]["clips"][0]["efectos"]) == len(CASOS),
+       "elegir para un efecto un archivo de una carpeta de red no se puede (logo, LUT, imagen de fondo, animación)", str(rechazos[:2]))
+    ok(not espia.vistos, "y se rechaza sin preguntarle nada al sistema por esa ruta", str(espia.vistos[:2]))
+
+    limpio = p.a_dict()
+    ajeno = json.loads(json.dumps(limpio))
+    for e in ajeno["pistas"][0]["clips"][0]["efectos"]:
+        clave = next(c for t, _, c in CASOS if t == e["tipo"])
+        e["params"][clave] = de_red(e["params"][clave], len(e["id"]) % 2)
+    red_efectos = os.path.join(ex.TMP, "red-efectos.moviola")
+    guardar_json(red_efectos, ajeno)
+    ok(pr.revisar_datos(ajeno) is None and not pr.Proyecto.cargar_dict(json.loads(json.dumps(ajeno))).validar(),
+       "un proyecto con esos archivos en una carpeta de red se puede abrir (los archivos se eligen de nuevo adentro)")
+    with Espia() as espia:
+        r = api.abrir_proyecto(red_efectos)
+        abierto = "error" not in r and api.proyecto is not None and len(api.proyecto.pistas[0]["clips"][0]["efectos"]) == len(CASOS)
+        ok(abierto, "abrirlo en la ventana: se abre, con sus efectos", str(r.get("error")))
+        r = api.imagen_efecto(cid, eids["superponer"])
+        ok("carpeta de red" in r.get("error", "") and "logo.png" in r["error"], "el visor no muestra ese logo, y dice por qué", str(r))
+        r = api.objeto_pegar_logo(cid, eids["superponer"], "o1")
+        ok("carpeta de red" in r.get("error", ""), "«Pegar a un objeto» no abre ese logo", str(r))
+        r = api.animacion_efecto(cid, eids["animacion"])
+        ok("carpeta de red" in r.get("error", ""), "la animación no se lee", str(r))
+        r = api.fondo_cuadro(0.5, {"fondo": "imagen", "imagen": de_red(logo)})
+        ok("error" in r, "«Ver cómo queda en este cuadro» con una imagen de fondo de red no sale", str(r.get("error")))
+        try:
+            fondo_mod.Fondo({"fondo": "imagen", "imagen": de_red(logo, 1)}, 64, 36)
+            ok(False, "el que arma el fondo no abre una imagen de red")
+        except fondo_mod.ErrorFondo as e:
+            ok("carpeta de red" in str(e) and "logo.png" in str(e), "el que arma el fondo no abre una imagen de red", str(e))
+        try:
+            lotes._abrir_moviola(red_efectos)
+            ok(True, "un preset hecho con ese proyecto se puede leer")
+        except lotes.ErrorLote as e:
+            ok(False, "un preset hecho con ese proyecto se puede leer", str(e))
+        # exportar: cada efecto por separado, para pasar por cada lugar que abre un archivo
+        for tipo, params, clave in CASOS:
+            d = json.loads(json.dumps(limpio))
+            d["pistas"][0]["clips"][0]["efectos"] = [dict(e, params=dict(e["params"], **{clave: de_red(params[clave], 1)}))
+                                                     for e in d["pistas"][0]["clips"][0]["efectos"] if e["tipo"] == tipo]
+            q = pr.Proyecto.cargar_dict(d)
+            try:
+                ex.exportar_a(q, "red-" + tipo)
+                ok(False, "exportar con «%s» de una carpeta de red: no sale" % fx.definicion(tipo)["nombre"])
+            except exportar.ExportError as e:
+                ok("carpeta de red" in str(e), "exportar con «%s» de una carpeta de red: no sale, y dice por qué" % fx.definicion(tipo)["nombre"], str(e)[:150])
+    ok(not espia.vistos, "en todo eso (abrir, el visor, el fondo, el preset y exportar) nunca se le preguntó nada al sistema por una ruta de red",
+       str(espia.vistos[:3]))
 
     print("=== T2. deshacer despues de sacar un medio ===")
     p, fid, _ = ex.armar(src)

@@ -21,6 +21,12 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   el proyecto igual, sin mostrarlas. El análisis es código propio (numpy), sin modelos ni descargas; busca en clips de 5 segundos a 20 minutos.
 
 ### Corregido
+- **Seguridad: el archivo de un efecto en una carpeta de red ya no se consulta.** Un proyecto ajeno podía traer el logo, la LUT o la
+  imagen de fondo de un efecto apuntando a una carpeta de red (`\\servidor\recurso`). Al mostrar el logo en el visor, al ver cómo queda
+  «Quitar el fondo» o al exportar, Moviola preguntaba si ese archivo existía, y en Windows esa sola pregunta ya presenta la sesión ante
+  ese servidor. Ahora no pregunta: el proyecto se abre, el visor no muestra ese archivo y exportar avisa cuál es, para copiarlo a la PC
+  y elegirlo de nuevo. Elegir para un efecto un archivo de una carpeta de red tampoco se puede. La regla ya valía para los videos, los
+  audios, las fotos y las animaciones.
 - La ayuda de teclas de abajo del visor decía «cómo queda» para la tecla P; ahora dice «vista previa», como el botón.
 
 ### Cambios internos

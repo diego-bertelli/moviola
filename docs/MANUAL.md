@@ -745,6 +745,8 @@ movés o borrás un video suelto, el proyecto avisa que no lo encuentra.
   **Volver**.
 
 > Por seguridad, Moviola no abre proyectos que están en una carpeta de red (`\\servidor\...`). Copialos a tu PC primero.
+> Lo mismo vale para el archivo de un efecto (un logo, una LUT, una imagen de fondo, una animación): si está en una carpeta de
+> red, copialo a tu PC y elegilo de nuevo en el efecto.
 
 ---
 

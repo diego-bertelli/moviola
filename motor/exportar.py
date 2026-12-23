@@ -364,6 +364,9 @@ class _Plan:
         escapar rutas de Windows dentro del filtro."""
         if ruta in self._copias:
             return self._copias[ruta]
+        de_red = _fx.aviso_de_red(ruta)             # antes de preguntar si existe: un proyecto ajeno puede traer una ruta de red
+        if de_red:
+            raise ExportError(de_red)
         if not os.path.isfile(ruta):
             raise ExportError("No encuentro el archivo: %s" % ruta)
         if self.trabajo is None:
@@ -585,6 +588,8 @@ class _Plan:
                     fondo = {"fondo": pf.get("fondo", "difuminar"), "cuanto": float(pf.get("cuanto", 60)), "imagen": ""}
                     if fondo["fondo"] == "imagen":
                         img = pf.get("imagen") or ""
+                        if _fx.aviso_de_red(img):
+                            raise ExportError(_fx.aviso_de_red(img))
                         if not img or not os.path.isfile(img):
                             raise ExportError("«Quitar el fondo»: falta la imagen de fondo (o se movió de lugar). Elegila de nuevo en el efecto.")
                         fondo["imagen"] = img

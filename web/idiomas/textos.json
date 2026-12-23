@@ -1857,5 +1857,6 @@
  "No pude guardar los cuadros de la animación: {}": "el dato es el mensaje del error",
  "No pude preparar las animaciones.": "",
  "Preparando la animación…": "antes de exportar: la página dibuja los cuadros de la animación",
- "Preparando la animación… {} %": "lo mismo, con el porcentaje (un número)"
+ "Preparando la animación… {} %": "lo mismo, con el porcentaje (un número)",
+ "«{}» está en una carpeta de red. Moviola no abre esos archivos: copialo a esta PC y elegilo de nuevo en el efecto.": "el dato es el nombre del archivo de un efecto: un logo, una LUT o una imagen de fondo"
 }

@@ -1857,5 +1857,6 @@
  "No pude guardar los cuadros de la animación: {}": "アニメーションのフレームを保存できませんでした：{}",
  "No pude preparar las animaciones.": "アニメーションを準備できませんでした。",
  "Preparando la animación…": "アニメーションを準備中…",
- "Preparando la animación… {} %": "アニメーションを準備中… {} %"
+ "Preparando la animación… {} %": "アニメーションを準備中… {} %",
+ "«{}» está en una carpeta de red. Moviola no abre esos archivos: copialo a esta PC y elegilo de nuevo en el efecto.": "「{}」はネットワークフォルダーにあります。Moviola はそのようなファイルを開きません：この PC にコピーして、エフェクトでもう一度選んでください。"
 }

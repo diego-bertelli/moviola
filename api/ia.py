@@ -245,6 +245,8 @@ class IAAPI:
             except ErrorEdicion as ex:
                 return {'error': str(ex)}
             fid, archivo = c['fuente'], e['params'].get('archivo') or ''
+        if efectos_mod.aviso_de_red(archivo):           # antes de abrirla: ver efectos.aviso_de_red
+            return {'error': efectos_mod.aviso_de_red(archivo)}
         fuente = self._fuente_objeto(fid)
         if isinstance(fuente, str):
             return {'error': fuente}

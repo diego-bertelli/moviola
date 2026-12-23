@@ -172,6 +172,8 @@ class EdicionAPI:
                 return {'error': 'Ese clip ya no existe.'}
             e = next((x for x in c.get('efectos', []) if x.get('id') == eid), None)
             ruta = (e or {}).get('params', {}).get('archivo', '') if e and e.get('tipo') == 'superponer' else ''
+        if efectos_mod.aviso_de_red(ruta):              # un proyecto ajeno puede traerla de red: no se pregunta ni si existe
+            return {'error': efectos_mod.aviso_de_red(ruta)}
         if not ruta or not os.path.isfile(ruta):
             return {'error': 'No encuentro la imagen.' if ruta else 'Ese efecto no tiene imagen.'}
         try:

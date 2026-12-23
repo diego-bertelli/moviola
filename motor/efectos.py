@@ -33,6 +33,25 @@ from motor import claves as _cl
 EXTENSIONES_LUT = (".cube", ".3dl")
 EXTENSIONES_IMAGEN = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
 EXTENSIONES_ANIMACION = (".json",)
+
+# El archivo de un efecto (un logo, una LUT, una imagen de fondo, una animación) no puede estar en una carpeta de red
+RED_AL_ELEGIR = "Moviola no abre archivos de una carpeta de red: copialo a esta PC."
+RED_EN_USO = "«%s» está en una carpeta de red. Moviola no abre esos archivos: copialo a esta PC y elegilo de nuevo en el efecto."
+
+
+def aviso_de_red(ruta):
+    """Lo que hay que decir si el archivo de un efecto está en una carpeta de red; None si no lo está.
+
+    Con solo preguntarle a Windows si un archivo de red existe, la sesión ya se presenta ante ese servidor con las credenciales
+    de quien la abrió (motor.proyecto.es_ruta_de_red), y el archivo de un efecto puede venir escrito en un proyecto ajeno. Por
+    eso TODO lo que abre el archivo de un efecto (el exportador, el visor, «Quitar el fondo») llama a esto antes de tocar el
+    disco, y si contesta algo no pregunta ni si existe."""
+    from motor.proyecto import es_ruta_de_red           # acá adentro: motor/proyecto.py importa este módulo
+    if isinstance(ruta, str) and ruta and es_ruta_de_red(ruta):
+        return RED_EN_USO % os.path.basename(ruta.replace("\\", "/").rstrip("/"))
+    return None
+
+
 # Efectos que arman un subgrafo con una entrada extra (una imagen, un color de fondo): no son un filtro mas de la cadena.
 COMPLEJOS = ("superponer", "quitar_fondo", "animacion")
 POSICIONES = [{"valor": v, "nombre": n} for v, n in (
@@ -547,8 +566,9 @@ def limpiar_params(tipo, nuevos, base=None, comprobar_archivos=False):
     """Valida `nuevos` (un dict parcial) y los mezcla sobre `base` (o sobre los valores por defecto).
     Devuelve el dict completo. Un parámetro desconocido, de otro tipo o fuera de rango es un error:
     no se recorta en silencio, porque entonces lo que se ve y lo que se exporta pueden no coincidir.
-    comprobar_archivos: además, un parámetro de tipo archivo tiene que existir (se pide al ELEGIR el archivo; al
-    abrir un proyecto no, porque el archivo pudo haberse movido: eso lo avisa el exportador)."""
+    comprobar_archivos: además, un parámetro de tipo archivo tiene que existir y no estar en una carpeta de red (se pide al
+    ELEGIR el archivo; al abrir un proyecto no, porque el archivo pudo haberse movido: eso lo avisa el exportador, que
+    tampoco abre uno de red: ver `aviso_de_red`)."""
     if not isinstance(nuevos, dict):
         raise ErrorEfecto("Los valores del efecto no son válidos.")
     specs = {p["id"]: p for p in definicion(tipo)["params"]}
@@ -580,6 +600,8 @@ def limpiar_params(tipo, nuevos, base=None, comprobar_archivos=False):
             if v:
                 if os.path.splitext(v)[1].lower() not in s["extensiones"]:
                     raise ErrorEfecto("«%s» tiene que ser un archivo %s." % (s["nombre"], " o ".join(s["extensiones"])))
+                if comprobar_archivos and aviso_de_red(v):
+                    raise ErrorEfecto(RED_AL_ELEGIR)                # antes de preguntar si existe: ver `aviso_de_red`
                 if comprobar_archivos and s.get("contenido") == "lottie":
                     # una animación se revisa entera al elegirla (motor/lottie.py): la que no pasa no entra al proyecto.
                     # Ahí mismo se mira si existe y que no esté en una carpeta de red, antes de tocar el disco

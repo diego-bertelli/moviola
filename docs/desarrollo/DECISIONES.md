@@ -778,10 +778,33 @@ de cada decisión para que Diego pueda revisarla y revertirla.
 - **Formato 3.** Un proyecto se guarda como 3 solo si usa este efecto (la misma regla que el 2 con las curvas). Un Moviola
   anterior, que a un efecto que no conoce le contesta «el proyecto está dañado», a un 3 le contesta «es de otra versión».
 - **El archivo de la animación no puede estar en una carpeta de red**, y eso se mira antes de tocar el disco, también cuando la
-  ruta viene de un proyecto ajeno.
+  ruta viene de un proyecto ajeno. Desde el 23/12/2026 la misma regla vale para el archivo de cualquier efecto (la sección
+  que sigue).
 - **Queda afuera, por ahora:** los paquetes `.lottie`, el sonido de una animación (se usa solo la imagen) y pegarla a un objeto
   seguido, que el logo sí puede.
 - **Probado** con una animación propia de la que se sabe dónde está el dibujo en cada cuadro (`pruebas/animacion_de_prueba.py`),
   en Linux: sin ventana contra FFmpeg y con la ventana real (WebKitGTK). Además, a mano, las 529 animaciones de prueba de
   lottie-web, lottie-ios y lottie-android que pasan la revisión se abrieron y se dibujaron en la página de Moviola: 522 bien.
   Falta WebView2 (Windows) y el WebView de Android.
+
+## El archivo de un efecto en una carpeta de red (después de la 1.6.0, 23/12/2026)
+
+La regla de las rutas de red (la auditoría del 4/12/2026, en la bitácora) cubría los videos, los audios y las fotos de un
+proyecto, pero no el archivo de un efecto: el logo, la LUT y la imagen de fondo de «Quitar el fondo». Un proyecto ajeno podía
+traerlos apuntando a `\\servidor\recurso`, y al mostrar el logo en el visor, al ver cómo queda el fondo o al exportar, Moviola
+preguntaba si ese archivo existía. En Windows esa sola pregunta ya presenta la sesión ante ese servidor. Diego pidió cerrarlo.
+
+- **Nadie le pregunta nada al sistema por esa ruta.** Todo lo que abre el archivo de un efecto (el exportador, el visor,
+  «Quitar el fondo», «Pegar a un objeto») llama antes a `efectos.aviso_de_red`, que mira el texto de la ruta y no toca el
+  disco. La animación ya lo hacía en `animaciones.leer`.
+- **Elegir un archivo de red no se puede**: «Moviola no abre archivos de una carpeta de red: copialo a esta PC.»
+- **El proyecto se abre igual**, a diferencia de lo que pasa con un video de red. Un logo de una carpeta de red sí se pudo
+  elegir hasta la 1.6, con «Usar el selector del sistema…», y rechazar el proyecto entero dejaría a esa persona sin poder
+  abrirlo ni para cambiar el logo. Se abre, el visor no muestra ese archivo, y exportar dice cuál es y que hay que copiarlo a
+  la PC y elegirlo de nuevo. Si se prefiere que no se abra, como con los videos, es sumar esos archivos a `revisar_datos`
+  (`motor/proyecto.py`).
+- **Para quien agregue un efecto con un archivo**, o un lugar nuevo que abra el de uno que ya existe: llamar a
+  `aviso_de_red` antes de preguntar nada por esa ruta. `prueba_auditoria_123` espía cada pregunta al sistema (si existe, qué
+  es, abrir, copiar) mientras se abre un proyecto así, se mira el visor y se exporta, y falla si alguna es por una ruta de red.
+- **Probado** en Linux, donde una ruta así es un nombre cualquiera y no conecta con nada: lo que se comprueba es que no se
+  pregunte. En Windows, con un servidor de verdad, no se probó.

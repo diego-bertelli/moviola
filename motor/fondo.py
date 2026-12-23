@@ -153,6 +153,9 @@ class Fondo:
             self._fija[:] = COLORES[self.tipo]
         elif self.tipo == "imagen":
             ruta = params.get("imagen") or ""
+            from motor import efectos as _efectos
+            if _efectos.aviso_de_red(ruta):                 # antes de preguntar si existe (ver efectos.aviso_de_red)
+                raise ErrorFondo(_efectos.aviso_de_red(ruta))
             if not ruta or not os.path.isfile(ruta):
                 raise ErrorFondo("Falta la imagen de fondo de «Quitar el fondo»: elegila en el efecto.")
             try:

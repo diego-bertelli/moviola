@@ -80,7 +80,7 @@ Las claves (keyframes) de un efecto, y las del volumen de un clip de audio, van 
 Lo que el diseño garantiza:
 
 - **Se valida entero antes de abrir:** tipos, rangos y cada valor que llega a FFmpeg, contra su lista. Un archivo dañado no cambia lo que está abierto.
-- **No acepta rutas de red** (`\\servidor\…`).
+- **No acepta rutas de red** (`\\servidor\…`) en los videos, audios y fotos: ese proyecto no se abre. En el archivo de un efecto (logo, LUT, imagen de fondo, animación) el proyecto se abre, pero ese archivo no se consulta ni se usa.
 - **Se escribe sin estados a medias:** primero a un temporal con el número de proceso, después se reemplaza. El guardado anterior queda como `.bak`.
 - **Se puede mudar:** `ruta_relativa` permite mover la carpeta entera a otro disco.
 - **Recuperación:** cada Moviola abierta escribe su `recuperacion-<proceso>.moviola` junto a los ajustes.
