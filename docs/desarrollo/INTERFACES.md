@@ -30,16 +30,16 @@ La página viaja con esta política: `default-src 'none'; script-src 'self'; sty
 
 ## La API
 
-Son 159 métodos. `app.API` hereda de nueve clases de `api/` y arma el diccionario que el servidor atiende: un método que no está ahí no existe para la página.
+Son 162 métodos. `app.API` hereda de nueve clases de `api/` y arma el diccionario que el servidor atiende: un método que no está ahí no existe para la página.
 
 | Clase | Archivo | Métodos | Ejemplos |
 | --- | --- | --- | --- |
 | `ProyectoAPI` | `api/proyecto.py` | 15 | `abrir`, `abrir_proyecto`, `guardar_proyecto`, `recientes`, `abrir_recuperacion`, `elegir_archivo` |
 | `EdicionAPI` | `api/edicion.py` | 11 | `agregar_audio`, `analizar_silencios`, `analizar_escenas`, `sincronizar_audio`, `ritmo_buscar`, `medir_volumen` |
-| Operaciones de edición | `api/base.py`, `motor/proyecto.py` | 56 | `editar_dividir`, `editar_borrar_rango`, `editar_mover_clip`, `editar_deshacer`, `editar_subtitulos_poner` |
+| Operaciones de edición | `api/base.py`, `motor/proyecto.py` | 58 | `editar_dividir`, `editar_borrar_rango`, `editar_mover_clip`, `editar_poner_encima`, `editar_capa_cambiar`, `editar_deshacer`, `editar_subtitulos_poner` |
 | `MediosAPI` | `api/medios.py` | 16 | `agregar_medio`, `elegir_medios`, `rutas_soltadas`, `fotos_iniciar`, `proxy_estado`, `cuadro_a_fotos` |
 | `ExportarAPI` | `api/exportar.py` | 11 | `exportar_opciones`, `exportar_iniciar`, `exportar_estado`, `lote_iniciar`, `mostrar_en_carpeta` |
-| `IAAPI` | `api/ia.py` | 19 | `transcribir_iniciar`, `traducir_iniciar`, `objeto_seguir_iniciar`, `caras_cuadro`, `fondo_cuadro`, `modelos_estado`, `modelo_bajar` |
+| `IAAPI` | `api/ia.py` | 20 | `transcribir_iniciar`, `traducir_iniciar`, `objeto_seguir_iniciar`, `objeto_pegar_capa`, `caras_cuadro`, `fondo_cuadro`, `modelos_estado`, `modelo_bajar` |
 | `DescargasAPI` | `api/descargas.py` | 5 | `descargar_iniciar`, `descargar_estado`, `descargar_cancelar` |
 | `SistemaAPI` | `api/sistema.py` | 10 | `acerca_de`, `gpu_estado`, `gpu_modo`, `idiomas`, `idioma_elegir`, `hay_modo_fotos` |
 | `SelectorAPI` | `api/selector.py` | 5 | `selector_esperar`, `selector_listar`, `selector_miniatura`, `selector_traer`, `selector_responder` |
@@ -49,20 +49,22 @@ Reglas que cumplen todos:
 
 - Devuelven un diccionario. Un error es `{"error": "texto para una persona"}`. Cancelar un cuadro de archivos es `{"cancelado": true}`.
 - Una operación de edición devuelve el proyecto ya cambiado. Los subtítulos y los objetos viajan solo si cambiaron.
-- Las 52 operaciones `editar_*` se arman de una lista (`OPERACIONES_EDICION`) y llaman al método del mismo nombre del proyecto, con el candado tomado.
+- El proyecto que vuelve trae, además de lo guardado, lo que la página necesita y no se guarda: en cada clip, `transicion_max` (cuánto admite una transición en su entrada; 0 si no se puede) y, en los clips de las pistas de video de arriba, `forma` (ancho / alto con que el exportador va a poner su imagen: con el giro del celular, los píxeles no cuadrados y los efectos que la cambian).
+- `efectos_catalogo` dice, además de los efectos, cómo es el «lugar en la imagen» de un video puesto encima (`capa`, con la misma forma que un efecto) y cuántas pistas de video se pueden armar en ese equipo (`pistas_de_video`: 3, o 2 en el teléfono). El tope lo hace cumplir `editar_poner_encima`, no la página.
+- Las 58 operaciones `editar_*` se arman de una lista (`OPERACIONES_EDICION`) y llaman al método del mismo nombre del proyecto, con el candado tomado.
 - Un trabajo largo tiene tres métodos: `…_iniciar`, `…_estado` y `…_cancelar`. La página consulta el estado hasta que dice `listo` o trae un error.
 - `exportar_iniciar`, `previa_iniciar` y `lote_iniciar` pueden contestar `{"animaciones": […]}` en vez de arrancar: son las animaciones Lottie del proyecto que todavía no están dibujadas al tamaño de esa salida (`cid`, `eid`, `huella`, `nombre`, `ancho`, `alto`, `cuadros`, `paso`, `fps`). La página dibuja cada cuadro, lo manda con `animacion_cuadro(huella, ancho, n, png en base64)` y vuelve a pedir lo mismo (`web/animacion.js`: `animIniciar`).
 - Los números que no son finitos (`NaN`, infinito) se rechazan al entrar y no se escriben al salir.
 
 ## El archivo de proyecto (`.moviola`)
 
-Es JSON, versión 1, 2 o 3. Guarda rutas y decisiones, nunca el contenido de los medios.
+Es JSON, versión 1, 2, 3 o 4. Guarda rutas y decisiones, nunca el contenido de los medios.
 
 | Clave | Qué guarda |
 | --- | --- |
-| `version` | `1`; `2` si alguna clave tiene curva; `3` si algún clip tiene el efecto «Animación encima» (ver abajo) |
+| `version` | `1`; `2` si alguna clave tiene curva; `3` si algún clip tiene el efecto «Animación encima»; `4` si hay un video encima de otro (ver abajo) |
 | `fuentes` | Por id: `ruta`, `ruta_relativa`, `tipo`, `duracion`, `ancho`, `alto`, `fps`, `vfr`, `rotacion`, `inicio`, `pistas_audio` |
-| `pistas` | Lista de pistas: `id`, `tipo`, `nombre`, `silenciada`, `clips` |
+| `pistas` | Lista de pistas: `id`, `tipo`, `nombre`, `silenciada`, `clips`. `V1` y `A1` son la pista principal y su sonido; `A2`, `A3`… los audios extra; `V2` y `V3`, las pistas de video de arriba |
 | `duracion` | Duración total, en segundos |
 | `salida` | Formato de salida, por ejemplo `{"formato": "original"}` |
 | `n` | Contadores de ids: `clip`, `grupo`, `fuente`, `efecto`, `sub`, `pal`, `objeto`. Al abrir se recalculan |
@@ -76,6 +78,8 @@ Las claves (keyframes) de un efecto, y las del volumen de un clip de audio, van 
 **La versión 2 es la 1 más ese tercer dato, y nada más.** Un proyecto se guarda como 2 solo si alguna clave tiene curva: todo lo demás sigue siendo 1 y lo abre un Moviola anterior. A un 2, un Moviola anterior le contesta «es de otra versión del programa» en lugar de abrirlo y perder las curvas sin avisar. Si a un proyecto se le sacan todas las curvas, vuelve a guardarse como 1.
 
 **La versión 3 es la 2 más el efecto `animacion`** (una animación Lottie encima del video), con la misma regla: se guarda como 3 solo el proyecto que lo usa. El efecto guarda la ruta del `.json` y sus ajustes (lugar, tamaño, opacidad, tramo, «repetir»); los cuadros ya dibujados no van en el proyecto, quedan en la caché (`motor/animaciones.py`).
+
+**La versión 4 es la 3 más las pistas de video de arriba** (`V2` y `V3`: un video encima de otro), con la misma regla: se guarda como 4 solo el proyecto que tiene un clip en una de esas pistas, o un «Quitar el fondo verde o azul» que pone atrás «El video de abajo». Un clip de `V2` o `V3` lleva además `capa`, su lugar en la imagen: `{"params": {"modo": "completa" o "recuadro", "posicion", "x", "y", "tamano", "opacidad", "margen"}, "claves": {…}}`, con las claves como las de un efecto (se animan `x`, `y`, `tamano` y `opacidad`). Esos clips son sueltos (no tienen que empezar donde termina el anterior), no llevan transición, y su audio enlazado va en una pista de audio extra con el mismo `grupo`. La película dura hasta donde llegue el último clip de video, de la pista que sea. A un 4, una Moviola anterior le contesta «es de otra versión del programa».
 
 Lo que el diseño garantiza:
 

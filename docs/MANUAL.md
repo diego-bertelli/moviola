@@ -25,6 +25,7 @@ primera vez que aparece, y al final hay un [glosario](#palabras-raras-explicadas
 4. [Moverse por el video](#4-moverse-por-el-video)
 5. [Cortar y ordenar](#5-cortar-y-ordenar)
 6. [Sumar videos, fotos, música y voces](#6-sumar-videos-fotos-música-y-voces)
+   - [Poner un video encima de otro](#poner-un-video-encima-de-otro)
 7. [Sacar los silencios de una vez](#7-sacar-los-silencios-de-una-vez)
 8. [Encontrar escenas y armar capítulos para YouTube](#8-encontrar-escenas-y-armar-capítulos-para-youtube)
 
@@ -282,6 +283,10 @@ quedarte solo con ese tramo y tirar el resto, usá **Recortar**. **Sacar marcas*
 **Editar la imagen y el sonido por separado:** **Separar audio** (en la pestaña **Clip**) despega el sonido del video, para cortar
 uno sin el otro.
 
+**Si hay un video puesto encima** ([capítulo 6](#poner-un-video-encima-de-otro)): **Dividir** corta todo lo que cruza la línea
+roja, también lo de arriba. Al borrar un clip o un tramo se va también lo que tenía encima, y al cambiar un clip de lugar, lo que
+tiene encima viaja con él.
+
 **Deshacer y rehacer:** **Ctrl + Z** y **Ctrl + Y**. Funciona con todo, incluso con los cortes en grupo.
 
 ---
@@ -292,7 +297,8 @@ Si ya sabés todo lo que va a llevar, **Crear un proyecto** lo arma de una sola 
 
 **Sumar videos o fotos:** en la pestaña **Archivos**, **Agregar videos o fotos…**, o arrastrá los archivos a ese panel. Cada foto
 entra como un clip de unos segundos que podés alargar. Cada archivo aparece con sus botones **Al final** (lo pone al final del
-montaje) o **En el cursor** (lo mete donde está la línea roja).
+montaje), **En el cursor** (lo mete donde está la línea roja) y **Poner encima** (lo pone sobre lo que ya hay, sin correr nada:
+ver [Poner un video encima de otro](#poner-un-video-encima-de-otro)).
 
 **Sumar música o una voz:** con **Agregar audio…**, en la misma pestaña. El audio va a una pista nueva (A2, A3…) desde el cursor, y
 lo podés arrastrar adonde quieras.
@@ -333,6 +339,54 @@ para cortar. Anda mejor con música de pulso marcado; si no encuentra un ritmo c
 en clips de entre 5 segundos y 20 minutos.
 
 **Medir el volumen del proyecto** (en la pestaña **Clip**) te dice qué tan fuerte va a sonar el video exportado.
+
+### Poner un video encima de otro
+
+Sirve para mostrar dos cosas a la vez: tu cara en una esquina mientras se ve otra cosa, un detalle sobre la toma general, o un
+video que tapa a otro un rato sin cortar lo de abajo.
+
+1. Sumá el video al panel **Archivos**, como siempre.
+2. Llevá la línea roja adonde tiene que aparecer y tocá **Poner encima** en ese archivo.
+
+El video va a un carril nuevo, **Video 2**, arriba de la película, y queda elegido. A diferencia de **En el cursor**, no corre
+nada: lo de abajo sigue igual y, mientras dura el de arriba, lo tapa. Entra con su sonido, que va en una pista de audio aparte
+(A2, A3…) y se suma al de abajo: si no lo querés, bajale el volumen o silenciá esa pista.
+
+**En un recuadro.** Con ese clip elegido, la pestaña **Clip** muestra **Lugar en la imagen**. En **Cómo se ve** elegí
+**En un recuadro**: el video se achica y lo de abajo se ve alrededor.
+
+- **Posición**: las esquinas, los bordes o el centro. O **arrastrá el recuadro en el visor** y soltalo donde quieras.
+- **Tamaño**: cuánto ocupa, como porcentaje del ancho de la imagen. **Margen**: cuánto se separa del borde.
+- **Opacidad**: bajala para que se transparente lo de abajo. También sirve a pantalla completa.
+
+**Que se mueva, crezca o aparezca de a poco.** El lugar, el tamaño y la opacidad se animan con claves
+([capítulo 13](#13-hacer-que-un-ajuste-cambie-con-el-tiempo)): por ejemplo, un recuadro que arranca chico en una esquina y crece
+hasta ocupar toda la imagen. Con el lugar animado, arrastrar el recuadro en el visor pone una clave ahí. Los **fundidos** de ese
+clip lo hacen aparecer y desaparecer dejando ver lo de abajo (no van a negro).
+
+**Que siga a algo del video de abajo.** En **Pegar a un objeto**, tocá **Marcar uno en el visor…** y hacé clic sobre la persona o
+la cosa que se mueve en el video de abajo. Moviola la sigue y mueve el recuadro con ella. Si ese objeto ya estaba marcado, elegilo
+en la lista y tocá **Pegar**. Quedan claves de lugar, que podés retocar una por una.
+
+**Moverlo y cortarlo.** Es un clip suelto, como la música: arrastralo para cambiarlo de momento, o tirá de sus bordes para acortarlo
+o alargarlo, y nada de eso corre lo demás. Cambiarle la velocidad tampoco. **Borrar** lo saca sin dejar hueco que cerrar. Entre dos
+clips de arriba no hay transiciones: se usan los fundidos.
+
+**Un tercero.** Si ponés otro video encima donde ya hay uno, va a **Video 3**, que tapa a **Video 2**. Con **▲ Subir de pista** y
+**▼ Bajar de pista** (pestaña **Clip**), o arrastrando el clip de un carril al otro, elegís cuál queda adelante. Son tres pistas de
+video como mucho: la principal y dos encima. En el teléfono, la principal y una
+([capítulo 25](#25-moviola-en-el-teléfono-android)).
+
+**Si lo de arriba sigue después de que termina lo de abajo**, la película se alarga y esa parte sale sobre negro.
+
+**Pantalla verde.** Si el video de arriba se grabó delante de un fondo verde o azul, ponele el efecto **Quitar el fondo verde o
+azul** y, en **Poner atrás**, elegí **El video de abajo**: donde estaba el color se ve lo que hay debajo.
+
+El visor muestra el video de arriba como es el archivo. Sus efectos (el color, un recorte, el fondo quitado) y el encuadre final se
+ven con **Vista previa** (tecla **P**) y al exportar.
+
+**Un proyecto con un video encima de otro no se abre en Moviola 1.7 o anterior** (avisa que es de otra versión). Los demás se
+siguen abriendo.
 
 ---
 
@@ -498,7 +552,8 @@ El proyecto guarda dónde está el `.json`, no la animación: si lo movés o lo 
 **Un proyecto con una animación no se abre en Moviola 1.6 o anterior** (avisa que es de otra versión).
 
 **Otro fondo con pantalla verde:** **Quitar el fondo verde o azul** vuelve transparente un fondo de color liso y pone otro detrás
-(un color o una imagen). Esta técnica se llama **chroma key**. Para quitar el fondo **sin** pantalla verde, ver el
+(un color, una imagen o, si el clip está [puesto encima de otro](#poner-un-video-encima-de-otro), el video de abajo). Esta técnica se
+llama **chroma key**. Para quitar el fondo **sin** pantalla verde, ver el
 [capítulo 14](#14-tapar-caras-u-objetos-y-cambiar-el-fondo).
 
 ---
@@ -506,8 +561,9 @@ El proyecto guarda dónde está el `.json`, no la animación: si lo movés o lo 
 ## 13. Hacer que un ajuste cambie con el tiempo
 
 Algunos ajustes se pueden **animar**: que el logo cruce la pantalla, que la imagen se aclare de a poco, que la música baje en un
-momento justo. Se animan el lugar, el tamaño y la opacidad del logo; el brillo, el contraste y la saturación; y el volumen de los
-clips de audio.
+momento justo. Se animan el lugar, el tamaño y la opacidad del logo y de un
+[video puesto encima de otro](#poner-un-video-encima-de-otro); el brillo, el contraste y la saturación; y el volumen de los clips de
+audio.
 
 Debajo de cada ajuste animable aparecen los botones **◀ ◆ ▶**:
 
@@ -617,6 +673,10 @@ transición se arma con un poquito de imagen que sobra a cada lado del corte, as
   - **Inventar cuadros con IA (mejor, lento)**: el más prolijo, sobre todo en movimientos rápidos.
 - **Al revés**: reproduce el clip de atrás para adelante.
 - **Repetir este clip**: lo copia varias veces seguidas.
+
+En un clip de la película principal, cambiar la velocidad o repetirlo corre todo lo que sigue. En un clip suelto (la música, un
+[video puesto encima](#poner-un-video-encima-de-otro)) cambia de largo en su lugar y lo demás no se mueve; si al alargarse pisa al
+que le sigue en su pista, Moviola avisa y no lo hace.
 
 ---
 
@@ -834,6 +894,10 @@ en *Ajustes → Aplicaciones → Moviola → Permisos*.
   en *Documentos/Moviola*).
 - Desde la galería o un gestor de archivos, **Compartir** o **Abrir con** → Moviola abre ese video, audio o foto.
 - En la línea de tiempo, **dos dedos** acercan y alejan (además de los botones − y +).
+- [Un video encima de otro](#poner-un-video-encima-de-otro): en el teléfono se arma **una** pista encima de la principal, no dos.
+  Un proyecto hecho en la computadora con dos pistas encima se abre, se edita y se exporta igual; mientras se reproduce, en el
+  visor se mueve solo la de más arriba (la otra se ve quieta). Para pasar un clip de una pista de arriba a la otra están los
+  botones **▲ Subir de pista** y **▼ Bajar de pista**.
 - Para ver lo que exportaste, tocá **Ver**: se abre con el reproductor o visor que tengas. También aparece en la galería.
 - Las fotos **HEIC** y **RAW** las decodifica el propio teléfono (hace falta Android 9 o más nuevo). De RAW abre DNG y los
   formatos que ese teléfono entienda, con el revelado del teléfono. Las HEIC no conservan los datos de la cámara (fecha, modelo).
@@ -945,7 +1009,7 @@ detalles: si nos lo mandás, nos ayuda a arreglarlo.
 | Palabra | Qué quiere decir |
 |---|---|
 | **Clip** | Un pedazo de video o de audio en la línea de tiempo |
-| **Pista** | Una fila de la línea de tiempo (V1 = video, A1 = su sonido, A2… = audios extra) |
+| **Pista** | Una fila de la línea de tiempo (V1 = video, A1 = su sonido, A2… = audios extra; Video 2 y Video 3 = videos puestos encima) |
 | **Cuadro / frame / fps** | Cada foto del video / cuántas fotos por segundo |
 | **Clave / keyframe** | Un valor fijado en un momento; entre dos claves, el ajuste cambia de a poco |
 | **Códec** | La forma en que se comprime el video o el audio (H.264, H.265, AV1, AAC, MP3…) |

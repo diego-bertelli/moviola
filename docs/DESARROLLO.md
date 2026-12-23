@@ -169,6 +169,7 @@ motor/gpu.py        deteccion REAL de aceleracion por GPU y politica CPU / GPU /
 motor/audio.py      picos del waveform
 web/edicion.js      la edicion en la interfaz: clips en los carriles, herramientas, inspector, vista previa
 web/exportar.js     el dialogo Exportar: formato, encuadre, destino, progreso, cancelar, resultado
+web/capas.js        un video encima de otro: lo que se ve de las pistas de arriba en el visor y el panel «Lugar en la imagen»
 motor/tiras.py      tira de miniaturas de la timeline
 motor/servidor.py   servidor HTTP local con token: interfaz, API, cuadros y medio (Range)
 web/                interfaz: HTML, CSS y JS a mano, sin frameworks (la unica biblioteca de terceros es lottie-web,
@@ -212,6 +213,7 @@ Para aislarse usan dos variables de entorno: `EDITOR_AJUSTES` (otro archivo de a
 | `prueba_pistas.py` | un video encima de otro, en el modelo: «Poner encima», el tope de pistas, la versión 4, cortes por tiempo, lo suelto no empuja, viaja con el clip principal, el lugar en la imagen con claves y pegado a un objeto, lo que el proyecto rechaza y 300 secuencias al azar |
 | `prueba_pistas_exportar.py` | un video encima de otro, **exportado y medido cuadro por cuadro**: el reloj común, el recuadro, el orden de las pistas, opacidad y fundidos, claves de lugar y de tamaño, el recuadro pegado a un objeto, las islas, lo de arriba después del final, transiciones y velocidad, la pantalla verde sobre el video de abajo, sonido, subtítulos, GIF, vista previa y medidores |
 | `prueba_pistas_api.py` | lo mismo por HTTP: lo que la página va a pedir, el tope de pistas que pone la API (dos en el teléfono), pegar el recuadro a un objeto, exportar, y pedidos mal armados |
+| `prueba_pistas_app.py` | lo mismo **en la ventana**: «Poner encima», los carriles «Video 2» y «Video 3», la capa en el visor comparada con la cuenta del motor, arrastrar el recuadro (y sus claves), mover, recortar y cambiar de carril, el tramo negro en pausa y reproduciendo, tres pistas, el teléfono (una capa en movimiento, sin tercera pista), «Pegar a un objeto», borrar y deshacer |
 | `prueba_ritmo.py` | buscar el ritmo de una música (`motor/ritmo.py`) con temas de pulso conocido (`musica_de_prueba.py`): acierto, corrimiento, tempo que cambia, lo que no tiene pulso; las marcas en el proyecto (poner, deshacer, «Doble», «Mitad», a mano, guardar, abrir un archivo con marcas rotas) y por la API, con FFmpeg de verdad |
 | `prueba_ritmo_app.py` | el ritmo en la **ventana real**: el panel, «Buscar el ritmo», las marcas dibujadas y raleadas con el zoom, el imán y el cursor pegándose a ellas, la tecla M y un audio sin pulso |
 | `prueba_animacion.py` | el efecto «Animación encima» sin ventana (Pillow hace de página): qué se dibuja para cada tamaño, recibir los cuadros y todo lo que se rechaza, las series guardadas y su limpieza, el proyecto (formato 3), **lo exportado medido cuadro por cuadro** (repetir, una sola vez, un tramo, otros cuadros por segundo, salteando cuadros, claves, transición, vista previa, GIF), la API y la biblioteca que va adentro (SHA-256 y licencia) |
@@ -469,7 +471,8 @@ pantalla completa o en un recuadro, con lugar, tamaño y opacidad que se animan 
 (`motor/efectos.CAPA`) pero no está en el catálogo. La grilla de cuadros la da `V1`: un clip de arriba se corta en el
 instante exacto, sin llevarlo a un cuadro suyo. Al reordenar un clip principal, los de arriba que empiezan sobre él
 viajan con él. Tope: tres pistas de video (el teléfono deja armar dos; lo decide la API). Lo prueban
-`pruebas/prueba_pistas.py` (el modelo) y `pruebas/prueba_pistas_api.py` (por HTTP).
+`pruebas/prueba_pistas.py` (el modelo), `pruebas/prueba_pistas_api.py` (por HTTP) y `pruebas/prueba_pistas_app.py` (en la
+ventana).
 
 El archivo de proyecto se guarda con la versión más baja que alcance: 2 si alguna clave tiene curva, 3 si usa una
 animación, 4 si tiene un video encima de otro. Así un proyecto que no usa lo nuevo lo sigue abriendo una Moviola anterior.
@@ -692,6 +695,30 @@ respuesta, incluso la de un error, trae el proyecto completo (`prueba_edicion_ap
 audio se aplican al `<video>`; los audios extra suenan con elementos `<audio>` sincronizados al empezar. Es aproximado
 (sobre todo el volumen por encima de 100 %, que el navegador no amplifica): **el resultado exportado es el exacto**.
 Las curvas de fundido de la vista previa son una aproximación de las de ffmpeg.
+
+**Un video encima de otro** (`web/capas.js`, y lo que le toca a `edicion.js`, `linea-tiempo.js`, `medios.js` y `app.js`).
+
+- *Los carriles.* `#arriba`, encima de la película: un `.pista-arriba` por pista que tenga algo, «Video 3» arriba. Los
+  bloques son los mismos de `V1` (`bloqueDeClip`). Un clip de arriba se arrastra como la música (`mover_clip`, con la
+  pista de destino si se lo suelta sobre otro carril); sus bordes se recortan como los de cualquiera.
+- *El tramo negro.* Si lo de arriba sigue después del final de `V1`, `reconstruirLinea()` suma a las tablas cuadros que
+  no salen de ningún archivo (`L.tN[k] === -1`, `esCuadroNegro(k)`) y a `S.segs` un tramo `negro`. En pausa el visor pinta
+  una imagen negra con la forma de la que venía mostrando. Al reproducir, cuando la principal termina, el reloj pasa del
+  `<video>` al del sistema (`entrarAlNegro`, `S.negro`, `tiempoDeReproduccion()`): **cualquier código nuevo que necesite
+  «por dónde va la reproducción» tiene que usar `tiempoDeReproduccion()`**, no `el.capaVideo.currentTime`.
+- *El visor.* `#capas-visor`, encima de la imagen y de su fundido, debajo de los subtítulos. Por pista de arriba, una caja
+  con una imagen (en pausa) y un `<video>` mudo (reproduciendo). Dónde va la caja sale de la misma cuenta que usa el
+  exportador (`fraccionCapa`, `clavesCapa`: son `fraccion_capa` y `claves_capa` de `motor/efectos.py`, repetidas en
+  JavaScript; si cambia una, cambia la otra, y `prueba_pistas_app` compara el visor con los números del motor). La forma
+  del recuadro viene en el proyecto (`forma`, la calcula `api/proyecto.py` con `_dims_del_clip` del exportador).
+- *El panel.* La sección «Lugar en la imagen» se arma con lo que manda `efectos_catalogo()` en `capa`, igual que la
+  tarjeta de un efecto, y sus claves van con `"capa"` donde iría el id del efecto. `capas.js` no conoce ningún ajuste.
+- *En el teléfono.* El tope de pistas viene en `pistas_de_video`; con 2, mientras se reproduce se mueve una sola capa.
+  No se cambia de carril arrastrando: están los botones del panel.
+- *El alto.* Cada carril le saca alto al visor. En el modo de columnas y con mouse, el medio de la ventana tiene un piso
+  (`estilo.css`, «que los carriles no dejen al visor sin lugar») y `#lt-desplazador` se desplaza también hacia abajo. Lo
+  que se agregue a los carriles mientras hay algo agarrado con el mouse tiene que cuidar que ese carril no cambie de
+  altura (ver `mostrarCarrilesDestino` en `linea-tiempo.js`). Lo mide `prueba_adaptable_app` (parte 2b).
 
 Un bug real que se vio con los ojos y no con las pruebas: una clase CSS nueva (`.marca`) **pisó la del logo**
 (`.marca`) y tapaba el borde izquierdo de toda la página. Se renombró `.marca-corte` y la prueba ahora verifica que el

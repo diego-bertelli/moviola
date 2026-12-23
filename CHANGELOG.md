@@ -5,6 +5,17 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 ## [Sin publicar]
 
 ### Agregado
+- **Un video encima de otro.** «Poner encima» (panel Archivos) pone un video sobre lo que hay en la línea roja, en una pista nueva
+  («Video 2»; si ahí ya hay otro, «Video 3»), sin correr nada: mientras dura, tapa lo de abajo. En la pestaña Clip, «Lugar en la
+  imagen» lo deja **en un recuadro** (la cara en una esquina, un detalle sobre la toma general), en una de las nueve posiciones o
+  arrastrándolo en el visor, con tamaño, margen y opacidad. El lugar, el tamaño y la opacidad se animan con claves, y con «Pegar a
+  un objeto» el recuadro sigue a algo que se mueve en el video de abajo. Entra con su sonido, que se suma al de abajo. Es un clip
+  suelto, como la música: se mueve, se recorta y cambia de velocidad sin correr lo demás, y lleva fundidos que dejan ver lo de
+  abajo. Si se graba delante de un fondo verde o azul, «Quitar el fondo verde o azul» ofrece poner atrás «El video de abajo». Si
+  lo de arriba sigue después del final de la pista principal, la película se alarga y esa parte sale sobre negro. Son tres pistas
+  de video como mucho (la principal y dos encima); en el teléfono se arma una encima, y un proyecto con dos se abre, se edita y se
+  exporta igual. Se ve en el visor mientras se edita y sale igual al exportar, en la vista previa y en un GIF. **Un proyecto con
+  un video encima de otro no se abre en Moviola 1.7 o anterior**; los demás se siguen abriendo.
 - **Animación encima: stickers y carteles que se mueven (Lottie).** Un efecto nuevo pone sobre el video una animación Lottie (`.json`):
   se elige el archivo y se ubica como el logo (las nueve posiciones o arrastrándola en el visor), con tamaño, opacidad, tramo en que
   aparece y claves. Con «Pegar a un objeto» sigue a algo que se mueve en el video, también como el logo. «Repetir mientras se ve» la
@@ -22,11 +33,18 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   el proyecto igual, sin mostrarlas. El análisis es código propio (numpy), sin modelos ni descargas; busca en clips de 5 segundos a 20 minutos.
 
 ### Cambiado
+- **Con muchos carriles en una pantalla baja, el visor ya no se queda sin lugar.** La línea de tiempo crece con cada pista (la
+  música, otra voz, un video encima) y el visor se quedaba con lo que sobraba: con seis carriles, en la ventana con que Moviola se
+  abre en una portátil de 1366 × 768, le quedaban unos 50 píxeles de alto. Ahora el visor tiene un piso (unos 140 en esa
+  pantalla) y, si los carriles no entran en lo que queda, se desplazan hacia abajo dentro de su panel. Con pocos carriles o una
+  pantalla más grande no cambia nada; en el teléfono y en pantallas táctiles tampoco.
 - **Cambiar la velocidad de la música, o repetirla, ya no corre el resto de la línea de tiempo.** Antes, hacerle eso a un clip de
   una pista de audio extra corría todo lo que venía después, en todas las pistas, y dejaba un hueco en el video. Ahora la música
   cambia de largo en su lugar; si al alargarse pisa al clip que le sigue en su pista, Moviola avisa y no lo hace.
 
 ### Corregido
+- **Una música (o cualquier audio extra) a otra velocidad se escucha a esa velocidad mientras se edita.** Antes, al reproducir en
+  el visor sonaba a velocidad normal, corrida respecto de lo que salía al exportar. El archivo exportado siempre estuvo bien.
 - **Seguridad: el archivo de un efecto en una carpeta de red ya no se consulta.** Un proyecto ajeno podía traer el logo, la LUT o la
   imagen de fondo de un efecto apuntando a una carpeta de red (`\\servidor\recurso`). Al mostrar el logo en el visor, al ver cómo queda
   «Quitar el fondo» o al exportar, Moviola preguntaba si ese archivo existía, y en Windows esa sola pregunta ya presenta la sesión ante
@@ -39,12 +57,12 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   cada cosa. El español rioplatense no cambia.
 
 ### Cambios internos
-- **El motor ya sabe poner un video encima de otro** (para la 2.0; todavía no se puede usar desde la ventana). El proyecto admite
-  dos pistas de video más (`V2` y `V3`), el exportador las compone y la API las ofrece: a pantalla completa o en un recuadro, con
-  opacidad, fundidos hacia transparente, claves de lugar, tamaño y opacidad, y la pantalla verde sobre el video de abajo. Un
-  proyecto de una sola pista se exporta exactamente igual que antes. Tres pruebas nuevas (`prueba_pistas`, `prueba_pistas_exportar`
-  y `prueba_pistas_api`) lo miden en el archivo exportado, cuadro por cuadro, y los proyectos de referencia suman el primero del
-  formato 4 (`dos-pistas`).
+- **Un video encima de otro, por dentro.** El proyecto admite dos pistas de video más (`V2` y `V3`), el exportador las compone y
+  la API las ofrece. Un proyecto de una sola pista se exporta exactamente igual que antes. Cuatro pruebas nuevas (`prueba_pistas`,
+  `prueba_pistas_exportar`, `prueba_pistas_api` y `prueba_pistas_app`) lo miden en el modelo, en el archivo exportado cuadro por
+  cuadro, por la API y en la ventana, y los proyectos de referencia suman el primero del formato 4 (`dos-pistas`). En la página,
+  la línea de tiempo puede seguir después del final de la pista principal (el «tramo negro»), y lo de las pistas de arriba se ve
+  en el visor en capas aparte (`web/capas.js`).
 - El `.deb` lleva adentro la fecha del último commit en lugar de la hora en que se arma: armado dos veces desde el mismo commit sale
   idéntico. `python construir_deb.py --comprobar archivo.deb` compara un paquete ya armado (el publicado) con el código, archivo por archivo.
 

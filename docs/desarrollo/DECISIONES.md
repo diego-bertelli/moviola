@@ -884,3 +884,48 @@ Cómo quedó hecho el motor (modelo, exportador y API; la página va aparte), y 
   (`caras_cuadro`, `fondo_cuadro`) se puede pedir ese clip solo.
 - **Probado en Linux** (FFmpeg 6.1.1). `pruebas/prueba_capas_ffmpeg.py` existe para saber, antes que nada, si el FFmpeg
   de Windows y el del teléfono se portan igual con estos filtros.
+
+### La página (los carriles, el visor y el panel)
+
+- **Los carriles de arriba van encima de la película**, el de «Video 3» arriba de todo: como se ven en la imagen. Solo
+  aparecen los que tienen algo; mientras se arrastra un clip de arriba se muestran, vacíos, los que se pueden crear.
+- **«Poner encima» está en el panel Archivos**, al lado de «Al final» y «En el cursor». No hay un menú de pistas ni
+  pistas vacías para administrar: la pista aparece cuando hace falta y se va cuando queda vacía.
+- **El tramo negro.** La línea de tiempo de la página es una tabla de cuadros de la pista principal. Si lo de arriba sigue
+  después, la tabla se alarga con cuadros «de reloj» que no salen de ningún archivo (`tN = -1`), uno cada `1/fps`, y la
+  lista de tramos de reproducción suma uno al final marcado `negro`. Ahí el reloj de la reproducción deja de ser el
+  `<video>` de la principal (no tiene nada que mostrar) y pasa a ser el del sistema (`S.negro`). Es un solo tramo y va al
+  final, porque la principal no tiene huecos; si quedó vacía, es toda la película.
+- **Las capas del visor son elementos aparte**, no un lienzo compuesto: en pausa, una imagen por pista (el cuadro que
+  toca, pedido al motor igual que el de la principal); reproduciendo, un `<video>` mudo por pista que se mantiene en
+  hora (se lo vuelve a llevar si se corre más de tres décimas). Su sonido no sale de ahí: sale del audio enlazado, por el
+  mismo camino que la música. Así no hubo que tocar la reproducción de la principal.
+- **En el teléfono, mientras se reproduce, se mueve una sola capa** (la de más arriba, que es la que tapa); la otra
+  muestra una imagen quieta que se renueva. Dos decodificadores de video a la vez más el de la principal es lo que un
+  teléfono mediano no aguanta. Lo decide el mismo dato del motor que pone el tope de pistas (`pistas_de_video`).
+- **La forma del recuadro la dice el motor** (`forma`, en cada clip de arriba del proyecto que vuelve), con la cuenta del
+  exportador sobre el mismo sondeo del archivo: el giro del celular, los píxeles no cuadrados y los efectos que cambian
+  la forma (rotar, recortar los bordes). La página no la deduce de las medidas guardadas en el proyecto, que no traen
+  los píxeles no cuadrados.
+- **El visor muestra el archivo, no el resultado.** Como con la pista principal, los efectos de un clip de arriba y el
+  encuadre final no se ven en el visor: se ven en «Vista previa» y al exportar. El recuadro (lugar, tamaño, opacidad,
+  fundidos, claves) sí se ve en su lugar.
+- **Cambiar de carril: arrastrando en la computadora, con botones en cualquier lado.** Con el dedo, arrastrar hacia
+  arriba o abajo es recorrer la página: en pantallas táctiles el clip se mueve solo en el tiempo, y para pasarlo de pista
+  están «Subir de pista» y «Bajar de pista».
+- **El sonido de un clip suelto a otra velocidad se escucha a esa velocidad.** Antes la vista previa lo hacía sonar a
+  velocidad normal (se oía corrido respecto de lo exportado).
+- **El visor tiene un piso.** La línea de tiempo mide lo que miden sus carriles, y el visor se queda con el resto: con dos
+  videos encima (seis carriles), en la ventana con que se abre en una portátil de 1366 × 768 le quedaban 52 píxeles de
+  alto, y en una de 1024 × 600, 28 (medido; con el piso son 138 y 119). En el modo de columnas
+  y con mouse, el medio de la ventana (el visor y los botones de reproducción) no baja de 250 píxeles (190 en la ventana
+  ancha pero baja), y los carriles que no entran se desplazan hacia abajo dentro de su panel. Con el dedo no se hace:
+  ahí los carriles no se pueden desplazar (hace falta `touch-action: none` para arrastrar clips) y quedarían carriles a
+  los que no se llega; en el teléfono, además, la página entera ya se desplaza. La regla y la cabeza del cursor se van
+  con los carriles al desplazar: es el precio de no tocar cómo se dibujan. Con la rueda se desplazan si el zoom está
+  «Ajustado»; con zoom, la rueda sigue moviendo la línea de tiempo hacia los costados y queda la barra.
+- **El carril que se arrastra no se mueve de abajo del puntero.** Al empezar a arrastrar un clip de arriba aparecen,
+  vacíos, los carriles que se pueden crear, y van ARRIBA. Si los carriles están desplazándose dentro de su panel, eso
+  empuja a los demás hacia abajo y el puntero queda sobre otro carril: el clip cambiaba de pista solo (lo encontró
+  `prueba_pistas_app` con el puntero en coordenadas fijas). Al empezar el arrastre se anota a qué altura de la pantalla
+  estaba el carril, y cada vez que se arman los carriles vacíos se desplaza el panel para dejarlo ahí.
