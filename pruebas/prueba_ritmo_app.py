@@ -34,6 +34,7 @@ if os.name != "nt":
 import app  # noqa: E402
 import musica_de_prueba as mus  # noqa: E402
 import prueba_exportar as ex  # noqa: E402
+from ventana_css import poner  # noqa: E402
 from prueba_linea_tiempo_app import AYUDAS, arrastrar, clips, punto  # noqa: E402
 
 TMP = tempfile.mkdtemp(prefix="prueba-ritmo-app-cache-")
@@ -89,6 +90,7 @@ def correr(w, fuentes):
 def _correr(w, fuentes):
     src, musica, tono, verdad = fuentes
     time.sleep(3)
+    poner(w, 1400, 950)      # con la pantalla al 125 %, la ventana pedida da una página más angosta y las cuentas en píxeles cambian
     w.evaluate_js("pedirAbrir(%s)" % json.dumps(src))
     ok(esperar(w, "S.proy && S.ruta && document.getElementById('cargando').hidden", 30), "se abre el video (24 s)")
     w.evaluate_js(AYUDAS)
@@ -231,7 +233,7 @@ def _correr(w, fuentes):
     time.sleep(0.4)
     w.evaluate_js("document.getElementById('lt-mas').click()")
     time.sleep(0.8)
-    ok(js(w, DIBUJADAS) == total, "y al acercar con el zoom (2,25 veces) vuelven a dibujarse todas", str(js(w, DIBUJADAS)))
+    ok(esperar(w, "(%s) === %d" % (DIBUJADAS, total), 10), "y al acercar con el zoom (2,25 veces) vuelven a dibujarse todas", str(js(w, DIBUJADAS)))
     w.evaluate_js("document.getElementById('lt-ajustar').click()")
     for _ in range(3):
         w.evaluate_js("operar('deshacer', [])")
