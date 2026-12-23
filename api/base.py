@@ -173,6 +173,10 @@ try:
     from motor import sincronizar as sincro_mod
 except ImportError:                       # sin numpy: la sincronizacion por el sonido no esta
     sincro_mod = None
+try:
+    from motor import ritmo as ritmo_mod
+except ImportError:                       # sin numpy: no se puede buscar el ritmo de la musica
+    ritmo_mod = None
 def _opcional(modulo):
     """Una parte del motor sin la que Moviola igual abre: si no carga (falta una biblioteca, un error), queda en None, se anota
     en el registro y la función que la usa avisa que no está."""
@@ -282,7 +286,8 @@ OPERACIONES_EDICION = ('dividir', 'borrar_rango', 'borrar_rangos', 'borrar_grupo
                        'insertar_fuente', 'mover_grupo', 'subtitulos_poner', 'subtitulo_agregar', 'subtitulo_cambiar', 'subtitulo_quitar', 'subtitulos_borrar', 'subtitulos_traducidos',
                        'subtitulos_estilo', 'subtitulos_al_dia', 'dividir_varios', 'palabras_borrar', 'palabras_acortar_pausas', 'palabra_cambiar', 'recortar_borde',
                        'clave_poner', 'claves_poner', 'clave_quitar', 'clave_mover', 'clave_curva', 'claves_borrar',
-                       'objeto_poner', 'objeto_nombre', 'objeto_quitar', 'deshacer', 'rehacer')
+                       'objeto_poner', 'objeto_nombre', 'objeto_quitar',
+                       'ritmo_quitar', 'ritmo_doble', 'ritmo_mitad', 'ritmo_marca', 'deshacer', 'rehacer')
 
 # Lo que el elemento <audio>/<video> del WebView puede reproducir sin convertir.
 _AUDIO_WEB_EXT = {'.mp3', '.m4a', '.aac', '.wav', '.ogg', '.oga', '.opus', '.flac'}

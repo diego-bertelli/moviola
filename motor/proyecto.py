@@ -40,8 +40,8 @@ ACCIONES_TRAMO = ("silencio", "ganancia", "fundido_entrada", "fundido_salida", "
 TOL = 1e-4            # dos tiempos que difieren menos que esto son "el mismo"
 HISTORIAL_MAX = 200
 HISTORIAL_BYTES = 300 * 1024 * 1024      # además de los 200 pasos: si el historial ocupa más que esto, se borran los pasos más viejos
-PARTES_HISTORIAL = ("pistas", "subtitulos", "objetos")      # las que pueden ser grandes: se copian solo si cambiaron
-PARTES_PARCIALES = ("subtitulos", "objetos")      # las que una edicion devuelve a la pagina solo si cambiaron (ver versiones)
+PARTES_HISTORIAL = ("pistas", "subtitulos", "objetos", "ritmo")      # las que pueden ser grandes: se copian solo si cambiaron
+PARTES_PARCIALES = ("subtitulos", "objetos", "ritmo")      # las que una edicion devuelve a la pagina solo si cambiaron (ver versiones)
 _VERSIONES = itertools.count(1)                   # unico en todo el programa: dos proyectos nunca comparten un numero
 DURACION_TRANSICION_MAX = 3.0
 VELOCIDAD = (0.25, 4.0)            # de un cuarto a cuatro veces la velocidad original
@@ -49,6 +49,10 @@ VECES_REPETIR = (2, 20)
 REDUCCION_DUCKING = (3, 24)        # dB que baja una pista de musica cuando habla el audio del video
 CURVAS = ("tri", "qsin", "hsin", "log", "exp", "par", "cub", "squ")
 COLORES_FUNDIDO = ("negro", "blanco")
+RITMO_MARCAS_MAX = 20000           # marcas de ritmo por archivo (20 minutos a 215 por minuto, dos veces «Doble», y sobra)
+RITMO_JUNTAS = 0.03                # dos marcas a menos de esto (segundos de la fuente) son la misma
+RITMO_CERCA = 0.06                 # «la marca del cursor»: la que está a menos de esto
+RITMO_HUECO = 1.75                 # un salto de más de esto por el paso normal entre marcas separa dos tramos (no se rellena ni se cuenta)
 
 
 def es_ruta_de_red(ruta):
@@ -124,6 +128,60 @@ def _peso(valor):
         return 3 * len(pickle.dumps(valor, 5))
 
 
+def ritmo_paso(marcas):
+    """Los segundos entre una marca de ritmo y la siguiente (0 si no hay dos). Primero la mediana, que un hueco entre dos tramos no
+    mueve; después, sobre la tirada más larga de pasos parecidos a esa mediana, la recta que mejor pasa por todas sus marcas
+    (mínimos cuadrados): con 60 marcas, lo que se erra al ubicar cada una casi no pesa, y un tema a 120 no sale «120,2»."""
+    pasos = [b - a for a, b in zip(marcas, marcas[1:])]
+    if not pasos:
+        return 0.0
+    mediana = sorted(pasos)[len(pasos) // 2]
+    mejor, desde = (0, 0), None
+    for i, p in enumerate(pasos + [0.0]):
+        parecido = 0.75 * mediana <= p <= 1.34 * mediana
+        if parecido and desde is None:
+            desde = i
+        if not parecido and desde is not None:
+            if i - desde > mejor[1] - mejor[0]:
+                mejor = (desde, i)
+            desde = None
+    if mejor[1] - mejor[0] < 2:
+        return mediana
+    tirada = marcas[mejor[0]:mejor[1] + 1]
+    centro, medio = (len(tirada) - 1) / 2.0, sum(tirada) / len(tirada)
+    return sum((i - centro) * (t - medio) for i, t in enumerate(tirada)) / sum((i - centro) ** 2 for i in range(len(tirada)))
+
+
+def ritmo_bpm(marcas):
+    """Pulsos por minuto de una lista de marcas (0 si no alcanza para saberlo)."""
+    paso = ritmo_paso(marcas)
+    return round(60.0 / paso, 1) if paso > 0 else 0.0
+
+
+def ritmo_limpio(dato, fuentes):
+    """El ritmo de un proyecto leído de disco, sin nada raro: solo archivos que existen, y marcas que son números crecientes y
+    separados, con tope. Lo que no sirve se descarta sin romper el proyecto: las marcas son una guía y se vuelven a buscar."""
+    limpio = {}
+    if not isinstance(dato, dict):
+        return limpio
+    for fid, r in dato.items():
+        if fid not in fuentes or not isinstance(r, dict) or not isinstance(r.get("marcas"), list):
+            continue
+        marcas = []
+        for m in r["marcas"][:RITMO_MARCAS_MAX]:
+            if isinstance(m, bool) or not isinstance(m, (int, float)) or not math.isfinite(m) or m < 0 or m > 1e7:
+                continue
+            marcas.append(round(float(m), 4))
+        marcas.sort()
+        separadas = []
+        for m in marcas:
+            if not separadas or m - separadas[-1] >= RITMO_JUNTAS:
+                separadas.append(m)
+        if separadas:
+            limpio[fid] = {"bpm": ritmo_bpm(separadas), "marcas": separadas}
+    return limpio
+
+
 class ErrorEdicion(ValueError):
     """Algo que la persona hizo no se puede; el mensaje se le muestra tal cual."""
 
@@ -140,6 +198,7 @@ class Proyecto:
         self._n = {"clip": 0, "grupo": 0, "fuente": 0, "efecto": 0, "sub": 0, "pal": 0, "objeto": 0}
         self.subtitulos = {"frases": [], "estilo": _sub.estilo_por_defecto(), "huella": "", "palabras": []}
         self.objetos = {}          # objetos seguidos (fase 19, motor/objetos.py): {id: {id, nombre, fuente, marca, tasa, pista}}
+        self.ritmo = {}            # el pulso de la música de cada archivo (motor/ritmo.py): {fuente: {"bpm", "marcas": [segundos de la fuente]}}
         self._deshacer = []
         self._rehacer = []
         self._congeladas = {}      # parte -> la última copia guardada en el historial (ver _estado)
@@ -154,7 +213,7 @@ class Proyecto:
         compara con esa copia: comparar es unas 30 veces más rápido que copiar y no depende de que cada operación avise qué tocó
         (un cambio hecho por fuera de una edición también se ve). Las copias guardadas no se modifican nunca."""
         return {"pistas": self._congelar("pistas"), "n": dict(self._n), "salida": dict(self.salida),
-                "subtitulos": self._congelar("subtitulos"), "objetos": self._congelar("objetos")}
+                "subtitulos": self._congelar("subtitulos"), "objetos": self._congelar("objetos"), "ritmo": self._congelar("ritmo")}
 
     def _congelar(self, parte):
         vivo = getattr(self, parte)
@@ -174,7 +233,7 @@ class Proyecto:
 
     def _restaurar(self, e):
         for parte in PARTES_HISTORIAL:
-            guardada = e.get(parte, {} if parte == "objetos" else None)
+            guardada = e.get(parte, {} if parte in ("objetos", "ritmo") else None)
             # si lo que hay ahora ya es igual a lo guardado (lo común: un deshacer de un corte no tocó los subtítulos), no se copia
             if guardada is self._congeladas.get(parte) and guardada == getattr(self, parte):
                 continue
@@ -186,6 +245,7 @@ class Proyecto:
         self.salida = dict(e["salida"])
         # un objeto de un archivo que se sacó del proyecto después no vuelve con «Deshacer»
         self.objetos = {k: o for k, o in self.objetos.items() if o.get("fuente") in self.fuentes}
+        self.ritmo = {k: r for k, r in self.ritmo.items() if k in self.fuentes}
 
     def peso_historial(self):
         """Cuánta memoria ocupa el historial, aproximado: cada copia guardada cuenta una sola vez aunque la compartan muchos pasos."""
@@ -225,6 +285,7 @@ class Proyecto:
         copia.pistas = copy.deepcopy(self.pistas)
         copia.subtitulos = copy.deepcopy(self.subtitulos)
         copia.objetos = copy.deepcopy(self.objetos)
+        copia.ritmo = copy.deepcopy(self.ritmo)
         copia.salida = dict(self.salida)
         copia._n = dict(self._n)
         return copia
@@ -1238,6 +1299,7 @@ class Proyecto:
             raise ErrorEdicion("Ese archivo se usa en la línea de tiempo: borrá sus clips antes de sacarlo.")
         del self.fuentes[fid]                                      # no es una edicion de la linea de tiempo: no entra al historial
         self.objetos = {k: o for k, o in self.objetos.items() if o["fuente"] != fid}
+        self.ritmo.pop(fid, None)
         # Deshacer o rehacer no pueden volver a un estado con clips de ese archivo (quedaria un proyecto que no se puede abrir):
         # el historial se corta en el ultimo estado que lo usa. Lo que se hizo despues se sigue pudiendo deshacer.
         def usa(e):
@@ -1245,6 +1307,130 @@ class Proyecto:
         for pila in (self._deshacer, self._rehacer):
             ultimo = max((i for i, e in enumerate(pila) if usa(e)), default=-1)
             del pila[:ultimo + 1]
+
+    # ------------------------------------------------------------ ritmo (el pulso de la música)
+    # Las marcas son del ARCHIVO, en segundos de la fuente: cada clip de ese archivo muestra las que caen en su tramo, y siguen
+    # al clip si se lo mueve, se lo corta o se le cambia la velocidad. No cambian lo que se exporta: son una guía para cortar
+    # (el imán de la línea de tiempo se pega a ellas). Por eso no suben la versión del formato: un Moviola anterior abre el
+    # proyecto igual, sin mostrarlas.
+
+    def _clip_con_sonido(self, cid):
+        pista, c = self.clip(cid)
+        if pista["tipo"] != "audio":
+            raise ErrorEdicion("Elegí un clip con sonido: la música, o el audio de un video.")
+        return c
+
+    def _ritmo_anotar(self, fid, marcas):
+        """Deja las marcas de la fuente ordenadas, sin repetidas ni pegadas, y el BPM que les corresponde. Sin marcas, sin entrada."""
+        limpias = []
+        for m in sorted(marcas):
+            if not limpias or m - limpias[-1] >= RITMO_JUNTAS:
+                limpias.append(round(m, 4))
+        if len(limpias) > RITMO_MARCAS_MAX:
+            raise ErrorEdicion("Son demasiadas marcas de ritmo para un solo archivo.")
+        if not limpias:
+            self.ritmo.pop(fid, None)
+            return
+        self.ritmo[fid] = {"bpm": ritmo_bpm(limpias), "marcas": limpias}
+
+    def _ritmo_del_tramo(self, c):
+        """(marcas del tramo de la fuente que usa el clip, las demás) del archivo del clip."""
+        todas = (self.ritmo.get(c["fuente"]) or {}).get("marcas", [])
+        a, b = c["desde"] - TOL, c["hasta"] + TOL
+        return [m for m in todas if a <= m <= b], [m for m in todas if not a <= m <= b]
+
+    def ritmo_poner(self, fid, marcas, desde=None, hasta=None):
+        """Guarda el pulso que se encontró en el archivo `fid` (motor/ritmo.py hace el análisis; esto lo anota, en un paso de
+        «Deshacer»). marcas: segundos de la fuente. Con desde/hasta reemplaza solo las de ese tramo y conserva las de afuera
+        (otro clip del mismo archivo, analizado antes)."""
+        with self._transaccion():
+            if fid not in self.fuentes:
+                raise ErrorEdicion("Ese archivo ya no está en el proyecto.")
+            if not isinstance(marcas, (list, tuple)) or len(marcas) > RITMO_MARCAS_MAX:
+                raise ErrorEdicion("Esas marcas de ritmo no son válidas.")
+            tope = float(self.fuentes[fid].get("duracion") or 0.0) + 1.0
+            nuevas = []
+            for m in marcas:
+                if isinstance(m, bool) or not isinstance(m, (int, float)) or not math.isfinite(m):
+                    raise ErrorEdicion("Esas marcas de ritmo no son válidas.")
+                if 0.0 <= m <= tope:
+                    nuevas.append(float(m))
+            viejas = (self.ritmo.get(fid) or {}).get("marcas", [])
+            if desde is not None and hasta is not None:
+                for x in (desde, hasta):
+                    if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x):
+                        raise ErrorEdicion("Ese tramo no es válido.")
+                nuevas = [m for m in nuevas if desde - TOL <= m <= hasta + TOL] + [m for m in viejas if not desde - TOL <= m <= hasta + TOL]
+            self._ritmo_anotar(fid, nuevas)
+            return len((self.ritmo.get(fid) or {}).get("marcas", []))
+
+    def ritmo_quitar(self, cid):
+        """Saca las marcas de ritmo del tramo del archivo que usa el clip."""
+        with self._transaccion():
+            c = self._clip_con_sonido(cid)
+            adentro, afuera = self._ritmo_del_tramo(c)
+            if not adentro:
+                raise ErrorEdicion("Ese clip no tiene marcas de ritmo.")
+            self._ritmo_anotar(c["fuente"], afuera)
+
+    def ritmo_doble(self, cid):
+        """Una marca más entre cada dos: para cuando el pulso quedó marcado a la mitad de lo que es."""
+        with self._transaccion():
+            c = self._clip_con_sonido(cid)
+            adentro, afuera = self._ritmo_del_tramo(c)
+            if len(adentro) < 2:
+                raise ErrorEdicion("Ese clip no tiene marcas de ritmo para duplicar.")
+            paso = ritmo_paso(adentro)
+            if paso < 4 * RITMO_JUNTAS:
+                raise ErrorEdicion("Las marcas ya están demasiado juntas.")
+            medias = [(a + b) / 2.0 for a, b in zip(adentro, adentro[1:]) if b - a <= RITMO_HUECO * paso]
+            self._ritmo_anotar(c["fuente"], adentro + medias + afuera)
+
+    def ritmo_mitad(self, cid, t=None):
+        """Deja una marca de cada dos: para cuando el pulso quedó marcado al doble. De las dos mitades posibles queda la que
+        tiene la marca más cercana al segundo t de la línea de tiempo (el cursor); sin t, la de la primera marca."""
+        with self._transaccion():
+            c = self._clip_con_sonido(cid)
+            if t is not None and (isinstance(t, bool) or not isinstance(t, (int, float)) or not math.isfinite(t)):
+                raise ErrorEdicion("Ese instante no es válido.")
+            adentro, afuera = self._ritmo_del_tramo(c)
+            if len(adentro) < 3:
+                raise ErrorEdicion("Ese clip no tiene marcas de ritmo para sacar la mitad.")
+            paso = ritmo_paso(adentro)
+            ancla = adentro[0]
+            if t is not None and self.largo(c) > 0 and c["inicio"] - TOL <= t <= self.fin(c) + TOL:
+                ts = self.a_fuente(c, t)
+                ancla = min(adentro, key=lambda m: abs(m - ts))
+            quedan, anterior, numero = [], None, 0
+            for m in adentro:
+                # cada marca tiene su número de pulso; después de un hueco se cuenta cuántos pulsos entraban en el hueco
+                if anterior is not None:
+                    numero += 1 if m - anterior <= RITMO_HUECO * paso else max(1, int(round((m - anterior) / paso)))
+                anterior = m
+                quedan.append((numero, m))
+            par = next(n for n, m in quedan if m == ancla) % 2
+            self._ritmo_anotar(c["fuente"], [m for n, m in quedan if n % 2 == par] + afuera)
+
+    def ritmo_marca(self, cid, t):
+        """Pone una marca de ritmo en el segundo t de la línea de tiempo (el cursor), sobre el clip; si ahí ya hay una, la saca.
+        Devuelve True si la puso y False si la sacó."""
+        with self._transaccion():
+            c = self._clip_con_sonido(cid)
+            if isinstance(t, bool) or not isinstance(t, (int, float)) or not math.isfinite(t):
+                raise ErrorEdicion("Ese instante no es válido.")
+            if not c["inicio"] - TOL <= t <= self.fin(c) + TOL:
+                raise ErrorEdicion("Llevá el cursor a un lugar de ese clip para poner o sacar una marca.")
+            ts = min(max(self.a_fuente(c, t), c["desde"]), c["hasta"])
+            todas = list((self.ritmo.get(c["fuente"]) or {}).get("marcas", []))
+            cerca = min(todas, key=lambda m: abs(m - ts)) if todas else None
+            if cerca is not None and abs(cerca - ts) <= RITMO_CERCA:
+                todas.remove(cerca)
+                self._ritmo_anotar(c["fuente"], todas)
+                return False
+            if len(todas) >= RITMO_MARCAS_MAX:
+                raise ErrorEdicion("Son demasiadas marcas de ritmo para un solo archivo.")
+            self._ritmo_anotar(c["fuente"], todas + [ts])
+            return True
 
     # ----------------------------------------------------------- subtitulos
 
@@ -1870,6 +2056,8 @@ class Proyecto:
                 for e in c.get("efectos", []):
                     if e["params"].get("objeto") and e["params"]["objeto"] not in self.objetos:
                         malos.append("%s: el efecto %s usa un objeto que no existe" % (c["id"], e["id"]))
+        if self.ritmo != ritmo_limpio(self.ritmo, self.fuentes):
+            malos.append("ritmo: hay marcas invalidas, desordenadas o de un archivo que no esta")
         vistas = set()
         for f in self.subtitulos["frases"]:
             if f["id"] in vistas:
@@ -1929,6 +2117,8 @@ class Proyecto:
         d.pop("subtitulos_desactualizados", None)
         d.pop("puede_deshacer", None)
         d.pop("puede_rehacer", None)
+        if not d.get("ritmo"):
+            d.pop("ritmo", None)                    # sin marcas de ritmo el archivo queda igual que el de un Moviola anterior
         if extra:
             d.update(extra)
         tmp = "%s.%d.tmp" % (ruta, os.getpid())     # con el numero de proceso: dos Moviola abiertas no comparten el temporal
@@ -1994,6 +2184,7 @@ class Proyecto:
         p._n = {k: (v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else 0)
                 for k, v in ((k, n.get(k, 0)) for k in ("clip", "grupo", "fuente", "efecto", "sub", "pal", "objeto"))}
         p.objetos = d.get("objetos") if isinstance(d.get("objetos"), dict) else {}
+        p.ritmo = ritmo_limpio(d.get("ritmo"), p.fuentes)
         sub = d.get("subtitulos")
         if sub:
             p.subtitulos = {"frases": list(sub.get("frases", [])), "estilo": _sub.limpiar_estilo(sub.get("estilo", {})), "huella": sub.get("huella", ""),

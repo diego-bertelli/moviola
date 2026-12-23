@@ -12,7 +12,7 @@
    Sin nada de la página: se prueba solo con Node (pruebas/prueba_parcial.py). Se carga antes de app.js.
    ============================================================ */
 'use strict';
-const PARTES_PARCIALES = ['subtitulos', 'objetos'];
+const PARTES_PARCIALES = ['subtitulos', 'objetos', 'ritmo'];
 
 /** Completa la respuesta parcial `p` con lo que tiene `local` (el proyecto que ya muestra la página).
  *  Devuelve {proyecto, falta}: falta = true si hay que pedir el proyecto entero. */
@@ -29,7 +29,7 @@ function completarParcial(p, local) {
       q[k] = local[k];
     } else {
       falta = true;
-      q[k] = (local && local[k]) || (k === 'objetos' ? {} : { frases: [], palabras: [], estilo: {} });
+      q[k] = (local && local[k]) || (k === 'objetos' || k === 'ritmo' ? {} : { frases: [], palabras: [], estilo: {} });
       q.versiones[k] = -1;          // no es la versión que dice el motor: la próxima parcial tampoco la va a dar por buena
     }
   }

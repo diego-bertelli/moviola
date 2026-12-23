@@ -265,6 +265,26 @@ class EdicionAPI:
             res['sincro'] = dict(r, recortado=res.get('resultado', 0.0))
         return res
 
+    def ritmo_buscar(self, cid):
+        """Busca el pulso de la música del clip (motor/ritmo.py) y deja las marcas en el proyecto, en un paso de «Deshacer».
+        Devuelve el proyecto y {'bpm', 'marcas': cuántas quedaron en ese clip}."""
+        if ritmo_mod is None:
+            return {'error': 'Buscar el ritmo no está disponible (falta numpy).'}
+        copia = self._copia_del_proyecto()
+        if copia is None:
+            return {'error': 'No hay nada abierto.'}
+        try:
+            r = ritmo_mod.analizar(copia, str(cid))
+        except (ritmo_mod.ErrorRitmo, ErrorEdicion) as e:
+            return {'error': str(e)}
+        except Exception as e:
+            _registrar('buscar el ritmo fallo: ' + traceback.format_exc())
+            return {'error': 'No pude analizar ese audio. ' + _explicar(e)}
+        res = self._editar('ritmo_poner', r['fuente'], r['marcas'], r['desde'], r['hasta'])
+        if 'error' not in res:
+            res['ritmo'] = {'bpm': r['bpm'], 'marcas': len(r['marcas'])}
+        return res
+
     def medir_volumen(self):
         """Volumen de TODO el proyecto como queda al exportar (con efectos, volumen y fundidos): LUFS, pico y rango."""
         if exportar_mod is None:

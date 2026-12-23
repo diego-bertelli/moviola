@@ -5,7 +5,7 @@
 """Respuestas parciales (fase C): una edición devuelve los subtítulos y los objetos seguidos solo si cambiaron.
 
 1. web/parcial.js solo, con Node: completa con la copia de la página si la versión coincide, y pide el proyecto entero si no.
-2. Ediciones de verdad por la API (cortes, subtítulos, palabras, objetos, deshacer, rehacer, errores): se va armando lo que
+2. Ediciones de verdad por la API (cortes, subtítulos, palabras, objetos, marcas de ritmo, deshacer, rehacer, errores): se va armando lo que
    tendría la página con las respuestas parciales, y en cada paso tiene que ser idéntico a proyecto_estado.
 3. Una respuesta que se pierde: la página se da cuenta y pide el proyecto entero.
 4. El peso: con una transcripción larga, un corte devuelve mucho menos que el proyecto entero.
@@ -82,18 +82,22 @@ def solo_js():
     print("=== 1. web/parcial.js solo ===")
     codigo = r"""
 const { completarParcial } = require(process.argv[2]);
-const local = { versiones: { subtitulos: 5, objetos: 7 }, subtitulos: { frases: [1] }, objetos: { o1: {} }, pistas: [1] };
+const local = { versiones: { subtitulos: 5, objetos: 7, ritmo: 3 }, subtitulos: { frases: [1] }, objetos: { o1: {} }, ritmo: { s1: {} }, pistas: [1] };
 const out = {};
-let r = completarParcial({ parcial: true, versiones: { subtitulos: 5, objetos: 7 }, pistas: [2] }, local);
-out.reusa = !r.falta && r.proyecto.subtitulos === local.subtitulos && r.proyecto.objetos === local.objetos && r.proyecto.pistas[0] === 2 && !('parcial' in r.proyecto);
-r = completarParcial({ parcial: true, versiones: { subtitulos: 6, objetos: 7 }, subtitulos: { frases: [9] }, pistas: [2] }, local);
-out.trae = !r.falta && r.proyecto.subtitulos.frases[0] === 9 && r.proyecto.objetos === local.objetos;
-r = completarParcial({ parcial: true, versiones: { subtitulos: 6, objetos: 7 }, pistas: [2] }, local);
+let r = completarParcial({ parcial: true, versiones: { subtitulos: 5, objetos: 7, ritmo: 3 }, pistas: [2] }, local);
+out.reusa = !r.falta && r.proyecto.subtitulos === local.subtitulos && r.proyecto.objetos === local.objetos && r.proyecto.ritmo === local.ritmo && r.proyecto.pistas[0] === 2 && !('parcial' in r.proyecto);
+r = completarParcial({ parcial: true, versiones: { subtitulos: 6, objetos: 7, ritmo: 3 }, subtitulos: { frases: [9] }, pistas: [2] }, local);
+out.trae = !r.falta && r.proyecto.subtitulos.frases[0] === 9 && r.proyecto.objetos === local.objetos && r.proyecto.ritmo === local.ritmo;
+r = completarParcial({ parcial: true, versiones: { subtitulos: 5, objetos: 7, ritmo: 4 }, ritmo: { s2: {} }, pistas: [2] }, local);
+out.trae_ritmo = !r.falta && r.proyecto.ritmo.s2 !== undefined && r.proyecto.subtitulos === local.subtitulos;
+r = completarParcial({ parcial: true, versiones: { subtitulos: 5, objetos: 7, ritmo: 4 }, pistas: [2] }, local);
+out.falta_ritmo = r.falta && r.proyecto.versiones.ritmo === -1 && r.proyecto.ritmo === local.ritmo;
+r = completarParcial({ parcial: true, versiones: { subtitulos: 6, objetos: 7, ritmo: 3 }, pistas: [2] }, local);
 out.falta = r.falta && r.proyecto.versiones.subtitulos === -1;
-const siguiente = completarParcial({ parcial: true, versiones: { subtitulos: 6, objetos: 7 }, pistas: [3] }, r.proyecto);
+const siguiente = completarParcial({ parcial: true, versiones: { subtitulos: 6, objetos: 7, ritmo: 3 }, pistas: [3] }, r.proyecto);
 out.sigue_faltando = siguiente.falta;
-r = completarParcial({ parcial: true, versiones: { subtitulos: 1, objetos: 1 }, pistas: [] }, null);
-out.sin_local = r.falta && Array.isArray(r.proyecto.subtitulos.frases);
+r = completarParcial({ parcial: true, versiones: { subtitulos: 1, objetos: 1, ritmo: 1 }, pistas: [] }, null);
+out.sin_local = r.falta && Array.isArray(r.proyecto.subtitulos.frases) && Object.keys(r.proyecto.ritmo).length === 0;
 const entero = { versiones: { subtitulos: 1 }, subtitulos: {}, pistas: [] };
 r = completarParcial(entero, local);
 out.entero = !r.falta && r.proyecto === entero;
@@ -102,6 +106,7 @@ console.log(JSON.stringify(out));
     r = correr_node(codigo, PARCIAL_JS)
     ok(r["reusa"], "misma versión: usa la copia de la página y saca la marca «parcial»")
     ok(r["trae"], "lo que vino en la respuesta se usa")
+    ok(r["trae_ritmo"] and r["falta_ritmo"], "las marcas de ritmo viajan igual: se usan si vinieron, y si cambiaron y no vinieron se pide todo")
     ok(r["falta"], "otra versión y sin la parte: pide el proyecto entero")
     ok(r["sigue_faltando"], "y hasta que llegue, la próxima parcial tampoco se da por buena")
     ok(r["sin_local"], "sin copia en la página: pide el proyecto entero")
@@ -135,6 +140,11 @@ def edicion(api, az):
            ("objeto_poner", ("s1", {"s": 1.0, "puntos": [[0.5, 0.5, 1]]}, [[0.0, 0.1, 0.1, 0.4, 0.4], [1.0, 0.2, 0.2, 0.5, 0.5]], 10)),
            ("deshacer", ()), ("deshacer", ()), ("rehacer", ()),
            ("eliminar_clip", ("c999",))]                         # falla: devuelve el proyecto entero
+    sonoros = [x for pista in p.pistas if pista["tipo"] == "audio" for x in pista["clips"]]
+    if sonoros:
+        s = az.choice(sonoros)
+        ops += [("ritmo_marca", (s["id"], round(az.uniform(s["inicio"], p.fin(s)), 3))), ("ritmo_marca", (s["id"], round(az.uniform(s["inicio"], p.fin(s)), 3))),
+                ("ritmo_doble", (s["id"],)), ("ritmo_mitad", (s["id"],)), ("ritmo_quitar", (s["id"],))]
     if frases:
         ops.append(("subtitulo_cambiar", (az.choice(frases)["id"], {"texto": "cambiada"})))
     if pals:
