@@ -270,11 +270,16 @@ async function iniciar() {
   X.ocupado = true;
   ex.iniciar.disabled = true;
   let r;
-  try { r = await llamar('exportar_iniciar', [opciones]); }
+  // si el proyecto tiene animaciones que todavía no están dibujadas a este tamaño, primero se dibujan (web/animacion.js)
+  try { r = await animIniciar('exportar_iniciar', [opciones], avanceDeAnimaciones); }
   catch (e) { r = { error: 'No pude arrancar la exportación: ' + mensajeDe(e) }; }
   X.ocupado = false;
   ex.iniciar.disabled = false;
-  if (!r || r.error) { mostrarError((r && r.error) || 'No pude arrancar la exportación.'); return; }
+  if (!r || r.error || r.cancelado) {
+    mostrarPaso('armar');
+    mostrarError(r && r.cancelado ? '' : ((r && r.error) || 'No pude arrancar la exportación.'));
+    return;
+  }
   ex.barra.style.width = '0%';
   ex.progresoTexto.textContent = 'Preparando…';
   mostrarPaso('progreso');
@@ -282,6 +287,23 @@ async function iniciar() {
   ex.cancelarExport.focus();
   sondear();
 }
+
+// Mientras la página dibuja las animaciones del proyecto, antes de que el motor empiece: el mismo paso de «progreso»
+const avanceDeAnimaciones = {
+  empezar() {
+    if (!ex.dlg.open) { animCancelar(); return; }
+    ex.barra.style.width = '0%';
+    ex.progresoTexto.textContent = 'Preparando la animación…';
+    mostrarPaso('progreso');
+    ex.cancelarExport.disabled = false;
+    ex.cancelarExport.focus();
+  },
+  avance(fraccion) {
+    const pct = Math.max(0, Math.min(100, Math.round(fraccion * 100)));
+    ex.barra.style.width = pct + '%';
+    ex.progresoTexto.textContent = 'Preparando la animación… ' + pct + ' %';
+  }
+};
 
 async function sondear() {
   clearTimeout(X.temporizador);
@@ -360,6 +382,7 @@ function mostrarResultado(e) {
 async function cancelarExportacion() {
   ex.cancelarExport.disabled = true;
   ex.progresoTexto.textContent = 'Cancelando…';
+  if (animPreparando()) { animCancelar(); return; }       // todavía no arrancó el motor: se corta el dibujo de las animaciones
   try { await llamar('exportar_cancelar'); } catch (e) { /* el sondeo cuenta lo que pasó */ }
 }
 

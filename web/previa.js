@@ -120,8 +120,10 @@ function previaAvisar(segundos) {
 
 async function previaPedir(confirmado) {
   let r;
-  try { r = await llamar('previa_iniciar', [pv.momento, confirmado]); }
+  // las animaciones del tramo que todavía no están dibujadas a este tamaño se dibujan primero (web/animacion.js)
+  try { r = await animIniciar('previa_iniciar', [pv.momento, confirmado], avancePreviaAnimaciones); }
   catch (e) { previaCerrar(); avisar('No pude armar la vista previa: ' + mensajeDe(e)); return; }
+  if (r && r.cancelado) { previaCerrar(); return; }
   if (r && r.error) { previaCerrar(); avisar(r.error); return; }
   pv.rutaAlAbrir = S.ruta;
   pv.sinAgrandar.hidden = !(r && r.sin_agrandar);
@@ -136,7 +138,25 @@ async function previaPedir(confirmado) {
   previaSondear(pv.generacion);
 }
 
+const avancePreviaAnimaciones = {
+  empezar() {
+    previaDetenerVideo();
+    pv.barra.style.width = '0%';
+    pv.estado.textContent = 'Preparando la animación…';
+    previaPaso('armando');
+    if (!pv.dlg.open) pv.dlg.showModal();
+    pv.cancelar.disabled = false;
+    pv.cancelar.focus();
+  },
+  avance(fraccion) {
+    const pct = Math.max(0, Math.min(100, Math.round(fraccion * 100)));
+    pv.barra.style.width = pct + '%';
+    pv.estado.textContent = 'Preparando la animación… ' + pct + ' %';
+  }
+};
+
 async function previaCancelar() {
+  if (animPreparando()) { animCancelar(); return; }       // todavía no arrancó el motor: se corta el dibujo de las animaciones
   pv.cancelar.disabled = true;
   try { await llamar('previa_cancelar'); } catch (e) { /* el sondeo cuenta lo que pasó */ }
   pv.cancelar.disabled = false;

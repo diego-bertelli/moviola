@@ -235,12 +235,17 @@ async function empezarPre() {
   pst.empezar.disabled = true;
   let r;
   try {
-    r = await llamar('lote_iniciar', [{ preset: pst.preset, cambios: cambiosDeLaPantalla(), carpeta: pst.carpetaElegida,
-                                          origenes: pst.origen === 'archivos' ? pst.rutas : null }]);
+    // con el proyecto abierto, sus animaciones que no estén dibujadas a este tamaño se dibujan primero (web/animacion.js)
+    r = await animIniciar('lote_iniciar', [{ preset: pst.preset, cambios: cambiosDeLaPantalla(), carpeta: pst.carpetaElegida,
+                                             origenes: pst.origen === 'archivos' ? pst.rutas : null }], avancePreAnimaciones);
   } catch (e) { r = { error: 'No pude empezar: ' + mensajeDe(e) }; }
   pst.ocupado = false;
   pst.empezar.disabled = false;
-  if (!r || r.error) { errorPre((r && r.error) || 'No pude empezar.'); return; }
+  if (!r || r.error || r.cancelado) {
+    pasoPre('armar');
+    errorPre(r && r.cancelado ? '' : ((r && r.error) || 'No pude empezar.'));
+    return;
+  }
   pst.barra.style.width = '0%';
   pst.progresoTexto.textContent = 'Empezando…';
   pst.progresoPaso.textContent = '';
@@ -306,9 +311,27 @@ function mostrarResultadoPre(e) {
   pst.listo.focus();
 }
 
+const avancePreAnimaciones = {
+  empezar() {
+    if (!pst.dlg.open) { animCancelar(); return; }
+    pst.barra.style.width = '0%';
+    pst.progresoTexto.textContent = 'Preparando la animación…';
+    pst.progresoPaso.textContent = '';
+    pst.cancelar.disabled = false;
+    pasoPre('progreso');
+    pst.cancelar.focus();
+  },
+  avance(fraccion) {
+    const pct = Math.max(0, Math.min(100, Math.round(fraccion * 100)));
+    pst.barra.style.width = pct + '%';
+    pst.progresoTexto.textContent = 'Preparando la animación… ' + pct + ' %';
+  }
+};
+
 async function cancelarPre() {
   pst.cancelar.disabled = true;
   pst.progresoTexto.textContent = 'Cancelando…';
+  if (animPreparando()) { animCancelar(); return; }       // todavía no arrancó el motor: se corta el dibujo de las animaciones
   try { await llamar('lote_cancelar'); } catch (e) { /* el sondeo cuenta lo que paso */ }
 }
 

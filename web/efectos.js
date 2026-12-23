@@ -79,7 +79,7 @@ function aplicarEfectosVisor(clip, sobre, tl) {
   visor.style.setProperty('--volteo', f.volteo);
 }
 
-/* ---------- el logo encima («superponer»), en el visor: se ve y se arrastra con el mouse ----------
+/* ---------- el logo encima («superponer») y la animación encima («animacion»), en el visor: se ven y se arrastran ----------
    Se dibuja sobre la imagen con la misma cuenta que el exportador (motor/efectos.py, subgrafo): el tamaño es un % del
    ancho, el margen un % del ancho en los dos sentidos, y el lugar libre un % de lo que sobra (0 = contra un borde,
    100 = contra el otro). Aproximado como el resto de la vista previa: el visor muestra la fuente, no el encuadre final. */
@@ -116,7 +116,8 @@ function paramsLogo(e, c, tl) {
 }
 
 function colocarLogo(img, p, rm, rv) {
-  const prop = img.naturalWidth ? img.naturalHeight / img.naturalWidth : 0;
+  // una imagen dice su forma cuando carga; el lienzo de una animación la trae anotada (web/animacion.js)
+  const prop = img.naturalWidth ? img.naturalHeight / img.naturalWidth : (Number(img.dataset.prop) || 0);
   if (!prop) { img.style.visibility = 'hidden'; return; }      // todavia no cargo: se pinta en su onload
   img.style.visibility = '';
   const w = rm.width * p.tamano / 100, h = w * prop;
@@ -150,25 +151,33 @@ function pintarLogosVisor() {
   if (c && rm.height >= 20) {
     const local = tl - c.inicio;
     (c.efectos || []).forEach((e) => {
-      if (!e.activo || e.tipo !== 'superponer' || !e.params.archivo) return;
+      const animada = e.tipo === 'animacion';         // una animación Lottie: va en un lienzo que dibuja web/animacion.js
+      if (!e.activo || !(e.tipo === 'superponer' || animada) || !e.params.archivo) return;
       const p = paramsLogo(e, c, tl);
       const arrastrado = logos.arrastre && logos.arrastre.eid === e.id;
       if (!arrastrado && (local < p.desde - 1e-6 || (p.hasta > 0 && local >= Math.max(p.hasta, p.desde + 0.1) - 1e-6))) return;
-      const url = urlLogo(c.id, e);
-      if (!url) return;
-      let img = capa.querySelector('img[data-eid="' + e.id + '"]');
-      if (!img) img = crearLogo(e.id);
+      let img;
+      if (animada) {
+        img = animLienzoVisor(c, e);
+        if (!img) return;
+      } else {
+        const url = urlLogo(c.id, e);
+        if (!url) return;
+        img = capa.querySelector('img[data-eid="' + e.id + '"]');
+        if (!img) img = crearLogo(e.id);
+        if (img.getAttribute('src') !== url) img.src = url;
+      }
       img.dataset.cid = c.id;
-      if (img.getAttribute('src') !== url) img.src = url;
       vivos.add(img);
       colocarLogo(img, p, rm, rv);
+      if (animada) animPintarVisor(e, p, local);
     });
   }
-  capa.querySelectorAll('img').forEach((img) => { if (!vivos.has(img)) img.remove(); });
+  capa.querySelectorAll('.logo-visor').forEach((img) => { if (!vivos.has(img)) img.remove(); });
 }
 
-function crearLogo(eid) {
-  const img = document.createElement('img');
+function crearLogo(eid, etiqueta) {
+  const img = document.createElement(etiqueta || 'img');
   img.className = 'logo-visor';
   img.alt = '';
   img.draggable = false;
@@ -315,6 +324,7 @@ function crearTarjeta(cid, e, def) {
         let r;
         try { r = await llamar('elegir_lut', [spec.extensiones || null]); } catch (err) { r = { error: 'No pude abrir el selector de archivos.' }; }
         if (r && r.error) { avisar(r.error); return; }
+        if (r && r.ruta && e.tipo === 'animacion') animOlvidar(r.ruta);      // por si es el mismo archivo, cambiado
         if (r && r.ruta) operar('cambiar_efecto', [cid, e.id, { [spec.id]: r.ruta }]);
       });
       campo.appendChild(nombre);
@@ -428,6 +438,7 @@ function crearTarjeta(cid, e, def) {
     const acceso = moAcceso(def.requiere);
     if (acceso) tarjeta.appendChild(acceso);
   }
+  if (e.tipo === 'animacion') tarjeta.appendChild(animNota(cid, e));
   if (e.tipo === 'difuminar_caras' && !fx.faltaCaras) tarjeta.appendChild(pruebaCaras(cid, e));
   if (e.tipo === 'quitar_fondo_ia' && !fx.faltaFondo) tarjeta.appendChild(pruebaFondo(cid, e));
   return tarjeta;
