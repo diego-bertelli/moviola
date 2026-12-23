@@ -69,6 +69,11 @@ RAICES = "[...document.querySelectorAll('#sel-raices button')].map((b) => b.text
 
 
 def clic(w, ident):
+    # Mientras el selector lee una carpeta (sel.ocupado) la página no atiende «Cancelar» ni «Aceptar»: un clic en ese instante se
+    # pierde, y el selector queda abierto con un pedido que después el motor da por cerrado («Ese selector ya se cerró»). Una
+    # persona vuelve a tocar; la prueba espera a que termine de leer.
+    if ident in ("sel-cancelar", "sel-aceptar"):
+        esperar(w, "!sel.ocupado", 10)
     w.evaluate_js("document.getElementById(%s).click()" % json.dumps(ident))
 
 
@@ -182,6 +187,11 @@ def _correr(w, tel, api):
     while not os.path.isfile(proyecto) and time.time() < hasta:
         time.sleep(0.2)
     ok(cerrado and os.path.isfile(proyecto), "guarda mi corto.moviola en la carpeta elegida", str(os.listdir(descargas)))
+    # La página no atiende otro «Guardar como» mientras el guardado anterior no terminó del lado de ella (espera la respuesta del
+    # motor: pr.ocupado), y el archivo aparece en el disco un poco antes. Sin esperar, el segundo clic a veces se perdía y lo que
+    # sigue miraba el selector cerrado, con la lista de antes (vacía). Pasó una vez en la suite completa de Linux; demorando un
+    # segundo esa respuesta se repite siempre.
+    ok(esperar(w, "!pr.ocupado", 10), "(la página terminó de guardar: ya atiende otro «Guardar como»)")
     clic(w, "btn-guardar-como")
     esperar(w, ABIERTO, 10)
     ok(filas_son(w, ["mi corto.moviola"]), "al guardar de nuevo se ven los proyectos que ya hay ahí", str(js(w, FILAS)))
