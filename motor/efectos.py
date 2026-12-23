@@ -507,6 +507,32 @@ EFECTOS = {
 }
 
 
+# El LUGAR EN LA IMAGEN de un clip de una pista de video de arriba (V2, V3): el bloque «capa» del clip (motor/proyecto.py).
+# Tiene la forma de un efecto (params y claves, con los nombres y rangos del logo) para que sirvan sin cambios la validación, las
+# claves y la tarjeta de ajustes de la página. Pero NO es un efecto: no está en EFECTOS, así que no se agrega, no se apaga, no se
+# borra, no cambia de orden ni viaja con los presets; cada clip de arriba tiene exactamente uno.
+#   modo «completa»: el clip se encuadra como los de la pista principal y tapa todo (del resto solo cuenta la opacidad).
+#   modo «recuadro»: el clip, con su propia proporción, en un lugar de la imagen (como el logo).
+TIPO_CAPA = "capa"
+CAPA = {
+    "nombre": "Lugar en la imagen",
+    "params": [
+        {"id": "modo", "nombre": "Cómo se ve", "tipo": "opcion", "defecto": "completa",
+         "opciones": [{"valor": "completa", "nombre": "A pantalla completa"}, {"valor": "recuadro", "nombre": "En un recuadro"}]},
+        {"id": "posicion", "nombre": "Posición", "tipo": "opcion", "defecto": "abajo_derecha", "opciones": POSICIONES_LOGO,
+         "solo_si": {"modo": "recuadro"}},
+        {"id": "x", "nombre": "Lugar: de izquierda a derecha", "tipo": "num", "min": 0.0, "max": 100.0, "paso": 0.5, "defecto": 50.0, "unidad": "%",
+         "solo_si": {"modo": "recuadro", "posicion": "libre"}, "animable": True},
+        {"id": "y", "nombre": "Lugar: de arriba a abajo", "tipo": "num", "min": 0.0, "max": 100.0, "paso": 0.5, "defecto": 50.0, "unidad": "%",
+         "solo_si": {"modo": "recuadro", "posicion": "libre"}, "animable": True},
+        {"id": "tamano", "nombre": "Tamaño (del ancho)", "tipo": "num", "min": 5, "max": 100, "paso": 1, "defecto": 30, "unidad": "%",
+         "solo_si": {"modo": "recuadro"}, "animable": True},
+        {"id": "opacidad", "nombre": "Opacidad", "tipo": "num", "min": 0.05, "max": 1.0, "paso": 0.05, "defecto": 1.0, "unidad": "", "animable": True},
+        {"id": "margen", "nombre": "Margen", "tipo": "num", "min": 0, "max": 20, "paso": 1, "defecto": 3, "unidad": "%", "solo_si": {"modo": "recuadro"}},
+    ],
+}
+
+
 # Transiciones entre dos clips pegados: id -> nombre para la persona y nombre del filtro xfade de ffmpeg.
 # Una transicion esta CENTRADA en el corte: usa un poco de imagen y sonido que sobran a cada lado, asi que la
 # duracion total del proyecto no cambia (ver motor/proyecto.py: transicion_maxima).
@@ -553,13 +579,23 @@ def definicion(tipo):
     return d
 
 
+def _ajustes(tipo):
+    """Los ajustes (la lista `params`) de un efecto o del lugar de una capa (TIPO_CAPA), que se validan y se animan igual."""
+    return CAPA["params"] if tipo == TIPO_CAPA else definicion(tipo)["params"]
+
+
+def capa():
+    """La definición del lugar en la imagen, lista para mandar a la interfaz (JSON): como una entrada de `catalogo()`."""
+    return {"nombre": CAPA["nombre"], "params": [dict(p) for p in CAPA["params"]]}
+
+
 def categoria(tipo):
     return definicion(tipo)["categoria"]
 
 
 def defectos(tipo):
     """Los parámetros con sus valores por defecto."""
-    return {p["id"]: p["defecto"] for p in definicion(tipo)["params"]}
+    return {p["id"]: p["defecto"] for p in _ajustes(tipo)}
 
 
 def limpiar_params(tipo, nuevos, base=None, comprobar_archivos=False):
@@ -571,7 +607,7 @@ def limpiar_params(tipo, nuevos, base=None, comprobar_archivos=False):
     tampoco abre uno de red: ver `aviso_de_red`)."""
     if not isinstance(nuevos, dict):
         raise ErrorEfecto("Los valores del efecto no son válidos.")
-    specs = {p["id"]: p for p in definicion(tipo)["params"]}
+    specs = {p["id"]: p for p in _ajustes(tipo)}
     out = dict(defectos(tipo) if base is None else base)
     for k, v in nuevos.items():
         s = specs.get(k)
@@ -633,7 +669,7 @@ def es_complejo(tipo):
 
 def animables(tipo):
     """Los parámetros del efecto que se pueden animar con claves (keyframes): {id: spec}."""
-    return {p["id"]: p for p in definicion(tipo)["params"] if p.get("animable")}
+    return {p["id"]: p for p in _ajustes(tipo) if p.get("animable")}
 
 
 def limpiar_claves(tipo, claves):

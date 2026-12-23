@@ -7,10 +7,21 @@ audio extra y deshacer/rehacer. Python puro, sin ffmpeg ni interfaz: se prueba a
 
 Conceptos
   fuente   un archivo (video o audio) ya leido: duracion y, si es video, el segundo de cada cuadro.
-  pista    'V1' video, 'A1' audio del video, 'A2'... audio extra (musica, locucion).
+  pista    'V1' video, 'A1' audio del video, 'A2'... audio extra (musica, locucion),
+           'V2' y 'V3' video ENCIMA del de V1 (V3 tapa a V2, que tapa a V1).
   clip     un tramo de una fuente puesto en la linea de tiempo:
            desde/hasta = segundos DE LA FUENTE, inicio = segundo de la LINEA DE TIEMPO.
   grupo    clips enlazados (el video y su audio): se cortan y se borran juntos.
+
+El bloque principal y los clips sueltos
+  V1 con A1 es el BLOQUE PRINCIPAL: no deja huecos (borrar cierra el hueco) y cambiarle el largo a un clip corre todo lo que
+  sigue, en todas las pistas. Todo lo demas es SUELTO: un grupo que no tiene ningun clip en V1 ni en A1 (la musica, y los
+  videos de V2 y V3 con su audio, que va a una pista de audio extra). Un clip suelto se pone donde uno quiere y no empuja
+  a nadie: moverlo, acortarlo o borrarlo no mueve nada mas.
+  Un clip de V2 o V3 lleva ademas su «capa»: como se ve sobre lo de abajo (a pantalla completa o en un recuadro, con su
+  lugar, tamaño y opacidad, que se pueden animar con claves). Tiene la forma de un efecto pero no es uno (motor/efectos.CAPA).
+  La grilla de cuadros la da V1: un corte cae en un limite de cuadro del video principal, y un clip de arriba se corta en
+  ese instante exacto, sin llevarlo a un cuadro suyo (igual que el audio). Que cuadro se ve lo resuelve el exportador.
 
 Garantias que se verifican en pruebas/prueba_proyecto.py (incluye pruebas de propiedades al azar):
   - un corte cae siempre en un limite de CUADRO real de la fuente (tambien en video de framerate variable);
@@ -83,11 +94,16 @@ def buscar_archivo(f, ruta_proyecto):
 # (que a un «2» le contesta «es de otra versión del programa» en vez de abrirlo y perder las curvas sin avisar).
 # La versión 3 es la 2 más el efecto «Animación encima» (una animación Lottie), con la misma regla: se guarda como 3 SOLO el
 # proyecto que lo usa. Un Moviola anterior no conoce ese efecto y diría que el proyecto «está dañado»; con el 3 dice lo que pasa.
-VERSIONES_QUE_ABRE = (1, 2, 3)
+VERSIONES_QUE_ABRE = (1, 2, 3, 4)
+PISTAS_DE_ARRIBA = ("V2", "V3")            # las pistas de video sueltas, de abajo hacia arriba
+PISTAS_DE_VIDEO_MAX = 1 + len(PISTAS_DE_ARRIBA)      # tope del formato; el teléfono deja crear una menos (lo decide la API)
+CAPA = _fx.TIPO_CAPA                       # lo que va en el lugar del id de un efecto para hablar del lugar en la imagen de un clip de arriba
 
 
 def version_de(pistas):
     """La versión del formato que hace falta para guardar estas pistas."""
+    if any(pista.get("id") in PISTAS_DE_ARRIBA and pista["clips"] for pista in pistas):
+        return 4                               # video en una pista de arriba: una Moviola anterior no sabría qué hacer con él
     version = 1
     for pista in pistas:
         for c in pista["clips"]:
@@ -403,6 +419,28 @@ class Proyecto:
     def clips_del_grupo(self, grupo):
         return [(p, c) for p in self.pistas for c in p["clips"] if c["grupo"] == grupo]
 
+    @staticmethod
+    def es_de_arriba(pista):
+        """Si es una pista de video de las de arriba (V2, V3): sus clips son sueltos y llevan «capa»."""
+        return pista["tipo"] == "video" and pista["id"] != "V1"
+
+    @staticmethod
+    def _suelto(clips):
+        """Si un grupo (la lista de clips_del_grupo) es suelto: ningún clip suyo está en el bloque principal (V1 y A1)."""
+        return not any(p["id"] in ("V1", "A1") for p, _ in clips)
+
+    def _de_arriba(self, clips):
+        """Si un grupo tiene video en una pista de arriba."""
+        return any(self.es_de_arriba(p) for p, _ in clips)
+
+    def _grupos_de_arriba(self):
+        return {c["grupo"] for p in self.pistas if self.es_de_arriba(p) for c in p["clips"]}
+
+    def pistas_de_arriba(self):
+        """Las pistas de video de arriba que hay, de abajo hacia arriba (V2, después V3): el orden en que se pintan. En la lista
+        `pistas` quedan en el orden en que se crearon, que puede ser otro."""
+        return sorted((p for p in self.pistas if self.es_de_arriba(p)), key=lambda p: p["id"])
+
     def clip_en(self, pid, t):
         """Clip de la pista pid que esta en pantalla en el segundo t de la linea de tiempo (None si hay un hueco).
         En el instante final exacto de la pista se devuelve el ultimo clip."""
@@ -429,10 +467,10 @@ class Proyecto:
         return _r(c["inicio"] + (ts - c["desde"]) / v)
 
     def segmentos_video(self):
-        """Lo que se ve, en orden: [{inicio, fin, fuente, desde, hasta, clip}]. Para reproducir saltando lo borrado."""
+        """Lo que se ve en la pista principal, en orden: [{inicio, fin, fuente, desde, hasta, clip}]. Para reproducir saltando lo borrado."""
         out = []
         for p in self.pistas:
-            if p["tipo"] == "video":
+            if p["id"] == "V1":
                 for c in p["clips"]:
                     out.append({"inicio": c["inicio"], "fin": self.fin(c), "fuente": c["fuente"],
                                 "desde": c["desde"], "hasta": c["hasta"], "clip": c["id"],
@@ -457,8 +495,10 @@ class Proyecto:
         return _r(min(cand, key=lambda c: abs(c - t)))
 
     def _video_en(self, t, grupo=None):
+        """El clip de la pista PRINCIPAL que cruza t (de ese grupo, si se da). La grilla de cuadros es la de V1: un clip de arriba
+        no la da (se corta por tiempo), así que para un grupo de arriba esto devuelve None y el corte queda donde se pidió."""
         for p in self.pistas:
-            if p["tipo"] != "video":
+            if p["id"] != "V1":
                 continue
             for c in p["clips"]:
                 if (grupo is None or c["grupo"] == grupo) and c["inicio"] + TOL < t < self.fin(c) - TOL:
@@ -477,16 +517,23 @@ class Proyecto:
 
     # --------------------------------------------------------------- cortes
 
-    def _partir(self, pista, c, t, mapa):
+    def _partir(self, pista, c, t, mapa, por_tiempo=()):
         # ajustar() ya llevo t a un limite de cuadro, pero ida y vuelta por la linea de tiempo (con velocidad) el segundo de la
-        # fuente puede quedar 1e-7 corrido: se vuelve a llevar al limite EXACTO (validar() lo exige igual)
-        corte = self._limite_cuadro(c["fuente"], self.a_fuente(c, t)) if self.fuentes[c["fuente"]].get("tiempos") else self.a_fuente(c, t)
+        # fuente puede quedar 1e-7 corrido: se vuelve a llevar al limite EXACTO (validar() lo exige igual).
+        # por_tiempo: los grupos de arriba (el video de V2 o V3 y su audio), que se cortan en el instante exacto: sus cuadros no
+        # tienen por qué coincidir con los de V1, y si cada mitad se llevara a un cuadro propio quedarían separadas o pisadas
+        if c["grupo"] not in por_tiempo and self.fuentes[c["fuente"]].get("tiempos"):
+            corte = self._limite_cuadro(c["fuente"], self.a_fuente(c, t))
+        else:
+            corte = self.a_fuente(c, t)
         nuevo_g = mapa.setdefault(c["grupo"], self._nuevo_grupo())
         self._n["clip"] += 1
         der = dict(c, id="c%d" % self._n["clip"], inicio=_r(t), grupo=nuevo_g,
                    fade_in=0.0, efectos=self._copiar_efectos(c.get("efectos", [])), transicion=None)
         if c.get("claves"):
             der["claves"] = copy.deepcopy(c["claves"])       # las claves van en segundos de la fuente: sirven igual en las dos mitades
+        if c.get("capa"):
+            der["capa"] = copy.deepcopy(c["capa"])           # lo mismo el lugar en la imagen, con sus claves
         if c.get("reversa"):
             # al reves, lo que pasa PRIMERO en la linea de tiempo es el final de la fuente: la mitad izquierda se queda
             # con el tramo de adelante (corte..hasta) y la derecha con el de atras (desde..corte)
@@ -520,12 +567,13 @@ class Proyecto:
         """Parte en t todo clip que lo cruce. Devuelve True si partio algo."""
         t = self.ajustar(t, grupo)
         mapa, partio = {}, False
+        arriba = self._grupos_de_arriba()
         for p in self.pistas:
             for c in list(p["clips"]):
                 if grupo is not None and c["grupo"] != grupo:
                     continue
                 if c["inicio"] + TOL < t < self.fin(c) - TOL:
-                    self._partir(p, c, t, mapa)
+                    self._partir(p, c, t, mapa, arriba)
                     partio = True
         return partio
 
@@ -599,11 +647,14 @@ class Proyecto:
             return {"tramos": hechos, "duracion": _r(total)}
 
     def borrar_grupo(self, grupo):
-        """Borra un clip con su audio y cierra el hueco."""
+        """Borra un clip con su audio y cierra el hueco. Un video de arriba no deja hueco que cerrar: se saca y nada más."""
         clips = self.clips_del_grupo(grupo)
         if not clips:
             raise ErrorEdicion("Ese clip ya no existe.")
         c = clips[0][1]
+        if self._de_arriba(clips):
+            self.eliminar_clip(c["id"])
+            return {"desde": c["inicio"], "hasta": self.fin(c), "duracion": 0.0}
         return self.borrar_rango(c["inicio"], self.fin(c))
 
     def recortar_a(self, t0, t1):
@@ -820,12 +871,21 @@ class Proyecto:
 
     # ------------------------------------------------------------ claves (keyframes)
 
+    def _dueno_de_claves(self, p, c, eid):
+        """De quién son las claves que se piden: un efecto del clip (su id), el lugar en la imagen de un clip de arriba (CAPA) o
+        el clip mismo (sin id: el volumen de un clip de audio). Los dos primeros tienen la misma forma: `params` y `claves`."""
+        if eid == CAPA:
+            if not self.es_de_arriba(p) or "capa" not in c:
+                raise ErrorEdicion("El lugar en la imagen es de los clips que están encima de otro video.")
+            return c["capa"]
+        return self._efecto(c, eid) if eid else c
+
     def _lugar_clave(self, cid, eid, param):
         """(clip, dict de claves donde va el parámetro, spec del parámetro, dueño del dict) para poner o quitar claves."""
         p, c = self._clip_con_efectos(cid)
         if eid:
-            e = self._efecto(c, eid)
-            spec = _fx.animables(e["tipo"]).get(param)
+            e = self._dueno_de_claves(p, c, eid)
+            spec = _fx.animables(CAPA if eid == CAPA else e["tipo"]).get(param)
             if spec is None:
                 raise ErrorEdicion("Ese ajuste no se puede animar.")
             return c, e, spec
@@ -851,7 +911,11 @@ class Proyecto:
             c, dueno, spec = self._lugar_clave(cid, eid, param)
             if curva is not None and (not isinstance(curva, str) or curva not in _cl.CURVAS):
                 raise ErrorEdicion("Una clave tiene una curva que no existe.")
+            if eid == CAPA and param != "opacidad" and dueno["params"].get("modo") != "recuadro":
+                raise ErrorEdicion("Para animar el lugar o el tamaño, elegí antes «En un recuadro».")
             if eid and param in ("x", "y") and dueno["params"].get("posicion") != "libre":
+                if eid == CAPA:
+                    raise ErrorEdicion("Para mover el recuadro con claves, elegí antes la posición «Donde la deje con el mouse».")
                 raise ErrorEdicion("Para mover el logo con claves, elegí antes la posición «Donde la deje con el mouse».")
             if isinstance(valor, bool) or not isinstance(valor, (int, float)) or not math.isfinite(valor):
                 raise ErrorEdicion("El valor de la clave tiene que ser un número.")
@@ -893,8 +957,8 @@ class Proyecto:
         if not isinstance(valores, dict) or not valores:
             raise ErrorEdicion("No hay valores para las claves.")
         with self._transaccion():
-            _, c = self._clip_con_efectos(cid)
-            dueno = self._efecto(c, eid) if eid else c
+            p, c = self._clip_con_efectos(cid)
+            dueno = self._dueno_de_claves(p, c, eid)
             existentes = dueno.get("claves") or {}
             primeras = [existentes[k][0][0] for k in valores if existentes.get(k)]
             if primeras:
@@ -945,7 +1009,7 @@ class Proyecto:
         with self._transaccion():
             if param is None:
                 p, c = self._clip_con_efectos(cid)
-                dueno = self._efecto(c, eid) if eid else c
+                dueno = self._dueno_de_claves(p, c, eid)
                 if not dueno.get("claves"):
                     raise ErrorEdicion("No tiene claves.")
                 del dueno["claves"]
@@ -962,6 +1026,19 @@ class Proyecto:
         c, dueno, spec = self._lugar_clave(cid, eid, param)
         fijo = dueno["params"].get(param) if eid else c["volumen"]
         return _cl.valor_en((dueno.get("claves") or {}).get(param), self.a_fuente(c, t), fijo, spec["min"], spec["max"])
+
+    # ------------------------------------------------------------ el lugar en la imagen de un clip de arriba
+
+    def capa_cambiar(self, cid, valores):
+        """Cambia el lugar en la imagen de un clip de una pista de arriba (un dict parcial: solo lo que cambia; los ajustes son los
+        de motor/efectos.CAPA). Las claves se ponen con clave_poner y las demás, con CAPA en el lugar del id del efecto."""
+        with self._transaccion():
+            p, c = self.clip(cid)
+            capa = self._dueno_de_claves(p, c, CAPA)
+            try:
+                capa["params"] = _fx.limpiar_params(CAPA, valores, base=capa["params"])
+            except _fx.ErrorEfecto as err:
+                raise ErrorEdicion(str(err))
 
     # ------------------------------------------------------------ objetos seguidos (fase 19)
 
@@ -1066,6 +1143,78 @@ class Proyecto:
             claves["y"] = _cl.limpiar(ys, 0.0, 100.0)
             return len(xs)
 
+    def objeto_pegar_capa(self, cid, oid, aspecto_cuadro, aspecto_capa):
+        """«Pegar a un objeto» para un video de arriba: su recuadro sigue al objeto `oid`, que es DEL VIDEO DE ABAJO (se marcó
+        sobre un archivo de la pista principal), con claves de lugar (x e y) en un solo paso de «Deshacer». Las claves de lugar
+        que hubiera se reemplazan, y el clip pasa a verse en un recuadro que se ubica a mano.
+        El objeto está medido en segundos de SU archivo y las claves del recuadro van en segundos del archivo del clip de
+        arriba: cada muestra pasa por la línea de tiempo (a_linea del clip de abajo, a_fuente del de arriba). Solo cuentan los
+        tramos donde el clip de arriba está sobre un clip principal de ese archivo.
+        aspecto_cuadro: ancho/alto de la imagen del video de abajo tal como se ve (antes de sus efectos); aspecto_capa: lo mismo
+        del video de arriba. El centro del recuadro va al centro del objeto (lo que no entra, al borde). Devuelve cuántas claves puso."""
+        for v in (aspecto_cuadro, aspecto_capa):
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not 0.05 <= v <= 20:
+                raise ErrorEdicion("No pude medir la imagen de alguno de los dos videos.")
+        with self._transaccion():
+            p, c = self.clip(cid)
+            capa = self._dueno_de_claves(p, c, CAPA)
+            o = self.objetos.get(oid)
+            if o is None:
+                raise ErrorEdicion("Ese objeto ya no está.")
+
+            def antes_de(clip):
+                return [x for x in clip.get("efectos", []) if x.get("activo", True) and _fx.categoria(x["tipo"]) == "video"
+                        and _fx.etapa(x["tipo"]) == "antes"]
+
+            # la forma del recuadro: la imagen del clip de arriba ya girada o recortada por sus efectos «antes»
+            w, h = 1000.0 * aspecto_capa, 1000.0
+            for x in antes_de(c):
+                w, h = _fx.dims_tras(x["tipo"], x["params"], w, h)
+            forma = w / float(h)
+            ini, fin = c["inicio"], self.fin(c)
+            tam_claves = (capa.get("claves") or {}).get("tamano")
+            tam_spec = _fx.animables(CAPA)["tamano"]
+            puntos = {}
+            for abajo in self.pista("V1")["clips"] if any(x["id"] == "V1" for x in self.pistas) else []:
+                if abajo["fuente"] != o["fuente"] or abajo["inicio"] >= fin - TOL or self.fin(abajo) <= ini + TOL:
+                    continue
+                antes = antes_de(abajo)
+                w, h = 1000.0 * aspecto_cuadro, 1000.0
+                for x in antes:
+                    w, h = _fx.dims_tras(x["tipo"], x["params"], w, h)
+                asp = w / float(h)
+                lo, hi = min(abajo["desde"], abajo["hasta"]), max(abajo["desde"], abajo["hasta"])
+                for q in o["pista"]:
+                    if len(q) != 5 or not lo - 1e-6 <= q[0] <= hi + 1e-6:
+                        continue
+                    t = self.a_linea(abajo, min(max(q[0], lo), hi))
+                    if not ini - TOL <= t <= fin + TOL:
+                        continue
+                    s = self.a_fuente(c, min(max(t, ini), fin))
+                    caja = list(q[1:])
+                    for x in antes:
+                        caja = _fx.caja_tras(x["tipo"], x["params"], caja)
+                    cx, cy = (caja[0] + caja[2]) / 2.0, (caja[1] + caja[3]) / 2.0
+                    wf = float(_cl.valor_en(tam_claves, s, capa["params"]["tamano"], tam_spec["min"], tam_spec["max"])) / 100.0
+                    hf = wf * asp / forma
+                    vx = 50.0 if wf >= 0.999 else (cx - wf / 2.0) / (1.0 - wf) * 100.0
+                    vy = 50.0 if hf >= 0.999 else (cy - hf / 2.0) / (1.0 - hf) * 100.0
+                    puntos[round(s, 4)] = (round(min(100.0, max(0.0, vx)), 4), round(min(100.0, max(0.0, vy)), 4))
+            if not puntos:
+                raise ErrorEdicion("Ese objeto no aparece debajo de este clip: tiene que estar marcado en el video que queda abajo.")
+            orden = []
+            for s in sorted(puntos):                            # dos muestras casi en el mismo instante: queda la primera
+                if not orden or s - orden[-1] >= 2 * _cl.JUNTAR:
+                    orden.append(s)
+            if len(orden) > _cl.MAX_CLAVES:
+                paso = len(orden) / float(_cl.MAX_CLAVES)
+                orden = [orden[min(len(orden) - 1, int(i * paso))] for i in range(_cl.MAX_CLAVES)]
+            capa["params"] = dict(capa["params"], modo="recuadro", posicion="libre")
+            claves = capa.setdefault("claves", {})
+            claves["x"] = _cl.limpiar([[s, puntos[s][0]] for s in orden], 0.0, 100.0)
+            claves["y"] = _cl.limpiar([[s, puntos[s][1]] for s in orden], 0.0, 100.0)
+            return len(claves["x"])
+
     # ------------------------------------------------------------ tiempo
 
     def _correr(self, desde_t, delta, excepto):
@@ -1086,7 +1235,8 @@ class Proyecto:
 
     def velocidad(self, grupo, valor, mantener_tono=True, interpolar=False):
         """Cambia la velocidad de un clip y de su audio enlazado (0,25 a 4 veces). El clip dura mas o menos en la linea de
-        tiempo y todo lo que viene despues se corre (en todas las pistas, para no perder la sincronia)."""
+        tiempo. Si es del bloque principal, todo lo que viene despues se corre (en todas las pistas, para no perder la sincronia).
+        Si es suelto (la musica, un video de arriba) no corre nada: si al alargarse pisa al que le sigue en su pista, no se puede."""
         with self._transaccion():
             valor = float(valor)
             lo, hi = VELOCIDAD
@@ -1102,7 +1252,8 @@ class Proyecto:
                 c["velocidad"] = valor
                 c["mantener_tono"] = bool(mantener_tono)
                 c["interpolar"] = "ia" if interpolar == "ia" else bool(interpolar)     # True: FFmpeg; "ia": RIFE
-            self._correr(fin_viejo, max(self.largo(c) for _, c in clips) - largo_viejo, {grupo})
+            if not self._suelto(clips):
+                self._correr(fin_viejo, max(self.largo(c) for _, c in clips) - largo_viejo, {grupo})
             for _, c in clips:
                 self._acotar_fundidos(c)
             self._sin_pisarse()
@@ -1123,7 +1274,8 @@ class Proyecto:
                 c["reversa"] = bool(si)
 
     def repetir_grupo(self, grupo, veces):
-        """Repite un clip (y su audio) `veces` veces seguidas: agrega las copias a continuacion y corre lo que sigue."""
+        """Repite un clip (y su audio) `veces` veces seguidas: agrega las copias a continuacion y, si es del bloque principal,
+        corre lo que sigue. Uno suelto no corre nada: las copias tienen que entrar en el lugar que haya despues."""
         with self._transaccion():
             veces = int(veces)
             lo, hi = VECES_REPETIR
@@ -1134,7 +1286,8 @@ class Proyecto:
                 raise ErrorEdicion("Ese clip ya no existe.")
             largo = max(self.largo(c) for _, c in clips)
             fin_viejo = max(self.fin(c) for _, c in clips)
-            self._correr(fin_viejo, (veces - 1) * largo, {grupo})
+            if not self._suelto(clips):
+                self._correr(fin_viejo, (veces - 1) * largo, {grupo})
             originales = [(p, c) for p, c in clips]
             for k in range(1, veces):
                 nuevo_g = self._nuevo_grupo()
@@ -1211,8 +1364,70 @@ class Proyecto:
             self._sin_pisarse()
             return {"clip": cv["id"], "grupo": grupo, "inicio": _r(destino), "fin": self.fin(cv)}
 
+    def _pista_de_arriba_libre(self, inicio, fin, tope, preferida=None, excepto=None):
+        """Una pista de video de arriba donde el tramo inicio..fin no pisa nada: la preferida primero, después de abajo hacia
+        arriba, creando la que falte. `tope`: cuántas pistas de video puede haber en total (la principal cuenta). None si no hay lugar."""
+        def libre(p):
+            return not any(c is not excepto and c["inicio"] < fin - TOL and inicio < self.fin(c) - TOL for c in p["clips"])
+        ids = list(PISTAS_DE_ARRIBA[:max(0, tope - 1)])
+        if preferida in ids:
+            ids.sort(key=lambda x: x != preferida)
+        for pid in ids:
+            p = next((x for x in self.pistas if x["id"] == pid), None)
+            if p is None:
+                # las de arriba van al final de la lista: la principal sigue siendo la primera pista de video que se encuentra
+                p = {"id": pid, "tipo": "video", "nombre": "Video %s" % pid[1:], "silenciada": False, "clips": []}
+                self.pistas.append(p)
+                return p
+            if libre(p):
+                return p
+        return None
+
+    @staticmethod
+    def _tope_valido(tope):
+        if isinstance(tope, bool) or not isinstance(tope, int) or not 2 <= tope <= PISTAS_DE_VIDEO_MAX:
+            raise ErrorEdicion("La cantidad de pistas de video no es válida.")
+
+    def poner_encima(self, fid, t, tope=PISTAS_DE_VIDEO_MAX):
+        """Pone un video del panel de medios ENCIMA de lo que hay, en el segundo t de la línea de tiempo: en la primera pista de
+        arriba que tenga ese tramo libre (V2, después V3; se crea la que falte), entero, a pantalla completa y con su audio
+        enlazado en una pista de audio extra. No corre nada. `tope`: cuántas pistas de video puede haber en total en este sistema
+        (3 en la computadora, 2 en el teléfono: lo dice quien llama). Devuelve {"clip", "grupo", "pista", "inicio", "fin"}."""
+        f = self.fuentes.get(fid)
+        if f is None:
+            raise ErrorEdicion("Ese archivo no está en el proyecto.")
+        if f["tipo"] != "video":
+            raise ErrorEdicion("Encima de otro video solo se puede poner un video.")
+        if isinstance(t, bool) or not isinstance(t, (int, float)) or not math.isfinite(t) or t < 0:
+            raise ErrorEdicion("El lugar donde ponerlo no es válido.")
+        self._tope_valido(tope)
+        with self._transaccion():
+            v1 = next((p for p in self.pistas if p["id"] == "V1"), None)
+            if v1 is None or not v1["clips"]:
+                raise ErrorEdicion("Primero tiene que haber un video en la línea de tiempo: el de encima va sobre ese.")
+            desde, hasta = self._tramo_inicial(f)
+            inicio = _r(t)
+            fin = _r(inicio + (hasta - desde))
+            destino = self._pista_de_arriba_libre(inicio, fin, tope)
+            if destino is None:
+                if tope < PISTAS_DE_VIDEO_MAX:
+                    raise ErrorEdicion("En el teléfono entra un solo video encima a la vez: en ese lugar ya hay uno.")
+                raise ErrorEdicion("En ese lugar ya no entra otro video encima: corré o acortá los que hay.")
+            grupo = self._nuevo_grupo()
+            cv = self._clip(fid, desde, hasta, inicio, grupo)
+            cv["capa"] = {"params": _fx.defectos(CAPA)}
+            destino["clips"].append(cv)
+            destino["clips"].sort(key=lambda x: x["inicio"])
+            if f["pistas_audio"] > 0:
+                pa = self._pista_extra_libre(inicio, fin)
+                pa["clips"].append(self._clip(fid, desde, hasta, inicio, grupo, pista_audio=0))
+                pa["clips"].sort(key=lambda x: x["inicio"])
+            self._podar_pistas()
+            return {"clip": cv["id"], "grupo": grupo, "pista": destino["id"], "inicio": inicio, "fin": self.fin(cv)}
+
     def mover_grupo(self, grupo, t):
-        """Cambia de lugar un clip de video (con su audio) a otro borde de clip: el hueco que deja se cierra y se abre uno donde cae."""
+        """Cambia de lugar un clip de video (con su audio) a otro borde de clip: el hueco que deja se cierra y se abre uno donde cae.
+        Los videos de arriba que EMPIEZAN sobre ese clip viajan con él (con su audio), a la misma distancia de su inicio."""
         clips = self.clips_del_grupo(grupo)
         if not clips:
             raise ErrorEdicion("Ese clip ya no existe.")
@@ -1223,6 +1438,13 @@ class Proyecto:
         with self._transaccion():
             base = next(c for p, c in clips if p["id"] == "V1")
             a, dur = base["inicio"], self.largo(base)
+            # los pasajeros: cada video de arriba que empieza sobre este clip, con todo su grupo. Se bajan antes de cerrar el hueco
+            pasajeros = []
+            for g in sorted({c["grupo"] for p in self.pistas if self.es_de_arriba(p) for c in p["clips"]
+                             if a - TOL <= c["inicio"] < a + dur - TOL}):
+                for p, c in self.clips_del_grupo(g):
+                    pasajeros.append((p, c, c["inicio"] - a))
+                    p["clips"].remove(c)
             for p, c in clips:
                 p["clips"].remove(c)
             self._correr(a, -dur, set())                          # se cierra el hueco
@@ -1237,6 +1459,12 @@ class Proyecto:
                 c["inicio"] = _r(destino)
                 p["clips"].append(c)
                 p["clips"].sort(key=lambda x: x["inicio"])
+            for p, c, distancia in pasajeros:
+                c["inicio"] = _r(destino + distancia)
+                if p not in self.pistas:                          # no pasa (las pistas no se podan en el medio), pero no se pierde un clip
+                    self.pistas.append(p)
+                p["clips"].append(c)
+                p["clips"].sort(key=lambda x: x["inicio"])
             self._sin_pisarse()
             return _r(destino)
 
@@ -1246,9 +1474,10 @@ class Proyecto:
         lado: 'inicio' o 'fin'. Acortar saca material de ese borde; alargar usa material que SOBRA de la fuente (hasta donde alcance).
         - Un clip del bloque principal (video y su audio): el clip empieza donde empezaba y lo que sigue se corre (en todas las pistas,
           como al borrar un tramo): no quedan huecos ni se pisan clips.
-        - Un audio suelto (musica, locucion, audio separado): el resto no se mueve; si se tira del inicio, el clip empieza mas tarde
-          (o antes) y el sonido queda en el mismo lugar.
-        El borde cae en un limite de cuadro. Devuelve {"inicio", "fin", "cambio"} (segundos que cambio el largo del clip)."""
+        - Uno suelto (musica, locucion, audio separado, un video de arriba con su audio): el resto no se mueve; si se tira del
+          inicio, el clip empieza mas tarde (o antes) y la imagen y el sonido quedan en el mismo lugar.
+        El borde de un clip principal cae en un limite de cuadro; el de uno de arriba, en el instante pedido.
+        Devuelve {"inicio", "fin", "cambio"} (segundos que cambio el largo del clip)."""
         if lado not in ("inicio", "fin"):
             raise ErrorEdicion("El borde es el inicio o el final del clip.")
         if isinstance(t, bool) or not isinstance(t, (int, float)) or not math.isfinite(t):
@@ -1258,7 +1487,8 @@ class Proyecto:
             raise ErrorEdicion("Ese clip ya no existe.")
         with self._transaccion():
             pista0, base = next(((p, c) for p, c in clips if p["tipo"] == "video"), clips[0])
-            principal = len(clips) > 1 or pista0["id"] == "V1"
+            arriba = self.es_de_arriba(pista0)
+            principal = not arriba and (len(clips) > 1 or pista0["id"] == "V1")
             f = self.fuentes[base["fuente"]]
             v = base.get("velocidad", 1.0)
             rev = bool(base.get("reversa"))
@@ -1270,7 +1500,7 @@ class Proyecto:
             else:
                 campo, signo = ("desde", -1) if lado == "fin" else ("hasta", -1)
             bruto = base[campo] + signo * dt * v
-            if pista0["tipo"] == "video" and f.get("tiempos"):
+            if pista0["tipo"] == "video" and not arriba and f.get("tiempos"):
                 nuevo = self._limite_cuadro(base["fuente"], bruto)
             else:
                 nuevo = _r(min(max(bruto, 0.0), f["duracion"]))
@@ -1288,10 +1518,10 @@ class Proyecto:
             if principal:
                 self._correr(b, self.largo(base) - largo_viejo, {grupo})
             elif lado == "inicio":
-                _, c = clips[0]
-                c["inicio"] = _r(a + corrimiento)
-                if c["inicio"] < -TOL:
-                    raise ErrorEdicion("No se puede empezar antes del principio.")
+                for _, c in clips:                              # uno solo, o un video de arriba con su audio
+                    c["inicio"] = _r(a + corrimiento)
+                    if c["inicio"] < -TOL:
+                        raise ErrorEdicion("No se puede empezar antes del principio.")
             for _, c in clips:
                 self._acotar_fundidos(c)
             self._sin_pisarse()
@@ -1758,6 +1988,8 @@ class Proyecto:
     def transicion_maxima(self, cid):
         """Lo que la interfaz necesita saber para ofrecer (o no) una transicion en la entrada de este clip."""
         p, c = self.clip(cid)
+        if self.es_de_arriba(p):
+            return 0.0                                  # entre dos videos de arriba no hay transición: se usa un fundido
         return round(self._limite_transicion(p, p["clips"].index(c)), 3)
 
     def poner_transicion(self, grupo, tipo, duracion):
@@ -1773,6 +2005,8 @@ class Proyecto:
             clips = self.clips_del_grupo(grupo)
             if not clips:
                 raise ErrorEdicion("Ese clip ya no existe.")
+            if self._de_arriba(clips):
+                raise ErrorEdicion("Las transiciones van entre clips de la pista principal. A un video de encima ponele un fundido.")
             puesta, maximo = False, 0.0
             for pista, c in clips:
                 i = pista["clips"].index(c)
@@ -1811,7 +2045,8 @@ class Proyecto:
                     c["transicion"] = None
 
     def _podar_pistas(self):
-        """Una pista de audio EXTRA que se quedo sin clips desaparece (V1 y A1 son fijas). Deshacer la devuelve."""
+        """Una pista extra que se quedo sin clips desaparece: las de audio (A2...) y las de video de arriba (V2, V3). V1 y A1 son
+        fijas. Deshacer la devuelve."""
         self.pistas = [p for p in self.pistas if p["clips"] or p["id"] in ("V1", "A1")]
 
     # ---------------------------------------------------------- audio extra
@@ -1877,11 +2112,19 @@ class Proyecto:
             self._podar_pistas()
             return _r(recorte)
 
-    def mover_clip(self, cid, inicio):
-        """Mueve un audio extra (solo los que no estan enlazados a video)."""
+    def mover_clip(self, cid, inicio, pista=None, tope=PISTAS_DE_VIDEO_MAX):
+        """Mueve un clip suelto: un audio extra que no esté enlazado a video, o un video de arriba, que se mueve con su audio.
+        `pista` (solo para un video de arriba): a qué pista de arriba va ("V2" o "V3"); sin eso se queda en la suya. `tope`:
+        cuántas pistas de video puede haber en total en este sistema. Si pisa otro clip, no se puede; el audio enlazado de un
+        video de arriba, si no entra en su pista, pasa a otra."""
         with self._transaccion():
             p, c = self.clip(cid)
-            if p["tipo"] != "audio" or len(self.clips_del_grupo(c["grupo"])) > 1:
+            clips = self.clips_del_grupo(c["grupo"])
+            if self._de_arriba(clips):
+                return self._mover_de_arriba(clips, inicio, pista, tope)
+            if pista is not None:
+                raise ErrorEdicion("Solo un video de encima se puede cambiar de pista.")
+            if p["tipo"] != "audio" or len(clips) > 1:
                 raise ErrorEdicion("Ese clip está enlazado al video: cortalo o borralo con el video.")
             inicio = max(0.0, float(inicio))
             fin = inicio + self.largo(c)
@@ -1891,11 +2134,54 @@ class Proyecto:
             c["inicio"] = _r(inicio)
             p["clips"].sort(key=lambda x: x["inicio"])
 
+    def _mover_de_arriba(self, clips, inicio, pista, tope):
+        """Lleva un video de arriba (con su audio) a `inicio`, y a la pista de arriba `pista` si se pide. Dentro de una transacción."""
+        if isinstance(inicio, bool) or not isinstance(inicio, (int, float)) or not math.isfinite(inicio):
+            raise ErrorEdicion("El lugar donde ponerlo no es válido.")
+        self._tope_valido(tope)
+        if pista is not None and pista not in PISTAS_DE_ARRIBA[:tope - 1]:
+            if pista in PISTAS_DE_ARRIBA:
+                raise ErrorEdicion("En el teléfono hay una sola pista de video encima.")
+            raise ErrorEdicion("Esa pista no es una de las de encima.")
+        pv, cv = next((p, c) for p, c in clips if self.es_de_arriba(p))
+        inicio = _r(max(0.0, float(inicio)))
+        fin = _r(inicio + self.largo(cv))
+        # la imagen: en la pista pedida (o en la suya), sin pisar a nadie
+        destino = pv if pista in (None, pv["id"]) else next((x for x in self.pistas if x["id"] == pista), None)
+        if destino is None:
+            destino = {"id": pista, "tipo": "video", "nombre": "Video %s" % pista[1:], "silenciada": False, "clips": []}
+            self.pistas.append(destino)
+        if any(o is not cv and o["inicio"] < fin - TOL and inicio < self.fin(o) - TOL for o in destino["clips"]):
+            raise ErrorEdicion("Se superpone con otro video de esa pista.")
+        if destino is not pv:
+            pv["clips"].remove(cv)
+            destino["clips"].append(cv)
+        cv["inicio"] = inicio
+        destino["clips"].sort(key=lambda x: x["inicio"])
+        # el sonido enlazado va con ella; si en su pista no entra, pasa a otra de audio extra
+        for p, c in clips:
+            if c is cv:
+                continue
+            c["inicio"] = inicio
+            otra = self._pista_extra_libre(inicio, self.fin(c), preferida=p, excepto=c)
+            if otra is not p:
+                p["clips"].remove(c)
+                otra["clips"].append(c)
+            otra["clips"].sort(key=lambda x: x["inicio"])
+        self._podar_pistas()
+        return {"inicio": inicio, "fin": fin, "pista": destino["id"]}
+
     def eliminar_clip(self, cid):
-        """Saca un audio extra SIN cerrar el hueco (no mueve nada mas)."""
+        """Saca un clip suelto SIN cerrar el hueco (no mueve nada mas): un audio extra, o un video de arriba con su audio."""
         with self._transaccion():
             p, c = self.clip(cid)
-            if p["tipo"] != "audio" or len(self.clips_del_grupo(c["grupo"])) > 1:
+            clips = self.clips_del_grupo(c["grupo"])
+            if self._de_arriba(clips):
+                for pista, clip in clips:
+                    pista["clips"].remove(clip)
+                self._podar_pistas()
+                return
+            if p["tipo"] != "audio" or len(clips) > 1:
                 raise ErrorEdicion("Ese clip está enlazado al video: borralo con el video.")
             p["clips"].remove(c)
             self._podar_pistas()
@@ -1932,6 +2218,10 @@ class Proyecto:
         for p in self.pistas:
             if not isinstance(p, dict) or p.get("tipo") not in ("video", "audio") or not isinstance(p.get("clips"), list):
                 malos.append("pista invalida")
+                continue
+            if p["tipo"] == "video" and p.get("id") != "V1" and p.get("id") not in PISTAS_DE_ARRIBA:
+                # tambien es el tope: tres pistas de video (un proyecto armado a proposito no puede pedir cientos de capas)
+                malos.append("pista de video desconocida: %s" % (p.get("id"),))
                 continue
             for c in p["clips"]:
                 if not isinstance(c, dict) or not isinstance(c.get("id"), str):
@@ -1974,6 +2264,21 @@ class Proyecto:
                     malos.append("%s: efectos invalidos" % c["id"])
                 if "pista_audio" in c and (isinstance(c["pista_audio"], bool) or not isinstance(c["pista_audio"], int) or not 0 <= c["pista_audio"] < 64):
                     malos.append("%s: pista de audio invalida" % c["id"])
+                # el lugar en la imagen: lo llevan todos los clips de las pistas de video de arriba, y nadie mas
+                if self.es_de_arriba(p):
+                    capa = c.get("capa")
+                    try:
+                        if (not isinstance(capa, dict) or set(capa) - {"params", "claves"} or not isinstance(capa.get("params"), dict)
+                                or _fx.limpiar_params(CAPA, capa["params"], base={}) != capa["params"]
+                                or set(capa["params"]) != set(_fx.defectos(CAPA))
+                                or ("claves" in capa and (not capa["claves"] or _fx.limpiar_claves(CAPA, capa["claves"]) != capa["claves"]))):
+                            malos.append("%s: el lugar en la imagen no es valido" % c["id"])
+                    except _fx.ErrorEfecto:
+                        malos.append("%s: el lugar en la imagen no es valido" % c["id"])
+                    if c.get("transicion"):
+                        malos.append("%s: una transicion en una pista de video de arriba" % c["id"])
+                elif "capa" in c:
+                    malos.append("%s: lugar en la imagen en un clip que no esta en una pista de video de arriba" % c["id"])
         if malos:
             return malos
         ids = set()
@@ -2005,7 +2310,7 @@ class Proyecto:
                     malos.append("%s: se superpone con %s" % (c["id"], previo["id"]))
                 if c["fade_in"] + c["fade_out"] > self.largo(c) + TOL:
                     malos.append("%s: los fundidos pasan del largo del clip" % c["id"])
-                if p["tipo"] == "video" and f["tipo"] == "video" and f.get("tiempos"):
+                if p["id"] == "V1" and f["tipo"] == "video" and f.get("tiempos"):          # los de arriba se cortan por tiempo
                     for borde in (c["desde"], c["hasta"]):
                         if self._limite_cuadro(c["fuente"], borde) != _r(borde):
                             malos.append("%s: el borde %s no cae en un limite de cuadro" % (c["id"], borde))
@@ -2041,7 +2346,14 @@ class Proyecto:
         for p in self.pistas:
             for c in p["clips"]:
                 grupos.setdefault(c["grupo"], []).append(c)
+        arriba = self._grupos_de_arriba()
+        for p in self.pistas:
+            for c in p["clips"]:
+                if c["grupo"] in arriba and p["id"] in ("V1", "A1"):
+                    malos.append("grupo %s: mezcla el bloque principal con una pista de video de arriba" % c["grupo"])
         for g, cs in grupos.items():
+            if g in arriba and sum(1 for p in self.pistas if self.es_de_arriba(p) for c in p["clips"] if c["grupo"] == g) > 1:
+                malos.append("grupo %s: mas de un video de arriba" % g)
             if len(cs) > 1:
                 base = cs[0]
                 for o in cs[1:]:
@@ -2174,6 +2486,8 @@ class Proyecto:
         p.pistas = d["pistas"]
         for pista in p.pistas:
             for clip in pista["clips"]:
+                if pista.get("tipo") == "video" and pista.get("id") != "V1":
+                    clip.setdefault("capa", {"params": _fx.defectos(CAPA)})     # un archivo escrito a mano: a pantalla completa
                 clip.setdefault("efectos", [])
                 clip.setdefault("transicion", None)
                 clip.setdefault("velocidad", 1.0)

@@ -100,13 +100,14 @@ def parte_version(carpeta):
     ok(p.a_dict()["version"] == 1 and claves_de(p, cid, eid, "brillo")[0] == [1.0, -0.2], "si se le saca la curva vuelve a ser 1, con la clave como las de antes")
     p.clave_curva(aid, "", "volumen", 2.0, "resorte")
     ok(p.a_dict()["version"] == 2, "una curva en el volumen de un clip de audio también lo hace 2")
-    ok(pr.version_de(p.pistas) == 2 and pr.VERSIONES_QUE_ABRE == (1, 2, 3), "version_de y VERSIONES_QUE_ABRE dicen lo mismo (la 3 es la de las animaciones: prueba_animacion)")
+    ok(pr.version_de(p.pistas) == 2 and pr.VERSIONES_QUE_ABRE == (1, 2, 3, 4),
+       "version_de y VERSIONES_QUE_ABRE dicen lo mismo (la 3 es la de las animaciones: prueba_animacion; la 4, la de un video encima de otro: prueba_pistas)")
 
     base = {"fuentes": {"s1": {}}, "pistas": [], "n": {}}
-    for v, abre in ((1, True), (2, True), (3, True), (4, False), (0, False), (99, False), ("2", False), (2.0, False), (True, False), (None, False), ([2], False)):
+    for v, abre in ((1, True), (2, True), (3, True), (4, True), (5, False), (0, False), (99, False), ("2", False), (2.0, False), (True, False), (None, False), ([2], False)):
         r = pr.revisar_datos(dict(base, version=v))
         ok((r is None or "otra versión" not in r) == abre, "revisar_datos con versión %r: %s" % (v, "la acepta" if abre else "«es de otra versión del programa»"), str(r))
-    ok(da_error(Proyecto.cargar_dict, {"version": 4, "fuentes": {}, "pistas": []}) is not None
+    ok(da_error(Proyecto.cargar_dict, {"version": 5, "fuentes": {}, "pistas": []}) is not None
        and da_error(Proyecto.cargar_dict, {"version": True, "fuentes": {}, "pistas": []}) is not None, "cargar_dict tampoco abre una versión que no conoce")
 
 

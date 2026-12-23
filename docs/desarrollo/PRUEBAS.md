@@ -1,6 +1,6 @@
 # Plan de pruebas de Moviola
 
-Moviola se prueba con 120 programas de prueba propios y 12 del modo Fotos, que se corren solos y terminan en `TODO BIEN` o listan lo que falló. Este plan dice qué prueba cada grupo, en qué sistema se corre, qué no cubren y cuándo alcanza para publicar. La tabla de [`../DESARROLLO.md`](../DESARROLLO.md) describe 62 de esos 96 archivos, uno por uno.
+Moviola se prueba con 121 programas de prueba propios y 12 del modo Fotos, que se corren solos y terminan en `TODO BIEN` o listan lo que falló. Este plan dice qué prueba cada grupo, en qué sistema se corre, qué no cubren y cuándo alcanza para publicar. La tabla de [`../DESARROLLO.md`](../DESARROLLO.md) describe 62 de esos 96 archivos, uno por uno.
 
 ## Cómo se corren
 
@@ -18,6 +18,7 @@ La suite completa tarda unos 40 minutos en la PC de desarrollo y 45 en una máqu
 | Grupo | Cómo prueba | Archivos |
 | --- | --- | --- |
 | El modelo de edición | Casos concretos y propiedades al azar: 4.000 secuencias, 62.000 operaciones | `prueba_proyecto`, `prueba_historial`, `prueba_claves`, `prueba_claves_curvas`, `prueba_claves_formato`, `prueba_lottie`, `prueba_parcial`, `prueba_guardado` |
+| Un video encima de otro, en el modelo | Las pistas de video de arriba (V2 y V3): dónde cae cada clip, el tope de pistas de la computadora y del teléfono, la versión 4 del formato, los cortes por tiempo, que lo de arriba no empuja a nadie y que viaja con el clip principal que se reordena, el lugar en la imagen con sus claves y pegado a un objeto, lo que el proyecto rechaza, y 300 secuencias al azar con todo mezclado | `prueba_pistas` |
 | Proyectos guardados en disco | Siete `.moviola` de referencia (`pruebas/proyectos_referencia/`) que se abren como lo hace la aplicación, se guardan y se exportan; lo exportado se compara con la huella guardada (qué cuadro de la fuente sale en cada cuadro). Red de seguridad para cambiar el formato | `prueba_proyectos_referencia` |
 | Lo que el exportador decide, guardado | 35 proyectos de una sola pista de video (`pruebas/grafos_referencia/`): de cada uno se arma el plan de exportación sin correr FFmpeg y se compara su firma (tamaño, entradas y grafo de filtros) con la que dio la 1.7. Red para agregar las pistas de video de arriba sin cambiar lo que ya se exporta. No dice que lo pedido esté bien: dice que es lo mismo | `prueba_grafos_referencia` |
 | Lo que la 2.0 le va a pedir a FFmpeg | Sin Moviola: arma a mano los grafos de las pistas de video de arriba (islas, reloj común, transparencia, el recuadro que se mueve, el sobrante en negro) y mira el color de un punto en cada cuadro. Hay que correrla en cada sistema, porque prueba al FFmpeg de ese sistema | `prueba_capas_ffmpeg` |
