@@ -188,6 +188,28 @@ def parte_buenas(carpeta):
     d = anim([capa(__fnct=None)])
     lottie.revisar(d)
     ok("__fnct" not in d["layers"][0], "la memoria de otro lottie-web se saca")
+    # lo que lottie-web da por escrito y otros programas omiten: se completa (sin eso no arma la animación)
+    dibujos = [{"ty": "gr", "it": [{"ty": "sh", "ks": trazo()}, {"ty": "fl", "c": num([1, 0, 0, 1])}, {"ty": "st", "c": num([0, 0, 0, 1]), "w": num(2), "o": None},
+                                   {"ty": "tr", "p": num([0, 0]), "a": num([0, 0]), "s": num([100, 100]), "r": num(0)}]}]
+    d = anim([capa(shapes=dibujos)])
+    lottie.revisar(d)
+    it = d["layers"][0]["shapes"][0]["it"]
+    ok(it[1]["o"] == num(100) and it[2]["o"] == num(100) and it[3]["o"] == num(100),
+       "a un relleno, un borde o un grupo sin opacidad (como en los stickers de Telegram) se les pone 100")
+    giro = dict(quieta(), rx=num(30))
+    del giro["r"]
+    d = anim([capa(ks=giro)])
+    lottie.revisar(d)
+    ks = d["layers"][0]["ks"]
+    ok(ks["ry"] == num(0) and ks["rz"] == num(0) and ks["or"] == num([0, 0, 0]) and ks["rx"] == num(30), "a una capa con un solo giro (rx) se le completan los otros dos y la orientación")
+    d = anim([capa(ks=dict(quieta(), sk=num(10), p={"s": True, "x": num(5)}))])
+    lottie.revisar(d)
+    ks = d["layers"][0]["ks"]
+    ok(ks["sa"] == num(0) and ks["p"]["y"] == num(0) and ks["p"]["x"] == num(5), "y el eje de una inclinación y la parte que falte de una posición partida")
+    entera = anim([capa()])
+    antes = json.dumps(entera, sort_keys=True)
+    lottie.revisar(entera)
+    ok(json.dumps(entera, sort_keys=True) == antes, "a una que ya trae todo no se le agrega nada")
 
 
 def parte_afuera():

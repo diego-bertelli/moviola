@@ -307,6 +307,25 @@ def _puntos_de_trazo(ks):
 
 # ---------------------------------------------------------------------------------------------- dibujos
 
+def _completar_transformacion(t):
+    """lottie-web da por escritos algunos datos de una transformación cuando están otros: los tres giros y la orientación van
+    juntos, la inclinación va con su eje y la posición partida, con sus dos partes. Si falta uno no arma la animación. Se
+    completan con el valor que no cambia nada."""
+    if t.get("rx") is not None:
+        for k in ("ry", "rz"):
+            if t.get(k) is None:
+                t[k] = {"a": 0, "k": 0}
+        if t.get("or") is None:
+            t["or"] = {"a": 0, "k": [0, 0, 0]}
+    if t.get("sk") is not None and t.get("sa") is None:
+        t["sa"] = {"a": 0, "k": 0}
+    p = t.get("p")
+    if isinstance(p, dict) and p.get("s"):
+        for k in ("x", "y"):
+            if p.get(k) is None:
+                p[k] = {"a": 0, "k": 0}
+
+
 def _peso_dibujos(items, avisos):
     """Los puntos que da una lista de dibujos (`shapes` o `it`), con sus repetidores y zigzags. Como lottie-web, un modificador
     alcanza a todo lo de su lista, grupos incluidos: se multiplican."""
@@ -355,6 +374,12 @@ def _peso_dibujos(items, avisos):
         if ty in ("st", "gs") and it.get("d") is not None:
             if len(_lista(it["d"], "línea cortada")) > 64:
                 raise _pesada("línea cortada")
+        if ty in ("tr", "fl", "st", "gf", "gs") and it.get("o") is None:
+            # Las animaciones que salen de stickers de Telegram (y algunas viejas) no escriben la opacidad cuando es 100.
+            # lottie-web la da por escrita y sin ella no arma la animación (se queda sin dibujar nada): se completa.
+            it["o"] = {"a": 0, "k": 100}
+        if ty == "tr":
+            _completar_transformacion(it)
         if puntos * veces > MAX_PUNTOS:
             raise _pesada("más de %d puntos en un dibujo" % MAX_PUNTOS)
     return puntos * veces
@@ -553,7 +578,7 @@ def _peso_capas(capas, avisos, letras, tiempos):
             avisos.add("sonido")
         if c.get("ks") is None:
             c["ks"] = json.loads(json.dumps(_QUIETA))
-        _dicc(c["ks"], "capa")
+        _completar_transformacion(_dicc(c["ks"], "capa"))
         if "sr" in c and not (_es_numero(c["sr"]) and 0 < abs(c["sr"]) <= 1e6):
             raise _danada("estiramiento %.40r" % c["sr"])
         for k, comun in (("ip", tiempos[0]), ("op", tiempos[1]), ("st", 0)):
