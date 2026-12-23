@@ -1884,5 +1884,6 @@
  "El lugar en la imagen es de los clips que están encima de otro video.": "La position dans l'image concerne les clips placés par-dessus une autre vidéo.",
  "Para animar el lugar o el tamaño, elegí antes «En un recuadro».": "Pour animer la position ou la taille, choisissez d'abord « Dans un cadre ».",
  "Para mover el recuadro con claves, elegí antes la posición «Donde la deje con el mouse».": "Pour déplacer le cadre avec des images clés, choisissez d'abord la position « Là où je le dépose avec la souris ».",
- "El video de abajo": "La vidéo du dessous"
+ "El video de abajo": "La vidéo du dessous",
+ "Ese clip no tiene imagen.": "Ce clip n'a pas d'image."
 }

@@ -7,9 +7,12 @@ from api.base import *  # noqa: F401,F403
 
 
 class IAAPI:
-    def caras_cuadro(self, t=0.0, sensibilidad='alta', chicas=False):
+    def caras_cuadro(self, t=0.0, sensibilidad='alta', chicas=False, cid=None):
         """Busca caras en el cuadro del tiempo t de la linea de tiempo (con los efectos) y lo devuelve con cada cara marcada:
-        {'png': data URL, 'cantidad': n}. Sirve para ver, antes de exportar, que «Difuminar caras» las encuentra. No cambia nada."""
+        {'png': data URL, 'cantidad': n}. Sirve para ver, antes de exportar, que «Difuminar caras» las encuentra. No cambia nada.
+        `cid`: el clip que tiene el efecto; con un video encima de otro, se mira ese video solo y no la imagen compuesta."""
+        if cid is not None and not isinstance(cid, str):
+            return {'error': 'Pedido no válido.'}
         if caras_mod is None or medidores_mod is None:
             return {'error': 'No se pueden buscar caras en esta instalación.'}
         falta = caras_mod.falta()
@@ -20,7 +23,7 @@ class IAAPI:
             return {'error': 'No hay nada abierto.'}
         umbral = caras_mod.UMBRALES.get(str(sensibilidad), caras_mod.UMBRALES['alta'])
         try:
-            png = medidores_mod.medir(copia, t, 'cuadro')
+            png = medidores_mod.medir(copia, t, 'cuadro', solo=cid)
             with self._lock_modelos:           # dos clics rapidos no cargan el modelo dos veces ni lo usan a la vez
                 if self._detector_caras is None:
                     self._detector_caras = caras_mod.Detector()
@@ -34,9 +37,12 @@ class IAAPI:
             return {'error': 'No pude buscar caras en ese cuadro. ' + _explicar(e)}
         return {'png': 'data:image/png;base64,' + base64.b64encode(marcado).decode('ascii'), 'cantidad': n}
 
-    def fondo_cuadro(self, t=0.0, params=None):
+    def fondo_cuadro(self, t=0.0, params=None, cid=None):
         """El cuadro del tiempo t de la linea de tiempo con el fondo cambiado como dicen `params` (los de «Quitar el fondo»):
-        {'png': data URL}. Sirve para ver, antes de exportar, como queda. No cambia nada."""
+        {'png': data URL}. Sirve para ver, antes de exportar, como queda. No cambia nada.
+        `cid`: el clip que tiene el efecto; con un video encima de otro, se mira ese video solo y no la imagen compuesta."""
+        if cid is not None and not isinstance(cid, str):
+            return {'error': 'Pedido no válido.'}
         if fondo_mod is None or medidores_mod is None:
             return {'error': 'No se puede quitar el fondo en esta instalación.'}
         falta = fondo_mod.falta()
@@ -55,7 +61,7 @@ class IAAPI:
         try:
             from PIL import Image
             import numpy as np
-            png = medidores_mod.medir(copia, t, 'cuadro')
+            png = medidores_mod.medir(copia, t, 'cuadro', solo=cid)
             with Image.open(io.BytesIO(png)) as im:
                 rgb = np.asarray(im.convert('RGB'))
             with self._lock_modelos:           # el Recortador guarda estado entre cuadros: de a un pedido por vez
@@ -269,6 +275,30 @@ class IAAPI:
             except (OSError, ValueError, ZeroDivisionError):
                 return {'error': 'No pude abrir la imagen del logo: elegila de nuevo en el efecto.'}
         return self._editar('objeto_pegar_logo', cid, eid, oid, fuente['ancho'] / float(fuente['alto']), aspecto_logo)
+
+    def objeto_pegar_capa(self, cid, oid):
+        """El recuadro de un video puesto encima de otro (el clip `cid`, de una pista de video de arriba) sigue al objeto `oid`,
+        que se marcó en el video de ABAJO: claves de lugar en un solo paso de «Deshacer»."""
+        if not all(isinstance(x, str) for x in (cid, oid)):
+            return {'error': 'Pedido no válido.'}
+        with self._lock_proyecto:
+            if self.proyecto is None:
+                return {'error': 'No hay nada abierto para editar.'}
+            try:
+                _, c = self.proyecto.clip(cid)
+            except ErrorEdicion as ex:
+                return {'error': str(ex)}
+            o = self.proyecto.objetos.get(oid)
+            if o is None:
+                return {'error': 'Ese objeto ya no está.'}
+            arriba, abajo = c['fuente'], o['fuente']
+        medidas = []
+        for fid in (abajo, arriba):                     # la forma de cada imagen, como se ve (con el giro del celular)
+            fuente = self._fuente_objeto(fid)
+            if isinstance(fuente, str):
+                return {'error': fuente}
+            medidas.append(fuente['ancho'] / float(fuente['alto']))
+        return self._editar('objeto_pegar_capa', cid, oid, medidas[0], medidas[1])
 
     # --- los modelos que se bajan desde la app (solo en el teléfono: ver motor/componentes.py): los de subtítulos y los de IA ---
 

@@ -812,3 +812,75 @@ preguntaba si ese archivo existía. En Windows esa sola pregunta ya presenta la 
   es, abrir, copiar) mientras se abre un proyecto así, se mira el visor y se exporta, y falla si alguna es por una ruta de red.
 - **Probado** en Linux, donde una ruta así es un nombre cualquiera y no conecta con nada: lo que se comprueba es que no se
   pregunte. En Windows, con un servidor de verdad, no se probó.
+
+## Un video encima de otro: las pistas de video de arriba (2.0, decisiones de Diego del 23/12/2026)
+
+Lo que decidió Diego (las siete preguntas del diseño):
+
+1. Las pistas se llaman **«Video 2» y «Video 3»** y el botón, **«Poner encima»**. Tope: tres pistas de video en la
+   computadora y **dos en el teléfono**.
+2. El clip de arriba **entra con su sonido**, enlazado.
+3. Al reordenar un clip de la pista principal, **lo que tiene encima va con él**.
+4. Lo que sigue después del final de la principal **se exporta sobre negro**: la película se alarga.
+5. El recuadro con claves y «Pegar a un objeto» **entran en la 2.0**.
+6. En el teléfono un proyecto de tres pistas **se abre y se exporta**; no se puede agregar una tercera.
+7. Se hace **en paralelo con la 1.7**, en la rama `trabajo-2.0.0`.
+
+Cómo quedó hecho el motor (modelo, exportador y API; la página va aparte), y por qué:
+
+- **La pista principal no cambia.** `V1` con `A1` sigue siendo el bloque que no deja huecos. `V2` y `V3` son pistas
+  SUELTAS, como la música: un clip se pone donde uno quiere y no empuja a nadie. El formato de antes es un caso
+  particular del nuevo: no hay conversión, y un proyecto sin clips arriba se guarda igual que siempre.
+- **Formato versión 4**, solo si el proyecto tiene un clip en `V2` o `V3`, o usa «El video de abajo» al quitar un fondo
+  de color (una opción que una Moviola anterior no conoce). Con la misma regla de las versiones 2 y 3.
+- **El lugar en la imagen es un bloque `capa` del clip**, con la forma de un efecto (`params` y `claves`, con los nombres
+  y rangos del logo) pero fuera de la lista de efectos: no se agrega, no se apaga, no se borra ni viaja con los presets.
+  Así sirven sin cambios la validación, las operaciones de claves (con `"capa"` donde iría el id del efecto) y, en la
+  página, el código de la tarjeta de un efecto.
+- **La grilla de cuadros es la de `V1`.** Un clip de arriba se corta en el instante exacto (por tiempo), sin llevarlo a
+  un cuadro suyo: sus cuadros no tienen por qué coincidir con los de abajo, y si cada mitad se llevara a un cuadro propio
+  quedarían separadas o pisadas. Costo conocido: un pedazo de un clip de arriba puede empezar hasta un cuadro de su
+  archivo antes de lo exacto (menos de 42 ms a 24 por segundo). No se nota; el sonido sí es exacto.
+- **Entre dos clips de arriba no hay transiciones**: el modelo las rechaza y la interfaz no las ofrece
+  (`transicion_maxima` da 0). Un clip de arriba tiene fundidos, que van hacia TRANSPARENTE (dejan ver lo de abajo): es la
+  disolvencia entre pistas de cualquier editor. El color del fundido («a blanco») no cuenta en un clip de arriba.
+- **Cambio de comportamiento**: cambiar la velocidad o repetir un clip SUELTO (también la música) ya no corre el resto de
+  la línea de tiempo. Antes corría todas las pistas y dejaba un hueco en la principal. Ahora, si al alargarse pisa al
+  clip que le sigue en su pista, la operación no se hace y lo dice.
+- **Componer por islas** (`motor/exportar.py`). Se midieron cinco maneras (está en el diseño y en
+  `pruebas/prueba_capas_ffmpeg.py`). Correr un clip en segundos lo hace entrar un cuadro antes cuando sus cuadros por
+  segundo no son los de la salida; `enable='between(n,…)'` dentro de `overlay` no sirve (no hay que usarlo nunca); una
+  pista entera con relleno transparente usa 1,5 GB con 300 pedazos. Una isla (los clips que se tocan y van en el mismo
+  lugar, pegados con `concat` y puestos con un solo `overlay`, corridos un número ENTERO de cuadros) es exacta y lo más
+  barato: 121 MB en ese caso.
+- **El reloj común.** En un proyecto con pistas de arriba, cada pieza que ocupa de `a` a `b` sale con
+  `cuadro(b) - cuadro(a)` cuadros, también las de la principal. `cuadro()` es una sola función con fracciones exactas
+  (`_Plan._cuadro`): con dos maneras de redondear, un borde que cae justo en medio cuadro queda corrido un cuadro.
+- **Los proyectos de una sola pista arman el mismo grafo que en la 1.7, letra por letra.** No se les agrega ningún
+  `overlay` ni se les fuerza ninguna cuenta. Lo vigila `pruebas/prueba_grafos_referencia.py`, con un candado (la huella
+  SHA-256) sobre las 35 firmas de la 1.7.
+- **Transparencia solo si hace falta.** Un clip opaco se compone sin canal alfa. La opacidad fija multiplica el alfa con
+  `lutyuv` (si un FFmpeg no lo tuviera, `colorchannelmixer`, que ya se usa). La opacidad con claves sale de una imagen
+  gris de 16×16 cuyo brillo es la opacidad de ese cuadro, puesta como alfa con `alphamerge`: `geq` sobre el video
+  entero, como hace el logo, tardó unas 30 veces más.
+- **El recuadro**: su ancho es el `tamano` % del ancho de la imagen y su alto sale de la forma del clip; si así no
+  entrara de alto (un video parado, grande), se achica hasta entrar. Las posiciones y el margen son los del logo. Los
+  efectos de un clip en un recuadro trabajan al tamaño del recuadro. La cuenta está en un solo lugar
+  (`efectos.fraccion_capa`): la usan el exportador y «Pegar a un objeto», y la tiene que repetir el visor de la página.
+- **Las claves que no cuentan no se borran.** Si un clip con claves de lugar vuelve a pantalla completa, o a una de las
+  nueve posiciones, las claves quedan guardadas (si se vuelve atrás, siguen ahí) pero no se usan (`efectos.claves_capa`).
+- **La pantalla verde sobre el video de abajo.** La transparencia tiene que pasar por los efectos que vienen después en
+  el clip. Los que solo cambian el color (`efectos.SOLO_COLOR`) no siempre la entienden (el filtro de reducir ruido la
+  descarta, y el verde vuelve): el exportador la aparta antes y la repone después. Los que mueven la imagen o dibujan
+  sobre ella la llevan consigo; `prueba_capas` lo comprueba con el FFmpeg de cada sistema, y obliga a anotar cada
+  efecto nuevo en uno de los dos grupos. En un clip de la pista principal no hay nada abajo: queda negro.
+- **«Pegar a un objeto»** el recuadro: el objeto es del video de ABAJO. Supone que la salida tiene la forma del video de
+  abajo, como ya hace el logo.
+- **El tope de pistas lo pone la API**, no la página (`api/edicion.py`: tres, o dos en el teléfono). Es un tope para
+  ARMAR: abrir, editar y exportar un proyecto de tres pistas en el teléfono se puede.
+- **Un clip de arriba no se pone más allá del millón de segundos** (`proyecto.LUGAR_MAX`): la película dura hasta donde
+  llegue la imagen, y un número absurdo la alargaría con días de negro.
+- **Los medidores miden lo que se ve** (la imagen compuesta). Para ver cómo le queda un efecto a UN clip
+  (`caras_cuadro`, `fondo_cuadro`) se puede pedir ese clip solo.
+- **Probado en Linux** (FFmpeg 6.1.1). `pruebas/prueba_capas_ffmpeg.py` existe para saber, antes que nada, si el FFmpeg
+  de Windows y el del teléfono se portan igual con estos filtros.

@@ -185,7 +185,7 @@ class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, 
              'traducir_iniciar': self.traducir_iniciar, 'traducir_estado': self.traducir_estado, 'traducir_cancelar': self.traducir_cancelar,
              'objeto_probar': self.objeto_probar, 'objeto_seguir_iniciar': self.objeto_seguir_iniciar,
              'objeto_seguir_estado': self.objeto_seguir_estado, 'objeto_seguir_cancelar': self.objeto_seguir_cancelar,
-             'objeto_pegar_logo': self.objeto_pegar_logo,
+             'objeto_pegar_logo': self.objeto_pegar_logo, 'objeto_pegar_capa': self.objeto_pegar_capa,
              'elegir_fotos': self.elegir_fotos, 'fotos_iniciar': self.fotos_iniciar, 'fotos_estado': self.fotos_estado,
              'fotos_cancelar': self.fotos_cancelar, 'fotos_abrir': self.fotos_abrir,
              'exportar_opciones': self.exportar_opciones,
@@ -204,6 +204,8 @@ class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, 
         # Operaciones de edicion: editar_dividir, editar_borrar_rango, editar_fade...
         for nombre in OPERACIONES_EDICION:
             m['editar_' + nombre] = (lambda *a, _n=nombre: self._editar(_n, *a))
+        # estas dos no pasan tal cual: llevan el tope de pistas de video de este sistema, que no lo elige la página
+        m['editar_poner_encima'], m['editar_mover_clip'] = self.editar_poner_encima, self.editar_mover_clip
         return {k: self._blindar(k, f) for k, f in m.items()}
 
     def _blindar(self, nombre, funcion):

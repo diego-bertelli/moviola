@@ -51,8 +51,32 @@ def _sin_preparaciones(p):
                 c["interpolar"] = False
 
 
-def medir(p, t, que="onda", cancelar=None, espera=60):
-    """PNG (bytes) del medidor `que` en el tiempo `t` de la línea de tiempo del proyecto `p` (no se modifica: se trabaja sobre una copia)."""
+def _dejar_solo(copia, cid):
+    """Deja en la copia nada más que la pista de video del clip `cid`, puesta como principal: lo que se mide es ESE video, entero y
+    solo (sin lo que tenga encima ni debajo, y sin su recuadro si es un clip de arriba). Para ver cómo le queda un efecto a un clip."""
+    try:
+        suya, _ = copia.clip(cid)
+    except Exception:
+        raise ErrorMedidor("Ese clip ya no existe.")
+    if suya["tipo"] != "video":
+        raise ErrorMedidor("Ese clip no tiene imagen.")
+    clips = suya["clips"]
+    for pista in copia.pistas:
+        if pista["tipo"] == "video":
+            pista["clips"] = []
+    for c in clips:
+        c.pop("capa", None)
+    principal = next((x for x in copia.pistas if x["id"] == "V1"), None)
+    if principal is None:
+        principal = {"id": "V1", "tipo": "video", "nombre": "Video", "silenciada": False, "clips": []}
+        copia.pistas.insert(0, principal)
+    principal["clips"] = clips
+
+
+def medir(p, t, que="onda", cancelar=None, espera=60, solo=None):
+    """PNG (bytes) del medidor `que` en el tiempo `t` de la línea de tiempo del proyecto `p` (no se modifica: se trabaja sobre una copia).
+    Se mide lo que se VE en ese momento: con un video encima de otro, la imagen ya compuesta. `solo`: el id de un clip de video,
+    para medir nada más que ese video (la pista de ese clip, sin las otras)."""
     if que not in FILTROS:
         raise ErrorMedidor("Los medidores son: forma de onda, vectorscopio e histograma.")      # (y «cuadro», el cuadro solo)
     if isinstance(t, bool) or not isinstance(t, (int, float)):
@@ -62,6 +86,8 @@ def medir(p, t, que="onda", cancelar=None, espera=60):
     if not any(x["tipo"] == "video" and x["clips"] for x in p.pistas) or dur <= 0:
         raise ErrorMedidor("No hay imagen para medir.")
     copia = p.instantanea()                                  # sin el historial de deshacer: recortarla no toca el original
+    if solo is not None:
+        _dejar_solo(copia, solo)
     _sin_preparaciones(copia)
     largo = 0.2                                              # unos pocos cuadros: se toma el primero
     a = min(max(0.0, float(t)), max(0.0, dur - largo))

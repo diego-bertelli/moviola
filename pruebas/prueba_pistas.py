@@ -109,6 +109,8 @@ def parte_poner():
     # errores
     antes = estado(p)
     ok("solo se puede poner un video" in (da_error(p.poner_encima, musica, 1.0) or ""), "una música no se pone encima")
+    ok(da_error(p.poner_encima, otro, 1e7) is not None and da_error(p.mover_clip, clips(p, "V2")[0]["id"], 1e7) is not None,
+       "ni se pone ni se mueve a un lugar absurdo de lejos (la película se alargaría con días de negro)")
     ok(da_error(p.poner_encima, "s99", 1.0) is not None and da_error(p.poner_encima, otro, -1.0) is not None
        and da_error(p.poner_encima, otro, float("nan")) is not None and da_error(p.poner_encima, otro, True) is not None
        and da_error(p.poner_encima, otro, "2") is not None, "un archivo que no está o un lugar que no es un número: error limpio")
@@ -477,6 +479,7 @@ def parte_validar():
         "dos clips de arriba pisados": lambda q: clips(q, "V2").append(dict(copy.deepcopy(clips(q, "V2")[0]), id="c900", grupo="g900", inicio=3.0)),
         "un clip de arriba enlazado con uno principal": lambda q: clips(q, "V2")[0].__setitem__("grupo", clips(q, "V1")[0]["grupo"]),
         "el audio de arriba fuera de lugar": lambda q: clips(q, "A2")[0].__setitem__("inicio", 2.5),
+        "un clip de arriba absurdamente lejos": lambda q: (clips(q, "V2")[0].__setitem__("inicio", 5e6), clips(q, "A2")[0].__setitem__("inicio", 5e6)),
     }
     for nombre, cambio in casos.items():
         malos = roto(cambio)

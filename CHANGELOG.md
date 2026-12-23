@@ -21,6 +21,11 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   marcas siguen al clip si se lo mueve o se lo corta, se guardan con el proyecto y no cambian lo que se exporta: un Moviola anterior abre
   el proyecto igual, sin mostrarlas. El análisis es código propio (numpy), sin modelos ni descargas; busca en clips de 5 segundos a 20 minutos.
 
+### Cambiado
+- **Cambiar la velocidad de la música, o repetirla, ya no corre el resto de la línea de tiempo.** Antes, hacerle eso a un clip de
+  una pista de audio extra corría todo lo que venía después, en todas las pistas, y dejaba un hueco en el video. Ahora la música
+  cambia de largo en su lugar; si al alargarse pisa al clip que le sigue en su pista, Moviola avisa y no lo hace.
+
 ### Corregido
 - **Seguridad: el archivo de un efecto en una carpeta de red ya no se consulta.** Un proyecto ajeno podía traer el logo, la LUT o la
   imagen de fondo de un efecto apuntando a una carpeta de red (`\\servidor\recurso`). Al mostrar el logo en el visor, al ver cómo queda
@@ -34,6 +39,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   cada cosa. El español rioplatense no cambia.
 
 ### Cambios internos
+- **El motor ya sabe poner un video encima de otro** (para la 2.0; todavía no se puede usar desde la ventana). El proyecto admite
+  dos pistas de video más (`V2` y `V3`), el exportador las compone y la API las ofrece: a pantalla completa o en un recuadro, con
+  opacidad, fundidos hacia transparente, claves de lugar, tamaño y opacidad, y la pantalla verde sobre el video de abajo. Un
+  proyecto de una sola pista se exporta exactamente igual que antes.
 - El `.deb` lleva adentro la fecha del último commit en lugar de la hora en que se arma: armado dos veces desde el mismo commit sale
   idéntico. `python construir_deb.py --comprobar archivo.deb` compara un paquete ya armado (el publicado) con el código, archivo por archivo.
 

@@ -1884,5 +1884,6 @@
  "El lugar en la imagen es de los clips que están encima de otro video.": "",
  "Para animar el lugar o el tamaño, elegí antes «En un recuadro».": "«En un recuadro» es una de las dos opciones de «Cómo se ve»",
  "Para mover el recuadro con claves, elegí antes la posición «Donde la deje con el mouse».": "como la del logo; «Donde la deje con el mouse» es una opción de «Posición»",
- "El video de abajo": "opción de «Poner atrás» al quitar el fondo verde o azul de un clip puesto encima de otro: no se le pone nada atrás y se ve el video de abajo"
+ "El video de abajo": "opción de «Poner atrás» al quitar el fondo verde o azul de un clip puesto encima de otro: no se le pone nada atrás y se ve el video de abajo",
+ "Ese clip no tiene imagen.": "al pedir el cuadro de un clip solo (para ver cómo le queda un efecto) y es un clip de sonido"
 }

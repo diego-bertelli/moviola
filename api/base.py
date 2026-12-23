@@ -158,7 +158,7 @@ from motor.audio import picos, picos_rango as picos_en_rango, pico_de_tramo
 from motor.tiras import tira
 from motor.servidor import ServidorLocal
 
-from motor.proyecto import Proyecto, ErrorEdicion, buscar_archivo, es_ruta_de_red, revisar_datos, PARTES_PARCIALES
+from motor.proyecto import Proyecto, ErrorEdicion, buscar_archivo, es_ruta_de_red, revisar_datos, PARTES_PARCIALES, PISTAS_DE_VIDEO_MAX
 from motor import efectos as efectos_mod
 from motor import programa_de_windows
 from motor import fotos as fotos_mod
@@ -288,7 +288,10 @@ OPERACIONES_EDICION = ('dividir', 'borrar_rango', 'borrar_rangos', 'borrar_grupo
                        'subtitulos_estilo', 'subtitulos_al_dia', 'dividir_varios', 'palabras_borrar', 'palabras_acortar_pausas', 'palabra_cambiar', 'recortar_borde',
                        'clave_poner', 'claves_poner', 'clave_quitar', 'clave_mover', 'clave_curva', 'claves_borrar',
                        'objeto_poner', 'objeto_nombre', 'objeto_quitar',
-                       'ritmo_quitar', 'ritmo_doble', 'ritmo_mitad', 'ritmo_marca', 'deshacer', 'rehacer')
+                       'ritmo_quitar', 'ritmo_doble', 'ritmo_mitad', 'ritmo_marca', 'deshacer', 'rehacer',
+                       # un video encima de otro. «poner_encima» y «mover_clip» pasan por la API con el tope de pistas de este
+                       # sistema (api/edicion.py): la página no lo elige
+                       'poner_encima', 'capa_cambiar')
 
 # Lo que el elemento <audio>/<video> del WebView puede reproducir sin convertir.
 _AUDIO_WEB_EXT = {'.mp3', '.m4a', '.aac', '.wav', '.ogg', '.oga', '.opus', '.flac'}

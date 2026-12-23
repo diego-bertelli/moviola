@@ -522,6 +522,38 @@ def parte_principal(F):
     ok(all(m[i][1][0] == i for i in range(0, 100)) and abs(m[len(m) - 1][1][0] - 299) <= 2, "y la principal empieza y termina donde tiene que", "%s ... %s" % (m[5][1][0], m[-1][1][0]))
 
 
+    print("=== 8b. la principal en pedazos que no son múltiplos del cuadro de salida (30 por segundo exportado a 25) ===")
+    # diez pedazos de 0,3 s (9 cuadros de 30: siete y medio de 25) y un resto largo. Si cada pedazo saliera con «los cuadros que
+    # le den», el error de cada uno se sumaría y lo de abajo quedaría corrido de lo de arriba y del sonido
+    p, fid, tiempos = proyecto(F["base"])
+    for i in range(10, 0, -1):
+        p.borrar_rango(0.3 + (i - 1) * 0.5, 0.5 + (i - 1) * 0.5)
+    v1 = p.pista("V1")["clips"]
+    ok(len(v1) == 11 and abs(p.duracion() - 8.0) < 1e-6, "(once clips en la principal: diez de 0,3 s y uno de 5 s)", "%d clips, %.3f s" % (len(v1), p.duracion()))
+    p.poner_transicion(v1[4]["grupo"], "disolver", 0.2)      # y una transición en el medio: una cadena
+    azul = sumar(p, F["azul25"])
+    r = p.poner_encima(azul, 1.0)
+    p.recortar_borde(r["grupo"], "fin", 2.5)
+    p.capa_cambiar(r["clip"], {"modo": "recuadro", "posicion": "arriba_izquierda", "tamano": 40, "margen": 3})
+    d = os.path.join(TMP, "salida-pedazos")
+    res = exportar.exportar(p, d, "pedazos", fps="25")
+    m = leer(res["archivo"], [(caja[0] + 20, caja[1] + 20)], [TODA])
+    ok(len(m) == 200, "a 25 por segundo la película tiene sus 200 cuadros", str(len(m)))
+    ok(tramos([x[0][0] for x in m], lambda q: es(q, AZUL)) == [(25, 63)], "el clip de arriba entra en el cuadro 25 y sale en el 63 (2,5 s x 25 = 62,5)", str(tramos([x[0][0] for x in m], lambda q: es(q, AZUL))))
+    corridos = []
+    for j, x in enumerate(m):
+        t = j / 25.0
+        c = p.clip_en("V1", t)
+        if c is None or abs(t - c["inicio"]) < 0.11 and c.get("transicion"):      # en la transición se ven dos cuadros mezclados
+            continue
+        toca = p.a_fuente(c, t) * 30
+        if abs(x[1][0] - toca) > 1.6:
+            corridos.append("cuadro %d: se ve el %d de la principal y tocaba el %.1f" % (j, x[1][0], toca))
+    ok(not corridos, "y en cada cuadro se ve el momento de la principal que dice el proyecto: no se va corriendo", "%d corridos; %s" % (len(corridos), "; ".join(corridos[:2])))
+    s = muestras(res["archivo"])
+    ok(abs(len(s) / 48000.0 - 8.0) < 0.06, "el sonido dura lo mismo que la imagen", "%.3f s" % (len(s) / 48000.0))
+
+
 def parte_velocidad(F):
     print("=== 9. un clip de arriba más rápido y al revés; sus efectos ===")
     p, fid, tiempos = proyecto(F["base"])

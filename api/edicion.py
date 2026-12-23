@@ -29,6 +29,19 @@ class EdicionAPI:
             cambiaron = [k for k in PARTES_PARCIALES if antes.get(k) != despues.get(k)]
             return {'proyecto': self._proyecto_dict(cambiaron), 'resultado': resultado}
 
+    def _tope_de_pistas(self):
+        """Cuántas pistas de video puede tener un proyecto que se arma en este sistema: tres (la principal y dos encima); en el
+        teléfono, dos. Es un tope para CREAR: un proyecto de tres hecho en la computadora se abre y se exporta igual en el teléfono."""
+        return 2 if es_android() else PISTAS_DE_VIDEO_MAX
+
+    def editar_poner_encima(self, fid, t):
+        """Pone un video del panel de medios encima de lo que hay, en el segundo t. El tope de pistas lo pone la API."""
+        return self._editar('poner_encima', fid, t, self._tope_de_pistas())
+
+    def editar_mover_clip(self, cid, inicio, pista=None):
+        """Mueve un clip suelto; un video de arriba puede además cambiar de pista ('V2' o 'V3'). El tope de pistas lo pone la API."""
+        return self._editar('mover_clip', cid, inicio, pista, self._tope_de_pistas())
+
     def tramo_normalizar(self, t0, t1, objetivo=-1.0):
         """Normaliza el tramo [t0, t1] de la linea de tiempo: mide su pico (a la frecuencia original, sin tocar nada) y lo sube o lo
         baja hasta que llegue a `objetivo` dB (0 es el maximo; -1 deja un margen). Es la accion «ganancia» del tramo con la cuenta hecha."""
@@ -137,6 +150,8 @@ class EdicionAPI:
                 d['aviso_telefono'] = 'En el teléfono tarda unas 4 veces la duración del audio: un minuto se lleva unos 4 minutos.'
         rife = ia_video_mod.falta('rife') if ia_video_mod else 'Falta RIFE.'
         return {'efectos': efectos, 'transiciones': efectos_mod.catalogo_transiciones(), 'falta_rife': rife or '',
+                # un video encima de otro: los ajustes de su lugar en la imagen y cuántas pistas de video se pueden armar acá
+                'capa': efectos_mod.capa(), 'pistas_de_video': self._tope_de_pistas(),
                 'falta_caras': faltan['caras'] or '', 'falta_fondo': faltan['fondo'] or '', 'falta_demucs': faltan['demucs'] or '',
                 'falta_objetos': faltan['objetos'] or '', 'tasas_objetos': list(objetos_mod.TASAS) if objetos_mod else [],
                 'tasa_objetos': objetos_mod.TASA_DEFECTO if objetos_mod else 3}

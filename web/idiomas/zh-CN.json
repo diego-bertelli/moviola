@@ -1884,5 +1884,6 @@
  "El lugar en la imagen es de los clips que están encima de otro video.": "只有叠放在另一个视频上方的片段才有画面中的位置。",
  "Para animar el lugar o el tamaño, elegí antes «En un recuadro».": "要为位置或大小设置动画，请先选择「小窗口显示」。",
  "Para mover el recuadro con claves, elegí antes la posición «Donde la deje con el mouse».": "要用关键帧移动小窗口，请先选择「用鼠标放到哪里就在哪里」位置。",
- "El video de abajo": "下方的视频"
+ "El video de abajo": "下方的视频",
+ "Ese clip no tiene imagen.": "该片段没有画面。"
 }

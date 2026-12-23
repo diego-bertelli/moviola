@@ -209,6 +209,9 @@ Para aislarse usan dos variables de entorno: `EDITOR_AJUSTES` (otro archivo de a
 | `prueba_efectos_app.py` | los efectos en la **ventana real**: agregar, ajustar (un cambio por vez), apagar, ordenar, quitar, deshacer y la vista previa en el visor |
 | `prueba_previa.py` | la vista previa corta del motor: cada tramo sale igual que el mismo tramo del archivo exportado entero (cortes, velocidad y reversa, fundidos y transición, texto y claves, zoom) |
 | `prueba_previa_app.py` | «Vista previa» en la **ventana real**: el botón, el cuadro, el tramo que se repite, la tecla P, cancelar y el proyecto de solo audio |
+| `prueba_pistas.py` | un video encima de otro, en el modelo: «Poner encima», el tope de pistas, la versión 4, cortes por tiempo, lo suelto no empuja, viaja con el clip principal, el lugar en la imagen con claves y pegado a un objeto, lo que el proyecto rechaza y 300 secuencias al azar |
+| `prueba_capas.py` | un video encima de otro, **exportado y medido cuadro por cuadro**: el reloj común, el recuadro, el orden de las pistas, opacidad y fundidos, claves de lugar y de tamaño, las islas, lo de arriba después del final, transiciones y velocidad, la pantalla verde sobre el video de abajo, sonido, subtítulos, GIF, vista previa y medidores |
+| `prueba_pistas_api.py` | lo mismo por HTTP: lo que la página va a pedir, el tope de pistas que pone la API (dos en el teléfono), pegar el recuadro a un objeto, exportar, y pedidos mal armados |
 | `prueba_ritmo.py` | buscar el ritmo de una música (`motor/ritmo.py`) con temas de pulso conocido (`musica_de_prueba.py`): acierto, corrimiento, tempo que cambia, lo que no tiene pulso; las marcas en el proyecto (poner, deshacer, «Doble», «Mitad», a mano, guardar, abrir un archivo con marcas rotas) y por la API, con FFmpeg de verdad |
 | `prueba_ritmo_app.py` | el ritmo en la **ventana real**: el panel, «Buscar el ritmo», las marcas dibujadas y raleadas con el zoom, el imán y el cursor pegándose a ellas, la tecla M y un audio sin pulso |
 | `prueba_animacion.py` | el efecto «Animación encima» sin ventana (Pillow hace de página): qué se dibuja para cada tamaño, recibir los cuadros y todo lo que se rechaza, las series guardadas y su limpieza, el proyecto (formato 3), **lo exportado medido cuadro por cuadro** (repetir, una sola vez, un tramo, otros cuadros por segundo, salteando cuadros, claves, transición, vista previa, GIF), la API y la biblioteca que va adentro (SHA-256 y licencia) |
@@ -454,10 +457,22 @@ El cambio de modo se aplica al abrir el próximo archivo (no reabre el que está
 
 ### Modelo de edición (`motor/proyecto.py`)
 
-Un `Proyecto` tiene **fuentes** (archivos), **pistas** (`V1` video, `A1` audio del video, `A2`... audio extra) y
-**clips**: un tramo de una fuente (`desde`/`hasta`, en segundos de la fuente) puesto en la línea de tiempo (`inicio`).
-Los clips del video y su audio comparten un **grupo** y se cortan y borran juntos. Es Python puro, sin ffmpeg ni
-interfaz, para poder probarlo a fondo solo.
+Un `Proyecto` tiene **fuentes** (archivos), **pistas** (`V1` video, `A1` audio del video, `A2`... audio extra, y `V2` y
+`V3`, video puesto ENCIMA del de `V1`) y **clips**: un tramo de una fuente (`desde`/`hasta`, en segundos de la fuente)
+puesto en la línea de tiempo (`inicio`). Los clips del video y su audio comparten un **grupo** y se cortan y borran
+juntos. Es Python puro, sin ffmpeg ni interfaz, para poder probarlo a fondo solo.
+
+`V1` con `A1` es el **bloque principal**: no deja huecos, y cambiarle el largo a un clip corre todo lo que sigue. Todo lo
+demás es **suelto** (la música, y los videos de `V2` y `V3` con su audio, que va a una pista de audio extra): se pone
+donde uno quiere y no empuja a nadie. Un clip de `V2` o `V3` lleva además su **`capa`**: cómo se ve sobre lo de abajo (a
+pantalla completa o en un recuadro, con lugar, tamaño y opacidad que se animan con claves). Tiene la forma de un efecto
+(`motor/efectos.CAPA`) pero no está en el catálogo. La grilla de cuadros la da `V1`: un clip de arriba se corta en el
+instante exacto, sin llevarlo a un cuadro suyo. Al reordenar un clip principal, los de arriba que empiezan sobre él
+viajan con él. Tope: tres pistas de video (el teléfono deja armar dos; lo decide la API). Lo prueban
+`pruebas/prueba_pistas.py` (el modelo) y `pruebas/prueba_pistas_api.py` (por HTTP).
+
+El archivo de proyecto se guarda con la versión más baja que alcance: 2 si alguna clave tiene curva, 3 si usa una
+animación, 4 si tiene un video encima de otro. Así un proyecto que no usa lo nuevo lo sigue abriendo una Moviola anterior.
 
 Garantías (todas verificadas, ver `pruebas/prueba_proyecto.py`):
 
@@ -612,6 +627,15 @@ Decisiones que importan para que el resultado sea **exacto**, no solo plausible:
   proxy.
 - Si un codificador de GPU falla, se repite con el procesador y se avisa con una frase clara (el volcado técnico de
   ffmpeg no se le muestra a la persona).
+- **Un video encima de otro** (clips en `V2` o `V3`): la imagen se compone. Abajo va la pista principal y encima, en
+  orden, las de arriba. Los clips de arriba que se tocan y van en el mismo lugar forman una **isla**: se pegan entre sí
+  y se ponen con un solo `overlay`, corrido un número ENTERO de cuadros. En los huecos no hay relleno. Todo va en un
+  **reloj común**: cada pieza que ocupa de `a` a `b` sale con `cuadro(b) - cuadro(a)` cuadros, con una sola cuenta de
+  fracciones exactas (`_Plan._cuadro`). La película dura hasta donde llegue la imagen: si lo de arriba sigue después del
+  final de la principal, abajo va negro. Un clip de arriba lleva transparencia solo si hace falta (opacidad, fundidos,
+  que van hacia transparente, o la pantalla verde quitada con «el video de abajo» atrás).
+- **Un proyecto sin clips en las pistas de arriba arma el mismo grafo que antes de que existieran**, letra por letra:
+  lo vigila `pruebas/prueba_grafos_referencia.py`.
 
 **Verificación (`pruebas/prueba_exportar.py`)**: las fuentes sintéticas llevan el número de cada cuadro escrito como
 código de barras de 12 bits y un tono que sube 50 Hz por segundo. Se comprueba que los cuadros exportados son

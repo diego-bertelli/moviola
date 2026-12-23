@@ -98,6 +98,9 @@ def buscar_archivo(f, ruta_proyecto):
 # un fondo de color quitado para dejar ver «el video de abajo». Con la misma regla: se guarda como 4 SOLO el proyecto que lo usa.
 VERSIONES_QUE_ABRE = (1, 2, 3, 4)
 PISTAS_DE_ARRIBA = ("V2", "V3")            # las pistas de video sueltas, de abajo hacia arriba
+# Hasta qué segundo se puede poner un video de arriba. La película dura hasta donde llegue la imagen, así que un clip de arriba
+# puesto en un lugar absurdo (un número que llega mal de la interfaz) la alargaría con días de negro. Es el tope de un archivo.
+LUGAR_MAX = 1e6
 PISTAS_DE_VIDEO_MAX = 1 + len(PISTAS_DE_ARRIBA)      # tope del formato; el teléfono deja crear una menos (lo decide la API)
 CAPA = _fx.TIPO_CAPA                       # lo que va en el lugar del id de un efecto para hablar del lugar en la imagen de un clip de arriba
 
@@ -1401,7 +1404,7 @@ class Proyecto:
             raise ErrorEdicion("Ese archivo no está en el proyecto.")
         if f["tipo"] != "video":
             raise ErrorEdicion("Encima de otro video solo se puede poner un video.")
-        if isinstance(t, bool) or not isinstance(t, (int, float)) or not math.isfinite(t) or t < 0:
+        if isinstance(t, bool) or not isinstance(t, (int, float)) or not math.isfinite(t) or not 0 <= t <= LUGAR_MAX:
             raise ErrorEdicion("El lugar donde ponerlo no es válido.")
         self._tope_valido(tope)
         with self._transaccion():
@@ -2139,7 +2142,7 @@ class Proyecto:
 
     def _mover_de_arriba(self, clips, inicio, pista, tope):
         """Lleva un video de arriba (con su audio) a `inicio`, y a la pista de arriba `pista` si se pide. Dentro de una transacción."""
-        if isinstance(inicio, bool) or not isinstance(inicio, (int, float)) or not math.isfinite(inicio):
+        if isinstance(inicio, bool) or not isinstance(inicio, (int, float)) or not math.isfinite(inicio) or inicio > LUGAR_MAX:
             raise ErrorEdicion("El lugar donde ponerlo no es válido.")
         self._tope_valido(tope)
         if pista is not None and pista not in PISTAS_DE_ARRIBA[:tope - 1]:
@@ -2280,6 +2283,8 @@ class Proyecto:
                         malos.append("%s: el lugar en la imagen no es valido" % c["id"])
                     if c.get("transicion"):
                         malos.append("%s: una transicion en una pista de video de arriba" % c["id"])
+                    if c["inicio"] > LUGAR_MAX:
+                        malos.append("%s: un video de arriba demasiado lejos" % c["id"])
                 elif "capa" in c:
                     malos.append("%s: lugar en la imagen en un clip que no esta en una pista de video de arriba" % c["id"])
         if malos:
