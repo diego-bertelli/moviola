@@ -14,7 +14,8 @@ mano, sin llamar a las del motor.
 Lo que se comprueba:
   1. el reloj común: un clip de arriba entra y sale en su cuadro exacto, con otros cuadros por segundo y en lugares que no caen
      en un cuadro; la película tiene la cantidad de cuadros que le toca y lo de abajo no se corre;
-  2. el recuadro: su tamaño y su lugar (las nueve posiciones, a mano, un video parado que no entra, uno girado);
+  2. el recuadro: su tamaño y su lugar (las nueve posiciones, a mano, un video parado que no entra, uno girado y uno de
+     celular, que se guarda acostado con la rotación anotada);
   3. el orden de las tres pistas;
   4. la transparencia: opacidad fija y con claves, y los fundidos, que van hacia transparente;
   5. el recuadro con claves de lugar y de tamaño, y pegado a un objeto del video de abajo;
@@ -40,7 +41,7 @@ sys.path.insert(0, AQUI)
 os.environ.setdefault("EDITOR_SIN_GPU", "1")
 
 import av  # noqa: E402
-from PIL import Image  # noqa: E402
+from PIL import Image, ImageChops  # noqa: E402
 
 from motor import capacidades, efectos, exportar, medidores, previa  # noqa: E402
 from motor.proyecto import CAPA, version_de  # noqa: E402
@@ -266,6 +267,32 @@ def parte_recuadro(F):
     adentro, afuera = bordes(caja)
     m = leer(exportar_a(p, "recuadro-girado")["archivo"], adentro + afuera)
     ok(all(es(c, AZUL) for c in m[45][0][:4]) and all(es(c, ROJO) for c in m[45][0][4:]), "un clip girado va en un recuadro parado", "%s %s" % (caja, m[45][0]))
+    # un video de celular: guardado acostado (640 x 360) con la rotación ANOTADA, se ve parado. Es el caso de todos los días (la
+    # cara en una esquina sobre la pantalla grabada): el recuadro toma la forma con que se VE, y adentro la imagen va derecha
+    p.eliminar_clip(r["clip"])
+    celular = os.path.join(TMP, "celular.mp4")
+    ffmpeg("-display_rotation", "90", "-i", F["azul"], "-c", "copy", celular)
+    r = p.poner_encima(sumar(p, celular), 1.0)
+    p.recortar_borde(r["grupo"], "fin", 2.0)
+    p.capa_cambiar(r["clip"], {"modo": "recuadro", "posicion": "abajo_derecha", "tamano": 30, "margen": 0})
+    caja = caja_esperada(30, forma=9 / 16.0, posicion="abajo_derecha", margen=0)
+    adentro, afuera = bordes(caja)
+    res = exportar_a(p, "recuadro-celular")
+    m = leer(res["archivo"], adentro + afuera)
+    ok(caja[2:] == (192, 342) and all(es(c, AZUL) for c in m[45][0][:4]) and all(es(c, ROJO) for c in m[45][0][4:]),
+       "un video de celular (guardado acostado, con la rotación anotada) va en un recuadro parado: la forma con que se ve", "%s %s" % (caja, m[45][0]))
+    # adentro va derecho: el centro del recuadro (donde quedó, parado, el código de barras del cuadro 15) se compara con lo que
+    # FFmpeg muestra de ese archivo, y con eso mismo cabeza abajo
+    x0, y0, w, h = caja
+    ref, visto = os.path.join(TMP, "celular-ref.png"), os.path.join(TMP, "celular-visto.png")
+    ffmpeg("-i", celular, "-vf", "select=eq(n\\,15),scale=%d:%d" % (w, h), "-frames:v", "1", ref)
+    ffmpeg("-i", res["archivo"], "-vf", "select=eq(n\\,45),crop=%d:%d:%d:%d" % (w, h, x0, y0), "-frames:v", "1", visto)
+    centro = (w // 2 - 3, h // 2 - 48, w // 2 + 3, h // 2 + 48)
+    with Image.open(ref) as a, Image.open(visto) as b:
+        a, b = a.convert("L"), b.convert("L").crop(centro)
+        derecha = sum(ImageChops.difference(a.crop(centro), b).getdata()) / float(b.size[0] * b.size[1])
+        cabeza_abajo = sum(ImageChops.difference(a.rotate(180).crop(centro), b).getdata()) / float(b.size[0] * b.size[1])
+    ok(derecha < 20 and cabeza_abajo > 60, "y adentro del recuadro la imagen va derecha, no acostada ni cabeza abajo", "diferencia %.1f; cabeza abajo sería %.1f" % (derecha, cabeza_abajo))
 
 
 def parte_orden(F):
