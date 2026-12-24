@@ -155,6 +155,12 @@ def _correr(w, fuentes):
     ok(e["a"] <= e["x"] <= e["a"] + e["w"], "al ir al final con zoom, la linea de tiempo se desplaza para mostrar el cursor", str(e))
     w.evaluate_js("document.getElementById('lt-ajustar').click()")
     time.sleep(0.4)
+    # el cursor quedo en el ultimo cuadro: su cabeza (12 px de ancho) se pasa del borde derecho de los carriles. Con el zoom ajustado
+    # eso no tiene que dejar nada para desplazar: con barras que ocupan lugar aparecia la barra de abajo cada vez que se llegaba al final
+    e = js(w, "({t: tiempoDe(S.cuadro), fin: S.duracion, derecha: lt.desp.scrollWidth - lt.desp.clientWidth, abajo: lt.desp.scrollHeight - lt.desp.clientHeight,"
+              " cabeza: document.getElementById('cursor-asa').getBoundingClientRect().right - el.carriles.getBoundingClientRect().right})")
+    ok(e["fin"] - e["t"] < 0.1 and e["cabeza"] > 0 and e["derecha"] <= 0 and e["abajo"] <= 0,
+       "con el cursor en el ultimo cuadro y el zoom ajustado, la cabeza del cursor asoma y el panel de los carriles no queda con nada para desplazar", str(e))
 
     print("=== 2. un clic comun sigue siendo un clic ===")
     antes = clips(w)
@@ -208,11 +214,17 @@ def _correr(w, fuentes):
     arrastrar(w, 6.0, 5.0, soltar=True)
     ok(clips(w) == antes, "soltar en el mismo lugar (entre los bordes de su propio clip) tampoco")
     # mientras se arrastra se ve el fantasma y el destino
+    SOBRA = "({abajo: lt.desp.scrollHeight - lt.desp.clientHeight, derecha: lt.desp.scrollWidth - lt.desp.clientWidth})"
+    sobra = js(w, SOBRA)
     punto(w, "pointerdown", 6.0)
     punto(w, "pointermove", 3.0)
     punto(w, "pointermove", 1.0)
     e = js(w, "({tipo: lt.drag && lt.drag.tipo, cajas: [...lt.fantasma.children].map(c => c.className), clase: document.body.classList.contains('lt-arrastrando')})")
     ok(e["tipo"] == "mover-bloque" and "lt__fantasma" in e["cajas"] and "lt__destino" in e["cajas"] and e["clase"], "mientras se arrastra se ve el clip fantasma y la raya verde donde caeria", str(e))
+    # la raya verde es 6 px mas alta que los carriles por arriba y por abajo: lo que asoma no tiene que dejar el panel desplazable
+    # (con barras de desplazamiento que ocupan lugar apareceria la barra y los carriles se angostarian mientras se arrastra)
+    e = js(w, SOBRA)
+    ok(e["abajo"] <= sobra["abajo"] and e["derecha"] <= sobra["derecha"], "y ni el fantasma ni la raya le agregan al panel de los carriles algo para desplazar", "%s, antes %s" % (e, sobra))
     w.evaluate_js("document.body.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}))")
     time.sleep(0.4)
     punto(w, "pointerup", 1.0)

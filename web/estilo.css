@@ -1576,6 +1576,20 @@ select { color-scheme: dark; }
 
 #lt-fantasma, #lt-guia { position: absolute; pointer-events: none; }
 #lt-fantasma { inset: 0; z-index: 4; }
+/* Las cajas que se dibujan mientras se arrastra (lo que se recorta, el borde nuevo, la raya del destino) asoman unos píxeles por fuera
+   de los carriles, y una caja pegada al final se pasa del borde derecho. Lo que asoma no tiene que agrandar lo que el panel puede
+   desplazar: donde las barras de desplazamiento ocupan lugar (Windows) aparecía la barra y los carriles cambiaban de ancho con
+   cada movimiento del mouse mientras se tiraba de un borde. Con mouse se recortan acá, en su propia capa, que mide lo que miden
+   los carriles (con los cuatro lados escritos: sin «inset» la capa quedaría de 0 x 0 y recortaría todo). Con el dedo queda como
+   estaba: ahí las barras no ocupan lugar. */
+@media (pointer: fine) {
+  #lt-fantasma { top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; }
+  /* Lo mismo con lo que asoma por la derecha de los carriles: la cabeza del cursor en el último cuadro, una marca en el final, un clip
+     al que el redondeo le dio un píxel de más. Eran dos o tres píxeles que nadie llega a ver y que hacían aparecer la barra de abajo.
+     Con zoom no cambia nada: ahí lo que se desplaza son los carriles enteros, que son más anchos que el panel. Un WebView que no
+     entiende «clip» lo saltea y queda como estaba. */
+  #carriles { overflow-x: clip; }
+}
 #lt-guia { top: 0; bottom: 0; width: 0; border-left: 2px dashed var(--menta); margin-left: -1px; z-index: 5; }
 #lt-guia[hidden] { display: none; }
 .lt__fantasma { position: absolute; background: rgba(255, 109, 90, .22); border: 2px solid var(--coral); border-radius: 6px; box-sizing: border-box; }

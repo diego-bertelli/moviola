@@ -10,7 +10,7 @@ Uso:  python -I -X utf8 pruebas/prueba_pistas_app.py
   2. el visor: la capa a pantalla completa y en un recuadro (el lugar que dice el motor), y solo mientras dura el clip;
   3. arrastrar el recuadro en el visor, las claves de lugar y un solo «Deshacer»;
   4. la línea de tiempo: mover el clip de arriba con su audio, recortarle un borde y cambiarlo de carril (arrastrando y con
-     los botones del panel);
+     los botones del panel); y que lo que se dibuja mientras se arrastra no deje desplazable el panel de los carriles;
   4b. en una ventana baja, donde los carriles se desplazan dentro de su panel: el carril que se arrastra sigue bajo el puntero;
   5. el tramo negro: lo de arriba sigue después del final de la pista principal y el cursor llega hasta ahí;
   6. reproducir: la capa se mueve, el reloj cruza al tramo negro y la película termina donde tiene que; pausar y saltar ahí;
@@ -134,12 +134,31 @@ def punto(w, tipo, t, pista, extra=None, dx=0):
     time.sleep(0.12)
 
 
+# lo que el panel de los carriles puede desplazar de más (hacia abajo y hacia la derecha), el ancho de los carriles y las cajas del arrastre
+SOBRA = ("(() => { const d = lt.desp; return {abajo: d.scrollHeight - d.clientHeight, derecha: d.scrollWidth - d.clientWidth,"
+         " ancho: Math.round(el.carriles.getBoundingClientRect().width * 100) / 100, cajas: lt.fantasma.children.length}; })()")
+
+
 def arrastrar(w, desde, hasta, pista, pasos=4, dx0=0):
+    """Un arrastre en la línea de tiempo. Devuelve lo peor que se midió MIENTRAS se arrastraba, contra lo que había antes de empezar:
+    cuánto más se puede desplazar el panel de los carriles hacia abajo y hacia la derecha, cuánto cambió el ancho de los carriles
+    y cuántas cajas (el fantasma, lo que se recorta, el borde nuevo) llegó a haber dibujadas."""
+    antes = js(w, SOBRA)
+    peor = {"abajo": 0, "derecha": 0, "ancho": 0.0, "cajas": 0}
     punto(w, "pointerdown", desde, pista, dx=dx0)
     for k in range(1, pasos + 1):
         punto(w, "pointermove", desde + (hasta - desde) * k / pasos, pista, dx=dx0)
+        m = js(w, SOBRA)
+        peor = {"abajo": max(peor["abajo"], m["abajo"] - antes["abajo"]), "derecha": max(peor["derecha"], m["derecha"] - antes["derecha"]),
+                "ancho": max(peor["ancho"], abs(m["ancho"] - antes["ancho"])), "cajas": max(peor["cajas"], m["cajas"])}
     punto(w, "pointerup", hasta, pista, dx=dx0)
     time.sleep(0.9)
+    return peor
+
+
+def panel_quieto(peor):
+    """Si mientras se arrastraba hubo cajas dibujadas y el panel de los carriles no cambió: ni más para desplazar ni otro ancho."""
+    return peor["cajas"] > 0 and peor["abajo"] <= 0 and peor["derecha"] <= 0 and peor["ancho"] < 0.01
 
 
 def ir(w, t, espera=0.6):
@@ -349,15 +368,20 @@ def _correr(w, fuentes):
     ok(js(w, "document.querySelectorAll('.pista-arriba .clip__kf').length") == 2 and cerca(capa(w)["x"], esperado, 0.006), "(deshacer: de vuelta a mano, con sus claves)", str(capa(w)))
 
     print("=== 4. la línea de tiempo: mover, recortar y cambiar de carril ===")
-    arrastrar(w, 3.0, 4.0, "V2")
+    peor = arrastrar(w, 3.0, 4.0, "V2")
     ok(js(w, "__clips('V2')") == [[3, 7]] and js(w, "__clips('A2')") == [[3, 7]] and js(w, "__clips('V1')") == [[0, 6]],
        "arrastrar el clip de arriba lo lleva a donde se suelta, con su audio, sin mover la principal", "%s %s" % (js(w, "__clips('V2')"), js(w, "__clips('A2')")))
+    ok(panel_quieto(peor), "mientras se lo arrastra, el fantasma no vuelve desplazable el panel de los carriles ni les cambia el ancho", str(peor))
     arrastrar(w, 4.0, 5.0, "A2")
     ok(js(w, "__clips('V2')") == [[4, 8]] and js(w, "__clips('A2')") == [[4, 8]], "agarrándolo de su audio se mueve igual: son un solo clip", "%s" % js(w, "__clips('V2')"))
     w.evaluate_js("operar('deshacer', [])")
     time.sleep(0.8)
-    arrastrar(w, 6.97, 6.5, "V2")
+    peor = arrastrar(w, 6.97, 6.5, "V2")
     ok(js(w, "__clips('V2')") == [[3, 6.5]] and js(w, "__clips('A2')") == [[3, 6.5]], "tirar de su borde lo acorta (él y su audio), y no corre nada", "%s" % js(w, "__clips('V2')"))
+    # El borde nuevo se dibuja 2 px más alto que el carril, y acá el carril de más abajo es el del audio del clip: lo que asoma por
+    # debajo no tiene que dejar el panel desplazable. Si lo deja, donde las barras de desplazamiento ocupan lugar (Windows) aparece
+    # la barra, los carriles se angostan mientras se arrastra y el borde termina en otro lado (6,453 en vez de 6,5 con la pantalla al 144 %).
+    ok(panel_quieto(peor), "mientras se tira del borde, lo que se dibuja (el recorte y el borde nuevo) no vuelve desplazable el panel de los carriles ni les cambia el ancho", str(peor))
     # de carril: mientras se arrastra aparece, vacío, el carril «Video 3»
     w.evaluate_js("(() => { const x = __px(4.5), y = __y('V2'); __ev('pointerdown', x, y); __ev('pointermove', x + 12, y); })()")
     time.sleep(0.3)
