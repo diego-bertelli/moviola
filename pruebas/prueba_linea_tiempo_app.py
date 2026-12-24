@@ -99,6 +99,9 @@ def correr(w, fuentes):
 
 
 def _correr(w, fuentes):
+    from ventana_css import poner
+    time.sleep(2)
+    poner(w, 1400, 950)      # con la pantalla escalada, la ventana pedida da una página más angosta y las cuentas en píxeles cambian
     src, musica = fuentes
     time.sleep(3)
     w.evaluate_js("pedirAbrir(%s)" % json.dumps(src))
