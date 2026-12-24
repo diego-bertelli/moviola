@@ -11,6 +11,9 @@ porque falta algo de esta maquina: imprime una linea que empieza con "SALTEADA" 
 NO cuenta como falla, pero se lista aparte: no es lo mismo que haya pasado. Una prueba que pasa pero se saltea una parte (una linea
 con "SALTEADA" adentro) sale como "OK (n partes salteadas)". Las pruebas con ventana real abren la interfaz y la manejan solas:
 mientras corren conviene no tocar el mouse ni el teclado. Cualquier archivo nuevo "prueba_*.py" se suma solo.
+
+De la que falla se ven aca las primeras lineas, y su salida entera queda en un archivo de la carpeta temporal (se imprime la ruta): una
+falla que no se repite no se puede entender despues sin eso.
 """
 
 import os
@@ -22,6 +25,14 @@ import time
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
 LENTAS = {"prueba_portatil", "prueba_instalador"}      # arman el paquete entero: ~550 MB
+
+
+def guardar_salida(carpeta, nombre, salida):
+    """La salida entera de una prueba que fallo, en un archivo. Devuelve la carpeta, que se crea con la primera."""
+    carpeta = carpeta or tempfile.mkdtemp(prefix="moviola-fallas-")
+    with open(os.path.join(carpeta, nombre + ".txt"), "w", encoding="utf-8") as f:
+        f.write(salida)
+    return carpeta
 
 
 def main():
@@ -38,7 +49,7 @@ def main():
     pruebas = [p for p in pruebas if p not in LENTAS] + ([] if sin_portatil else sorted(LENTAS & set(pruebas)))
     if solo:
         pruebas = [p for p in pruebas if p in solo]
-    fallaron, salteadas = [], []
+    fallaron, salteadas, fallas = [], [], None
     t_total = time.time()
     for nombre in pruebas:
         t0 = time.time()
@@ -57,8 +68,9 @@ def main():
             salto = not bien and r.returncode == 0 and any(l.startswith("SALTEADA") for l in lineas)
             partes = sum(1 for l in lineas if l.startswith("SALTEADA")) if bien else 0
             malas = [l for l in lineas if "FALLA" in l or l.startswith("Traceback")][:6]
-        except subprocess.TimeoutExpired:
+        except subprocess.TimeoutExpired as e:
             bien, salto, partes, malas = False, False, 0, ["se colgo (mas de 30 minutos)"]
+            salida = "".join(x.decode("utf-8", "replace") if isinstance(x, bytes) else (x or "") for x in (e.stdout, e.stderr)) + "\nse colgo (mas de 30 minutos)\n"
         estado = "OK" if bien else ("SALTEADA" if salto else "FALLA")
         if partes:
             estado += " (%d %s)" % (partes, "parte salteada" if partes == 1 else "partes salteadas")
@@ -70,6 +82,11 @@ def main():
             fallaron.append(nombre)
             for m in malas:
                 print("      " + m[:200], flush=True)
+            try:
+                fallas = guardar_salida(fallas, nombre, salida)
+                print("      la salida entera: " + os.path.join(fallas, nombre + ".txt"), flush=True)
+            except OSError as e:
+                print("      (no pude guardar la salida entera: %s)" % e, flush=True)
     print()
     resumen = ("TODAS EN VERDE" if not salteadas else "SIN FALLAS") if not fallaron else "FALLARON " + ", ".join(fallaron)
     if salteadas:

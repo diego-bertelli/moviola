@@ -181,7 +181,10 @@ def _correr(w, api):
     ok(esperar(w, DLG + ".open", 20), "vuelve a preguntar")
     w.evaluate_js(DLG + ".querySelector('button[value=abrir]').click()")
     ok(esperar(w, "document.body.classList.contains('modo-fotos') && document.getElementById('nombre-archivo').textContent === 'clip-cuadro-0'", 20),
-       "«Editar en Fotos» abre en Fotos el cuadro que se ve", js(w, "document.getElementById('nombre-archivo').textContent"))
+       # fallo una vez en Windows (24/12/2026), en la suite completa, y sola no: si vuelve a pasar, esto dice en que paso se quedo
+       "«Editar en Fotos» abre en Fotos el cuadro que se ve", str(js(w, "[document.getElementById('nombre-archivo').textContent, document.body.className, "
+       + DLG + ".open, " + DLG + ".returnValue, " + MARCO + ".contentDocument.getElementById('aviso').textContent, "
+       + MARCO + ".contentDocument.getElementById('cargando').hidden, document.getElementById('avisos').textContent]")))
     ok(api.fotos_app.estado.proyecto.original.size == (320, 180), "a tamaño completo")
     ok(esperar(w, "document.getElementById('btn-usar-en-video').offsetParent !== null && !document.getElementById('btn-usar-en-video').disabled", 10),
        "en Fotos aparece «Usar en el video»")
