@@ -278,6 +278,8 @@ def _recorrer(p, capturas):
     ok(p.esperar("document.querySelectorAll('#sel-raices button').length === %d" % len(raices), 15) and p.tocar("#sel-raices button", camara[0]), "un toque en «Cámara»")
     FILA = "[...document.querySelectorAll('#sel-lista .sel__fila')].find((b) => b.querySelector('.sel__nombre-fila').textContent === 'prueba.mp4')"
     ok(p.esperar("!!" + FILA, 30), "se ve el video de prueba", str(p.js("[...document.querySelectorAll('#sel-lista .sel__nombre-fila')].map((x) => x.textContent).slice(0, 8)")))
+    # las miniaturas se piden solo para lo que se ve, y probar_emulador.py dejó varios videos más nuevos arriba de este: se baja hasta él
+    p.js("(() => { const f = %s; if (f) f.scrollIntoView({block: 'center'}); return true; })()" % FILA)
     ok(p.esperar("(() => { const f = %s; const i = f && f.querySelector('.sel__mini img'); return !!i && i.complete && i.naturalWidth > 0; })()" % FILA, 60),
        "con su miniatura dibujada (el WebView muestra la imagen que le entrega el motor)")
     d = p.js("(() => { const f = %s; const b = f.getBoundingClientRect(); const i = f.querySelector('.sel__mini img');"
@@ -313,7 +315,10 @@ def _recorrer(p, capturas):
 
     print("=== sin errores ===")
     p.pedir("Runtime.evaluate", expression="0")          # trae los avisos que hubieran quedado en viaje
-    ok(not p.errores, "la página no tiró ningún error", str(p.errores[:4]))
+    # Android le pone a todo video sin «poster» una imagen propia (android-webview-video-poster:), y la CSP de Moviola no la deja
+    # pasar. No se pierde nada (es un dibujo gris de «reproducir») y la CSP queda como está: no es un error de la página.
+    errores = [e for e in p.errores if "android-webview-video-poster:" not in e]
+    ok(not errores, "la página no tiró ningún error", str(errores[:4]))
     avisos = p.js("document.getElementById('avisos') ? document.getElementById('avisos').textContent.trim().slice(0, 200) : ''")
     print("  --    avisos a la vista: " + (avisos or "(ninguno)"), flush=True)
 

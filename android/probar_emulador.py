@@ -10,7 +10,7 @@ Instala el APK de prueba (el «debug»), lo abre, lee la dirección de su servid
 con `run-as`; el de verdad no), y desde esta PC hace por HTTP, a través de `adb forward`, lo que haría la página: abrir un video de
 «Cámara», pedir un cuadro, borrar un tramo y exportar a «Videos». Después baja lo exportado y lo revisa con ffprobe.
 El caso de un video encima de otro (`dos_pistas`) también lo corre pruebas/prueba_android_simulado.py, en una PC.
-Sale con 0 si todo anduvo; si no, 1 (e imprime el registro de la app).
+Sale con 0 si todo anduvo; si no, 1 (e imprime el registro de la app, también si se cortó a mitad de camino).
 """
 
 import base64
@@ -23,6 +23,7 @@ import sys
 import tempfile
 import threading
 import time
+import traceback
 
 PAQUETE = "io.github.diegobertelli.moviola"
 fallas = []
@@ -47,16 +48,42 @@ def adb(*args, **kw):
     return subprocess.run(["adb", *args], capture_output=True, text=True, timeout=kw.pop("timeout", 120), **kw)
 
 
+def _mostrar(titulo, sacar, limite):
+    """Un dato del emulador para el registro. Si el emulador no contesta, se dice y se sigue con el próximo."""
+    print("--- " + titulo + " ---", flush=True)
+    try:
+        print(sacar()[-limite:] or "(nada)", flush=True)
+    except Exception as e:
+        print("(no se pudo leer: %r)" % (e,), flush=True)
+
+
+def memoria():
+    """La memoria que le queda al emulador, en MB (None si no se pudo leer)."""
+    try:
+        for l in adb("shell", "cat", "/proc/meminfo").stdout.splitlines():
+            if l.startswith("MemAvailable:"):
+                return int(l.split()[1]) // 1024
+    except Exception:
+        pass
+    return None
+
+
 def terminar(codigo):
     if codigo:
+        def renglones(texto, *palabras):
+            return "\n".join(l for l in texto.splitlines() if any(p in l for p in palabras))
         print("\n--- registro de la app (logcat) ---", flush=True)
-        print("pid de la app:", adb("shell", "pidof", PAQUETE).stdout.strip() or "(no está corriendo)")
-        print("--- registro de la app (por etiqueta, todo el registro) ---")
-        print(adb("logcat", "-d", "-s", "Moviola", "python.stderr", "python.stdout", "AndroidRuntime", "Chaquopy", "DEBUG").stdout[-9000:])
-        print("--- archivos de la app ---")
-        print(adb("shell", "run-as", PAQUETE, "ls", "-la", "files", "files/programa").stdout[-1500:])
-        print("--- servicio ---")
-        print(chr(10).join(l for l in adb("shell", "dumpsys", "activity", "services", PAQUETE).stdout.splitlines() if "MoviolaService" in l or "isForeground" in l)[:1500])
+        # Lo primero: si la app sigue viva. Si no está, por qué: Android anota si la mató por falta de memoria o si se cayó sola.
+        _mostrar("¿el emulador contesta?", lambda: adb("devices", timeout=30).stdout, 400)
+        _mostrar("pid de la app", lambda: adb("shell", "pidof", PAQUETE, timeout=30).stdout.strip() or "(no está corriendo)", 200)
+        _mostrar("memoria libre (MB)", lambda: str(memoria()), 100)
+        _mostrar("procesos que terminaron", lambda: renglones(adb("logcat", "-b", "events", "-d").stdout, "am_proc_died", "am_kill", "am_crash", "am_low_memory", "killinfo"), 5000)
+        _mostrar("falta de memoria", lambda: renglones(adb("logcat", "-b", "all", "-d").stdout, "lowmemorykiller", "lmkd", "OutOfMemory", "has died", "Fatal signal"), 5000)
+        _mostrar("cómo terminó la app las últimas veces (Android 11 o posterior)", lambda: adb("shell", "dumpsys", "activity", "exit-info", PAQUETE).stdout, 3000)
+        _mostrar("registro de la app (por etiqueta, todo el registro)",
+                 lambda: adb("logcat", "-d", "-s", "Moviola", "python.stderr", "python.stdout", "AndroidRuntime", "Chaquopy", "DEBUG").stdout, 9000)
+        _mostrar("archivos de la app", lambda: adb("shell", "run-as", PAQUETE, "ls", "-la", "files", "files/programa").stdout, 1500)
+        _mostrar("servicio", lambda: renglones(adb("shell", "dumpsys", "activity", "services", PAQUETE).stdout, "MoviolaService", "isForeground"), 1500)
     sys.exit(codigo)
 
 
@@ -398,6 +425,7 @@ def main():
         return e, time.time() - t0
 
     llamar("gpu_modo", "cpu")
+    print("  DATO  memoria libre antes de exportar en 1080p: %s MB" % memoria(), flush=True)
     e, seg_cpu = exportar_hd("hd-procesador")
     ok(e.get("estado") == "listo", "exporta 10 s de 1080p con el procesador", "%.0f s %s" % (seg_cpu, e.get("error") or ""))
     print("  DATO  10 s de 1080p con el procesador (x264): %.0f s" % seg_cpu, flush=True)
@@ -575,4 +603,10 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:
+        # se cortó a mitad de camino (por ejemplo, la app dejó de contestar): sin esto salía sin el registro y no se sabía por qué
+        traceback.print_exc()
+        print("  FALLA la prueba se cortó antes de terminar", flush=True)
+        terminar(1)
