@@ -266,19 +266,75 @@ def crear_servidor(api):
     return servidor
 
 
-def _tamano_ventana(webview, ancho=1280, alto=860, pantallas=None):
-    """El tamaño con que se abre la ventana: el de siempre (1280 x 860), pero nunca mas grande que la pantalla principal (la del origen):
-    en un monitor de 1366 x 768 una ventana de 860 de alto se pasa por arriba y por abajo y la interfaz queda cortada.
-    Se deja margen para la barra de tareas y el marco. `pantallas` solo lo usan las pruebas."""
+def _tamano_del_texto():
+    """Windows: el «Tamaño del texto» de Accesibilidad, como factor (de 1 a 2,25). WebView2 lo aplica agrandando la página entera: con
+    el texto al 144 %, una ventana de 1280 x 860 deja una página de 878 x 569, y la interfaz queda apretada aunque sobre pantalla.
+    No es la escala de la pantalla: de esa se ocupa pywebview. En otro sistema, o si no se puede leer, 1."""
+    if sys.platform != 'win32':
+        return 1.0
     try:
-        lista = list(pantallas if pantallas is not None else webview.screens)
-        principal = next((p for p in lista if p.x <= 0 < p.x + p.width and p.y <= 0 < p.y + p.height), lista[0] if lista else None)
-        if principal is not None and principal.width > 0 and principal.height > 0:
-            ancho = min(ancho, max(640, int(principal.width * 0.94)))
-            alto = min(alto, max(480, int(principal.height) - 90))
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r'Software\Microsoft\Accessibility') as clave:
+            valor = winreg.QueryValueEx(clave, 'TextScaleFactor')[0]
+        return min(max(int(valor) / 100.0, 1.0), 2.25)          # Windows guarda el porcentaje: de 100 a 225
+    except Exception:                   # si ese ajuste nunca se tocó, el valor no existe
+        return 1.0
+
+
+def _puntero():
+    """Windows: dónde está el puntero (x, y), en las coordenadas de las pantallas. En otro sistema, o si no se puede saber, None."""
+    if sys.platform != 'win32':
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+        punto = wintypes.POINT()
+        return (punto.x, punto.y) if ctypes.windll.user32.GetCursorPos(ctypes.byref(punto)) else None
+    except Exception:
+        return None
+
+
+def _apertura(webview, ancho=1280, alto=860, pantallas=None, texto=None, puntero=None):
+    """En qué pantalla y de qué tamaño se abre la ventana: (pantalla, ancho, alto). La pantalla es la del puntero (donde la persona
+    acaba de hacer clic) o, si no se sabe, la principal, que es la del origen; None si no se pudo medir.
+    El tamaño es el de siempre (1280 x 860), agrandado por el tamaño del texto de Windows para que en la página entre lo mismo que con
+    el texto al 100 %, pero nunca mas grande que esa pantalla: en un monitor de 1366 x 768 una ventana de 860 de alto se pasa por
+    arriba y por abajo y la interfaz queda cortada. Se deja margen para la barra de tareas y el marco. Sin poder medir la pantalla
+    queda el de siempre, sin agrandar. `pantallas`, `texto` y `puntero` solo los usan las pruebas; con `pantallas`, lo que no se pase
+    no se le pregunta al sistema."""
+    de_prueba = pantallas is not None
+    pantalla = None
+    try:
+        lista = list(pantallas if de_prueba else webview.screens)
+        if puntero is None and not de_prueba:
+            puntero = _puntero()
+        for x, y in ([puntero] if puntero else []) + [(0, 0)]:
+            pantalla = pantalla or next((p for p in lista if p.x <= x < p.x + p.width and p.y <= y < p.y + p.height), None)
+        pantalla = pantalla or (lista[0] if lista else None)
+        if pantalla is not None and pantalla.width > 0 and pantalla.height > 0:
+            if texto is None:
+                texto = 1.0 if de_prueba else _tamano_del_texto()
+            ancho = min(int(round(ancho * texto)), max(640, int(pantalla.width * 0.94)))
+            alto = min(int(round(alto * texto)), max(480, int(pantalla.height) - 90))
     except Exception as e:
         _registrar('no pude medir la pantalla: ' + repr(e))
-    return ancho, alto
+        pantalla = None
+    return pantalla, ancho, alto
+
+
+def _tamano_ventana(webview, **k):
+    """Solo el tamaño con que se abre la ventana (ver _apertura)."""
+    return _apertura(webview, **k)[1:]
+
+
+def _opciones_ventana(webview, **k):
+    """Lo que se le pide a pywebview al crear la ventana: el tamaño y, en Windows, también la pantalla, para que se abra (centrada) en
+    la misma para la que se calculó el tamaño. En Linux dónde se abre lo sigue decidiendo el sistema."""
+    pantalla, ancho, alto = _apertura(webview, **k)
+    opciones = {'width': ancho, 'height': alto, 'min_size': (min(480, ancho), min(360, alto))}
+    if sys.platform == 'win32' and pantalla is not None:
+        opciones['screen'] = pantalla
+    return opciones
 
 
 def _preguntar_cerrar_gtk(motivo):
@@ -407,9 +463,7 @@ def _ventana(api, servidor, depurar):
     import webview
     from webview.dom import DOMEventHandler
 
-    ancho, alto = _tamano_ventana(webview)
-    ventana = webview.create_window('Moviola', servidor.url_inicio(),
-                                    width=ancho, height=alto, min_size=(min(480, ancho), min(360, alto)))
+    ventana = webview.create_window('Moviola', servidor.url_inicio(), **_opciones_ventana(webview))
     api.ventana = ventana
 
     def al_cerrar():

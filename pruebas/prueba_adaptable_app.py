@@ -179,6 +179,85 @@ def tamano_de_ventana():
             raise RuntimeError("sin pantallas")
     ok(app._tamano_ventana(Rota()) == (1280, 860), "si pywebview falla al medir: el de siempre (no rompe el arranque)")
 
+    # El «Tamaño del texto» de Accesibilidad de Windows agranda la pagina entera (WebView2 lo aplica asi): con el texto al 144 %, la
+    # ventana de 1280x860 dejaba una pagina de 878x569 en una pantalla de 2560x1440. La ventana se agranda en esa proporcion, hasta
+    # donde da la pantalla.
+    diego = [P(0, 0, 2560, 1440), P(-1366, 0, 1366, 768)]       # el equipo de Diego hoy: un monitor de 2560x1440 y, a la izquierda, uno de 1366x768
+    ok(app._tamano_ventana(None, pantallas=diego, texto=1.44) == (1843, 1238), "con el texto de Windows al 144 %, la ventana se abre 1,44 veces mas grande",
+       str(app._tamano_ventana(None, pantallas=diego, texto=1.44)))
+    ok(app._tamano_ventana(None, pantallas=diego) == (1280, 860) and app._tamano_ventana(None, pantallas=diego, texto=1.0) == (1280, 860), "con el texto al 100 %, la de siempre")
+    ok(app._tamano_ventana(None, pantallas=[P(0, 0, 1920, 1080)], texto=1.44) == (1804, 990), "en Full HD con el texto al 144 % se agranda hasta donde da la pantalla",
+       str(app._tamano_ventana(None, pantallas=[P(0, 0, 1920, 1080)], texto=1.44)))
+    ok(app._tamano_ventana(None, pantallas=[], texto=1.44) == (1280, 860) and app._tamano_ventana(Rota(), texto=1.44) == (1280, 860),
+       "sin poder medir la pantalla no se agranda: queda la de siempre")
+    # en Windows la ventana se abre en la pantalla donde esta el puntero, y el tamano se calcula para esa
+    ok(app._tamano_ventana(None, pantallas=diego, texto=1.44, puntero=(-700, 300)) == (1284, 678), "con el puntero en la pantalla chica, la ventana cabe en esa",
+       str(app._tamano_ventana(None, pantallas=diego, texto=1.44, puntero=(-700, 300))))
+    ok(app._tamano_ventana(None, pantallas=diego, puntero=(-700, 300)) == (1280, 678), "tambien con el texto al 100 %",
+       str(app._tamano_ventana(None, pantallas=diego, puntero=(-700, 300))))
+    ok(app._tamano_ventana(None, pantallas=diego, texto=1.44, puntero=(1200, 700)) == (1843, 1238) and app._tamano_ventana(None, pantallas=diego, texto=1.44, puntero=(9999, 9999)) == (1843, 1238),
+       "con el puntero en la principal, o fuera de toda pantalla, se calcula para la principal")
+
+    # lo que se le pide a pywebview: en Windows va tambien la pantalla, la misma para la que se calculo el tamano
+    antes = sys.platform
+    try:
+        sys.platform = "win32"
+        o = app._opciones_ventana(None, pantallas=diego, texto=1.44, puntero=(-700, 300))
+        ok(o == {"width": 1284, "height": 678, "min_size": (480, 360), "screen": diego[1]}, "Windows: la ventana se pide en la pantalla del puntero y con el tamano que entra ahi", str(o))
+        o = app._opciones_ventana(None, pantallas=diego, texto=1.44, puntero=(1200, 700))
+        ok(o["screen"] is diego[0] and (o["width"], o["height"]) == (1843, 1238), "Windows: y en la grande, con el puntero ahi", str(o))
+        ok("screen" not in app._opciones_ventana(Rota(), puntero=(0, 0)), "Windows: sin poder medir las pantallas no se pide ninguna")
+        sys.platform = "linux"
+        ok("screen" not in app._opciones_ventana(None, pantallas=diego), "en Linux donde se abre lo decide el sistema, como hasta ahora")
+    finally:
+        sys.platform = antes
+
+    # lo que se le pregunta al sistema: el factor del texto y el puntero. En Windows, los de verdad; en otro sistema, 1 y nada
+    f, p = app._tamano_del_texto(), app._puntero()
+    if os.name == "nt":
+        ok(1.0 <= f <= 2.25 and isinstance(p, tuple) and len(p) == 2, "Windows: el tamano del texto es un factor entre 1 y 2,25, y se sabe donde esta el puntero", "%s %s" % (f, p))
+    else:
+        ok(f == 1.0 and p is None, "fuera de Windows no hay nada que agrandar ni puntero que mirar", "%s %s" % (f, p))
+
+    # la lectura del registro de Windows, con un registro de mentira (asi se prueba en cualquier sistema)
+    class Clave:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def con_registro(valor):
+        class Registro:
+            HKEY_CURRENT_USER = object()
+
+            @staticmethod
+            def OpenKey(raiz, ruta):
+                if valor is None:
+                    raise FileNotFoundError(ruta)
+                Registro.ruta = ruta
+                return Clave()
+
+            @staticmethod
+            def QueryValueEx(clave, nombre):
+                Registro.nombre = nombre
+                return (valor, 4)
+        antes_modulo, antes_sistema = sys.modules.get("winreg"), sys.platform
+        sys.modules["winreg"], sys.platform = Registro, "win32"
+        try:
+            return app._tamano_del_texto(), getattr(Registro, "ruta", None), getattr(Registro, "nombre", None)
+        finally:
+            sys.platform = antes_sistema
+            if antes_modulo is None:
+                del sys.modules["winreg"]
+            else:
+                sys.modules["winreg"] = antes_modulo
+    f, ruta, nombre = con_registro(144)
+    ok(f == 1.44 and ruta == r"Software\Microsoft\Accessibility" and nombre == "TextScaleFactor", "el factor sale del registro: TextScaleFactor = 144 es 1,44", "%s %s %s" % (f, ruta, nombre))
+    ok(con_registro(None)[0] == 1.0, "si el ajuste nunca se toco (no esta en el registro), 1")
+    ok(con_registro(100)[0] == 1.0 and con_registro(225)[0] == 2.25 and con_registro(400)[0] == 2.25 and con_registro(50)[0] == 1.0 and con_registro("x")[0] == 1.0,
+       "y nunca sale de entre 1 y 2,25, diga lo que diga el registro")
+
 
 def main():
     try:
