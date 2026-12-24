@@ -38,6 +38,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   de desplazamiento ocupan lugar (en Windows; en Linux, con las barras superpuestas desactivadas): la cabeza del cursor, el
   cartel con los segundos o el clip que se arrastra asomaban unos píxeles por la derecha de los carriles. Lo que asoma ya no
   cuenta para desplazar.
+- **En el teléfono, «Video», «Audio» y «Fotos» se tocan sin apuntar.** Esos tres botones de la barra medían 21 píxeles de alto;
+  ahora miden 44, como los demás. También se agrandó el de «Acerca de», que era angosto.
 
 ### Cambios internos
 - **Un video encima de otro, por dentro.** El proyecto admite dos pistas de video más (`V2` y `V3`), el exportador las compone y

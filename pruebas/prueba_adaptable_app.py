@@ -230,9 +230,23 @@ def _correr(w, src):
     ok(d["abierto"] and d["l"] >= 0 and d["r"] <= d["iw"] + 1 and d["b"] <= d["ih"] + 1, "el dialogo Exportar entra entero en un celular", str(d))
     w.evaluate_js("document.getElementById('exp-cancelar-armar').click()")
     time.sleep(0.5)
+
+    # Esta ventana no es una pantalla de dedo: se le hace creer que si, cambiando en las hojas de estilo la condicion por una que se cumple siempre.
+    print("=== 4. con el dedo ===")
+    n = js(w, "(() => { let n = 0; for (const h of document.styleSheets) for (const r of h.cssRules) if (r.media && r.media.mediaText.includes('(pointer: coarse)')) {"
+              " r.media.mediaText = r.media.mediaText.replace('(pointer: coarse)', '(min-width: 1px)'); n++; } return n; })()")
+    ok(n >= 3, "(la pagina cree que la pantalla es de dedo)", str(n))
+    for an, al in ((390, 844), (844, 390)):
+        poner(w, an, al)
+        time.sleep(0.9)
+        d = js(w, "(() => { const v = [...document.querySelectorAll('button')].filter((b) => b.offsetParent).map((b) => [b.id || b.className || b.textContent.trim().slice(0, 20), b.getBoundingClientRect()]);"
+                  " return {vistos: v.map((x) => x[0]), chicos: v.filter((x) => x[1].width < 43.5 || x[1].height < 43.5).map((x) => x[0] + ' ' + Math.round(x[1].width) + 'x' + Math.round(x[1].height)),"
+                  " afuera: v.filter((x) => document.getElementById('barra').contains(document.getElementById(x[0])) && x[1].right > innerWidth + 1).map((x) => x[0]), sw: document.documentElement.scrollWidth, iw: innerWidth}; })()")
+        ok({"modo-video", "modo-audio-btn", "btn-acerca"} <= set(d["vistos"]) and not d["chicos"], "%dx%d: ningun boton a la vista mide menos de 44 px (el conmutador Video | Audio | Fotos media 21)" % (an, al), str(d["chicos"]))
+        ok(not d["afuera"] and d["sw"] <= d["iw"] + 1, "%dx%d: y la barra sigue entrando en el ancho" % (an, al), "%s, %s de %s" % (d["afuera"], d["sw"], d["iw"]))
     poner(w, 1400, 900)
 
-    print("=== 4. errores ===")
+    print("=== 5. errores ===")
     ok(not os.path.exists(os.path.join(RAIZ, "ultimo-error.log")), "no se escribio ultimo-error.log")
 
 

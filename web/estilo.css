@@ -1888,6 +1888,12 @@ body.modo-fotos #panel-texto, body.modo-fotos #dlg-medidores, body.modo-fotos #p
   #barra .boton { padding-inline: 4px; }
 }
 
+/* con el dedo, lo de la barra que quedaba por debajo de los 44 px: el conmutador medía 21 de alto */
+@media (pointer: coarse) {
+  .modos__op { min-width: 44px; min-height: 44px; font-size: 13px; }
+  #barra .boton { min-width: 44px; }
+}
+
 /* En Fotos la barra deja solo: marca, conmutador, nombre de la foto, «Abrir…», «Exportar…» y «Acerca de» */
 body.modo-fotos #marca-proyecto, body.modo-fotos #btn-ir-inicio, body.modo-fotos #btn-guardar, body.modo-fotos #btn-guardar-como,
 body.modo-fotos #barra .acel, body.modo-fotos #btn-presets, body.modo-fotos #meta-archivo { display: none !important; }
