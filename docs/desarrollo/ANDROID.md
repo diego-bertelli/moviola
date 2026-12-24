@@ -39,7 +39,7 @@ un APK con Python adentro (Chaquopy), la interfaz `web/` en el WebView del siste
    - [x] `av` afuera de `api/base.py`, `api/medios.py`, `motor/proxy.py`, `motor/sin_recodificar.py`,
          `motor/lotes.py`, `motor/objetos.py` y `motor/gpu.py`.
    - [x] Arranque sin pywebview ni tkinter (`android/python/arranque.py`): `iniciar(datos, cache, programas,
-         carpetas)` devuelve la dirección para el WebView; `ocupada()` y `cerrar()`.
+         carpetas, programa, idiomas)` devuelve la dirección para el WebView; `ocupada()` y `cerrar()`.
    - [x] Elegir archivos desde la página (`api/selector.py`, `web/selector.js`): abrir uno, abrir varios, elegir
          carpeta y guardar, sin salir de las carpetas permitidas.
    - [x] El selector con **miniaturas** (`motor/miniaturas.py`, `selector_miniatura`): cuadrícula, fecha y los más nuevos

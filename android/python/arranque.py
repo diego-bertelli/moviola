@@ -42,7 +42,7 @@ def _raiz(programa=None):
     raise RuntimeError("no encuentro el programa (app.py y web/) al lado de arranque.py")
 
 
-def iniciar(datos, cache, programas, carpetas=(), programa=None):
+def iniciar(datos, cache, programas, carpetas=(), programa=None, idiomas=""):
     """Levanta Moviola y devuelve la dirección que tiene que cargar el WebView (lleva la llave de la API: no se registra
     ni se muestra). Si ya estaba levantada, devuelve la misma.
 
@@ -53,7 +53,9 @@ def iniciar(datos, cache, programas, carpetas=(), programa=None):
     carpetas: [[nombre, ruta], …] o [[nombre, ruta, clases], …] — las carpetas del teléfono donde se puede abrir y guardar
         (Videos, Cámara, Descargas…). clases: qué se puede crear ahí ("todo", o "video", "audio", "imagen"; api/selector.py).
         Con ellas los «Elegir…» muestran el selector de archivos de la página (api/selector.py), que no sale de ahí.
-    programa: la carpeta con app.py, api/, motor/ y web/ (la app los copia a su carpeta; sin esto, se busca al lado de este archivo)."""
+    programa: la carpeta con app.py, api/, motor/ y web/ (la app los copia a su carpeta; sin esto, se busca al lado de este archivo).
+    idiomas: los del teléfono, en el orden en que los prefiere la persona («de-DE,en-US»). Moviola arranca en el primero que tenga,
+        mientras no se elija otro (motor/idiomas.py). Android no los pone en el entorno: si no vienen, no hay forma de saberlos."""
     with _candado:
         if _estado:
             return _estado["servidor"].url_inicio()
@@ -76,6 +78,8 @@ def iniciar(datos, cache, programas, carpetas=(), programa=None):
                 os.environ["MOVIOLA_DESCARGAS_AUDIO"] = os.path.join(str(c[1]), "Moviola descargas")
             if str(c[0]) == "Imágenes":
                 os.environ["AEROGRAFO_SALIDA"] = os.path.join(str(c[1]), "Moviola")
+        if idiomas:
+            os.environ["MOVIOLA_IDIOMA_SISTEMA"] = str(idiomas)
         tempfile.tempdir = None                       # que tempfile vuelva a mirar TMPDIR
 
         raiz = _raiz(programa)
@@ -103,13 +107,13 @@ def iniciar(datos, cache, programas, carpetas=(), programa=None):
         return servidor.url_inicio()
 
 
-def traido(ruta):
-    """Lo llama la app (Recibir.java) cuando la persona eligió un archivo con el selector de Android, después de «Buscar en otra
-    app…»: la ruta del archivo (el original, o la copia que hizo la app), o "" si no eligió nada. Nunca falla."""
+def traido(*rutas):
+    """Lo llama la app (Recibir.java) cuando la persona eligió con el selector de Android, después de «Buscar en otra app…»:
+    la ruta de cada archivo (el original, o la copia que hizo la app), o "" si no eligió nada o ese no se pudo. Nunca falla."""
     try:
         from api import base
         if base.SELECTOR is not None:
-            base.SELECTOR.traido(str(ruta or ""))
+            base.SELECTOR.traido(*rutas)
     except Exception:
         pass
 

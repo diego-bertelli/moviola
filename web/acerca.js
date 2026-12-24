@@ -60,7 +60,7 @@ async function abrirAcerca() {
     ac.herramientas.appendChild(li);
   });
   ac.componentes.textContent = d.componentes.map((c) => window.t(c.nombre) + ' (' + window.t(c.licencia) + ')').join(' · ');
-  llenarIdiomas();
+  llenarIdiomas(ac.idioma);
   pintarSelector();
   errorAc('');
   // en el teléfono: el botón para bajar las funciones de IA (modelos.js). En la computadora las instala el instalador.
@@ -83,35 +83,38 @@ async function verLicencia() {
   if (r && typeof r.texto === 'string') { pre.textContent = r.texto; pre.hidden = !pre.hidden; if (!pre.hidden) pre.scrollIntoView({ block: 'nearest' }); }
 }
 
-/* el idioma: se guarda y la página se vuelve a cargar (el proyecto abierto sigue en el programa y vuelve igual) */
-function llenarIdiomas() {
-  if (ac.idioma.options.length) return;
+/* el idioma: se elige en la pantalla de inicio o acá; se guarda y la página se vuelve a cargar (el proyecto abierto sigue en el
+   programa y vuelve igual) */
+function llenarIdiomas(lista) {
+  if (lista.options.length) return;
   (window.idiomasDisponibles || []).forEach((i) => {
     const op = document.createElement('option');
     op.value = i.codigo;
     op.textContent = i.nombre;
     op.lang = i.codigo;
-    ac.idioma.appendChild(op);
+    lista.appendChild(op);
   });
-  ac.idioma.value = window.idiomaActual || 'es-AR';
+  lista.value = window.idiomaActual || 'es-AR';
 }
 
-async function cambiarIdioma() {
-  const codigo = ac.idioma.value;
+async function cambiarIdioma(lista, mostrarError) {
+  const codigo = lista.value;
   if (codigo === window.idiomaActual) return;
-  ac.idioma.disabled = true;
+  lista.disabled = true;
   let r;
   try { r = await llamar('idioma_elegir', [codigo]); } catch (e) { r = { error: 'No pude guardar el idioma.' }; }
   if (r && r.error) {
-    ac.idioma.disabled = false;
-    ac.idioma.value = window.idiomaActual || 'es-AR';
-    errorAc(r.error);
+    lista.disabled = false;
+    lista.value = window.idiomaActual || 'es-AR';
+    mostrarError(r.error);
     return;
   }
   location.reload();
 }
 
-ac.idioma.addEventListener('change', cambiarIdioma);
+ac.idioma.addEventListener('change', () => cambiarIdioma(ac.idioma, errorAc));
+llenarIdiomas($('ini-idioma'));
+$('ini-idioma').addEventListener('change', () => cambiarIdioma($('ini-idioma'), (e) => avisar(e, 'ojo')));
 
 /* el selector de archivos (solo en la PC): el de Moviola, con miniaturas, o siempre el del sistema */
 async function pintarSelector() {

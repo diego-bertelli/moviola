@@ -16,21 +16,6 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   de video como mucho (la principal y dos encima); en el teléfono se arma una encima, y un proyecto con dos se abre, se edita y se
   exporta igual. Se ve en el visor mientras se edita y sale igual al exportar, en la vista previa y en un GIF. **Un proyecto con
   un video encima de otro no se abre en Moviola 1.7 o anterior**; los demás se siguen abriendo.
-- **Animación encima: stickers y carteles que se mueven (Lottie).** Un efecto nuevo pone sobre el video una animación Lottie (`.json`):
-  se elige el archivo y se ubica como el logo (las nueve posiciones o arrastrándola en el visor), con tamaño, opacidad, tramo en que
-  aparece y claves. Con «Pegar a un objeto» sigue a algo que se mueve en el video, también como el logo. «Repetir mientras se ve» la
-  vuelve a empezar cuando termina; sin eso pasa una vez y queda en su último cuadro. Se ve
-  en el visor mientras se edita y sale igual al exportar, en la vista previa, en un GIF y con los presets. La primera vez que se exporta a
-  un tamaño, Moviola la prepara («Preparando la animación…»): dibuja sus cuadros y los guarda para las veces siguientes. Abre las
-  animaciones que traen todo adentro; las que usan expresiones, imágenes o letras de afuera, o un paquete `.lottie`, no, y dice por qué.
-  Las dibuja lottie-web 5.13.0, que va dentro de Moviola (licencia MIT). **Un proyecto que usa una animación no se abre en Moviola 1.6 o
-  anterior**; los demás se siguen abriendo.
-- **Ritmo: cortar al compás de la música.** Con un clip con sonido elegido, «Buscar el ritmo» (pestaña Clip, sección «Ritmo») marca cada
-  pulso de la música en la línea de tiempo y dice a cuántos pulsos por minuto va. Con el imán prendido, el cursor y los bordes de los clips
-  se pegan a esas marcas, así que los cortes caen justo en el pulso. «Mitad» y «Doble» corrigen el error típico de un detector (marcar al
-  doble o a la mitad), y con «Poner o sacar una marca en el cursor» (tecla M) se corrige una sola o se marca a mano mientras suena. Las
-  marcas siguen al clip si se lo mueve o se lo corta, se guardan con el proyecto y no cambian lo que se exporta: un Moviola anterior abre
-  el proyecto igual, sin mostrarlas. El análisis es código propio (numpy), sin modelos ni descargas; busca en clips de 5 segundos a 20 minutos.
 
 ### Cambiado
 - **Con muchos carriles en una pantalla baja, el visor ya no se queda sin lugar.** La línea de tiempo crece con cada pista (la
@@ -47,19 +32,58 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 ### Corregido
 - **Una música (o cualquier audio extra) a otra velocidad se escucha a esa velocidad mientras se edita.** Antes, al reproducir en
   el visor sonaba a velocidad normal, corrida respecto de lo que salía al exportar. El archivo exportado siempre estuvo bien.
-- **Seguridad: el archivo de un efecto en una carpeta de red ya no se consulta.** Un proyecto ajeno podía traer el logo, la LUT o la
-  imagen de fondo de un efecto apuntando a una carpeta de red (`\\servidor\recurso`). Al mostrar el logo en el visor, al ver cómo queda
-  «Quitar el fondo» o al exportar, Moviola preguntaba si ese archivo existía, y en Windows esa sola pregunta ya presenta la sesión ante
-  ese servidor. Ahora no pregunta: el proyecto se abre, el visor no muestra ese archivo y exportar avisa cuál es, para copiarlo a la PC
-  y elegirlo de nuevo. Elegir para un efecto un archivo de una carpeta de red tampoco se puede. La regla ya valía para los videos, los
-  audios, las fotos y las animaciones.
 - **La barra de desplazamiento de la línea de tiempo ya no aparece sola.** Con la línea de tiempo ajustada a lo ancho
   («Ajustar»), llevar el cursor al último cuadro, tirar del borde del último clip o arrastrar un clip hasta pasarse del final
   hacía aparecer una barra debajo de los carriles, y la línea de tiempo cambiaba de alto por un momento. Pasaba donde las barras
   de desplazamiento ocupan lugar (en Windows; en Linux, con las barras superpuestas desactivadas): la cabeza del cursor, el
   cartel con los segundos o el clip que se arrastra asomaban unos píxeles por la derecha de los carriles. Lo que asoma ya no
   cuenta para desplazar.
+
+### Cambios internos
+- **Un video encima de otro, por dentro.** El proyecto admite dos pistas de video más (`V2` y `V3`), el exportador las compone y
+  la API las ofrece. Un proyecto de una sola pista se exporta exactamente igual que antes. Cuatro pruebas nuevas (`prueba_pistas`,
+  `prueba_pistas_exportar`, `prueba_pistas_api` y `prueba_pistas_app`) lo miden en el modelo, en el archivo exportado cuadro por
+  cuadro, por la API y en la ventana, y los proyectos de referencia suman el primero del formato 4 (`dos-pistas`). En la página,
+  la línea de tiempo puede seguir después del final de la pista principal (el «tramo negro»), y lo de las pistas de arriba se ve
+  en el visor en capas aparte (`web/capas.js`).
+
+## [1.7.0] - 2026-12-24
+
+Cortar al compás de la música, y stickers y carteles que se mueven.
+
+### Agregado
+- **En el teléfono, «Buscar en otra app…» deja elegir varios archivos de una vez** donde se pueden sumar varios (por ejemplo,
+  en «Video con fotos»). Antes entraba uno por vez.
+- **El idioma se elige en la pantalla de inicio**, arriba a la derecha. Antes había que encontrarlo en «Acerca de», que sigue estando.
+- **Animación encima: stickers y carteles que se mueven (Lottie).** Un efecto nuevo pone sobre el video una animación Lottie (`.json`):
+  se elige el archivo y se ubica como el logo (las nueve posiciones o arrastrándola en el visor), con tamaño, opacidad, tramo en que
+  aparece y claves. Con «Pegar a un objeto» sigue a algo que se mueve en el video, también como el logo. «Repetir mientras se ve» la
+  vuelve a empezar cuando termina; sin eso pasa una vez y queda en su último cuadro. Se ve
+  en el visor mientras se edita y sale igual al exportar, en la vista previa, en un GIF y con los presets. La primera vez que se exporta a
+  un tamaño, Moviola la prepara («Preparando la animación…»): dibuja sus cuadros y los guarda para las veces siguientes. Abre las
+  animaciones que traen todo adentro; las que usan expresiones, imágenes o letras de afuera, o un paquete `.lottie`, no, y dice por qué.
+  Las dibuja lottie-web 5.13.0, que va dentro de Moviola (licencia MIT). **Un proyecto que usa una animación no se abre en Moviola 1.6 o
+  anterior**; los demás se siguen abriendo.
+- **Ritmo: cortar al compás de la música.** Con un clip con sonido elegido, «Buscar el ritmo» (pestaña Clip, sección «Ritmo») marca cada
+  pulso de la música en la línea de tiempo y dice a cuántos pulsos por minuto va. Con el imán prendido, el cursor y los bordes de los clips
+  se pegan a esas marcas, así que los cortes caen justo en el pulso. «Mitad» y «Doble» corrigen el error típico de un detector (marcar al
+  doble o a la mitad), y con «Poner o sacar una marca en el cursor» (tecla M) se corrige una sola o se marca a mano mientras suena. Las
+  marcas siguen al clip si se lo mueve o se lo corta, se guardan con el proyecto y no cambian lo que se exporta: un Moviola anterior abre
+  el proyecto igual, sin mostrarlas. El análisis es código propio (numpy), sin modelos ni descargas; busca en clips de 5 segundos a 20 minutos.
+
+### Corregido
+- **Seguridad: el archivo de un efecto en una carpeta de red ya no se consulta.** Un proyecto ajeno podía traer el logo, la LUT o la
+  imagen de fondo de un efecto apuntando a una carpeta de red (`\\servidor\recurso`). Al mostrar el logo en el visor, al ver cómo queda
+  «Quitar el fondo» o al exportar, Moviola preguntaba si ese archivo existía, y en Windows esa sola pregunta ya presenta la sesión ante
+  ese servidor. Ahora no pregunta: el proyecto se abre, el visor no muestra ese archivo y exportar avisa cuál es, para copiarlo a la PC
+  y elegirlo de nuevo. Elegir para un efecto un archivo de una carpeta de red tampoco se puede. La regla ya valía para los videos, los
+  audios, las fotos y las animaciones.
 - La ayuda de teclas de abajo del visor decía «cómo queda» para la tecla P; ahora dice «vista previa», como el botón.
+- **En el teléfono, Moviola arranca en el idioma del teléfono.** La aplicación de Android no le pasaba el idioma y arrancaba siempre en
+  castellano. Lo encontró una persona que la instaló con el teléfono en alemán. Si el idioma del sistema no es uno de los diez que
+  trae, ahora arranca en inglés, en el teléfono y en la computadora (antes, en castellano).
+- **Los botones de la pantalla de inicio** se encimaban o se salían de la tarjeta en casi todos los idiomas. La tarjeta es un poco más
+  ancha y un nombre que no entra va en dos renglones.
 - **Windows: con el «Tamaño del texto» de Accesibilidad agrandado, la ventana se abre más grande.** Ese ajuste agranda todo lo de
   adentro de Moviola, y la ventana se abría igual que siempre: con el texto al 144 %, en una pantalla de 2560 × 1440, entraba la
   mitad y el visor quedaba diminuto. Ahora la ventana crece en la misma proporción, hasta donde da la pantalla. Además, con
@@ -69,12 +93,6 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   cada cosa. El español rioplatense no cambia.
 
 ### Cambios internos
-- **Un video encima de otro, por dentro.** El proyecto admite dos pistas de video más (`V2` y `V3`), el exportador las compone y
-  la API las ofrece. Un proyecto de una sola pista se exporta exactamente igual que antes. Cuatro pruebas nuevas (`prueba_pistas`,
-  `prueba_pistas_exportar`, `prueba_pistas_api` y `prueba_pistas_app`) lo miden en el modelo, en el archivo exportado cuadro por
-  cuadro, por la API y en la ventana, y los proyectos de referencia suman el primero del formato 4 (`dos-pistas`). En la página,
-  la línea de tiempo puede seguir después del final de la pista principal (el «tramo negro»), y lo de las pistas de arriba se ve
-  en el visor en capas aparte (`web/capas.js`).
 - El `.deb` lleva adentro la fecha del último commit en lugar de la hora en que se arma: armado dos veces desde el mismo commit sale
   idéntico. `python construir_deb.py --comprobar archivo.deb` compara un paquete ya armado (el publicado) con el código, archivo por archivo.
 

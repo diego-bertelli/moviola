@@ -1660,6 +1660,7 @@
  "Elegir un archivo de la nube, de otra aplicación o un proyecto traído de la computadora": "Choose a file from the cloud, from another app, or a project brought from the computer",
  "No pude abrir el selector del teléfono.": "I couldn't open the phone's file picker.",
  "No pude traer ese archivo.": "I couldn't bring that file.",
+ "No pude traer alguno de esos archivos.": "I couldn't bring some of those files.",
  "Recibidos": "Received",
  "Memoria del teléfono": "Phone storage",
  "Tarjeta SD": "SD card",

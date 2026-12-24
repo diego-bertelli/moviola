@@ -59,7 +59,8 @@ try:
     if os.path.isfile(os.path.join(libs, "libdeep-filter.so")):          # si en esta PC hay un deep-filter: como lo pasa la app
         programas["deep-filter"] = os.path.join(libs, "libdeep-filter.so")
     url = arranque.iniciar(datos, cache, programas,
-                           [["Videos", destino], ["No existe", os.path.join(destino, "no")], ["Imágenes", os.path.join(destino, "Pictures")]])
+                           [["Videos", destino], ["No existe", os.path.join(destino, "no")], ["Imágenes", os.path.join(destino, "Pictures")]],
+                           None, "nl-NL,de-DE,en-US")
     paso("url", url.startswith("http://127.0.0.1:") and url.endswith("/index.html"))
     paso("iniciar_dos_veces", arranque.iniciar(datos, cache, {}) == url)
     puerto = int(url.split(":")[2].split("/")[0]); token = url.split("/")[3]
@@ -80,6 +81,7 @@ try:
 
     s, cab, d = pedir("GET", "index.html")
     paso("pagina", s == 200 and b"<html" in d.lower() and "script-src 'self'" in (cab.get("Content-Security-Policy") or ""))
+    paso("idioma", [('"idioma": "%s"' % x).encode() in pedir("GET", "idioma.js")[2] for x in ("de", "es-AR")])
     paso("estaticos", [pedir("GET", x)[0] for x in ("app.js", "estilo.css", "idioma.js", "linea-tiempo.js")])
     c = http.client.HTTPConnection("127.0.0.1", puerto, timeout=10); c.request("GET", "/llave-falsa/index.html"); paso("llave_falsa", c.getresponse().status); c.close()
     paso("latido", llamar("latido"))
@@ -238,6 +240,7 @@ def main():
            "sin deep-filter en la app, limpiar la voz dice que todavía no viene", str(ps.get("deep_filter")))
     ok(ps.get("iniciar_dos_veces") is True, "llamarlo de nuevo devuelve la misma (no levanta otro servidor)")
     ok(ps.get("pagina") is True and ps.get("estaticos") == [200, 200, 200, 200], "sirve la página con su política de seguridad, y sus archivos", str(ps.get("estaticos")))
+    ok(ps.get("idioma") == [True, False], "arranca en el idioma del telefono: con holandes, aleman e ingles, en aleman (el primero que Moviola tiene)", str(ps.get("idioma")))
     ok(ps.get("llave_falsa") == 404 and ps.get("latido") == {"ok": True}, "sin la llave no entrega nada; con la llave, responde", str(ps.get("llave_falsa")))
 
     print("=== elegir un archivo sin selector del sistema ===")

@@ -8,7 +8,7 @@ archivar.
 Este manual está ordenado **por lo que querés hacer**. No hace falta saber nada de edición: cada palabra técnica se explica la
 primera vez que aparece, y al final hay un [glosario](#palabras-raras-explicadas).
 
-> **Versión:** 1.6.0 · **Licencia:** GNU GPL v3 o posterior (software libre) · **Código:** https://github.com/diego-bertelli/moviola
+> **Versión:** 1.7.0 · **Licencia:** GNU GPL v3 o posterior (software libre) · **Código:** https://github.com/diego-bertelli/moviola
 
 ---
 
@@ -141,7 +141,8 @@ En los dos casos, **tus videos y proyectos no se tocan**.
 
 Si nunca editaste, empezá por acá. Vas a sacarle el principio y el final a un video y guardarlo listo para mandar.
 
-1. Abrí Moviola y tocá **Editar un video**. Elegí el archivo (o arrastralo a la ventana).
+1. Abrí Moviola y tocá **Editar un video**. Elegí el archivo (o arrastralo a la ventana). Si Moviola no está en tu idioma, cambialo
+   ahí mismo, arriba a la derecha.
 2. Tocá **Espacio** para verlo. Cuando llegues a donde querés que empiece, pausá con **Espacio** otra vez.
 3. Tocá **Dividir** (o la tecla **S**): el video queda partido en dos en ese punto.
 4. Hacé clic en el pedazo de la izquierda (se marca en coral) y tocá **Borrar** (o **Supr**). El resto se corre solo al principio.
@@ -877,7 +878,8 @@ Si la placa falla en medio de una exportación, Moviola sigue con el procesador,
 Anda en Android 7 o más nuevo, **en teléfonos de 64 bits** (casi todos los de 2019 en adelante). Los de 32 bits no están
 soportados: si es uno de esos, Android avisa «no es compatible» al instalar y no hace falta hacer nada más. Es una aplicación
 (APK) que se baja de la [página de la última versión](https://github.com/diego-bertelli/moviola/releases/latest) y se instala a
-mano: al abrirla, Android pide permiso para instalar desde esa fuente.
+mano: al abrirla, Android pide permiso para instalar desde esa fuente. Algunos teléfonos piden además aflojar un ajuste de seguridad:
+una vez instalada, volvé a activarlo, que Moviola anda igual. Arranca en el idioma del teléfono, y se cambia en la pantalla de inicio.
 
 **El permiso, antes que nada.** La primera vez Android pregunta si Moviola puede ver tus fotos, videos, música y audio. Elegí
 **Permitir** o **Permitir todo**, **no** «Solo algunas». Si no, al buscar un archivo se ven las carpetas **vacías**. Se cambia después

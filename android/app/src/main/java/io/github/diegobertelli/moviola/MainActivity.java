@@ -8,6 +8,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -140,9 +141,10 @@ public class MainActivity extends Activity {
 
     /** Abre el selector de Android para «Buscar en otra app…» (Recibir.buscar). La respuesta llega a onActivityResult. */
     @SuppressWarnings("deprecation")
-    void pedirDocumento() {
+    void pedirDocumento(boolean varios) {
         try {
-            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), Recibir.PEDIDO_DOCUMENTO);
+            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                    .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, varios), Recibir.PEDIDO_DOCUMENTO);
         } catch (ActivityNotFoundException | SecurityException e) {
             Recibir.avisarAPython("");
         }
@@ -157,10 +159,22 @@ public class MainActivity extends Activity {
             subida = null;
             if (respuesta != null) respuesta.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultado, datos));
         } else if (codigo == Recibir.PEDIDO_DOCUMENTO) {
-            Uri uri = resultado == RESULT_OK && datos != null ? datos.getData() : null;
+            List<Uri> elegidos = new ArrayList<>();
+            if (resultado == RESULT_OK && datos != null) {
+                ClipData varios = datos.getClipData();               // con varios marcados vienen acá; con uno, en getData()
+                if (varios != null) for (int i = 0; i < varios.getItemCount(); i++) elegidos.add(varios.getItemAt(i).getUri());
+                else if (datos.getData() != null) elegidos.add(datos.getData());
+            }
             Context c = getApplicationContext();
             // copiar puede tardar: fuera del hilo de la pantalla. Python espera la respuesta (también si no se eligió nada).
-            new Thread(() -> Recibir.avisarAPython(uri == null ? "" : Recibir.rutaDe(c, uri)), "traer").start();
+            new Thread(() -> {
+                String[] rutas = new String[elegidos.size()];
+                for (int i = 0; i < rutas.length; i++) {
+                    String ruta = Recibir.rutaDe(c, elegidos.get(i));
+                    rutas[i] = ruta == null ? "" : ruta;
+                }
+                if (rutas.length == 0) Recibir.avisarAPython(""); else Recibir.avisarAPython(rutas);
+            }, "traer").start();
         }
     }
 

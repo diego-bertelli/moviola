@@ -45,18 +45,19 @@ public final class Recibir {
     }
 
     /** Lo llama Python (api/selector.py: selector_traer) cuando se toca «Buscar en otra app…». Abre el selector de Android; la
-     *  respuesta le llega a Python por arranque.traido(). false si no hay ventana que pueda abrirlo. */
-    public static boolean buscar() {
+     *  respuesta le llega a Python por arranque.traido(). Con «varios» se pueden marcar varios archivos. false si no hay ventana que
+     *  pueda abrirlo. */
+    public static boolean buscar(boolean varios) {
         MainActivity a = MainActivity.actual;
         if (a == null) return false;
-        a.runOnUiThread(a::pedirDocumento);
+        a.runOnUiThread(() -> a.pedirDocumento(varios));
         return true;
     }
 
-    /** Le cuenta a Python qué se eligió ("" = nada, o no se pudo). Nunca falla. */
-    static void avisarAPython(String ruta) {
+    /** Le cuenta a Python qué se eligió: una ruta por archivo ("" = nada, o ese no se pudo). Nunca falla. */
+    static void avisarAPython(String... rutas) {
         try {
-            Python.getInstance().getModule("arranque").callAttr("traido", ruta == null ? "" : ruta);
+            Python.getInstance().getModule("arranque").callAttr("traido", (Object[]) rutas);
         } catch (Throwable e) {
             Log.w(TAG, "no pude avisar lo recibido: " + e);
         }

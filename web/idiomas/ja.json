@@ -1660,6 +1660,7 @@
  "Elegir un archivo de la nube, de otra aplicación o un proyecto traído de la computadora": "クラウドやほかのアプリのファイル、またはパソコンから持ってきたプロジェクトを選ぶ",
  "No pude abrir el selector del teléfono.": "スマートフォンのファイル選択画面を開けませんでした。",
  "No pude traer ese archivo.": "そのファイルを取り込めませんでした。",
+ "No pude traer alguno de esos archivos.": "一部のファイルを取り込めませんでした。",
  "Recibidos": "受け取ったもの",
  "Memoria del teléfono": "本体ストレージ",
  "Tarjeta SD": "SD カード",

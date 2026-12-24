@@ -123,6 +123,7 @@ Moviola tiene además dos métodos para el camino entre los dos: `cuadro_a_fotos
 | Variable | Para qué |
 | --- | --- |
 | `MOVIOLA_IDIOMA` | Fuerza el idioma de la interfaz. Los ajustes del usuario mandan sobre ella |
+| `MOVIOLA_IDIOMA_SISTEMA` | Los idiomas del teléfono, en orden («de-DE,en-US»). La llena `android/python/arranque.py`; en la PC no se usa |
 | `EDITOR_AJUSTES` | Otro archivo de ajustes. Lo usan las pruebas para no tocar los del usuario |
 | `EDITOR_SIN_GPU` | No corre la detección de la placa de video al crear la API |
 | `MOVIOLA_SIN_PYAV`, `MOVIOLA_ANDROID` | Prueban en una PC el motor sin PyAV y el comportamiento del teléfono |

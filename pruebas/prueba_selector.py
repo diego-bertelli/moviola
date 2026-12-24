@@ -502,13 +502,18 @@ def main():
     def entrega(valor, espera=0.3):
         """Hace de la app: abre «el selector de Android» y, un rato después, entrega lo que se eligió."""
         def lanzar():
-            threading.Timer(espera, lambda: s.traido(valor)).start()
+            threading.Timer(espera, lambda: s.traido(*(valor if isinstance(valor, list) else [valor]))).start()
             return True
         return lanzar
 
     r = s.traer(entrega(v1))
     ok(r == {"ruta": real(v1), "nombre": "viaje 2.mp4", "carpeta": real(movies), "clase": "video"}, "lo que entrega la app llega con su ruta, su carpeta y su clase", str(r))
     ok(s.traer(entrega("")) == {"cancelado": True}, "si no se eligió nada, «cancelado»")
+    r = s.traer(entrega([v1, v2]))
+    ok(r.get("rutas") == [real(v1), real(v2)] and r.get("ruta") == real(v1) and "faltan" not in r, "si se eligen varios, llegan todos", str(r))
+    r = s.traer(entrega([v1, "", secreto]))
+    ok(r.get("rutas") == [real(v1)] and r.get("faltan") is True, "de varios, los que no sirven se descartan y se avisa", str(r))
+    ok("error" in s.traer(entrega(["", ""])), "si no sirvió ninguno de los varios, error")
     r = [s.traer(entrega(x)) for x in (secreto, os.path.join(movies, "..", "..", "privada", "llave.mp4"), movies, os.path.join(movies, "no-esta.mp4"), "viaje 2.mp4")]
     ok(all("error" in x and "ruta" not in x for x in r), "si la app entrega algo de afuera de las carpetas permitidas (o una carpeta, o nada que exista), error", str(r)[:120])
     ok("error" in s.traer(lambda: False) and "error" in s.traer(lambda: 1 / 0), "si el selector de Android no se pudo abrir, error (sin quedarse esperando)")

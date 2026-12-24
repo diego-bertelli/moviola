@@ -76,6 +76,37 @@ def main():
     os.environ["MOVIOLA_IDIOMA"] = "de"
     ok(idiomas.actual({}) == "de", "sin ajuste, MOVIOLA_IDIOMA")
     ok(idiomas.actual({"idioma": "nada"}) == "de", "un ajuste roto no rompe nada")
+    ok(idiomas.normalizar("ca_ES.UTF-8") == "es" and idiomas.normalizar("gl") == "es" and idiomas.normalizar("eu") == "es", "catalan, gallego y vasco -> es neutro")
+    # el del aparato: en el telefono la app pasa la lista entera (MOVIOLA_IDIOMA_SISTEMA), porque Android no lo pone en el entorno
+    VARS = ("MOVIOLA_IDIOMA", "MOVIOLA_IDIOMA_SISTEMA", "LC_ALL", "LC_MESSAGES", "LANG")
+    antes = {v: os.environ.pop(v, None) for v in VARS}
+    try:
+        def con(lista, ajuste=None):
+            os.environ["MOVIOLA_IDIOMA_SISTEMA"] = lista
+            return idiomas.actual({"idioma": ajuste} if ajuste else {})
+        ok(con("de-DE") == "de" and con("ja-JP,en-US") == "ja" and con("es-AR") == "es-AR" and con("es-ES") == "es", "el del telefono, si esta en la lista")
+        ok(con("zh-Hant-TW") == "zh-CN" and con("pt-PT") == "pt-BR", "con las etiquetas largas de Android (zh-Hant-TW)", con("zh-Hant-TW"))
+        ok(con("nl-NL,de-DE,en-US") == "de", "si el primero no esta, el siguiente que prefiere la persona")
+        ok(con("nl-NL") == "en" and con("pl-PL,sv-SE") == "en", "si ninguno esta, ingles (antes, castellano)")
+        ok(con("de-DE", "fr") == "fr", "el que eligio la persona manda sobre el del aparato")
+        os.environ["MOVIOLA_IDIOMA"] = "it"
+        ok(con("de-DE") == "it", "y MOVIOLA_IDIOMA tambien")
+        del os.environ["MOVIOLA_IDIOMA"], os.environ["MOVIOLA_IDIOMA_SISTEMA"]
+        if os.name == "nt":
+            ok(idiomas.actual({}) in idiomas.CODIGOS, "Windows: el de la interfaz", idiomas.actual({}))
+        else:
+            def linux(lang):
+                os.environ["LANG"] = lang
+                return idiomas.actual({})
+            ok(linux("fr_FR.UTF-8") == "fr" and linux("nl_NL.UTF-8") == "en", "Linux: el de LANG; si no esta, ingles")
+            ok(linux("C.UTF-8") == "es-AR" and linux("POSIX") == "es-AR", "«C» y «POSIX» no son un idioma: no se sabe, castellano rioplatense")
+            del os.environ["LANG"]
+            ok(idiomas.actual({}) == "es-AR", "sin nada en el entorno, castellano rioplatense")
+    finally:
+        for v in VARS:
+            os.environ.pop(v, None)
+            if antes[v] is not None:
+                os.environ[v] = antes[v]
     if viejo is None:
         del os.environ["MOVIOLA_IDIOMA"]
     else:
