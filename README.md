@@ -31,6 +31,8 @@ lo traen. Todavía no traduce los subtítulos ni agranda con IA.
 - **Video, audio y fotos en una sola ventana**, con un selector arriba para pasar de uno a otro. En un proyecto podés juntar
   las tres cosas de una vez.
 - **Cortar y ordenar** cuadro por cuadro, con el mouse o con el teclado, y deshacer todo con `Ctrl+Z`.
+- **Un video encima de otro:** tu cara en una esquina, un detalle sobre la toma general o una imagen que tapa a otra un rato.
+  Hasta tres videos a la vez (en el teléfono, dos).
 - **Editar borrando palabras:** el video se convierte en texto y lo cortás como si fuera un documento. También saca las
   muletillas y acorta las pausas.
 - **Sacar los silencios** de una charla o una clase de una sola vez.

@@ -55,8 +55,9 @@ RECOMIENDA = "pciutils, va-driver-all, mesa-vulkan-drivers"      # VA-API y Vulk
 
 DESCRIPCION = """Editor de video, audio y fotos local, simple y libre
  Moviola corta, ordena, subtitula y exporta videos en tu computadora, sin
- subir nada: varias pistas, efectos, transiciones, cortar silencios, editar
- por texto, subtítulos con whisper, reels en un clic y bajar de YouTube.
+ subir nada: varias pistas, un video encima de otro, efectos, transiciones,
+ cortar silencios, editar por texto, subtítulos con whisper, reels en un clic
+ y bajar de YouTube.
  .
  Las funciones con IA (transcribir, limpiar la voz, quitar el fondo, separar
  voz y música, traducir, seguir objetos) usan programas y modelos que se
