@@ -32,6 +32,7 @@ if os.name != "nt":
 
 import app  # noqa: E402
 import prueba_exportar as ex  # noqa: E402  (fuentes con codigo de barras y tono)
+from ventana_css import poner  # noqa: E402
 
 fallos = []
 API = None
@@ -123,6 +124,8 @@ def correr(w):
 
 
 def _correr(w):
+    time.sleep(2)
+    poner(w, 1280, 860)      # con la pantalla escalada, la ventana pedida da una página más baja y los carriles de audio quedan fuera
     time.sleep(3)
     w.evaluate_js(LEER_CODIGO)
     src = ex.crear_fuente(os.path.join(ex.TMP, "src.mp4"))            # 640x360, 12 s, 30 fps, 360 cuadros
