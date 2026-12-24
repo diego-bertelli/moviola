@@ -142,6 +142,32 @@ def _correr(w, src):
            "%dx%d con un proyecto sin guardar: la barra de arriba va en una sola fila, con «Exportar» arriba" % (an, al), "barra %s px, exportar %s" % (m["barra"]["h"], m["exportar"]))
         ok(nom[0] >= 80, "%dx%d: el nombre del archivo se sigue viendo (cortado con «…»)" % (an, al), "%s de %s px" % tuple(nom))
 
+    print("=== 2c. un video solo: sus carriles van enteros en cualquier ventana, con piso y todo ===")
+    # El piso del medio (parte 2b) nunca pide mas que lo que le queda al medio con el proyecto mas simple. Si lo pidiera, en una
+    # ventana chica el carril de audio de un video solo quedaba cortado y el panel, con una barra para desplazar esos pocos
+    # pixeles. Paso con la ventana con que Moviola se abre en una pantalla de 1920x1080 al 144 %: la pagina mide 878x569.
+    CARRILES = ("(() => { const d = document.getElementById('lt-desplazador'), q = d.getBoundingClientRect();"
+                " const filas = [...document.querySelectorAll('#carriles [data-carril]')].map(x => [x.dataset.carril, Math.round(x.getBoundingClientRect().top - q.top), Math.round(x.getBoundingClientRect().bottom - q.top)]);"
+                " return {alto: d.clientHeight, todo: d.scrollHeight, corrido: Math.round(d.scrollTop), filas, fino: matchMedia('(pointer: fine)').matches, barra: getComputedStyle(d).overflowY}; })()")
+    fino = js(w, CARRILES)["fino"]
+    solo = {}
+    if not fino:
+        print("SALTEADA la parte de un video solo en ventanas chicas: esta pantalla es tactil y ahi el medio no tiene piso")
+    else:
+        for an, al, nombre in ((878, 569, "la ventana de Moviola con la pantalla al 144 %"), (761, 561, "la mas chica del modo de columnas"), (1011, 657, "con la pantalla al 125 %"),
+                               (1280, 650, "portatil de 1366x768"), (1100, 520, "ancha pero baja")):
+            poner(w, an, al)
+            time.sleep(1.1)
+            m, c = js(w, MEDIR), js(w, CARRILES)
+            solo[(an, al)] = m["visor"]["h"]
+            etiqueta = "%dx%d (%s), un video solo" % (an, al, nombre)
+            ok(c["todo"] <= c["alto"] and [f[0] for f in c["filas"]] == ["V1", "A1"] and c["filas"][-1][2] <= c["alto"],
+               etiqueta + ": la pelicula y su audio se ven enteros y no hay nada para desplazar", "se ven %s de %s px; %s" % (c["alto"], c["todo"], c["filas"]))
+            ok(m["tiempo"]["b"] <= m["ih"] + 1 and m["transporte"]["b"] <= m["tiempo"]["t"], etiqueta + ": la linea de tiempo entra en la ventana, debajo de los botones de reproduccion",
+               "hasta %s de %s; visor %s px" % (m["tiempo"]["b"], m["ih"], m["visor"]["h"]))
+    poner(w, 1400, 900)
+    time.sleep(0.6)
+
     print("=== 2b. con muchos carriles (dos videos encima y sus audios): el visor no se queda sin lugar ===")
     # La linea de tiempo mide lo que miden sus carriles y el visor se queda con el resto. Con seis carriles, en la ventana con
     # que Moviola se abre en un portatil de 1366x768 al visor le quedaban unos 50 px. Ahora el medio tiene un piso y, si los
@@ -153,10 +179,7 @@ def _correr(w, src):
         w.evaluate_js("operar('poner_encima', [%s, %s])" % (json.dumps(fid), t))
         time.sleep(1.0)
     ok(esperar(w, "S.proy.pistas.map(p => p.id).join() === 'V1,A1,V2,A2,V3,A3'", 10), "(dos videos puestos encima: seis carriles)", str(js(w, "S.proy.pistas.map(p => p.id)")))
-    CARRILES = ("(() => { const d = document.getElementById('lt-desplazador'), q = d.getBoundingClientRect();"
-                " const filas = [...document.querySelectorAll('#carriles [data-carril]')].map(x => [x.dataset.carril, Math.round(x.getBoundingClientRect().top - q.top), Math.round(x.getBoundingClientRect().bottom - q.top)]);"
-                " return {alto: d.clientHeight, todo: d.scrollHeight, corrido: Math.round(d.scrollTop), filas, fino: matchMedia('(pointer: fine)').matches, barra: getComputedStyle(d).overflowY}; })()")
-    if not js(w, CARRILES)["fino"]:
+    if not fino:
         print("SALTEADA la parte de muchos carriles: esta pantalla es tactil y ahi los carriles no se desplazan")
     else:
         for an, al, nombre in ((1280, 650, "la ventana con que se abre en un portatil de 1366x768"), (1024, 600, "netbook"), (1366, 500, "ancha pero baja")):
@@ -174,6 +197,15 @@ def _correr(w, src):
             time.sleep(0.4)
             c = js(w, CARRILES)
             ok(c["corrido"] > 0 and c["filas"][-1][0] == "A3" and c["filas"][-1][2] <= c["alto"] + 1, etiqueta + ": desplazando se llega al ultimo carril", str(c["filas"][-1]))
+        # en la ventana chica el piso es lo que le queda al medio con un video solo: con seis carriles el visor mide lo mismo que con uno
+        poner(w, 878, 569)
+        time.sleep(1.1)
+        w.evaluate_js("document.getElementById('lt-desplazador').scrollTop = 0")
+        time.sleep(0.3)
+        m, c = js(w, MEDIR), js(w, CARRILES)
+        ok(abs(m["visor"]["h"] - solo[(878, 569)]) <= 3 and c["todo"] > c["alto"] + 1 and m["tiempo"]["b"] <= m["ih"] + 1,
+           "878x569, seis carriles: el visor mide lo mismo que con un video solo (los carriles de mas no lo achican: se desplazan)",
+           "visor %s px, con un video solo %s; se ven %s de %s px de carriles" % (m["visor"]["h"], solo[(878, 569)], c["alto"], c["todo"]))
         poner(w, 1920, 1080)
         time.sleep(1.1)
         m, c = js(w, MEDIR), js(w, CARRILES)

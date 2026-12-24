@@ -32,6 +32,7 @@ const lt = {
   imanOn:    true,
   drag:      null,            // el arrastre en curso
   pendiente: null,            // un clic sobre un clip que todavia puede ser un arrastre
+  pisoPedido: 0,              // la medida del piso del medio, pedida para el cuadro que viene
   rutaVista: null
 };
 
@@ -184,7 +185,41 @@ function dibujarRegla() {
   }
 }
 
-if (typeof ResizeObserver === 'function') new ResizeObserver(() => { dibujarRegla(); pintarZoom(); }).observe(lt.desp);
+/* ---------- el piso del medio ----------
+   El medio (el visor y los botones de reproducción) tiene un piso para que los carriles de más —videos encima, música— no lo
+   dejen sin lugar: los que no entran se desplazan dentro de su panel (estilo.css). Ese piso no puede pedir más que lo que le
+   queda al medio con el proyecto más simple (la regla, la película y su audio): si lo pidiera, en una ventana chica un video
+   solo quedaría con el carril de audio cortado. Acá se mide eso y se le pasa a la hoja de estilos en --piso-medio.
+   La cuenta no depende de cuántos carriles haya ni de si el piso está actuando: lo que mide el medio más lo que se ve de los
+   carriles da siempre lo mismo para una ventana, así que cambiar el piso no cambia la medida. Se hace en el cuadro siguiente
+   y no dentro del aviso de cambio de tamaño, para no mover medidas mientras el navegador las está repartiendo. */
+function medirPisoDelMedio() {
+  lt.pisoPedido = 0;
+  const medio = $('espacio');
+  if (!medio || !lt.desp.offsetParent || !medio.offsetParent) return;       // sin proyecto abierto (o en Fotos) no hay nada que medir
+  const deSiempre = [lt.regla, el.carriles.querySelector('.pelicula'), $('pista-audio')].filter((n) => n && n.offsetParent);
+  if (!deSiempre.length) return;
+  const alto = (n) => n.getBoundingClientRect().height;
+  // la separación entre carriles, medida y no leída de la hoja de estilos (un WebView viejo no separa con «gap»)
+  let separa = 0;
+  if (deSiempre.length > 1) {
+    let antes = deSiempre[1].previousElementSibling;
+    while (antes && !antes.offsetParent) antes = antes.previousElementSibling;
+    if (antes) separa = Math.max(0, deSiempre[1].getBoundingClientRect().top - antes.getBoundingClientRect().bottom);
+  }
+  const base = deSiempre.reduce((s, n) => s + alto(n), 0) + separa * (deSiempre.length - 1);
+  // lo que le quedaría al medio con esos carriles solos: lo que tiene, más lo que ahora se ve de los carriles, menos lo que miden esos
+  const piso = Math.max(0, Math.floor(alto(medio) + lt.desp.clientHeight - base) - 1) + 'px';
+  if (document.body.style.getPropertyValue('--piso-medio') !== piso) document.body.style.setProperty('--piso-medio', piso);
+}
+function pedirPisoDelMedio() { if (!lt.pisoPedido) lt.pisoPedido = requestAnimationFrame(medirPisoDelMedio); }
+
+window.addEventListener('resize', pedirPisoDelMedio);
+if (typeof ResizeObserver === 'function') {
+  new ResizeObserver(() => { dibujarRegla(); pintarZoom(); pedirPisoDelMedio(); }).observe(lt.desp);
+  // el medio cambia de alto con la ventana, con el encabezado y con la barra de herramientas: con todo lo que cambia la cuenta
+  if ($('espacio')) new ResizeObserver(pedirPisoDelMedio).observe($('espacio'));
+}
 
 /* ============================================================
    iman
