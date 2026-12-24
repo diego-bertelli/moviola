@@ -36,7 +36,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 - **Con muchos carriles en una pantalla baja, el visor ya no se queda sin lugar.** La línea de tiempo crece con cada pista (la
   música, otra voz, un video encima) y el visor se quedaba con lo que sobraba: con seis carriles, en la ventana con que Moviola se
   abre en una portátil de 1366 × 768, le quedaban unos 50 píxeles de alto. Ahora el visor tiene un piso (unos 140 en esa
-  pantalla) y, si los carriles no entran en lo que queda, se desplazan hacia abajo dentro de su panel. Con pocos carriles o una
+  pantalla) y, si los carriles no entran en lo que queda, se desplazan hacia abajo dentro de su panel. El piso nunca es más
+  que lo que le queda al visor con un video solo: la película y su audio se ven siempre enteros, y en una ventana chica los
+  carriles de más (la música, un video encima) ya no achican el visor: son los que se desplazan. Con pocos carriles o una
   pantalla más grande no cambia nada; en el teléfono y en pantallas táctiles tampoco.
 - **Cambiar la velocidad de la música, o repetirla, ya no corre el resto de la línea de tiempo.** Antes, hacerle eso a un clip de
   una pista de audio extra corría todo lo que venía después, en todas las pistas, y dejaba un hueco en el video. Ahora la música
@@ -51,6 +53,12 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   ese servidor. Ahora no pregunta: el proyecto se abre, el visor no muestra ese archivo y exportar avisa cuál es, para copiarlo a la PC
   y elegirlo de nuevo. Elegir para un efecto un archivo de una carpeta de red tampoco se puede. La regla ya valía para los videos, los
   audios, las fotos y las animaciones.
+- **La barra de desplazamiento de la línea de tiempo ya no aparece sola.** Con la línea de tiempo ajustada a lo ancho
+  («Ajustar»), llevar el cursor al último cuadro, tirar del borde del último clip o arrastrar un clip hasta pasarse del final
+  hacía aparecer una barra debajo de los carriles, y la línea de tiempo cambiaba de alto por un momento. Pasaba donde las barras
+  de desplazamiento ocupan lugar (en Windows; en Linux, con las barras superpuestas desactivadas): la cabeza del cursor, el
+  cartel con los segundos o el clip que se arrastra asomaban unos píxeles por la derecha de los carriles. Lo que asoma ya no
+  cuenta para desplazar.
 - La ayuda de teclas de abajo del visor decía «cómo queda» para la tecla P; ahora dice «vista previa», como el botón.
 - **Español (neutro).** Unas cincuenta frases trataban de «vos» en lugar de «usted», y otras tantas mezclaban «bajar» con
   «descargar», «sacar» con «quitar» o «placa» con «tarjeta de video». Ahora todas tratan de «usted» y usan una sola palabra para

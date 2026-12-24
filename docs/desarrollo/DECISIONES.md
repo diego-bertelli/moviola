@@ -919,11 +919,32 @@ Cómo quedó hecho el motor (modelo, exportador y API; la página va aparte), y 
   videos encima (seis carriles), en la ventana con que se abre en una portátil de 1366 × 768 le quedaban 52 píxeles de
   alto, y en una de 1024 × 600, 28 (medido; con el piso son 138 y 119). En el modo de columnas
   y con mouse, el medio de la ventana (el visor y los botones de reproducción) no baja de 250 píxeles (190 en la ventana
-  ancha pero baja), y los carriles que no entran se desplazan hacia abajo dentro de su panel. Con el dedo no se hace:
+  ancha pero baja), y los carriles que no entran se desplazan hacia abajo dentro de su panel. **El piso nunca pide más
+  que lo que le queda al medio con el proyecto más simple** (la regla, la película y su audio). Con el número fijo, en
+  una ventana chica un video solo quedaba con el carril de audio cortado y una barra para desplazar esos píxeles: en
+  878 × 569, que es la página que da la ventana de Moviola en una pantalla de 1920 × 1080 al 144 %, eran 6 píxeles; en
+  761 × 561, 14. Una hoja de estilos no puede saber cuánto miden el encabezado y la barra de herramientas (se pliegan
+  solos), así que la cuenta la hace `linea-tiempo.js` y se la pasa en `--piso-medio`. La cuenta sale de la ventana y de
+  esos tres carriles: no depende de cuántos carriles haya ni de si el piso está actuando, así que cambiar el piso no
+  cambia la medida. En esa ventana chica, entonces, con música o con videos encima el visor mide lo mismo que con un
+  video solo (113 píxeles; en la 1.7, con una pista de música, le quedaban 55) y lo que se desplaza son los carriles de
+  más. Con el dedo no se hace:
   ahí los carriles no se pueden desplazar (hace falta `touch-action: none` para arrastrar clips) y quedarían carriles a
   los que no se llega; en el teléfono, además, la página entera ya se desplaza. La regla y la cabeza del cursor se van
   con los carriles al desplazar: es el precio de no tocar cómo se dibujan. Con la rueda se desplazan si el zoom está
   «Ajustado»; con zoom, la rueda sigue moviendo la línea de tiempo hacia los costados y queda la barra.
+- **Lo que se dibuja sobre los carriles no agranda lo que el panel desplaza.** Mientras se tira de un borde, el borde
+  nuevo se dibuja 2 píxeles más alto que su carril; la raya del destino, 6. Antes los recortaba el panel, que no se
+  desplazaba hacia abajo. Con el piso, lo que asomaba por debajo del último carril dejó el panel desplazable, y en
+  Windows, donde las barras de desplazamiento ocupan lugar, eso se notaba: aparecía la barra, los carriles se angostaban
+  y volvían a su ancho con cada movimiento del mouse, con avisos «ResizeObserver loop completed with undelivered
+  notifications». Lo encontró `prueba_pistas_app` en Windows con la pantalla al 144 %: el borde que tenía que quedar en
+  6,5 s quedaba en 6,453 (es lo que da la cuenta si los carriles, de unos 1350 píxeles, pierden unos 10 mientras se
+  arrastra). En Linux pasaba la misma prueba, porque ahí las barras flotan sobre el contenido; con
+  `GTK_OVERLAY_SCROLLING=0` dio 6,399 (la barra de ahí mide 21 píxeles) y los mismos avisos. Ahora las
+  cajas del arrastre se recortan en su capa, y lo que asoma por la derecha de los carriles (la cabeza del cursor en el
+  último cuadro, que hacía aparecer la barra de abajo desde antes de la 2.0), en los carriles. Las pruebas miden lo que
+  el panel puede desplazar mientras se arrastra, que da lo mismo con cualquier tipo de barra.
 - **El carril que se arrastra no se mueve de abajo del puntero.** Al empezar a arrastrar un clip de arriba aparecen,
   vacíos, los carriles que se pueden crear, y van ARRIBA. Si los carriles están desplazándose dentro de su panel, eso
   empuja a los demás hacia abajo y el puntero queda sobre otro carril: el clip cambiaba de pista solo (lo encontró

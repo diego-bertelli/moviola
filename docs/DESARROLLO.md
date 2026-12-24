@@ -716,9 +716,18 @@ Las curvas de fundido de la vista previa son una aproximación de las de ffmpeg.
 - *En el teléfono.* El tope de pistas viene en `pistas_de_video`; con 2, mientras se reproduce se mueve una sola capa.
   No se cambia de carril arrastrando: están los botones del panel.
 - *El alto.* Cada carril le saca alto al visor. En el modo de columnas y con mouse, el medio de la ventana tiene un piso
-  (`estilo.css`, «que los carriles no dejen al visor sin lugar») y `#lt-desplazador` se desplaza también hacia abajo. Lo
-  que se agregue a los carriles mientras hay algo agarrado con el mouse tiene que cuidar que ese carril no cambie de
-  altura (ver `mostrarCarrilesDestino` en `linea-tiempo.js`). Lo mide `prueba_adaptable_app` (parte 2b).
+  (`estilo.css`, «que los carriles no dejen al visor sin lugar») y `#lt-desplazador` se desplaza también hacia abajo. El
+  piso no es un número fijo: es 250 píxeles o lo que le queda al medio con la regla, la película y su audio, lo que sea
+  menos. Eso lo mide `medirPisoDelMedio` (`linea-tiempo.js`) y lo deja en `--piso-medio`; sin esa medida no hay piso.
+  Lo que se agregue a los carriles mientras hay algo agarrado con el mouse tiene que cuidar que ese carril no cambie de
+  altura (ver `mostrarCarrilesDestino` en `linea-tiempo.js`). Lo mide `prueba_adaptable_app` (partes 2b y 2c).
+- *Lo que asoma de los carriles.* Como el panel ahora se desplaza hacia abajo, cualquier cosa que se dibuje unos píxeles
+  más allá del último carril lo deja desplazable. En Windows las barras de desplazamiento ocupan lugar: aparece la barra,
+  los carriles se angostan y lo que se está arrastrando queda corrido. Por eso las cajas del arrastre se recortan en su
+  capa (`#lt-fantasma`) y lo que asoma por la derecha (la cabeza del cursor en el último cuadro), en `#carriles`. Algo
+  nuevo que se dibuje sobre los carriles va adentro de una de esas dos, o no tiene que pasarse de su borde.
+  En Linux las barras flotan sobre el contenido y esto no se ve; para verlo, correr con `GTK_OVERLAY_SCROLLING=0`
+  (ver «Lo que las pruebas no cubren» en [`desarrollo/PRUEBAS.md`](desarrollo/PRUEBAS.md)).
 
 Un bug real que se vio con los ojos y no con las pruebas: una clase CSS nueva (`.marca`) **pisó la del logo**
 (`.marca`) y tapaba el borde izquierdo de toda la página. Se renombró `.marca-corte` y la prueba ahora verifica que el
