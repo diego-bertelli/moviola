@@ -1660,6 +1660,7 @@
  "Elegir un archivo de la nube, de otra aplicación o un proyecto traído de la computadora": "Eine Datei aus der Cloud, aus einer anderen App oder ein vom Computer mitgebrachtes Projekt wählen",
  "No pude abrir el selector del teléfono.": "Ich konnte die Dateiauswahl des Telefons nicht öffnen.",
  "No pude traer ese archivo.": "Ich konnte diese Datei nicht holen.",
+ "No pude traer alguno de esos archivos.": "Einige dieser Dateien konnte ich nicht holen.",
  "Recibidos": "Empfangen",
  "Memoria del teléfono": "Telefonspeicher",
  "Tarjeta SD": "SD-Karte",

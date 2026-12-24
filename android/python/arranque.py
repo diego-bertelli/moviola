@@ -107,13 +107,13 @@ def iniciar(datos, cache, programas, carpetas=(), programa=None, idiomas=""):
         return servidor.url_inicio()
 
 
-def traido(ruta):
-    """Lo llama la app (Recibir.java) cuando la persona eligió un archivo con el selector de Android, después de «Buscar en otra
-    app…»: la ruta del archivo (el original, o la copia que hizo la app), o "" si no eligió nada. Nunca falla."""
+def traido(*rutas):
+    """Lo llama la app (Recibir.java) cuando la persona eligió con el selector de Android, después de «Buscar en otra app…»:
+    la ruta de cada archivo (el original, o la copia que hizo la app), o "" si no eligió nada o ese no se pudo. Nunca falla."""
     try:
         from api import base
         if base.SELECTOR is not None:
-            base.SELECTOR.traido(str(ruta or ""))
+            base.SELECTOR.traido(*rutas)
     except Exception:
         pass
 

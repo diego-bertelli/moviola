@@ -311,7 +311,8 @@ def _correr(w, tel, api):
     afuera = {"valor": ""}
 
     def abrir_el_de_android():                       # hace de la app: un rato después «la persona eligió» lo que diga afuera["valor"]
-        threading.Timer(0.6, lambda: base.SELECTOR.traido(afuera["valor"])).start()
+        v = afuera["valor"]
+        threading.Timer(0.6, lambda: base.SELECTOR.traido(*(v if isinstance(v, list) else [v]))).start()
         return True
 
     selector.buscar_afuera = abrir_el_de_android
@@ -341,6 +342,10 @@ def _correr(w, tel, api):
         ok(esperar(w, CUANTOS + " === '1 elegido'", 10) and filas_son(w, ["Muchas", "Viaje", "clip 10.mp4", "clip 2.mp4"])
            and js(w, "[...document.querySelectorAll('#sel-lista .sel__fila[aria-pressed=\\\"true\\\"]')].map((b) => b.querySelector('.sel__nombre-fila').textContent)") == ["clip 2.mp4"],
            "al elegir varios, lo traído queda marcado y se muestra su carpeta", str(js(w, CUANTOS)))
+        afuera["valor"] = [os.path.join(movies, "clip 2.mp4"), os.path.join(movies, "clip 10.mp4"), ""]
+        clic(w, "sel-traer")
+        ok(esperar(w, CUANTOS + " === '2 elegidos'", 10) and esperar(w, "!document.getElementById('sel-error').hidden", 10),
+           "si allá se marcan varios, quedan todos marcados, y avisa del que no pudo", str(js(w, CUANTOS)))
         clic(w, "sel-cancelar")
         ok(esperar(w, "!" + ABIERTO, 10), "«Cancelar» cierra")
     finally:

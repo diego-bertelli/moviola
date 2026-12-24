@@ -254,7 +254,8 @@ class SelectorEnPagina:
         """Un archivo que las carpetas permitidas no muestran (está en la nube, en otra app, o es un proyecto traído de la PC).
         lanzar() abre el selector del sistema y devuelve False si no pudo; la app averigua la ruta del archivo elegido —o lo
         copia a una carpeta permitida— y la entrega con traido(). Devuelve {"ruta", "nombre", "carpeta", "clase"}, {"cancelado":
-        True} o {"error"}. Lo que llega se comprueba igual que todo: tiene que ser un archivo de las carpetas permitidas."""
+        True} o {"error"}. Si llegaron varios, suma "rutas" (todas las que sirven; lo demás es de la primera) y "faltan" si alguna
+        no sirvió. Lo que llega se comprueba igual que todo: tiene que ser un archivo de las carpetas permitidas."""
         with self._cond:
             self._traer += 1
             yo, cierres = self._traer, self._cierres
@@ -270,19 +271,29 @@ class SelectorEnPagina:
             valor = self._traido if self._traer == yo else _NADA
             if self._traer == yo:
                 self._traido = _NADA
-        if valor is _NADA or not valor:
+        if valor is _NADA or valor in ([], [""]):
             return {"cancelado": True}
-        permitido = self.archivo_permitido(valor)
-        if permitido is None:
+        permitidos = [p for p in (self.archivo_permitido(v) for v in valor if v) if p is not None]
+        if not permitidos:
             return {"error": "No pude traer ese archivo."}
-        real, clase = permitido
-        return {"ruta": real, "nombre": os.path.basename(real), "carpeta": os.path.dirname(real), "clase": clase}
+        real, clase = permitidos[0]
+        r = {"ruta": real, "nombre": os.path.basename(real), "carpeta": os.path.dirname(real), "clase": clase}
+        if len(valor) > 1:
+            r["rutas"] = [ruta for ruta, _ in permitidos]
+            if len(permitidos) < len(valor):
+                r["faltan"] = True
+        return r
 
-    def traido(self, ruta):
-        """Lo llama la app (android/python/arranque.py) con la ruta de lo que se eligió afuera; "" si no se eligió nada."""
+    def traido(self, *rutas):
+        """Lo llama la app (android/python/arranque.py) con la ruta de cada cosa que se eligió afuera; "" si no se eligió nada."""
         with self._cond:
-            self._traido = str(ruta or "")
+            self._traido = [str(r or "") for r in rutas]
             self._cond.notify_all()
+
+    def acepta_varios(self):
+        """True si el pedido abierto admite elegir varios archivos."""
+        with self._cond:
+            return self._pedido is not None and self._pedido["modo"] == "varios"
 
     def archivo_permitido(self, ruta):
         """(ruta real, clase) si `ruta` es un archivo de las carpetas permitidas; si no, None. Es la misma cerca que listar():
@@ -425,7 +436,9 @@ def _extensiones(tipos):
 
 def _buscar_en_android():
     from java import jclass                                          # el puente con Java de Chaquopy: solo existe en el teléfono
-    return bool(jclass("io.github.diegobertelli.moviola.Recibir").buscar())
+    from api import base
+    varios = base.SELECTOR is not None and base.SELECTOR.acepta_varios()
+    return bool(jclass("io.github.diegobertelli.moviola.Recibir").buscar(varios))
 
 
 def selector_de_la_pc(api):

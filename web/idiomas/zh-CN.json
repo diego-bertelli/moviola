@@ -1660,6 +1660,7 @@
  "Elegir un archivo de la nube, de otra aplicación o un proyecto traído de la computadora": "选择云端、其他应用中的文件，或从电脑带来的项目",
  "No pude abrir el selector del teléfono.": "无法打开手机的文件选择器。",
  "No pude traer ese archivo.": "无法取得该文件。",
+ "No pude traer alguno de esos archivos.": "部分文件无法取得。",
  "Recibidos": "已接收",
  "Memoria del teléfono": "手机存储",
  "Tarjeta SD": "SD 卡",

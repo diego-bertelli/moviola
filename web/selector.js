@@ -346,8 +346,9 @@ async function selTraer() {
   if (!r || r.error) { selAviso((r && r.error) || 'No pude traer ese archivo.'); selBotones(); return; }
   if (r.cancelado || !r.ruta) { selBotones(); return; }
   if (p.modo === 'uno') { selContestar(r.ruta); return; }
-  if (!sel.elegidos.includes(r.ruta)) sel.elegidos.push(r.ruta);
-  selIr(r.carpeta);                                   // se muestra dónde quedó, ya marcado
+  (r.rutas || [r.ruta]).forEach((ruta) => { if (!sel.elegidos.includes(ruta)) sel.elegidos.push(ruta); });
+  await selIr(r.carpeta);                             // se muestra dónde quedó, ya marcado
+  if (r.faltan && sel.pedido === p) selAviso('No pude traer alguno de esos archivos.');
 }
 
 /* «Usar el selector del sistema…» (solo en la PC): el pedido sigue, pero con el selector del sistema. El motor lo abre y contesta

@@ -9,6 +9,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 Cortar al compás de la música, y stickers y carteles que se mueven.
 
 ### Agregado
+- **En el teléfono, «Buscar en otra app…» deja elegir varios archivos de una vez** donde se pueden sumar varios (por ejemplo,
+  en «Video con fotos»). Antes entraba uno por vez.
 - **El idioma se elige en la pantalla de inicio**, arriba a la derecha. Antes había que encontrarlo en «Acerca de», que sigue estando.
 - **Animación encima: stickers y carteles que se mueven (Lottie).** Un efecto nuevo pone sobre el video una animación Lottie (`.json`):
   se elige el archivo y se ubica como el logo (las nueve posiciones o arrastrándola en el visor), con tamaño, opacidad, tramo en que
