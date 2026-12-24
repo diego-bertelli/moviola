@@ -380,7 +380,7 @@ def _correr(w, fuentes):
     ok(js(w, "__clips('V2')") == [[3, 6.5]] and js(w, "__clips('A2')") == [[3, 6.5]], "tirar de su borde lo acorta (él y su audio), y no corre nada", "%s" % js(w, "__clips('V2')"))
     # El borde nuevo se dibuja 2 px más alto que el carril, y acá el carril de más abajo es el del audio del clip: lo que asoma por
     # debajo no tiene que dejar el panel desplazable. Si lo deja, donde las barras de desplazamiento ocupan lugar (Windows) aparece
-    # la barra, los carriles se angostan mientras se arrastra y el borde termina en otro lado (6,453 en vez de 6,5 con la pantalla al 144 %).
+    # la barra, los carriles se angostan mientras se arrastra y el borde termina en otro lado (6,453 en vez de 6,5 con el texto de Windows al 144 %).
     ok(panel_quieto(peor), "mientras se tira del borde, lo que se dibuja (el recorte y el borde nuevo) no vuelve desplazable el panel de los carriles ni les cambia el ancho", str(peor))
     # de carril: mientras se arrastra aparece, vacío, el carril «Video 3»
     w.evaluate_js("(() => { const x = __px(4.5), y = __y('V2'); __ev('pointerdown', x, y); __ev('pointermove', x + 12, y); })()")

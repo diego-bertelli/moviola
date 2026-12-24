@@ -145,7 +145,7 @@ def _correr(w, src):
     print("=== 2c. un video solo: sus carriles van enteros en cualquier ventana, con piso y todo ===")
     # El piso del medio (parte 2b) nunca pide mas que lo que le queda al medio con el proyecto mas simple. Si lo pidiera, en una
     # ventana chica el carril de audio de un video solo quedaba cortado y el panel, con una barra para desplazar esos pocos
-    # pixeles. Paso con la ventana con que Moviola se abre en una pantalla de 1920x1080 al 144 %: la pagina mide 878x569.
+    # pixeles. Paso con la ventana con que Moviola se abria con el texto de Windows al 144 %: la pagina media 878x569.
     CARRILES = ("(() => { const d = document.getElementById('lt-desplazador'), q = d.getBoundingClientRect();"
                 " const filas = [...document.querySelectorAll('#carriles [data-carril]')].map(x => [x.dataset.carril, Math.round(x.getBoundingClientRect().top - q.top), Math.round(x.getBoundingClientRect().bottom - q.top)]);"
                 " return {alto: d.clientHeight, todo: d.scrollHeight, corrido: Math.round(d.scrollTop), filas, fino: matchMedia('(pointer: fine)').matches, barra: getComputedStyle(d).overflowY}; })()")
@@ -154,7 +154,7 @@ def _correr(w, src):
     if not fino:
         print("SALTEADA la parte de un video solo en ventanas chicas: esta pantalla es tactil y ahi el medio no tiene piso")
     else:
-        for an, al, nombre in ((878, 569, "la ventana de Moviola con la pantalla al 144 %"), (761, 561, "la mas chica del modo de columnas"), (1011, 657, "con la pantalla al 125 %"),
+        for an, al, nombre in ((878, 569, "la de Moviola con el texto de Windows al 144 %, antes de agrandarla"), (761, 561, "la mas chica del modo de columnas"), (1011, 657, "una ventana mediana"),
                                (1280, 650, "portatil de 1366x768"), (1100, 520, "ancha pero baja")):
             poner(w, an, al)
             time.sleep(1.1)

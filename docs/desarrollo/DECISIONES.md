@@ -935,7 +935,7 @@ Cómo quedó hecho el motor (modelo, exportador y API; la página va aparte), y 
   ancha pero baja), y los carriles que no entran se desplazan hacia abajo dentro de su panel. **El piso nunca pide más
   que lo que le queda al medio con el proyecto más simple** (la regla, la película y su audio). Con el número fijo, en
   una ventana chica un video solo quedaba con el carril de audio cortado y una barra para desplazar esos píxeles: en
-  878 × 569, que es la página que da la ventana de Moviola en una pantalla de 1920 × 1080 al 144 %, eran 6 píxeles; en
+  878 × 569, la página que daba la ventana de Moviola con el texto de Windows al 144 %, eran 6 píxeles; en
   761 × 561, 14. Una hoja de estilos no puede saber cuánto miden el encabezado y la barra de herramientas (se pliegan
   solos), así que la cuenta la hace `linea-tiempo.js` y se la pasa en `--piso-medio`. La cuenta sale de la ventana y de
   esos tres carriles: no depende de cuántos carriles haya ni de si el piso está actuando, así que cambiar el piso no
@@ -951,7 +951,7 @@ Cómo quedó hecho el motor (modelo, exportador y API; la página va aparte), y 
   desplazaba hacia abajo. Con el piso, lo que asomaba por debajo del último carril dejó el panel desplazable, y en
   Windows, donde las barras de desplazamiento ocupan lugar, eso se notaba: aparecía la barra, los carriles se angostaban
   y volvían a su ancho con cada movimiento del mouse, con avisos «ResizeObserver loop completed with undelivered
-  notifications». Lo encontró `prueba_pistas_app` en Windows con la pantalla al 144 %: el borde que tenía que quedar en
+  notifications». Lo encontró `prueba_pistas_app` en Windows con el texto al 144 %: el borde que tenía que quedar en
   6,5 s quedaba en 6,453 (es lo que da la cuenta si los carriles, de unos 1350 píxeles, pierden unos 10 mientras se
   arrastra). En Linux pasaba la misma prueba, porque ahí las barras flotan sobre el contenido; con
   `GTK_OVERLAY_SCROLLING=0` dio 6,399 (la barra de ahí mide 21 píxeles) y los mismos avisos. Ahora las
