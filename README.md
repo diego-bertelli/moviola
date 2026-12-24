@@ -40,9 +40,11 @@ lo traen. Todavía no traduce los subtítulos ni agranda con IA.
   quitar el fondo sin pantalla verde, mejorar la resolución y cámara lenta suave.
 - **Música, voces y fotos:** que la música baje sola cuando alguien habla, sincronizar un audio grabado aparte, armar un video con
   fotos.
+- **Cortar al compás:** Moviola marca los pulsos de la música en la línea de tiempo y los cortes se pegan ahí.
 - **Editar fotos:** luz, color, detalle, recortes, capas, quitar el fondo, borrar objetos, agrandar y procesar carpetas enteras.
   Abre JPG, PNG, TIFF, WebP, HEIC (iPhone) y RAW, y podés llevar un cuadro del video a la foto y traerlo de vuelta.
 - **Logos, títulos, color y transiciones**, con ajustes que cambian con el tiempo (*keyframes*), en línea recta o con curvas.
+- **Stickers y carteles animados** (animaciones Lottie), quietos en un lugar o siguiendo a algo que se mueve en el video.
 - **Efectos de sonido** como reverberación, disco de vinilo o radio AM.
 - **Vista previa antes de exportar:** una muestra corta, armada con el mismo exportador, desde donde estés.
 - **Exportar para cada lugar:** vertical para Reels y TikTok, horizontal para YouTube, cuadrado, liviano para WhatsApp, solo audio

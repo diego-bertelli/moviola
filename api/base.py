@@ -452,7 +452,7 @@ def _dialogo_tkinter():
     return _elegir(None, 'uno', 'Abrir un video, un audio, una foto o un proyecto', TIPOS)
 
 
-VERSION = '1.6.0'
+VERSION = '1.7.0'
 _FFMPEG_VERSION = []
 
 

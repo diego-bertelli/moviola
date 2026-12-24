@@ -4,6 +4,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+## [1.7.0] - 2026-12-24
+
+Cortar al compás de la música, y stickers y carteles que se mueven.
+
 ### Agregado
 - **Animación encima: stickers y carteles que se mueven (Lottie).** Un efecto nuevo pone sobre el video una animación Lottie (`.json`):
   se elige el archivo y se ubica como el logo (las nueve posiciones o arrastrándola en el visor), con tamaño, opacidad, tramo en que
