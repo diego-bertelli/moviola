@@ -406,6 +406,8 @@ Ideal para clases, entrevistas o videos de redes: saca las pausas sin tener que 
 3. **Buscar silencios** te muestra cuántos encontró, cuánto suman y cómo quedaría el video, sin cambiar nada todavía.
 4. **Cortar los N silencios** (el botón dice cuántos) los saca todos juntos. El video, el audio y la música quedan sincronizados, y un solo **Ctrl + Z** los devuelve.
 
+Si hay un video puesto encima de otro, donde ese video suena no se corta, aunque abajo no hable nadie. La música no cuenta.
+
 ---
 
 ## 8. Encontrar escenas y armar capítulos para YouTube

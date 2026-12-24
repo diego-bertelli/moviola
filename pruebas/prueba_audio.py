@@ -272,6 +272,30 @@ def main():
     p3.dividir(4.0)
     s3 = silencios.analizar(p3, -35.0, 0.5, 0.1)["silencios"]
     ok(len(s3) == 2 and abs(s3[0]["fin"] - 4.9) < 0.12, "un silencio que cruza un corte sigue siendo uno solo", str(s3))
+    # un video puesto encima: donde suena no es silencio (cortarlo se lo llevaria), donde esta callado si. Silencios de abajo: 3-5 y 8-9,5
+    encima = os.path.join(TMP, "encima.mp4")          # 4 s: callado, suena de 1 a 2,5, callado
+    ex.ffmpeg("-f", "lavfi", "-i", "color=c=blue:s=320x180:r=30:d=4", "-f", "lavfi", "-i", "aevalsrc='0.5*sin(2*PI*900*t)*between(t,1,2.5)':s=48000:d=4:c=mono",
+              "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", encima)
+
+    def con_encima(donde):
+        p4, _, _ = ex.armar(hablado)
+        otra = p4.agregar_fuente(encima, "video", 4.0, [i / 30.0 for i in range(120)], 1, ancho=320, alto=180)
+        return p4, p4.poner_encima(otra, donde), otra
+    p4, puesto, otra = con_encima(2.5)                 # suena de 3,5 a 5: del silencio de 3 a 5 queda de 3 a 3,5
+    s4 = silencios.analizar(p4, -35.0, 0.4, 0.0)["silencios"]
+    ok(len(s4) == 2 and abs(s4[0]["inicio"] - 3.0) < 0.12 and abs(s4[0]["fin"] - 3.5) < 0.12 and abs(s4[1]["inicio"] - 8.0) < 0.12,
+       "donde suena un video de encima no es silencio; donde esta callado, si", str(s4))
+    p4.borrar_rangos([(x["inicio"], x["fin"]) for x in s4])
+    quedo = sum(p4.fin(c) - c["inicio"] for c in p4.pista("V2")["clips"])
+    ok(abs(quedo - 3.5) < 0.15 and p4.validar() == [], "y al cortarlos, lo que sonaba arriba sigue entero", "quedan %.2f s de 4" % quedo)
+    p4, puesto, otra = con_encima(2.5)
+    p4.silenciar(next(t["id"] for t in p4.pistas if t["tipo"] == "audio" and t["id"] != "A1"), True)
+    ok(len(silencios.analizar(p4, -35.0, 1.8, 0.0)["silencios"]) == 1, "si esa pista esta silenciada, no cuenta: el silencio de 3 a 5 vuelve entero")
+    p4, _, _ = ex.armar(hablado)
+    p4.agregar_audio(p4.agregar_fuente(encima, "video", 4.0, [i / 30.0 for i in range(120)], 1, ancho=320, alto=180), 2.5)
+    ok(len(silencios.analizar(p4, -35.0, 1.8, 0.0)["silencios"]) == 1, "y un audio suelto (la musica) tampoco cuenta, como siempre")
+    ok(silencios._restar([(0, 10), (12, 14)], [(2, 3), (5, 13)]) == [(0, 2), (3, 5), (13, 14)] and silencios._restar([(1, 2)], [(0, 5)]) == []
+       and silencios._restar([(1, 2)], []) == [(1, 2)] and silencios._restar([(1, 4)], [(1, 2), (3, 4)]) == [(2, 3)], "restar tramos: en el medio, en los bordes y enteros")
     sin_audio = ex.crear_fuente(os.path.join(TMP, "mudo.mp4"), dur=3, tono=False)
     pm, _, _ = ex.armar(sin_audio)
     try:

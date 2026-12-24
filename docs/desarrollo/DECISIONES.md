@@ -872,6 +872,16 @@ Cómo quedó hecho el motor (modelo, exportador y API; la página va aparte), y 
 - **Cambio de comportamiento**: cambiar la velocidad o repetir un clip SUELTO (también la música) ya no corre el resto de
   la línea de tiempo. Antes corría todas las pistas y dejaba un hueco en la principal. Ahora, si al alargarse pisa al
   clip que le sigue en su pista, la operación no se hace y lo dice.
+- **El sonido de un video de arriba no comparte pista con la música** (`_pista_extra_libre`, antes de publicar la 2.0).
+  Silenciar una pista, o que baje cuando habla la voz, vale para la pista entera: la voz de un video puesto encima caía en
+  la primera pista de audio con lugar, que podía ser la de la música, y quedaba muda o bajaba con ella. Los sonidos de
+  arriba comparten pista entre ellos; uno nuevo no entra en una pista silenciada o que baja con la voz; uno que ya estaba
+  ahí se queda. Un proyecto donde ya compartían se abre igual, y al mover ese video se separan.
+- **«Cortar silencios» escucha también los videos de arriba.** Borrar un tramo se lleva lo que hay encima, y con la
+  principal callada proponía cortar justo donde sonaba el de arriba. No es silencio donde suena uno; donde ese también
+  está callado, sí (se mide igual, con el mismo nivel, no se mira solo si hay un clip). Una pista silenciada y la música no
+  cuentan. **Falta lo mismo** en «Acortar pausas» de la edición por texto, que mide las pausas con la transcripción de `A1`:
+  va con «la voz de arriba» de la 2.1 (que los subtítulos y «bajar la música» también escuchen esos videos).
 - **Componer por islas** (`motor/exportar.py`). Se midieron cinco maneras (está en el diseño y en
   `pruebas/prueba_capas_ffmpeg.py`). Correr un clip en segundos lo hace entrar un cuadro antes cuando sus cuadros por
   segundo no son los de la salida; `enable='between(n,…)'` dentro de `overlay` no sirve (no hay que usarlo nunca); una

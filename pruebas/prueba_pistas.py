@@ -193,11 +193,12 @@ def parte_sueltos():
     # el audio enlazado, si no entra en su pista, pasa a otra
     p, fid, otro, mudo, musica = armar()
     p.agregar_audio(musica, 0.0, 0.0, 3.0)         # A2: 0 a 3
-    r = p.poner_encima(otro, 5.0)                  # V2 5 a 9; su audio en A2 (hay lugar)
-    ok(tramos(p, "A2") == [(0.0, 3.0), (5.0, 9.0)], "(el audio del clip de arriba comparte pista con la música si hay lugar)")
+    r = p.poner_encima(otro, 5.0)                  # V2 5 a 9; su audio, en A3 aunque en A2 haya lugar
+    ok(tramos(p, "A2") == [(0.0, 3.0)] and tramos(p, "A3") == [(5.0, 9.0)] and not p.validar(),
+       "el sonido de un clip de arriba no comparte pista con la música, aunque haya lugar", str(ids(p)))
     p.mover_clip(r["clip"], 1.0)
     ok(tramos(p, "V2") == [(1.0, 5.0)] and tramos(p, "A2") == [(0.0, 3.0)] and tramos(p, "A3") == [(1.0, 5.0)] and not p.validar(),
-       "al moverlo sobre la música, su audio pasa a otra pista de audio", str(ids(p)))
+       "al moverlo sobre la música, cada uno sigue en su pista", str(ids(p)))
     # sacar
     antes = (tramos(p, "V1"), tramos(p, "A1"), tramos(p, "A2"))
     p.eliminar_clip(r["clip"])
@@ -207,6 +208,35 @@ def parte_sueltos():
     r = p.borrar_grupo(clips(p, "V2")[0]["grupo"])
     ok(pista(p, "V2") is None and (tramos(p, "V1"), tramos(p, "A1"), tramos(p, "A2")) == antes and r["duracion"] == 0.0,
        "«Borrar» sobre un video de arriba hace lo mismo: no le saca ese tramo a la principal")
+
+    # la pista del sonido de un clip de arriba: aparte de la música, y nunca una silenciada o que baja con la voz
+    p, fid, otro, mudo, musica = armar()
+    p.agregar_audio(musica, 0.0, 0.0, 3.0)
+    p.ducking("A2", True, 12)
+    a = p.poner_encima(otro, 4.0)                  # V2 4 a 8, sonido en A3
+    b = p.poner_encima(otro, 8.0)                  # V2 8 a 12, sonido en A3: entre ellos sí comparten
+    ok(tramos(p, "A3") == [(4.0, 8.0), (8.0, 12.0)] and not (pista(p, "A3").get("ducking") or {}).get("activo") and not p.validar(),
+       "con la música bajando cuando habla la voz, el sonido de los de arriba va a otra pista, que no baja", str(ids(p)))
+    p.agregar_audio(musica, 15.0, 0.0, 3.0)
+    ok(tramos(p, "A2") == [(0.0, 3.0), (15.0, 18.0)] and tramos(p, "A3") == [(4.0, 8.0), (8.0, 12.0)], "y una música nueva va con la música, no con ellos")
+    p.silenciar("A3", True)
+    c = p.poner_encima(otro, 20.0)
+    ok(tramos(p, "A4") == [(20.0, 24.0)] and not pista(p, "A4")["silenciada"], "si la de los de arriba está silenciada, uno nuevo suena: va a otra", str(ids(p)))
+    p.mover_clip(a["clip"], 0.5)
+    ok(tramos(p, "A3") == [(0.5, 4.5), (8.0, 12.0)] and not p.validar(), "y mover uno que la persona silenció lo deja silenciado", str(tramos(p, "A3")))
+    p, fid, otro, mudo, musica = armar()
+    p.poner_encima(otro, 2.0)                      # sonido en A2, sin ninguna música todavía
+    p.agregar_audio(musica, 8.0, 0.0, 3.0)
+    ok(tramos(p, "A2") == [(2.0, 6.0)] and tramos(p, "A3") == [(8.0, 11.0)] and not p.validar(), "la primera música tampoco entra en la pista de un video de arriba", str(ids(p)))
+    # un proyecto guardado antes de esta regla: el sonido de arriba está en la pista de la música
+    p, fid, otro, mudo, musica = armar()
+    p.agregar_audio(musica, 0.0, 0.0, 3.0)
+    r = p.poner_encima(otro, 5.0)
+    pista(p, "A2")["clips"].append(pista(p, "A3")["clips"].pop())
+    p._podar_pistas()
+    ok(not p.validar() and tramos(p, "A2") == [(0.0, 3.0), (5.0, 9.0)], "(un proyecto donde ya comparten pista se sigue abriendo igual)")
+    p.mover_clip(r["clip"], 6.0)
+    ok(tramos(p, "A2") == [(0.0, 3.0)] and tramos(p, "A3") == [(6.0, 10.0)] and not p.validar(), "y al mover el video, su sonido se separa de la música", str(ids(p)))
 
     # separar el audio: quedan dos clips sueltos, cada uno por su lado
     p, fid, otro, mudo, musica = armar()

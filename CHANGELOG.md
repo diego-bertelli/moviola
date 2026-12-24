@@ -9,9 +9,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   («Video 2»; si ahí ya hay otro, «Video 3»), sin correr nada: mientras dura, tapa lo de abajo. En la pestaña Clip, «Lugar en la
   imagen» lo deja **en un recuadro** (la cara en una esquina, un detalle sobre la toma general), en una de las nueve posiciones o
   arrastrándolo en el visor, con tamaño, margen y opacidad. El lugar, el tamaño y la opacidad se animan con claves, y con «Pegar a
-  un objeto» el recuadro sigue a algo que se mueve en el video de abajo. Entra con su sonido, que se suma al de abajo. Es un clip
-  suelto, como la música: se mueve, se recorta y cambia de velocidad sin correr lo demás, y lleva fundidos que dejan ver lo de
-  abajo. Si se graba delante de un fondo verde o azul, «Quitar el fondo verde o azul» ofrece poner atrás «El video de abajo». Si
+  un objeto» el recuadro sigue a algo que se mueve en el video de abajo. Entra con su sonido, que se suma al de abajo y va en
+  una pista aparte de la música; «Silencios…» no corta donde ese video suena. Es un clip suelto, como la música: se mueve, se
+  recorta y cambia de velocidad sin correr lo demás, y lleva fundidos que dejan ver lo de abajo. Si se graba delante de un fondo verde o azul, «Quitar el fondo verde o azul» ofrece poner atrás «El video de abajo». Si
   lo de arriba sigue después del final de la pista principal, la película se alarga y esa parte sale sobre negro. Son tres pistas
   de video como mucho (la principal y dos encima); en el teléfono se arma una encima, y un proyecto con dos se abre, se edita y se
   exporta igual. Se ve en el visor mientras se edita y sale igual al exportar, en la vista previa y en un GIF. **Un proyecto con

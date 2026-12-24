@@ -9,6 +9,10 @@ los silencios se llevan a la línea de tiempo EDITADA, clip por clip: así el re
 aunque ya se hayan hecho cortes. No se analiza el efecto del volumen ni de los efectos de audio: es el sonido
 de la fuente. Cortar los silencios es borrar esos tramos cerrando el hueco (Proyecto.borrar_rangos), o sea que
 video, audio y todas las pistas quedan sincronizados.
+
+Borrar un tramo se lleva también lo que haya encima. Por eso no es silencio el momento en que suena un video puesto encima
+(V2 o V3): su sonido enlazado se analiza igual, con el mismo nivel, y donde suena no se corta. La música y los demás audios
+sueltos no cuentan: la música suena siempre, y lo que se busca es cuándo no habla nadie.
 """
 
 import re
@@ -92,6 +96,23 @@ def _unir(tramos):
     return out
 
 
+def _restar(tramos, sacar):
+    """Lo que queda de `tramos` (ordenados, sin pisarse) después de sacarles `sacar` (igual)."""
+    out = []
+    for a, b in tramos:
+        for x, y in sacar:
+            if y <= a or x >= b:
+                continue
+            if x > a:
+                out.append((a, x))
+            a = max(a, y)
+            if a >= b:
+                break
+        if b > a:
+            out.append((a, b))
+    return out
+
+
 def analizar(p, umbral_db=-35.0, duracion_min=0.5, margen=0.1, cancelar=None):
     """Silencios de la línea de tiempo del proyecto `p`.
 
@@ -107,20 +128,33 @@ def analizar(p, umbral_db=-35.0, duracion_min=0.5, margen=0.1, cancelar=None):
     if a1 is None or not a1["clips"]:
         raise ErrorSilencio("Este proyecto no tiene audio que analizar.")
 
-    # un archivo (y una pista de audio) por vez, aunque tenga muchos clips
-    grupos = {}
-    for c in a1["clips"]:
-        grupos.setdefault((c["fuente"], c.get("pista_audio") or 0), []).append(c)
-    todos = []
-    for (fid, pista), clips in grupos.items():
-        f = p.fuentes[fid]
-        crudo = detectar(f["ruta"], pista, umbral_db, duracion_min, cancelar)
-        off = _ex.desfase_de_fuente(f, _proxy.sondear(f["ruta"]))
-        en_fuente = [(a - off, (f["duracion"] if b is None else b - off)) for a, b in crudo]
-        todos += _a_linea(p, clips, en_fuente)
+    ya = {}                                    # un archivo (y una pista de audio) se analiza una sola vez, aunque tenga muchos clips
+
+    def callados(clips):
+        """Los tramos sin sonido de esos clips, en la línea de tiempo."""
+        grupos, out = {}, []
+        for c in clips:
+            grupos.setdefault((c["fuente"], c.get("pista_audio") or 0), []).append(c)
+        for (fid, pista), suyos in grupos.items():
+            if (fid, pista) not in ya:
+                f = p.fuentes[fid]
+                crudo = detectar(f["ruta"], pista, umbral_db, duracion_min, cancelar)
+                off = _ex.desfase_de_fuente(f, _proxy.sondear(f["ruta"]))
+                ya[(fid, pista)] = [(a - off, (f["duracion"] if b is None else b - off)) for a, b in crudo]
+            out += _a_linea(p, suyos, ya[(fid, pista)])
+        return out
+
+    todos = _unir(callados(a1["clips"]))
+    if todos:                                  # sin silencios en la principal no hace falta escuchar lo de arriba
+        arriba = p.grupos_de_arriba()
+        for t in p.pistas:
+            if t["tipo"] == "audio" and t["id"] != "A1" and not t.get("silenciada"):
+                for c in t["clips"]:
+                    if c["grupo"] in arriba and c["volumen"] > 0:
+                        todos = _restar(todos, _restar([(c["inicio"], p.fin(c))], _unir(callados([c]))))
 
     final = []
-    for a, b in _unir(todos):
+    for a, b in todos:
         if b - a < duracion_min - 1e-3:        # recortado por un corte, ya no llega a la duracion minima
             continue
         a, b = a + margen, b - margen

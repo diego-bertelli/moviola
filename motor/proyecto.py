@@ -16,7 +16,7 @@ Conceptos
 El bloque principal y los clips sueltos
   V1 con A1 es el BLOQUE PRINCIPAL: no deja huecos (borrar cierra el hueco) y cambiarle el largo a un clip corre todo lo que
   sigue, en todas las pistas. Todo lo demas es SUELTO: un grupo que no tiene ningun clip en V1 ni en A1 (la musica, y los
-  videos de V2 y V3 con su audio, que va a una pista de audio extra). Un clip suelto se pone donde uno quiere y no empuja
+  videos de V2 y V3 con su audio, que va a una pista de audio extra que no comparte con la musica). Un clip suelto se pone donde uno quiere y no empuja
   a nadie: moverlo, acortarlo o borrarlo no mueve nada mas.
   Un clip de V2 o V3 lleva ademas su «capa»: como se ve sobre lo de abajo (a pantalla completa o en un recuadro, con su
   lugar, tamaño y opacidad, que se pueden animar con claves). Tiene la forma de un efecto pero no es uno (motor/efectos.CAPA).
@@ -440,7 +440,8 @@ class Proyecto:
         """Si un grupo tiene video en una pista de arriba."""
         return any(self.es_de_arriba(p) for p, _ in clips)
 
-    def _grupos_de_arriba(self):
+    def grupos_de_arriba(self):
+        """Los grupos que tienen un video en una pista de arriba (con su audio enlazado, si lo tiene)."""
         return {c["grupo"] for p in self.pistas if self.es_de_arriba(p) for c in p["clips"]}
 
     def pistas_de_arriba(self):
@@ -574,7 +575,7 @@ class Proyecto:
         """Parte en t todo clip que lo cruce. Devuelve True si partio algo."""
         t = self.ajustar(t, grupo)
         mapa, partio = {}, False
-        arriba = self._grupos_de_arriba()
+        arriba = self.grupos_de_arriba()
         for p in self.pistas:
             for c in list(p["clips"]):
                 if grupo is not None and c["grupo"] != grupo:
@@ -1425,7 +1426,7 @@ class Proyecto:
             destino["clips"].append(cv)
             destino["clips"].sort(key=lambda x: x["inicio"])
             if f["pistas_audio"] > 0:
-                pa = self._pista_extra_libre(inicio, fin)
+                pa = self._pista_extra_libre(inicio, fin, de_arriba=True)
                 pa["clips"].append(self._clip(fid, desde, hasta, inicio, grupo, pista_audio=0))
                 pa["clips"].sort(key=lambda x: x["inicio"])
             self._podar_pistas()
@@ -2088,10 +2089,23 @@ class Proyecto:
             destino["clips"].sort(key=lambda x: x["inicio"])
             return c["id"]
 
-    def _pista_extra_libre(self, inicio, fin, preferida=None, excepto=None):
-        """Una pista de audio extra donde el tramo inicio..fin no pisa nada (la preferida primero); si no hay, una nueva."""
+    def _pista_extra_libre(self, inicio, fin, preferida=None, excepto=None, de_arriba=False):
+        """Una pista de audio extra donde el tramo inicio..fin no pisa nada (la preferida primero); si no hay, una nueva.
+
+        `de_arriba`: es para el sonido de un video de arriba. Ese sonido y los audios sueltos (la música, una locución) no comparten
+        pista: silenciar una pista, o que baje cuando habla la voz, vale para la pista entera, y la voz de un video puesto encima
+        quedaba muda o bajaba junto con la música. Tampoco se lo pone en una pista silenciada o que baja con la voz; si ya estaba
+        en una así (la silenció la persona), ahí se queda."""
+        arriba = self.grupos_de_arriba()
+
         def libre(p):
-            return not any(c is not excepto and c["inicio"] < fin - TOL and inicio < self.fin(c) - TOL for c in p["clips"])
+            if any(c is not excepto and c["inicio"] < fin - TOL and inicio < self.fin(c) - TOL for c in p["clips"]):
+                return False
+            if not de_arriba:
+                return p is preferida or not any(c["grupo"] in arriba for c in p["clips"])
+            if any(c is not excepto and c["grupo"] not in arriba for c in p["clips"]):
+                return False
+            return p is preferida or not (p.get("silenciada") or (p.get("ducking") or {}).get("activo"))
         extras = [p for p in self.pistas if p["tipo"] == "audio" and p["id"] != "A1"]
         if preferida is not None:
             extras.sort(key=lambda p: p is not preferida)
@@ -2183,7 +2197,7 @@ class Proyecto:
             if c is cv:
                 continue
             c["inicio"] = inicio
-            otra = self._pista_extra_libre(inicio, self.fin(c), preferida=p, excepto=c)
+            otra = self._pista_extra_libre(inicio, self.fin(c), preferida=p, excepto=c, de_arriba=True)
             if otra is not p:
                 p["clips"].remove(c)
                 otra["clips"].append(c)
@@ -2368,7 +2382,7 @@ class Proyecto:
         for p in self.pistas:
             for c in p["clips"]:
                 grupos.setdefault(c["grupo"], []).append(c)
-        arriba = self._grupos_de_arriba()
+        arriba = self.grupos_de_arriba()
         for p in self.pistas:
             for c in p["clips"]:
                 if c["grupo"] in arriba and p["id"] in ("V1", "A1"):
