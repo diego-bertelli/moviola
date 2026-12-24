@@ -791,6 +791,19 @@ de cada decisión para que Diego pueda revisarla y revertirla.
   lottie-web, lottie-ios y lottie-android que pasan la revisión se abrieron y se dibujaron en la página de Moviola: 522 bien.
   Falta WebView2 (Windows) y el WebView de Android.
 
+## El tamaño del texto de Windows y la ventana (después de la 1.6.0, 24/12/2026)
+
+En la PC de Diego la ventana se abría de 1280 × 860 en una pantalla de 2560 × 1440 al 100 % y la página medía 878 × 569. No era la
+escala de la pantalla: era el «Tamaño del texto» de Accesibilidad, al 144 %. WebView2 lo aplica agrandando la página entera
+(`devicePixelRatio` da 1,44) y pywebview, que sí se ocupa de la escala de la pantalla, no lo mira.
+
+- **La ventana crece con el texto** (`_apertura` en `app.py`): 1280 × 860 por ese factor, hasta donde da la pantalla. No se apaga el
+  agrandado: quien eligió letra más grande la quiere también acá. El factor se lee del registro (`TextScaleFactor`, de 100 a 225).
+- **Se abre en la pantalla del puntero, y el tamaño se calcula para esa.** Con una ventana más grande, calcular para la principal y
+  dejar que se abra en otra más chica la deja cortada (Diego tiene un segundo monitor de 1366 × 768). Se le pasa la pantalla a
+  pywebview para que no pueda abrirse en otra. En Linux no cambia nada: ni se agranda ni se elige la pantalla.
+- **Cambiar el ajuste con Moviola abierta** agranda la página pero no la ventana: vale desde la próxima vez que se abre.
+
 ## El archivo de un efecto en una carpeta de red (después de la 1.6.0, 23/12/2026)
 
 La regla de las rutas de red (la auditoría del 4/12/2026, en la bitácora) cubría los videos, los audios y las fotos de un

@@ -60,6 +60,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   cartel con los segundos o el clip que se arrastra asomaban unos píxeles por la derecha de los carriles. Lo que asoma ya no
   cuenta para desplazar.
 - La ayuda de teclas de abajo del visor decía «cómo queda» para la tecla P; ahora dice «vista previa», como el botón.
+- **Windows: con el «Tamaño del texto» de Accesibilidad agrandado, la ventana se abre más grande.** Ese ajuste agranda todo lo de
+  adentro de Moviola, y la ventana se abría igual que siempre: con el texto al 144 %, en una pantalla de 2560 × 1440, entraba la
+  mitad y el visor quedaba diminuto. Ahora la ventana crece en la misma proporción, hasta donde da la pantalla. Además, con
+  más de un monitor se abre en el que tiene el puntero y con un tamaño que entra en ese; antes se calculaba siempre para el principal.
 - **Español (neutro).** Unas cincuenta frases trataban de «vos» en lugar de «usted», y otras tantas mezclaban «bajar» con
   «descargar», «sacar» con «quitar» o «placa» con «tarjeta de video». Ahora todas tratan de «usted» y usan una sola palabra para
   cada cosa. El español rioplatense no cambia.
