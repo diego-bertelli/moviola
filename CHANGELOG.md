@@ -9,6 +9,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 Cortar al compás de la música, y stickers y carteles que se mueven.
 
 ### Agregado
+- **El idioma se elige en la pantalla de inicio**, arriba a la derecha. Antes había que encontrarlo en «Acerca de», que sigue estando.
 - **Animación encima: stickers y carteles que se mueven (Lottie).** Un efecto nuevo pone sobre el video una animación Lottie (`.json`):
   se elige el archivo y se ubica como el logo (las nueve posiciones o arrastrándola en el visor), con tamaño, opacidad, tramo en que
   aparece y claves. Con «Pegar a un objeto» sigue a algo que se mueve en el video, también como el logo. «Repetir mientras se ve» la
@@ -33,6 +34,11 @@ Cortar al compás de la música, y stickers y carteles que se mueven.
   y elegirlo de nuevo. Elegir para un efecto un archivo de una carpeta de red tampoco se puede. La regla ya valía para los videos, los
   audios, las fotos y las animaciones.
 - La ayuda de teclas de abajo del visor decía «cómo queda» para la tecla P; ahora dice «vista previa», como el botón.
+- **En el teléfono, Moviola arranca en el idioma del teléfono.** La aplicación de Android no le pasaba el idioma y arrancaba siempre en
+  castellano. Lo encontró una persona que la instaló con el teléfono en alemán. Si el idioma del sistema no es uno de los diez que
+  trae, ahora arranca en inglés, en el teléfono y en la computadora (antes, en castellano).
+- **Los botones de la pantalla de inicio** se encimaban o se salían de la tarjeta en casi todos los idiomas. La tarjeta es un poco más
+  ancha y un nombre que no entra va en dos renglones.
 - **Windows: con el «Tamaño del texto» de Accesibilidad agrandado, la ventana se abre más grande.** Ese ajuste agranda todo lo de
   adentro de Moviola, y la ventana se abría igual que siempre: con el texto al 144 %, en una pantalla de 2560 × 1440, entraba la
   mitad y el visor quedaba diminuto. Ahora la ventana crece en la misma proporción, hasta donde da la pantalla. Además, con

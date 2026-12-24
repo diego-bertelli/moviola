@@ -804,6 +804,18 @@ escala de la pantalla: era el «Tamaño del texto» de Accesibilidad, al 144 %. 
   pywebview para que no pueda abrirse en otra. En Linux no cambia nada: ni se agranda ni se elige la pantalla.
 - **Cambiar el ajuste con Moviola abierta** agranda la página pero no la ventana: vale desde la próxima vez que se abre.
 
+## El idioma con que arranca (después de la 1.6.0, 24/12/2026)
+
+Una persona que instaló la aplicación con el teléfono en alemán encontró tarde dónde cambiar el idioma. Eran dos cosas:
+
+- **En Android no se sabía el idioma del teléfono.** `motor/idiomas.py` lo buscaba en `LANG`, que en Android no existe, y Chaquopy no lo
+  define (leído en su código). La app ahora le pasa a `arranque.iniciar` la lista de idiomas del teléfono
+  (`LocaleList.getDefault()`), en el orden de la persona: se usa el primero que Moviola tiene.
+- **El selector estaba solo en «Acerca de»**, y quien no entiende el idioma no llega. Ahora está también en la pantalla de inicio, sobre
+  el margen de la tarjeta, con cada idioma en su propio nombre y un globo que se entiende sin leer.
+- **Si el idioma del sistema no está entre los diez, inglés** y no castellano. Catalán, gallego y vasco van al español neutro. Si no se
+  puede saber el idioma (`LANG=C`), sigue siendo castellano rioplatense.
+
 ## El archivo de un efecto en una carpeta de red (después de la 1.6.0, 23/12/2026)
 
 La regla de las rutas de red (la auditoría del 4/12/2026, en la bitácora) cubría los videos, los audios y las fotos de un

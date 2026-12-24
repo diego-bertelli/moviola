@@ -9,8 +9,9 @@ que dice cómo se dice cada frase ({"Exportar…": "Export…"}). El código no 
 que aparece en pantalla, venga del HTML, del JavaScript o de un mensaje del motor. Una frase con datos variables se escribe con
 {} en la clave («Se encontraron {} silencios») y {1}, {2}… (o {} en orden) en la traducción.
 
-Qué idioma se usa: el elegido en «Acerca de» (ajustes.json, "idioma"), si no el que eligió el instalador (que escribe ese mismo
-ajuste), si no MOVIOLA_IDIOMA, si no el del sistema, y si no es ninguno de la lista, castellano rioplatense.
+Qué idioma se usa: el que eligió la persona (ajustes.json, "idioma"), si no el que eligió el instalador (que escribe ese mismo
+ajuste), si no MOVIOLA_IDIOMA, si no el del sistema. Si el del sistema no está en la lista (holandés, polaco…), inglés; si no se
+puede saber cuál es, castellano rioplatense. Se cambia en la pantalla de inicio o en «Acerca de».
 """
 import json
 import locale
@@ -19,6 +20,7 @@ import os
 AQUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CARPETA = os.path.join(AQUI, "web", "idiomas")
 BASE = "es-AR"
+SIN_EL_SUYO = "en"                         # para quien usa el sistema en un idioma que no está en la lista
 
 # código, nombre en su propio idioma (así lo encuentra quien no entiende el actual)
 IDIOMAS = [
@@ -54,22 +56,42 @@ def normalizar(codigo):
         return "pt-BR"
     if principal == "zh":
         return "zh-CN"
+    if principal in ("ca", "eu", "gl"):
+        return "es"
     return principal if principal in CODIGOS else None
 
 
-def del_sistema():
-    """El idioma de la PC (Windows: el de la interfaz; Linux: LANG / LC_ALL)."""
+def _del_aparato():
+    """Los idiomas del sistema, en el orden en que los prefiere la persona. Teléfono: MOVIOLA_IDIOMA_SISTEMA, que lo llena
+    android/python/arranque.py con los que le pasa la app (en Android no hay LANG); Windows: el de la interfaz; Linux: LC_ALL / LANG."""
+    if os.environ.get("MOVIOLA_IDIOMA_SISTEMA"):
+        return os.environ["MOVIOLA_IDIOMA_SISTEMA"].split(",")
     if os.name == "nt":
         try:
             import ctypes
             n = ctypes.windll.kernel32.GetUserDefaultUILanguage()
-            return normalizar(locale.windows_locale.get(n, ""))
+            return [locale.windows_locale.get(n, "")]
         except Exception:
-            return None
+            return []
     for var in ("LC_ALL", "LC_MESSAGES", "LANG"):
         if os.environ.get(var):
-            return normalizar(os.environ[var])
-    return None
+            return [os.environ[var]]
+    return []
+
+
+def _es_un_idioma(codigo):
+    """Si nombra un idioma de verdad: 'nl_NL' sí; 'C', 'C.UTF-8', 'POSIX', 'und' y '' no."""
+    principal = str(codigo).split(".")[0].replace("_", "-").split("-")[0].strip().lower()
+    return principal.isalpha() and len(principal) in (2, 3) and principal != "und"
+
+
+def del_sistema():
+    """El primero de los idiomas del sistema que está en la lista; si hay alguno pero no está, inglés; si no se sabe, None."""
+    dichos = _del_aparato()
+    for d in dichos:
+        if normalizar(d):
+            return normalizar(d)
+    return SIN_EL_SUYO if any(_es_un_idioma(d) for d in dichos) else None
 
 
 def actual(ajustes):

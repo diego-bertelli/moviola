@@ -152,7 +152,45 @@ def _correr(w, api):
     w.evaluate_js("document.getElementById('ac-cerrar').click()")
     poner(w, 1400, 900)
 
-    print("=== 5. errores ===")
+    print("=== 5. el idioma, a la vista en la pantalla de inicio ===")
+    from motor import idiomas
+    VER = ("(() => { const s = document.getElementById('ini-idioma'), r = s.getBoundingClientRect(), t = document.getElementById('bienvenida').getBoundingClientRect();"
+           " const m = document.elementFromPoint(r.left + 20, r.top + r.height / 2);"
+           " return {opciones: [...s.options].map((o) => [o.value, o.textContent]), valor: s.value, tocable: m === s, adentro: r.left >= t.left && r.right <= t.right + 0.5 && r.top >= t.top && r.bottom <= t.bottom,"
+           " abajo: Math.round(r.bottom), alto: innerHeight, lang: document.documentElement.lang}; })()")
+    # los botones de la tarjeta: ninguno se sale de ella ni pisa al de al lado
+    BOTONES = ("(() => { const t = document.getElementById('bienvenida').getBoundingClientRect(), b = [...document.querySelectorAll('.bienvenida__botones .boton')].filter((x) => x.offsetParent).map((x) => [x.textContent, x.getBoundingClientRect()]);"
+               " const mal = b.filter((x) => x[1].left < t.left || x[1].right > t.right).map((x) => x[0]);"
+               " b.forEach((x, i) => b.slice(i + 1).forEach((y) => { const p = x[1], q = y[1]; if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) mal.push(x[0] + ' / ' + y[0]); }));"
+               " return {cuantos: b.length, mal}; })()")
+    ok(esperar(w, "innerWidth > 1300", 5), "(la ventana vuelve a su tamano)")
+    e = js(w, VER)
+    ok(e["opciones"] == [list(x) for x in idiomas.IDIOMAS] and e["valor"] == e["lang"] == "es-AR", "estan los diez idiomas, cada uno con su nombre, y marcado el que esta puesto", str(e["opciones"])[:120])
+    ok(e["tocable"] and e["adentro"], "se ve y se puede tocar, adentro de la tarjeta", str({k: e[k] for k in ("tocable", "adentro", "abajo", "alto")}))
+    ok(esperar(w, "!document.getElementById('btn-editar-foto').hidden", 10) and js(w, BOTONES) == {"cuantos": 8, "mal": []}, "y los ocho botones entran en la tarjeta sin pisarse", str(js(w, BOTONES)))
+    w.evaluate_js("(() => { const s = document.getElementById('ini-idioma'); s.value = 'de'; s.dispatchEvent(new Event('change', {bubbles: true})); })()")
+    time.sleep(2.0)                                 # se vuelve a cargar: preguntarle en el medio llena la salida de errores de pywebview
+    ok(esperar(w, "document.readyState === 'complete' && document.documentElement.lang === 'de' && document.getElementById('btn-abrir').textContent === 'Ein Video bearbeiten'", 20),
+       "elegir «Deutsch» la vuelve a cargar en aleman", str(js(w, "[document.documentElement.lang, document.getElementById('btn-abrir').textContent]")))
+    ok(json.load(open(os.environ["EDITOR_AJUSTES"], encoding="utf-8")).get("idioma") == "de" and js(w, "document.getElementById('ini-idioma').value") == "de", "queda guardado y marcado")
+    esperar(w, "!document.getElementById('btn-editar-foto').hidden", 10)
+    time.sleep(0.5)
+    ok(js(w, BOTONES) == {"cuantos": 8, "mal": []}, "en aleman, que es mas largo, los botones tampoco se pisan ni se salen", str(js(w, BOTONES)))
+    poner(w, 400, 760)
+    time.sleep(0.8)
+    e = js(w, VER)
+    ok(e["tocable"] and e["adentro"] and e["abajo"] <= e["alto"], "en un celular se ve sin desplazar la pagina", str({k: e[k] for k in ("tocable", "adentro", "abajo", "alto")}))
+    ok(js(w, BOTONES)["mal"] == [], "y los botones entran", str(js(w, BOTONES)))
+    # si no se puede guardar, lo dice ahi mismo y vuelve al que estaba
+    w.evaluate_js("window.__llamar = window.llamar; window.llamar = (n, a) => n === 'idioma_elegir' ? Promise.resolve({error: 'No pude guardar el idioma.'}) : window.__llamar(n, a);"
+                  " (() => { const s = document.getElementById('ini-idioma'); s.value = 'fr'; s.dispatchEvent(new Event('change', {bubbles: true})); })()")
+    ok(esperar(w, "document.getElementById('avisos').textContent.length > 5 && document.getElementById('ini-idioma').value === 'de' && !document.getElementById('ini-idioma').disabled", 5),
+       "si no se pudo guardar, avisa y queda el de antes", str(js(w, "document.getElementById('avisos').textContent")))
+    w.evaluate_js("window.llamar = window.__llamar")
+    api.idioma_elegir("es-AR")
+    poner(w, 1400, 900)
+
+    print("=== 6. errores ===")
     ok(not os.path.exists(os.path.join(RAIZ, "ultimo-error.log")), "no se escribio ultimo-error.log")
 
 

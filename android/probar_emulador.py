@@ -118,6 +118,13 @@ def main():
     ok(s == 200 and b"<html" in d.lower() and "script-src 'self'" in (cab.get("Content-Security-Policy") or ""), "sirve la página, con su política de seguridad")
     ok(all(pedir("GET", x)[0] == 200 for x in ("app.js", "estilo.css", "idioma.js", "selector.js")), "sirve sus archivos (web/ está copiada como archivos de verdad)")
     ok(llamar("latido") is not None, "la API responde")
+    # el idioma del teléfono llega desde Java (MoviolaService): Android no lo pone en el entorno, y sin eso arrancaba siempre en castellano
+    del_telefono = next((x for x in (adb("shell", "getprop", p).stdout.strip() for p in ("persist.sys.locale", "ro.product.locale")) if x), "")
+    puesto = json.loads(pedir("GET", "idioma.js")[2].decode("utf-8").split("=", 1)[1].strip().rstrip(";")).get("idioma")
+    if del_telefono.startswith("en"):
+        ok(puesto == "en", "arranca en el idioma del teléfono", "teléfono %s, Moviola %s" % (del_telefono, puesto))
+    else:
+        print("  --    idioma del teléfono %r, Moviola %r (no se comprueba: el emulador de siempre está en inglés)" % (del_telefono, puesto), flush=True)
 
     print("=== abrir, mirar, editar ===")
     lista = llamar("selector_listar", "/sdcard/DCIM/Camera")

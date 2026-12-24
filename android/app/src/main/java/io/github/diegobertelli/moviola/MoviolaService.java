@@ -15,6 +15,7 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
+import android.os.LocaleList;
 import android.os.PowerManager;
 import android.util.Log;
 
@@ -139,7 +140,7 @@ public class MoviolaService extends Service {
             }
 
             String direccion = py.getModule("arranque").callAttr("iniciar", getFilesDir().getPath(), getCacheDir().getPath(),
-                    programas, carpetas, programa.getPath()).toString();
+                    programas, carpetas, programa.getPath(), LocaleList.getDefault().toLanguageTags()).toString();
             Log.i(TAG, "arranque.iniciar terminó");
             if (BuildConfig.DEBUG) {
                 // Solo en el APK de prueba: la prueba del emulador lee la dirección con «run-as» (en el de verdad no existe)
