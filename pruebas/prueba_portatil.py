@@ -18,12 +18,16 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
 sys.path.insert(0, AQUI)
 
 fallos = []
+
+
+MARCA = ".moviola-portatil"           # la de construir_portatil.py: solo pisa una carpeta que la tenga
 
 
 def ok(cond, etiqueta, extra=""):
@@ -84,6 +88,23 @@ print("RESULTADO " + json.dumps(res, default=str))
 '''
 
 
+def borrar_paquete(carpeta, espera=20.0):
+    """Borra el paquete de la prueba y devuelve lo que no se pudo borrar ([] si se fue todo). Windows no deja borrar un programa que
+    todavia corre, o que el antivirus esta revisando: se insiste un rato. Antes se borraba ignorando los errores, y podia quedar solo
+    bin\\ffmpeg.exe, sin la marca; la corrida siguiente se negaba a pisar esa carpeta. Si algo queda, se vuelve a poner la marca."""
+    fin = time.time() + espera
+    while os.path.isdir(carpeta):
+        shutil.rmtree(carpeta, ignore_errors=True)
+        if not os.path.isdir(carpeta):
+            break
+        if time.time() >= fin:
+            quedo = sorted(os.path.relpath(os.path.join(r, n), carpeta) for r, _, ns in os.walk(carpeta) for n in ns)
+            open(os.path.join(carpeta, MARCA), "w", encoding="utf-8").close()
+            return quedo or ["(carpetas vacias)"]
+        time.sleep(0.5)
+    return []
+
+
 def main():
     from prueba_exportar import crear_fuente, ffmpeg   # fuentes sinteticas (con el ffmpeg del sistema)
     tmp = tempfile.mkdtemp(prefix="prueba-portatil-")
@@ -137,7 +158,8 @@ def main():
         ok(res["export"] and res["export"].get("estado") == "listo" and res["archivos_destino"] == ["salida-v1.mp4"] and res["export"].get("dimensiones") == [1080, 1920],
            "exporta un vertical editado", str(res["export"])[:300])
         ok(not res["ultimo_error"], "y no deja ultimo-error.log")
-    shutil.rmtree(paquete, ignore_errors=True)
+    quedo = borrar_paquete(paquete)
+    ok(not quedo, "el paquete se borra entero: nada quedo abierto adentro", str(quedo))
 
     print()
     print("TODO BIEN" if not fallos else f"FALLARON {len(fallos)}: " + ", ".join(fallos))
