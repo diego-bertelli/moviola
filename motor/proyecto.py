@@ -525,12 +525,13 @@ class Proyecto:
 
     # --------------------------------------------------------------- cortes
 
-    def _partir(self, pista, c, t, mapa, por_tiempo=()):
+    def _partir(self, pista, c, t, mapa, con_cuadros):
         # ajustar() ya llevo t a un limite de cuadro, pero ida y vuelta por la linea de tiempo (con velocidad) el segundo de la
         # fuente puede quedar 1e-7 corrido: se vuelve a llevar al limite EXACTO (validar() lo exige igual).
-        # por_tiempo: los grupos de arriba (el video de V2 o V3 y su audio), que se cortan en el instante exacto: sus cuadros no
-        # tienen por qué coincidir con los de V1, y si cada mitad se llevara a un cuadro propio quedarían separadas o pisadas
-        if c["grupo"] not in por_tiempo and self.fuentes[c["fuente"]].get("tiempos"):
+        # con_cuadros: los grupos que tienen un clip en V1. Los demás (un video de arriba y su audio, la música, el audio separado de
+        # su video) se cortan en el instante exacto: sus cuadros no tienen por qué coincidir con los de V1, y si cada mitad se llevara
+        # a un cuadro propio quedarían separadas o pisadas (y un proyecto con dos clips pisados no se podía volver a abrir)
+        if c["grupo"] in con_cuadros and self.fuentes[c["fuente"]].get("tiempos"):
             corte = self._limite_cuadro(c["fuente"], self.a_fuente(c, t))
         else:
             corte = self.a_fuente(c, t)
@@ -575,13 +576,13 @@ class Proyecto:
         """Parte en t todo clip que lo cruce. Devuelve True si partio algo."""
         t = self.ajustar(t, grupo)
         mapa, partio = {}, False
-        arriba = self.grupos_de_arriba()
+        con_cuadros = {c["grupo"] for p in self.pistas if p["id"] == "V1" for c in p["clips"]}
         for p in self.pistas:
             for c in list(p["clips"]):
                 if grupo is not None and c["grupo"] != grupo:
                     continue
                 if c["inicio"] + TOL < t < self.fin(c) - TOL:
-                    self._partir(p, c, t, mapa, arriba)
+                    self._partir(p, c, t, mapa, con_cuadros)
                     partio = True
         return partio
 
@@ -2535,6 +2536,7 @@ class Proyecto:
                 clip.setdefault("curva_in", "tri")
                 clip.setdefault("curva_out", "tri")
                 clip.setdefault("color_fundido", "negro")
+        p._despisar()
         p.salida = d.get("salida", {"formato": "original"})
         n = d.get("n") if isinstance(d.get("n"), dict) else {}
         p._n = {k: (v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else 0)
@@ -2550,6 +2552,29 @@ class Proyecto:
                 p.subtitulos["huella"] = p.huella_linea()
         p._ajustar_contadores()
         return p
+
+    def _despisar(self):
+        """Hasta la 2.0 un corte podia dejar pisadas, por menos de un cuadro, las dos mitades de un audio separado de su video (ver
+        _partir). Ese proyecto se guardaba bien y despues no se podia abrir. Se las reconoce porque la segunda sigue en la fuente justo
+        donde termina la primera. La primera pasa a terminar donde empieza la segunda, que es donde se pidio el corte. Un proyecto
+        mal armado de otra manera sigue sin abrirse (lo revisa `validar`)."""
+        for pista in self.pistas:
+            if not isinstance(pista, dict) or pista.get("id") == "V1" or not isinstance(pista.get("clips"), list):
+                continue
+            for a, b in zip(pista["clips"], pista["clips"][1:]):
+                try:
+                    sobra = self.fin(a) - b["inicio"]
+                    pegadas = (a["desde"], b["hasta"]) if a.get("reversa") else (a["hasta"], b["desde"])
+                    if (sobra <= TOL or a["fuente"] != b["fuente"] or abs(pegadas[0] - pegadas[1]) > 1e-6 or self.largo(a) <= sobra + TOL
+                            or len(self.clips_del_grupo(a["grupo"])) > 1):
+                        continue
+                    if a.get("reversa"):
+                        a["desde"] = _r(a["desde"] + sobra * a.get("velocidad", 1.0))
+                    else:
+                        a["hasta"] = _r(a["hasta"] - sobra * a.get("velocidad", 1.0))
+                    self._acotar_fundidos(a)
+                except (KeyError, TypeError, ValueError, ZeroDivisionError):
+                    continue                          # un clip mal escrito: lo dice validar()
 
     def _ajustar_contadores(self):
         """Los contadores nunca quedan por debajo de un id que ya existe: un archivo con «n» en cero (o editado a mano) haria que el

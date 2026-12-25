@@ -6,6 +6,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ### Corregido
 
+- **Un proyecto con el audio separado ya no puede quedar imposible de abrir.** Si se separaba el audio de un video, se lo corría
+  apenas para emparejarlo y después se cortaba, las dos mitades del audio podían quedar pisadas por milésimas. Se guardaba sin
+  quejas, y al abrirlo Moviola decía que estaba dañado. Los proyectos que quedaron así ahora se abren, arreglados.
 - **«Bajar la música cuando habla» ya no deja la película sin música al final.** Si el sonido del video terminaba antes que la
   imagen (la película cierra con una foto o con un video sin sonido), la música se cortaba ahí al exportar. Pasaba desde la 1.1.
 

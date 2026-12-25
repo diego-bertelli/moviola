@@ -409,6 +409,43 @@ def main():
     ok(set(cat) == set(efectos.EFECTOS) and all("nombre" in v and "params" in v for v in cat.values()), "el catalogo para la interfaz esta completo")
     ok(json.dumps(cat) and all(efectos.limpiar_params(tp, {}) == efectos.defectos(tp) for tp in cat), "y cada efecto acepta sus valores por defecto")
 
+    print("=== 10b. un audio que no va con los cuadros del video se corta en el instante exacto ===")
+    def tr(p, pid):
+        return [(round(c["inicio"], 4), round(p.fin(c), 4), round(c["desde"], 4), round(c["hasta"], 4)) for c in p.pista(pid)["clips"]]
+    p, fid = nuevo()
+    p.desenlazar(p.pista("V1")["clips"][0]["grupo"])
+    p.mover_clip(p.pista("A1")["clips"][0]["id"], 0.013)                     # separado y corrido 13 ms, para emparejarlo
+    p.dividir(3.0)
+    ok(p.validar() == [] and tr(p, "A1") == [(0.013, 3.0, 0.0, 2.987), (3.0, 10.013, 2.987, 10.0)] and tr(p, "V1") == [(0.0, 3.0, 0.0, 3.0), (3.0, 10.0, 3.0, 10.0)],
+       "separar el audio, correrlo y cortar: las dos mitades quedan pegadas donde se cortó", str(p.validar() or tr(p, "A1")))
+    p, fid = nuevo()
+    p.agregar_audio(fid, 0.013)
+    p.dividir(3.0)
+    ok(p.validar() == [] and tr(p, "A2") == [(0.013, 3.0, 0.0, 2.987), (3.0, 10.013, 2.987, 10.0)], "y el sonido de un video puesto como audio extra, igual", str(p.validar()))
+    # un proyecto que ya se guardó con las mitades pisadas
+    for vel, rev in ((1.0, False), (2.0, False), (2.0, True)):
+        p, fid = nuevo()
+        musica_ = p.agregar_fuente("m.mp3", "audio", 60.0, None, 1)
+        p.agregar_audio(fid, 0.013)
+        g = p.pista("A2")["clips"][0]["grupo"]
+        p.velocidad(g, vel), p.reversa(g, rev), p.dividir(3.0)
+        d = json.loads(json.dumps(p.a_dict()))
+        a, b = next(x for x in d["pistas"] if x["id"] == "A2")["clips"]
+        bien = dict(a)
+        sobra = 0.013 if vel == 1.0 else 0.6                                 # en un video de pantalla los cuadros pueden durar mucho
+        if rev:                                                              # como lo dejaba la 2.0: el corte de las dos, llevado a un cuadro
+            a["desde"] = b["hasta"] = a["desde"] - sobra * vel
+        else:
+            a["hasta"] = b["desde"] = a["hasta"] + sobra * vel
+        ok(Proyecto.cargar_dict(dict(d, pistas=[x if x["id"] != "A2" else dict(x, clips=[dict(a, fuente=musica_), b]) for x in d["pistas"]]), lambda f: cfr()).validar() != [],
+           "(pisados, pero de archivos distintos: eso no es un corte y no se toca)")
+        q = Proyecto.cargar_dict(d, lambda f: cfr())
+        c = q.pista("A2")["clips"][0]
+        ok(q.validar() == [] and abs(c["desde"] - bien["desde"]) < 1e-5 and abs(c["hasta"] - bien["hasta"]) < 1e-5,
+           "un proyecto guardado con las mitades pisadas se abre, arreglado (a %sx%s)" % (vel, ", al revés" if rev else ""), str(q.validar()))
+    d["pistas"][0]["clips"].append(dict(d["pistas"][0]["clips"][0], id="c90", grupo="g90", inicio=1.0))
+    ok(Proyecto.cargar_dict(d, lambda f: cfr()).validar() != [], "y uno con dos videos pisados de verdad sigue sin abrirse")
+
     print("=== 11. PROPIEDADES: secuencias al azar ===")
     malos = []
     total_ops = 0
