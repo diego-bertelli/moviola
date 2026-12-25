@@ -204,8 +204,9 @@ class API(ProyectoAPI, EdicionAPI, MediosAPI, ExportarAPI, IAAPI, DescargasAPI, 
         # Operaciones de edicion: editar_dividir, editar_borrar_rango, editar_fade...
         for nombre in OPERACIONES_EDICION:
             m['editar_' + nombre] = (lambda *a, _n=nombre: self._editar(_n, *a))
-        # estas dos no pasan tal cual: llevan el tope de pistas de video de este sistema, que no lo elige la página
+        # estas no pasan tal cual: llevan el tope de pistas de video de este sistema, que no lo elige la página
         m['editar_poner_encima'], m['editar_mover_clip'] = self.editar_poner_encima, self.editar_mover_clip
+        m['editar_pasar_arriba'] = self.editar_pasar_arriba
         return {k: self._blindar(k, f) for k, f in m.items()}
 
     def _blindar(self, nombre, funcion):

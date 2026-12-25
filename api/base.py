@@ -291,7 +291,9 @@ OPERACIONES_EDICION = ('dividir', 'borrar_rango', 'borrar_rangos', 'borrar_grupo
                        'ritmo_quitar', 'ritmo_doble', 'ritmo_mitad', 'ritmo_marca', 'deshacer', 'rehacer',
                        # un video encima de otro. «poner_encima» y «mover_clip» pasan por la API con el tope de pistas de este
                        # sistema (api/edicion.py): la página no lo elige
-                       'poner_encima', 'capa_cambiar')
+                       'poner_encima', 'capa_cambiar',
+                       # tramos en negro en la pista principal, y pasar un clip de una línea a otra («pasar_arriba» lleva el mismo tope)
+                       'dejar_en_negro', 'dejar_en_negro_rango', 'cerrar_hueco', 'pasar_arriba', 'bajar_a_la_principal')
 
 # Lo que el elemento <audio>/<video> del WebView puede reproducir sin convertir.
 _AUDIO_WEB_EXT = {'.mp3', '.m4a', '.aac', '.wav', '.ogg', '.oga', '.opus', '.flac'}

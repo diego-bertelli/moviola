@@ -14,8 +14,10 @@ Conceptos
   grupo    clips enlazados (el video y su audio): se cortan y se borran juntos.
 
 El bloque principal y los clips sueltos
-  V1 con A1 es el BLOQUE PRINCIPAL: no deja huecos (borrar cierra el hueco) y cambiarle el largo a un clip corre todo lo que
-  sigue, en todas las pistas. Todo lo demas es SUELTO: un grupo que no tiene ningun clip en V1 ni en A1 (la musica, y los
+  V1 con A1 es el BLOQUE PRINCIPAL: borrar cierra el hueco, y cambiarle el largo a un clip corre todo lo que sigue, en todas las
+  pistas. Un HUECO en V1 se ve negro y no es un clip: es la falta de uno. Aparece solo si se lo pide (dejar_en_negro, o pasar un
+  clip a una pista de arriba); ninguna otra operacion lo crea en una principal que no tiene. Al lado de un hueco, tirar de un
+  borde usa el negro y no corre nada; soltar un clip en el negro, tampoco. Todo lo demas es SUELTO: un grupo que no tiene ningun clip en V1 ni en A1 (la musica, y los
   videos de V2 y V3 con su audio, que va a una pista de audio extra que no comparte con la musica). Un clip suelto se pone donde uno quiere y no empuja
   a nadie: moverlo, acortarlo o borrarlo no mueve nada mas.
   Un clip de V2 o V3 lleva ademas su «capa»: como se ve sobre lo de abajo (a pantalla completa o en un recuadro, con su
@@ -29,6 +31,7 @@ Garantias que se verifican en pruebas/prueba_proyecto.py (incluye pruebas de pro
     entre video y audio no se pierde;
   - una operacion que falla no deja el proyecto a medias;
   - deshacer y rehacer devuelven exactamente el estado anterior;
+  - un hueco en la pista principal aparece solo con las operaciones que lo piden;
   - despues de cualquier secuencia de operaciones, validar() no encuentra problemas.
 """
 
@@ -54,6 +57,9 @@ HISTORIAL_BYTES = 300 * 1024 * 1024      # además de los 200 pasos: si el histo
 PARTES_HISTORIAL = ("pistas", "subtitulos", "objetos", "ritmo")      # las que pueden ser grandes: se copian solo si cambiaron
 PARTES_PARCIALES = ("subtitulos", "objetos", "ritmo")      # las que una edicion devuelve a la pagina solo si cambiaron (ver versiones)
 _VERSIONES = itertools.count(1)                   # unico en todo el programa: dos proyectos nunca comparten un numero
+# Un espacio mas corto que esto entre dos clips de la principal no es un tramo en negro: es el resto que queda al llenar un hueco con un
+# video de otros cuadros por segundo (su largo es de cuadros enteros SUYOS). Se sigue viendo el ultimo cuadro del que termina.
+HUECO_MINIMO = 0.05
 DURACION_TRANSICION_MAX = 3.0
 VELOCIDAD = (0.25, 4.0)            # de un cuarto a cuatro veces la velocidad original
 VECES_REPETIR = (2, 20)
@@ -96,7 +102,9 @@ def buscar_archivo(f, ruta_proyecto):
 # proyecto que lo usa. Un Moviola anterior no conoce ese efecto y diría que el proyecto «está dañado»; con el 3 dice lo que pasa.
 # La versión 4 es la de un video encima de otro: clips en las pistas de video de arriba (V2, V3), con su lugar en la imagen, o
 # un fondo de color quitado para dejar ver «el video de abajo». Con la misma regla: se guarda como 4 SOLO el proyecto que lo usa.
-VERSIONES_QUE_ABRE = (1, 2, 3, 4)
+# La versión 5 es la de un hueco en la pista principal (un tramo en negro), con la misma regla. Hasta la 2.0 el archivo se abría sin
+# avisar y la página se salteaba el hueco: se veía una película distinta de la que se exportaba.
+VERSIONES_QUE_ABRE = (1, 2, 3, 4, 5)
 PISTAS_DE_ARRIBA = ("V2", "V3")            # las pistas de video sueltas, de abajo hacia arriba
 # Hasta qué segundo se puede poner un video de arriba. La película dura hasta donde llegue la imagen, así que un clip de arriba
 # puesto en un lugar absurdo (un número que llega mal de la interfaz) la alargaría con días de negro. Es el tope de un archivo.
@@ -105,8 +113,40 @@ PISTAS_DE_VIDEO_MAX = 1 + len(PISTAS_DE_ARRIBA)      # tope del formato; el tel�
 CAPA = _fx.TIPO_CAPA                       # lo que va en el lugar del id de un efecto para hablar del lugar en la imagen de un clip de arriba
 
 
+def restar_tramos(tramos, sacar):
+    """Lo que queda de `tramos` (ordenados, sin pisarse) después de sacarles `sacar` (igual)."""
+    out = []
+    for a, b in tramos:
+        for x, y in sacar:
+            if y <= a or x >= b:
+                continue
+            if x > a:
+                out.append((a, x))
+            a = max(a, y)
+            if a >= b:
+                break
+        if b > a:
+            out.append((a, b))
+    return out
+
+
+def hay_huecos(pistas):
+    """Si la pista principal tiene algún espacio sin clip antes de su final, por corto que sea. Vacía del todo no cuenta: es una
+    película hecha solo con videos de arriba, que ya existía en la versión 4."""
+    t = 0.0
+    for pista in pistas:
+        if pista.get("id") == "V1":
+            for c in pista["clips"]:
+                if c["inicio"] > t + TOL:
+                    return True
+                t = Proyecto.fin(c)
+    return False
+
+
 def version_de(pistas):
     """La versión del formato que hace falta para guardar estas pistas."""
+    if hay_huecos(pistas):
+        return 5
     if any(pista.get("id") in PISTAS_DE_ARRIBA and pista["clips"] for pista in pistas):
         return 4                               # video en una pista de arriba: una Moviola anterior no sabría qué hacer con él
     version = 1
@@ -444,10 +484,42 @@ class Proyecto:
         """Los grupos que tienen un video en una pista de arriba (con su audio enlazado, si lo tiene)."""
         return {c["grupo"] for p in self.pistas if self.es_de_arriba(p) for c in p["clips"]}
 
+    def pistas_de_voz(self):
+        """Las pistas de audio, ademas de A1, donde suena la voz de un video: todos sus clips estan enlazados a uno (de arriba, o de la
+        principal que quedo con su sonido en otra pista). Una pista que baja con la voz no es de voz."""
+        con_video = {c["grupo"] for p in self.pistas if p["tipo"] == "video" for c in p["clips"]}
+        return [p for p in self.pistas if p["tipo"] == "audio" and p["id"] != "A1" and p["clips"]
+                and not (p.get("ducking") or {}).get("activo") and all(c["grupo"] in con_video for c in p["clips"])]
+
+    def voz_de_arriba(self):
+        """La voz de la pelicula donde la principal no tiene sonido: [(pista, clip, desde, hasta)], en segundos de la linea de tiempo, en
+        orden. Es el sonido enlazado a los videos de encima, y solo en los momentos en que A1 no tiene ningun clip: donde lo tiene,
+        la voz es la de A1 (un detalle puesto encima de alguien que habla trae ruido, no lo que se dice)."""
+        con_video = {c["grupo"] for p in self.pistas if p["tipo"] == "video" for c in p["clips"]}
+        a1 = [(c["inicio"], self.fin(c)) for p in self.pistas if p["id"] == "A1" for c in p["clips"]]
+        out = []
+        for p in self.pistas:
+            if p["tipo"] != "audio" or p["id"] == "A1":
+                continue
+            for c in p["clips"]:
+                if c["grupo"] in con_video:
+                    out += [(p, c, x, y) for x, y in restar_tramos([(c["inicio"], self.fin(c))], a1) if y - x > TOL]
+        return sorted(out, key=lambda v: (v[2], v[0]["id"]))
+
     def pistas_de_arriba(self):
         """Las pistas de video de arriba que hay, de abajo hacia arriba (V2, después V3): el orden en que se pintan. En la lista
         `pistas` quedan en el orden en que se crearon, que puede ser otro."""
         return sorted((p for p in self.pistas if self.es_de_arriba(p)), key=lambda p: p["id"])
+
+    def huecos(self):
+        """Los tramos en negro de la pista principal, en orden: [(desde, hasta)]. Lo que sigue despues de su ultimo clip no es uno: ahi la
+        pelicula se termina, o sigue en negro solo hasta donde llegue lo de arriba."""
+        out, t = [], 0.0
+        for c in next((p["clips"] for p in self.pistas if p["id"] == "V1"), []):
+            if c["inicio"] - t > HUECO_MINIMO:
+                out.append((t, c["inicio"]))
+            t = self.fin(c)
+        return out
 
     def clip_en(self, pid, t):
         """Clip de la pista pid que esta en pantalla en el segundo t de la linea de tiempo (None si hay un hueco).
@@ -501,6 +573,19 @@ class Proyecto:
         if i > 0:
             cand.append(tiempos[i - 1])
         return _r(min(cand, key=lambda c: abs(c - t)))
+
+    def _cuadro_adentro(self, fid, t, lado):
+        """El limite de cuadro mas cercano a t (segundos de la fuente) que no se pasa: el anterior si `lado` es -1, el siguiente si es 1."""
+        x = self._limite_cuadro(fid, t)
+        if (x - t) * lado >= -TOL:
+            return x
+        tiempos = self.fuentes[fid].get("tiempos")
+        if not tiempos:
+            return x
+        i = bisect_left(tiempos, x - TOL) + lado                 # el limite vecino, del lado pedido
+        if i < 0:
+            return _r(tiempos[0])
+        return _r(tiempos[i]) if i < len(tiempos) else self.fuentes[fid]["duracion"]
 
     def _video_en(self, t, grupo=None):
         """El clip de la pista PRINCIPAL que cruza t (de ese grupo, si se da). La grilla de cuadros es la de V1: un clip de arriba
@@ -605,7 +690,7 @@ class Proyecto:
             a, b = self.ajustar(a), self.ajustar(b)
             if b - a < TOL:
                 raise ErrorEdicion("Elegí un tramo con duración.")
-            al_dia = bool(self.subtitulos["palabras"]) and self.subtitulos["huella"] == self.huella_linea()
+            al_dia = self._palabras_al_dia()
             self._dividir_en(a)
             self._dividir_en(b)
             delta = _r(b - a)
@@ -664,7 +749,90 @@ class Proyecto:
         if self._de_arriba(clips):
             self.eliminar_clip(c["id"])
             return {"desde": c["inicio"], "hasta": self.fin(c), "duracion": 0.0}
+        if all(p["id"] == "A1" for p, _ in clips) and self._sobre_negro(c):
+            # el sonido que quedó solo sobre un tramo en negro: se saca y el negro queda (cerrarlo es otra cosa: cerrar_hueco)
+            self._dejar_en_negro(c["inicio"], self.fin(c), "todo", grupo)
+            return {"desde": c["inicio"], "hasta": self.fin(c), "duracion": 0.0}
         return self.borrar_rango(c["inicio"], self.fin(c))
+
+    def _sobre_negro(self, c):
+        """Si durante todo este clip la pista principal esta en negro (un hueco, o despues de su ultimo clip)."""
+        fin_v = self._fin_v1()
+        return fin_v is not None and any(a - TOL <= c["inicio"] and self.fin(c) <= b + TOL for a, b in self.huecos() + [(fin_v, math.inf)])
+
+    def dejar_en_negro(self, grupo, que="todo"):
+        """Saca un clip de la pista principal y deja su lugar en negro: no corre nada, en ninguna pista. `que`: "todo" (la imagen y su
+        audio enlazado) o "imagen" (el sonido sigue). Un audio de la principal que quedo solo se saca igual, y deja silencio.
+        Devuelve {"desde", "hasta", "duracion", "al_final"}; `al_final`: era lo ultimo que se veia, asi que ahi no queda negro (la
+        pelicula termina antes)."""
+        clips = self.clips_del_grupo(grupo)
+        if not clips:
+            raise ErrorEdicion("Ese clip ya no existe.")
+        if self._suelto(clips):
+            raise ErrorEdicion("Eso es para los clips de la pista principal: uno de encima, o un audio, se saca con «Borrar» y no corre nada.")
+        c = clips[0][1]
+        return self._dejar_en_negro(c["inicio"], self.fin(c), que, grupo)
+
+    def dejar_en_negro_rango(self, t0, t1, que="todo"):
+        """Lo mismo con el tramo [t0, t1) de la pista principal. La musica y los videos de encima no se tocan."""
+        a, b = sorted((float(t0), float(t1)))
+        return self._dejar_en_negro(max(a, 0.0), min(b, self.duracion()), que)
+
+    def _dejar_en_negro(self, a, b, que, grupo=None):
+        if que not in ("todo", "imagen"):
+            raise ErrorEdicion("Se puede sacar todo, o solo la imagen.")
+        with self._transaccion():
+            a, b = self.ajustar(a), self.ajustar(b)
+            if b - a < TOL:
+                raise ErrorEdicion("Elegí un tramo con duración.")
+
+            def del_tramo():
+                """Los grupos de la principal que estan (al menos en parte) en el tramo."""
+                return {c["grupo"] for p in self.pistas if p["id"] in (("V1", "A1") if que == "todo" else ("V1",)) for c in p["clips"]
+                        if (grupo is None or c["grupo"] == grupo) and c["inicio"] < b - TOL and self.fin(c) > a + TOL}
+            al_dia = bool(self.subtitulos["frases"] or self.subtitulos["palabras"]) and self.subtitulos["huella"] == self.huella_linea()
+            for g in sorted(del_tramo()):
+                self._dividir_en(a, g)
+            for g in sorted(del_tramo()):
+                self._dividir_en(b, g)
+            sacar = del_tramo()
+            if not sacar:
+                raise ErrorEdicion("Ahí la pista principal ya está en negro.")
+            fin_antes = max((self.fin(c) for p in self.pistas if p["tipo"] == "video" for c in p["clips"]), default=0.0)
+            for p in self.pistas:
+                if que == "todo" or p["id"] == "V1":
+                    p["clips"] = [c for c in p["clips"] if c["grupo"] not in sacar]
+            fin_ahora = max((self.fin(c) for p in self.pistas if p["tipo"] == "video" for c in p["clips"]), default=0.0)
+            if fin_ahora < TOL:
+                raise ErrorEdicion("Es lo único que se ve en la película: si queda en negro no queda nada.")
+            if que == "imagen" and fin_ahora < fin_antes - TOL:
+                raise ErrorEdicion("Es el final de la película: sin imagen termina ahí, y ese sonido no saldría. Para terminar en negro, "
+                                   "poné una foto negra al final.")
+            self._podar_pistas()
+            if al_dia:                                            # nada se corrio: lo que se dice en el resto sigue en su lugar
+                if que == "todo":
+                    self._correr_palabras(a, b, cerrar=False)
+                self.subtitulos["huella"] = self.huella_linea()
+            return {"desde": a, "hasta": b, "duracion": _r(b - a), "al_final": fin_ahora < fin_antes - TOL}
+
+    def cerrar_hueco(self, t):
+        """Saca el tramo en negro de la pista principal que esta en el segundo t: lo que sigue se corre, en todas las pistas. La musica que
+        habia en ese tramo se corta, como al borrar. No se puede si ahi hay un video de encima o sigue el sonido de la principal: se
+        irian con el tramo, y suele ser justo lo que se dejo a proposito."""
+        if isinstance(t, bool) or not isinstance(t, (int, float)) or not math.isfinite(t):
+            raise ErrorEdicion("Ese lugar no es válido.")
+        hueco = next(((a, b) for a, b in self.huecos() if a - TOL <= t < b - TOL), None)
+        if hueco is None:
+            raise ErrorEdicion("Ahí no hay un tramo en negro para cerrar.")
+        a, b = hueco
+
+        def ocupado(p):
+            return any(c["inicio"] < b - TOL and self.fin(c) > a + TOL for c in p["clips"])
+        if any(self.es_de_arriba(p) and ocupado(p) for p in self.pistas):
+            raise ErrorEdicion("En ese tramo hay un video de encima: si se cierra, se va con él. Corré ese video primero.")
+        if any(p["id"] == "A1" and ocupado(p) for p in self.pistas):
+            raise ErrorEdicion("En ese tramo sigue el sonido del video: si se cierra, se corta. Sacá ese sonido primero.")
+        return self.borrar_rango(a, b)
 
     def recortar_a(self, t0, t1):
         """Se queda solo con [t0, t1) y borra el resto."""
@@ -1331,9 +1499,49 @@ class Proyecto:
         v1 = next((p for p in self.pistas if p["id"] == "V1"), None)
         return max([self.fin(c) for c in v1["clips"]], default=0.0) if v1 else None
 
+    def _corte_cercano(self, t):
+        """El borde de clip de la pista principal mas cercano a t: donde empieza o termina un clip (o el cero)."""
+        clips = self.pista("V1")["clips"]
+        bordes = [0.0] + [c["inicio"] for c in clips]
+        bordes += [x for x in map(self.fin, clips) if all(abs(x - y) > TOL for y in bordes)]        # el final de uno que tiene negro despues
+        return min(sorted(bordes), key=lambda b: abs(b - t))
+
+    def _en_el_negro(self, t, dur, a, b):
+        """Donde empieza un clip de `dur` segundos que se suelta en el segundo t de un tramo en negro que va de a hasta b (que puede no tener
+        fin). Se arrima si t lo dejaria afuera, o a menos de un cuadro de un borde. Si no entra, no se puede."""
+        if dur > b - a + TOL:
+            raise ErrorEdicion("No entra en ese lugar en negro: sobran %s segundos. Acortalo primero."
+                               % str(math.ceil((dur - (b - a)) * 10 - 1e-6) / 10.0).replace(".", ","))
+        inicio = max(a, min(t, b - dur))
+        if inicio - a < HUECO_MINIMO:
+            inicio = a
+        elif b - (inicio + dur) < HUECO_MINIMO:
+            inicio = b - dur
+        return _r(inicio)
+
+    def _lugar_en_principal(self, t, dur):
+        """Donde empieza un clip de `dur` segundos que se suelta en t sobre la pista principal, y si hay que abrirle lugar corriendo lo que
+        sigue: (inicio, corre). En un tramo en negro (o despues del ultimo clip), ahi. Sobre un clip, en el corte mas cercano; si ese
+        corte da a un tramo en negro donde entra, en el negro."""
+        fin_v = self._fin_v1()
+        if t >= fin_v - TOL:
+            return self._en_el_negro(t, dur, fin_v, math.inf), False
+        huecos = self.huecos()
+        for a, b in huecos:
+            if a - TOL <= t < b - TOL:
+                return self._en_el_negro(t, dur, a, b), False
+        corte = self._corte_cercano(t)
+        if corte >= fin_v - TOL:
+            return _r(fin_v), False
+        for a, b in huecos:
+            if dur <= b - a + TOL and (abs(a - corte) < TOL or abs(b - corte) < TOL):
+                return self._en_el_negro(a if abs(a - corte) < TOL else b - dur, dur, a, b), False
+        return corte, True
+
     def insertar_fuente(self, fid, t=None):
         """Pone un video del panel de medios en la linea de tiempo (con su audio, enlazado). Sin `t` (o con t al final) va despues del
-        ultimo clip; en otro lugar, en el borde de clip MAS CERCANO, y todo lo que sigue se corre (en todas las pistas)."""
+        ultimo clip; en un tramo en negro, ahi, sin correr nada (si entra); en otro lugar, en el borde de clip MAS CERCANO, y todo lo que
+        sigue se corre (en todas las pistas)."""
         f = self.fuentes.get(fid)
         if f is None:
             raise ErrorEdicion("Ese archivo no está en el proyecto.")
@@ -1343,18 +1551,17 @@ class Proyecto:
             raise ErrorEdicion("El lugar donde ponerlo no es válido.")
         with self._transaccion():
             fin_v = self._fin_v1()
+            desde, hasta = self._tramo_inicial(f)
+            dur = hasta - desde
+            corre = True
             if fin_v is None:                                      # proyecto de solo audio: el video va despues de todo lo que hay (o en un borde)
                 todos = {0.0, self.duracion()} | {c["inicio"] for p in self.pistas for c in p["clips"]}
                 destino = self.duracion() if t is None else min(sorted(todos), key=lambda b: abs(b - t))
-            elif t is None or t >= fin_v - TOL:
+            elif t is None or (t >= fin_v - TOL and (fin_v > TOL or not self.grupos_de_arriba())):
                 destino = fin_v
-            else:
-                v1 = self.pista("V1")
-                bordes = {0.0, fin_v} | {c["inicio"] for c in v1["clips"]}
-                destino = min(sorted(bordes), key=lambda b: abs(b - t))
-            desde, hasta = self._tramo_inicial(f)
-            dur = hasta - desde
-            if destino < (fin_v if fin_v is not None else self.duracion()) - TOL:
+            else:                                                  # (una principal vacia, con videos arriba, es todo negro)
+                destino, corre = self._lugar_en_principal(t, dur)
+            if corre and destino < (fin_v if fin_v is not None else self.duracion()) - TOL:
                 self._correr(destino, dur, set())                  # se abre el lugar
             grupo = self._nuevo_grupo()
             if fin_v is None:
@@ -1433,8 +1640,22 @@ class Proyecto:
             self._podar_pistas()
             return {"clip": cv["id"], "grupo": grupo, "pista": destino["id"], "inicio": inicio, "fin": self.fin(cv)}
 
+    def _negro_para(self, c, t):
+        """El tramo en negro de la pista principal, contando el lugar que deja el clip `c` de esa pista, donde cae t: (desde, hasta), o None.
+        El lugar de `c` solo, sin negro al lado, no cuenta: soltarlo ahi es no moverlo. El ultimo clip puede correrse para adelante todo lo
+        que quiera, pero solo si ya tiene negro antes: en una principal sin huecos, llevarlo mas alla del final no hace nada."""
+        a, b = c["inicio"], self.fin(c)
+        otros = [x for x in self.pista("V1")["clips"] if x is not c]
+        desde = max([self.fin(x) for x in otros if x["inicio"] < a], default=0.0)
+        hasta = min([x["inicio"] for x in otros if x["inicio"] > a], default=math.inf)
+        if a - desde > HUECO_MINIMO or (hasta != math.inf and hasta - b > HUECO_MINIMO):
+            if desde - TOL <= t < hasta - TOL:
+                return desde, hasta
+        return next((h for h in self.huecos() if h[0] - TOL <= t < h[1] - TOL and (h[1] <= desde + TOL or h[0] >= hasta - TOL)), None)
+
     def mover_grupo(self, grupo, t):
         """Cambia de lugar un clip de video (con su audio) a otro borde de clip: el hueco que deja se cierra y se abre uno donde cae.
+        Si `t` cae en un tramo en negro, el clip empieza ahí, deja negro donde estaba y no se corre nada.
         Los videos de arriba que EMPIEZAN sobre ese clip viajan con él (con su audio), a la misma distancia de su inicio."""
         clips = self.clips_del_grupo(grupo)
         if not clips:
@@ -1453,16 +1674,19 @@ class Proyecto:
                 for p, c in self.clips_del_grupo(g):
                     pasajeros.append((p, c, c["inicio"] - a))
                     p["clips"].remove(c)
+            negro = self._negro_para(base, float(t))
             for p, c in clips:
                 p["clips"].remove(c)
-            self._correr(a, -dur, set())                          # se cierra el hueco
-            t = float(t) - (dur if t > a else 0.0)                # el destino se medía con el clip todavia adentro
-            v1 = self.pista("V1")
-            bordes = {0.0, max([self.fin(c) for c in v1["clips"]], default=0.0)} | {c["inicio"] for c in v1["clips"]}
-            destino = min(sorted(bordes), key=lambda b: abs(b - t))
+            if negro:
+                destino = self._en_el_negro(float(t), dur, *negro)
+            else:
+                self._correr(a, -dur, set())                      # se cierra el hueco
+                t = float(t) - (dur if t > a else 0.0)            # el destino se medía con el clip todavia adentro
+                destino = self._corte_cercano(t)
             if abs(destino - a) < TOL:
                 raise ErrorEdicion("Ya está en ese lugar.")
-            self._correr(destino, dur, set())                     # se abre el lugar
+            if not negro:
+                self._correr(destino, dur, set())                 # se abre el lugar
             for p, c in clips:
                 c["inicio"] = _r(destino)
                 p["clips"].append(c)
@@ -1481,7 +1705,8 @@ class Proyecto:
 
         lado: 'inicio' o 'fin'. Acortar saca material de ese borde; alargar usa material que SOBRA de la fuente (hasta donde alcance).
         - Un clip del bloque principal (video y su audio): el clip empieza donde empezaba y lo que sigue se corre (en todas las pistas,
-          como al borrar un tramo): no quedan huecos ni se pisan clips.
+          como al borrar un tramo): no quedan huecos ni se pisan clips. Si de ese lado hay un tramo en negro, no se corre nada: el
+          borde usa el negro (hasta donde empieza el otro clip) o lo agranda.
         - Uno suelto (musica, locucion, audio separado, un video de arriba con su audio): el resto no se mueve; si se tira del
           inicio, el clip empieza mas tarde (o antes) y la imagen y el sonido quedan en el mismo lugar.
         El borde de un clip principal cae en un limite de cuadro; el de uno de arriba, en el instante pedido.
@@ -1501,6 +1726,17 @@ class Proyecto:
             v = base.get("velocidad", 1.0)
             rev = bool(base.get("reversa"))
             a, b = base["inicio"], self.fin(base)
+            tope = None                                             # hasta donde llega el negro que hay de ese lado, si hay
+            if principal and pista0["id"] == "V1":
+                otros = [c for c in pista0["clips"] if c is not base]
+                if lado == "fin":
+                    tope = min([c["inicio"] for c in otros if c["inicio"] > a], default=None)
+                    tope = tope if tope is not None and tope - b > HUECO_MINIMO else None
+                    t = t if tope is None else min(t, tope)
+                else:
+                    tope = max([self.fin(c) for c in otros if c["inicio"] < a], default=0.0)
+                    tope = tope if a - tope > HUECO_MINIMO else None
+                    t = t if tope is None else max(t, tope)
             dt = float(t) - (b if lado == "fin" else a)
             # que borde de la FUENTE se mueve, y para que lado: sin reversa el final de la fuente es el final del clip; al reves, el inicio
             if not rev:
@@ -1510,6 +1746,9 @@ class Proyecto:
             bruto = base[campo] + signo * dt * v
             if pista0["tipo"] == "video" and not arriba and f.get("tiempos"):
                 nuevo = self._limite_cuadro(base["fuente"], bruto)
+                en_linea = (b if lado == "fin" else a) + signo * (nuevo - base[campo]) / v
+                if tope is not None and (en_linea - tope) * (1 if lado == "fin" else -1) > TOL:      # el cuadro mas cercano pisaria al otro clip
+                    nuevo = self._cuadro_adentro(base["fuente"], bruto, -1 if campo == "hasta" else 1)
             else:
                 nuevo = _r(min(max(bruto, 0.0), f["duracion"]))
             if abs(nuevo - base[campo]) < TOL:
@@ -1523,7 +1762,7 @@ class Proyecto:
             corrimiento = signo * (nuevo - base[campo]) / v          # lo que se movio el borde en la linea de tiempo (hacia adelante, +)
             for _, c in clips:
                 c[campo] = nuevo
-            if principal:
+            if principal and tope is None:
                 self._correr(b, self.largo(base) - largo_viejo, {grupo})
             elif lado == "inicio":
                 for _, c in clips:                              # uno solo, o un video de arriba con su audio
@@ -1678,13 +1917,24 @@ class Proyecto:
 
     # ----------------------------------------------------------- subtitulos
 
-    def huella_linea(self, todas=False):
-        """Una firma de COMO esta armada la pista de voz (A1: que clip, de donde a donde, a que velocidad y donde empieza). Las frases y las
-        palabras salen de A1, asi que solo cuenta esa pista: sumar musica en otra pista o mover algo en V1 no corre los subtitulos.
-        Si cambia despues de transcribir, las frases pueden haber quedado corridas."""
-        datos = []
-        for pista in self.pistas:
-            if pista["id"] != "A1" and not todas:          # todas=True: como se calculaba hasta la 1.0 (para reconocer proyectos viejos)
+    def huella_linea(self, todas=False, solo_a1=False):
+        """Una firma de COMO esta armada la voz (que clip, de donde a donde, a que velocidad y donde empieza). Las frases y las palabras
+        salen de A1 y, donde A1 no tiene sonido, del de los videos de encima (voz_de_arriba): sumar musica en otra pista, mover algo en V1
+        o poner un detalle encima de alguien que habla no corre los subtitulos. Pasar un clip a una pista de arriba sin moverlo de lugar
+        tampoco: la voz es la misma. Si cambia despues de transcribir, las frases pueden haber quedado corridas.
+        `solo_a1`: como se calculaba hasta la 2.0; `todas`: hasta la 1.0. Sirven para reconocer proyectos viejos."""
+        datos, sueltos = [], []
+        if not todas and not solo_a1:
+            for _, c, x, y in self.voz_de_arriba():
+                entero = abs(x - c["inicio"]) < TOL and abs(y - self.fin(c)) < TOL
+                desde, hasta = (c["desde"], c["hasta"]) if entero else sorted((self.a_fuente(c, x), self.a_fuente(c, y)))
+                sueltos.append(dict(c, desde=desde, hasta=hasta, inicio=x))
+        pistas = self.pistas
+        if sueltos:
+            de_a1 = [c for p in pistas if p["id"] == "A1" for c in p["clips"]]
+            pistas = [{"id": "A1", "clips": sorted(de_a1 + sueltos, key=lambda c: (c["inicio"], c["fuente"], c["desde"]))}]
+        for pista in pistas:
+            if pista["id"] != "A1" and not todas:
                 continue
             tramos = []
             for c in pista["clips"]:
@@ -1698,6 +1948,27 @@ class Proyecto:
                     tramos.append(t)
             datos.append([pista["id"], tramos])
         return hashlib.md5(json.dumps(datos).encode("utf-8")).hexdigest()[:12]
+
+    def _palabras_al_dia(self):
+        return bool(self.subtitulos["palabras"]) and self.subtitulos["huella"] == self.huella_linea()
+
+    def _marca_de_voz(self):
+        """Lo que hay que saber ANTES de una operacion para que los subtitulos sigan al dia si no le tocan la voz: None si no hay frases o
+        ya no lo estaban; si no, la firma de A1 y los tramos donde la voz es la de un video de encima."""
+        s = self.subtitulos
+        if not (s["frases"] or s["palabras"]) or s["huella"] != self.huella_linea():
+            return None
+        return self.huella_linea(solo_a1=True), [(x, y) for _, _, x, y in self.voz_de_arriba()]
+
+    def _seguir_al_dia(self, marca):
+        """Despues de una operacion: si la voz de A1 es la misma y lo que cambio arriba no tenia ninguna palabra (se puso un video encima,
+        se corrio uno que no habla), las frases siguen al dia."""
+        s = self.subtitulos
+        if marca is None or s["huella"] == self.huella_linea() or self.huella_linea(solo_a1=True) != marca[0]:
+            return
+        if any(x <= (w["inicio"] + w["fin"]) / 2.0 < y for w in list(s["palabras"]) + list(s["frases"]) for x, y in marca[1]):
+            return
+        s["huella"] = self.huella_linea()
 
     def subtitulos_desactualizados(self):
         return bool(self.subtitulos["frases"]) and self.subtitulos["huella"] != self.huella_linea()
@@ -1773,13 +2044,16 @@ class Proyecto:
             self.subtitulos["huella"] = self.huella_linea()
             return len(nuevas)
 
-    def _correr_palabras(self, a, b):
+    def _correr_palabras(self, a, b, cerrar=True):
         """El tramo [a, b] de la linea de tiempo ya se sacó: las palabras y las frases se corren con el corte. Una palabra cuyo centro caía
-        adentro del tramo se va (se mira el medio de lo que suena, no el de sus pausas); las demás se acortan o se corren. Una frase con palabras medidas se rearma con las que le quedan."""
+        adentro del tramo se va (se mira el medio de lo que suena, no el de sus pausas); las demás se acortan o se corren. Una frase con palabras medidas se rearma con las que le quedan.
+        Con `cerrar` en False el tramo quedó en negro: nada se corre, y las frases escritas a mano se quedan donde estaban."""
         sub = self.subtitulos
         delta = b - a
 
         def mapa(t):
+            if not cerrar:
+                return t
             return t if t <= a else (a if t < b else t - delta)
 
         quitadas, quedan = set(), []
@@ -1843,7 +2117,8 @@ class Proyecto:
 
     def palabras_acortar_pausas(self, minimo=0.8, dejar=0.3, ids=None):
         """Acorta las pausas de al menos `minimo` segundos hasta que queden en `dejar` segundos (la mitad a cada lado del corte). Con `ids`,
-        solo las que siguen a esas palabras. En un solo paso del historial."""
+        solo las que siguen a esas palabras. En un solo paso del historial. Sin `ids` se saltean las pausas donde suena un video de encima
+        (acortarlas lo cortaria a el): `salteadas` dice cuantas."""
         for nombre, v, lo, hi in (("La pausa mínima", minimo, 0.2, 30.0), ("La pausa que queda", dejar, 0.0, 5.0)):
             if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not lo <= v <= hi:
                 raise ErrorEdicion("%s va de %s a %s segundos." % (nombre, lo, hi))
@@ -1857,8 +2132,24 @@ class Proyecto:
             rangos = [(x["inicio"] + dejar / 2.0, x["fin"] - dejar / 2.0) for x in self.pausas(minimo) if ids is None or x["palabra"] in ids]
             if not rangos:
                 raise ErrorEdicion("No hay pausas de %s segundos o más." % str(minimo).replace(".", ","))
+            habia = len(rangos)
+            if ids is None:
+                suena = self.sonido_de_arriba()
+                rangos = [(a, b) for a, b in rangos if not any(x < b - TOL and a < y - TOL for x, y in suena)]
+            if not rangos:
+                raise ErrorEdicion("En esas pausas suena un video de encima: para no cortarlo, quedaron como estaban.")
             r = self.borrar_rangos(rangos)
-            return {"pausas": r["tramos"], "duracion": r["duracion"]}
+            return {"pausas": r["tramos"], "duracion": r["duracion"], "salteadas": habia - len(rangos)}
+
+    def sonido_de_arriba(self):
+        """Los tramos donde suena un video de encima mientras la voz es la de A1: [(desde, hasta)]. Donde la voz es la de ese mismo video
+        (voz_de_arriba) no cuentan: ahi las pausas son las suyas."""
+        propios = {}
+        for _, c, x, y in self.voz_de_arriba():
+            propios.setdefault(c["id"], []).append((x, y))
+        arriba = self.grupos_de_arriba()
+        return [t for p in self.pistas if p["tipo"] == "audio" and not p.get("silenciada") for c in p["clips"]
+                if c["grupo"] in arriba and c["volumen"] > 0 for t in restar_tramos([(c["inicio"], self.fin(c))], propios.get(c["id"], []))]
 
     def palabra_cambiar(self, wid, texto):
         """Corrige el texto de UNA palabra transcripta (sin cambiarle el tiempo). La frase que la tiene se rearma con el texto nuevo."""
@@ -2090,13 +2381,13 @@ class Proyecto:
             destino["clips"].sort(key=lambda x: x["inicio"])
             return c["id"]
 
-    def _pista_extra_libre(self, inicio, fin, preferida=None, excepto=None, de_arriba=False):
+    def _pista_extra_libre(self, inicio, fin, preferida=None, excepto=None, de_arriba=False, silenciada=False):
         """Una pista de audio extra donde el tramo inicio..fin no pisa nada (la preferida primero); si no hay, una nueva.
 
         `de_arriba`: es para el sonido de un video de arriba. Ese sonido y los audios sueltos (la música, una locución) no comparten
         pista: silenciar una pista, o que baje cuando habla la voz, vale para la pista entera, y la voz de un video puesto encima
         quedaba muda o bajaba junto con la música. Tampoco se lo pone en una pista silenciada o que baja con la voz; si ya estaba
-        en una así (la silenció la persona), ahí se queda."""
+        en una así (la silenció la persona), ahí se queda. `silenciada`: al revés, que esté silenciada (el sonido viene de una que lo está)."""
         arriba = self.grupos_de_arriba()
 
         def libre(p):
@@ -2106,7 +2397,7 @@ class Proyecto:
                 return p is preferida or not any(c["grupo"] in arriba for c in p["clips"])
             if any(c is not excepto and c["grupo"] not in arriba for c in p["clips"]):
                 return False
-            return p is preferida or not (p.get("silenciada") or (p.get("ducking") or {}).get("activo"))
+            return p is preferida or (bool(p.get("silenciada")) == silenciada and not (p.get("ducking") or {}).get("activo"))
         extras = [p for p in self.pistas if p["tipo"] == "audio" and p["id"] != "A1"]
         if preferida is not None:
             extras.sort(key=lambda p: p is not preferida)
@@ -2117,7 +2408,7 @@ class Proyecto:
         n = 2
         while "A%d" % n in usados:
             n += 1
-        destino = {"id": "A%d" % n, "tipo": "audio", "nombre": "Audio %d" % n, "silenciada": False, "clips": []}
+        destino = {"id": "A%d" % n, "tipo": "audio", "nombre": "Audio %d" % n, "silenciada": silenciada, "clips": []}
         self.pistas.append(destino)
         return destino
 
@@ -2174,10 +2465,7 @@ class Proyecto:
         if isinstance(inicio, bool) or not isinstance(inicio, (int, float)) or not math.isfinite(inicio) or inicio > LUGAR_MAX:
             raise ErrorEdicion("El lugar donde ponerlo no es válido.")
         self._tope_valido(tope)
-        if pista is not None and pista not in PISTAS_DE_ARRIBA[:tope - 1]:
-            if pista in PISTAS_DE_ARRIBA:
-                raise ErrorEdicion("En el teléfono hay una sola pista de video encima.")
-            raise ErrorEdicion("Esa pista no es una de las de encima.")
+        self._pista_de_arriba_valida(pista, tope)
         pv, cv = next((p, c) for p, c in clips if self.es_de_arriba(p))
         inicio = _r(max(0.0, float(inicio)))
         fin = _r(inicio + self.largo(cv))
@@ -2206,15 +2494,127 @@ class Proyecto:
         self._podar_pistas()
         return {"inicio": inicio, "fin": fin, "pista": destino["id"]}
 
+    def pasar_arriba(self, grupo, inicio=None, pista=None, tope=PISTAS_DE_VIDEO_MAX):
+        """Pasa un clip de la pista principal a una de arriba, con su sonido: su lugar queda en negro y no se corre nada. Entra a pantalla
+        completa, con sus efectos, su velocidad y sus fundidos (que arriba dejan ver lo de abajo). `inicio`: donde va (sin eso, en el
+        mismo instante). `pista`: "V2" o "V3" (sin eso, la primera con lugar). `tope`: cuantas pistas de video puede haber en este
+        sistema. Devuelve {"clip", "grupo", "pista", "inicio", "fin"}."""
+        clips = self.clips_del_grupo(grupo)
+        if not clips:
+            raise ErrorEdicion("Ese clip ya no existe.")
+        v = next((c for p, c in clips if p["id"] == "V1"), None)
+        if v is None:
+            raise ErrorEdicion("Eso es para un clip de video de la pista principal.")
+        self._tope_valido(tope)
+        self._pista_de_arriba_valida(pista, tope)
+        if inicio is not None and (isinstance(inicio, bool) or not isinstance(inicio, (int, float)) or not math.isfinite(inicio) or inicio > LUGAR_MAX):
+            raise ErrorEdicion("El lugar donde ponerlo no es válido.")
+        with self._transaccion():
+            inicio = v["inicio"] if inicio is None else _r(max(0.0, float(inicio)))
+            fin = _r(inicio + self.largo(v))
+            self.pista("V1")["clips"].remove(v)
+            destino = self._pista_de_arriba_libre(inicio, fin, tope, preferida=pista)
+            if destino is None:
+                if tope < PISTAS_DE_VIDEO_MAX:
+                    raise ErrorEdicion("En el teléfono entra un solo video encima a la vez: en ese lugar ya hay uno.")
+                raise ErrorEdicion("En ese lugar ya no entra otro video encima: corré o acortá los que hay.")
+            if pista is not None and destino["id"] != pista:
+                raise ErrorEdicion("Se superpone con otro video de esa pista.")
+            v["capa"] = {"params": _fx.defectos(CAPA)}
+            v["inicio"], v["transicion"] = inicio, None
+            destino["clips"].append(v)
+            destino["clips"].sort(key=lambda x: x["inicio"])
+            for p, c in clips:
+                if c is v:
+                    continue
+                p["clips"].remove(c)
+                c["inicio"], c["transicion"] = inicio, None
+                otra = self._pista_extra_libre(inicio, fin, preferida=None if p["id"] == "A1" else p, de_arriba=True, silenciada=bool(p.get("silenciada")))
+                otra["clips"].append(c)
+                otra["clips"].sort(key=lambda x: x["inicio"])
+            self._podar_pistas()
+            return {"clip": v["id"], "grupo": grupo, "pista": destino["id"], "inicio": inicio, "fin": fin}
+
+    def bajar_a_la_principal(self, grupo, t=None):
+        """Pasa un video de arriba a la pista principal, con su sonido. Empieza en el segundo `t` (sin eso, donde estaba): en un tramo en
+        negro, ahi, sin correr nada (si no entra, no se puede); sobre un clip, en el corte mas cercano, y lo que sigue se corre en todas
+        las pistas (si ese corte da a un tramo en negro donde entra, usa el negro). En la principal va a pantalla completa: pierde su
+        recuadro, su opacidad y las claves de su lugar (`perdio_lugar`). Sus bordes se llevan a un cuadro, siempre para adentro.
+        Devuelve {"clip", "grupo", "inicio", "fin", "corrio", "perdio_lugar"}."""
+        clips = self.clips_del_grupo(grupo)
+        if not clips:
+            raise ErrorEdicion("Ese clip ya no existe.")
+        pv, v = next(((p, c) for p, c in clips if self.es_de_arriba(p)), (None, None))
+        if v is None:
+            raise ErrorEdicion("Eso es para un video de encima.")
+        if t is not None and (isinstance(t, bool) or not isinstance(t, (int, float)) or not math.isfinite(t) or not 0 <= t <= LUGAR_MAX):
+            raise ErrorEdicion("El lugar donde ponerlo no es válido.")
+        with self._transaccion():
+            al_dia = self._marca_de_voz() is not None
+            antes = v["inicio"]
+            desde, hasta = self._cuadro_adentro(v["fuente"], v["desde"], 1), self._cuadro_adentro(v["fuente"], v["hasta"], -1)
+            if hasta - desde < TOL:
+                raise ErrorEdicion("Ese pedazo no llega a un cuadro: no se puede poner en la pista principal.")
+            inicio = float(t) if t is not None else antes + ((v["hasta"] - hasta) if v.get("reversa") else (desde - v["desde"])) / v.get("velocidad", 1.0)
+            perdio = v["capa"]["params"] != _fx.defectos(CAPA) or bool(v["capa"].get("claves"))
+            for _, c in clips:
+                c["desde"], c["hasta"] = desde, hasta
+                self._acotar_fundidos(c)
+            pv["clips"].remove(v)
+            del v["capa"]
+            if not any(p["id"] == "V1" for p in self.pistas):
+                self.pistas.insert(0, {"id": "V1", "tipo": "video", "nombre": "Video", "silenciada": False, "clips": []})
+            dur = self.largo(v)
+            destino, corre = self._lugar_en_principal(inicio, dur)
+            if corre:
+                self._correr(destino, dur, {grupo})
+            v["inicio"] = destino
+            v1 = self.pista("V1")
+            v1["clips"].append(v)
+            v1["clips"].sort(key=lambda x: x["inicio"])
+            for p, c in clips:
+                if c is v:
+                    continue
+                c["inicio"] = destino
+                a1 = next((x for x in self.pistas if x["id"] == "A1"), None)
+                if a1 is None:
+                    a1 = {"id": "A1", "tipo": "audio", "nombre": "Audio", "silenciada": bool(p.get("silenciada")), "clips": []}
+                    self.pistas.insert(self.pistas.index(v1) + 1, a1)
+                ocupada = any(o["inicio"] < self.fin(c) - TOL and destino < self.fin(o) - TOL for o in a1["clips"])
+                if ocupada or bool(a1.get("silenciada")) != bool(p.get("silenciada")):
+                    # ahi ya suena algo de la principal, o una de las dos esta silenciada: el sonido se queda en su pista (o en otra)
+                    a1 = self._pista_extra_libre(destino, self.fin(c), preferida=p, excepto=c, de_arriba=True, silenciada=bool(p.get("silenciada")))
+                if a1 is not p:
+                    p["clips"].remove(c)
+                    a1["clips"].append(c)
+                a1["clips"].sort(key=lambda x: x["inicio"])
+            self._sin_pisarse()
+            self._podar_pistas()
+            if al_dia and not corre and abs(destino - antes) < 0.1:      # a lo sumo se arrimo a un cuadro: lo que se dice sigue en su lugar
+                self.subtitulos["huella"] = self.huella_linea()
+            return {"clip": v["id"], "grupo": grupo, "inicio": destino, "fin": self.fin(v), "corrio": corre, "perdio_lugar": perdio}
+
+    def _pista_de_arriba_valida(self, pista, tope):
+        if pista is not None and pista not in PISTAS_DE_ARRIBA[:tope - 1]:
+            if pista in PISTAS_DE_ARRIBA:
+                raise ErrorEdicion("En el teléfono hay una sola pista de video encima.")
+            raise ErrorEdicion("Esa pista no es una de las de encima.")
+
     def eliminar_clip(self, cid):
         """Saca un clip suelto SIN cerrar el hueco (no mueve nada mas): un audio extra, o un video de arriba con su audio."""
         with self._transaccion():
             p, c = self.clip(cid)
             clips = self.clips_del_grupo(c["grupo"])
             if self._de_arriba(clips):
+                suyos = {clip["id"] for _, clip in clips}
+                hablaba = [(x, y) for _, clip, x, y in self.voz_de_arriba() if clip["id"] in suyos] if self._marca_de_voz() else None
                 for pista, clip in clips:
                     pista["clips"].remove(clip)
                 self._podar_pistas()
+                if hablaba:                                   # lo que decia se va con el; el resto sigue en su lugar
+                    for x, y in hablaba:
+                        self._correr_palabras(x, y, cerrar=False)
+                    self.subtitulos["huella"] = self.huella_linea()
                 return
             if p["tipo"] != "audio" or len(clips) > 1:
                 raise ErrorEdicion("Ese clip está enlazado al video: borralo con el video.")
@@ -2547,8 +2947,9 @@ class Proyecto:
         if sub:
             p.subtitulos = {"frases": list(sub.get("frases", [])), "estilo": _sub.limpiar_estilo(sub.get("estilo", {})), "huella": sub.get("huella", ""),
                             "palabras": list(sub.get("palabras", []))}
-            # un proyecto guardado con la 1.0 tiene la huella de TODAS las pistas: si coincide, las frases estan al dia
-            if p.subtitulos["huella"] and p.subtitulos["huella"] == p.huella_linea(todas=True):
+            # un proyecto guardado con la 1.0 tiene la huella de TODAS las pistas, y hasta la 2.0 la de A1 sola: si coincide, las frases
+            # estan al dia
+            if p.subtitulos["huella"] and p.subtitulos["huella"] in (p.huella_linea(todas=True), p.huella_linea(solo_a1=True)):
                 p.subtitulos["huella"] = p.huella_linea()
         p._ajustar_contadores()
         return p
@@ -2610,6 +3011,7 @@ class _Transaccion:
         if self.externa:
             self.p._en_transaccion = True
             self.previo = self.p._estado()
+            self.voz = self.p._marca_de_voz()
         return self
 
     def __exit__(self, tipo, valor, rastro):
@@ -2620,6 +3022,7 @@ class _Transaccion:
             self.p._restaurar(self.previo)       # la operacion fallo: nada queda a medias
             return False
         self.p._normalizar_transiciones()          # un corte o un borrado puede dejar una transicion sin clip pegado: se quita
+        self.p._seguir_al_dia(self.voz)
         self.p._deshacer.append(self.previo)
         self.p._rehacer = []
         self.p._recortar_historial()

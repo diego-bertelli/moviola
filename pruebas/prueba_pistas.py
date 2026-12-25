@@ -565,7 +565,7 @@ def parte_validar():
                     c.pop("capa")
         q = Proyecto.cargar_dict(sin, lambda f: p.fuentes[f["id"]].get("tiempos"))
         ok(not q.validar() and clips(q, "V2")[0]["capa"] == {"params": efectos.defectos(CAPA)}, "un archivo sin el lugar en la imagen (escrito a mano) se abre con el de siempre: a pantalla completa")
-        ok(revisar_datos(dict(datos, version=5)) is not None, "una versión 5 todavía no existe: no se abre")
+        ok(revisar_datos(dict(datos, version=6)) is not None, "una versión 6 todavía no existe: no se abre")
         p.eliminar_clip(clips(p, "V2")[0]["id"])
         p.guardar(ruta)
         with open(ruta, encoding="utf-8") as fh:

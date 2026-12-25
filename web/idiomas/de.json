@@ -1906,5 +1906,19 @@
  "▲ Subir de pista": "▲ Eine Spur nach oben",
  "▼ Bajar de pista": "▼ Eine Spur nach unten",
  "Pasar este clip a la pista de video de más arriba: tapa a lo que haya en la otra": "Diesen Clip auf die obere Videospur legen: Er verdeckt, was auf der anderen liegt",
- "Pasar este clip a la pista de video de abajo: lo que haya en la otra lo tapa": "Diesen Clip auf die untere Videospur legen: Was auf der anderen liegt, verdeckt ihn"
+ "Pasar este clip a la pista de video de abajo: lo que haya en la otra lo tapa": "Diesen Clip auf die untere Videospur legen: Was auf der anderen liegt, verdeckt ihn",
+ "Eso es para los clips de la pista principal: uno de encima, o un audio, se saca con «Borrar» y no corre nada.": "Das gilt für Clips der Hauptspur: Ein darüberliegender Clip oder ein Audio wird mit „Löschen“ entfernt, und nichts verschiebt sich.",
+ "Se puede sacar todo, o solo la imagen.": "Man kann alles entfernen oder nur das Bild.",
+ "Ahí la pista principal ya está en negro.": "Dort ist die Hauptspur schon schwarz.",
+ "Es lo único que se ve en la película: si queda en negro no queda nada.": "Es ist das Einzige, was im Film zu sehen ist: Wird es schwarz, bleibt nichts übrig.",
+ "Es el final de la película: sin imagen termina ahí, y ese sonido no saldría. Para terminar en negro, poné una foto negra al final.": "Das ist das Ende des Films: Ohne Bild endet er dort, und dieser Ton käme nicht vor. Um schwarz zu enden, setzen Sie ein schwarzes Foto ans Ende.",
+ "Ese lugar no es válido.": "Diese Stelle ist ungültig.",
+ "Ahí no hay un tramo en negro para cerrar.": "Dort gibt es keinen schwarzen Abschnitt zum Schließen.",
+ "En ese tramo hay un video de encima: si se cierra, se va con él. Corré ese video primero.": "In diesem Abschnitt liegt ein Video darüber: Beim Schließen ginge es mit verloren. Verschieben Sie zuerst dieses Video.",
+ "En ese tramo sigue el sonido del video: si se cierra, se corta. Sacá ese sonido primero.": "In diesem Abschnitt läuft der Ton des Videos weiter: Beim Schließen würde er abgeschnitten. Entfernen Sie zuerst diesen Ton.",
+ "No entra en ese lugar en negro: sobran {} segundos. Acortalo primero.": "Er passt nicht in diese schwarze Stelle: Er ist {} Sekunden zu lang. Kürzen Sie ihn zuerst.",
+ "En esas pausas suena un video de encima: para no cortarlo, quedaron como estaban.": "In diesen Pausen ist ein darüberliegendes Video zu hören: Um es nicht zu zerschneiden, blieben sie unverändert.",
+ "Eso es para un clip de video de la pista principal.": "Das gilt für einen Videoclip der Hauptspur.",
+ "Eso es para un video de encima.": "Das gilt für ein darüberliegendes Video.",
+ "Ese pedazo no llega a un cuadro: no se puede poner en la pista principal.": "Dieses Stück ist kürzer als ein Bild: Es kann nicht auf die Hauptspur."
 }

@@ -349,6 +349,72 @@ def main():
                    "sin el archivo a mano no falla: usa las medidas que guardó el proyecto", str(clips(r["proyecto"], "V2")[0].get("forma")))
             finally:
                 os.replace(pixeles + ".no", pixeles)
+
+        print("=== 9. tramos en negro, y pasar un clip de una línea a otra ===")
+        s, r = c.llamar("abrir", rojo)                       # 8 s
+        s, r = c.llamar("editar_dividir", 3.0)
+        s, r = c.llamar("editar_dividir", 5.0)
+        ok("error" not in r and r["proyecto"]["version"] == 1 and len(clips(r["proyecto"], "V1")) == 3, "(un proyecto nuevo, en tres clips)", str(r.get("error")))
+        g = [x["grupo"] for x in clips(r["proyecto"], "V1")]
+        s, r = c.llamar("editar_dejar_en_negro", g[1])
+        ok("error" not in r and r["resultado"] == {"desde": 3.0, "hasta": 5.0, "duracion": 2.0, "al_final": False} and r["proyecto"]["version"] == 5
+           and [(x["inicio"]) for x in clips(r["proyecto"], "V1")] == [0.0, 5.0] and abs(r["proyecto"]["duracion"] - 8.0) < 0.05,
+           "editar_dejar_en_negro: nada se corre, y el proyecto pasa a la versión 5", str(r.get("error") or r.get("resultado")))
+        s, r = c.llamar("editar_cerrar_hueco", 4.0)
+        ok("error" not in r and r["proyecto"]["version"] == 1 and abs(r["proyecto"]["duracion"] - 6.0) < 0.05, "editar_cerrar_hueco: se corre lo que sigue y vuelve a la versión 1", str(r.get("error")))
+        s, r = c.llamar("editar_deshacer")
+        s, r = c.llamar("editar_deshacer")
+        s, r = c.llamar("editar_dejar_en_negro_rango", 3.5, 4.5, "imagen")
+        ok("error" not in r and [x["inicio"] for x in clips(r["proyecto"], "V1")] == [0.0, 3.0, 4.5, 5.0] and sum(x["hasta"] - x["desde"] for x in clips(r["proyecto"], "A1")) > 7.9,
+           "editar_dejar_en_negro_rango, solo la imagen: el sonido sigue entero", str(r.get("error")))
+        s, r = c.llamar("editar_deshacer")
+        s, r = c.llamar("editar_pasar_arriba", g[1])
+        ok("error" not in r and r["resultado"]["pista"] == "V2" and r["resultado"]["inicio"] == 3.0 and clips(r["proyecto"], "V2")[0]["capa"]["params"]["modo"] == "completa"
+           and clips(r["proyecto"], "V2")[0].get("forma"), "editar_pasar_arriba: a «Video 2», en el mismo lugar, a pantalla completa y con su forma", str(r.get("error") or r.get("resultado")))
+        s, r = c.llamar("editar_pasar_arriba", g[2], 3.5, "V3")
+        ok("error" not in r and r["resultado"]["pista"] == "V3" and r["resultado"]["inicio"] == 3.5, "a «Video 3», donde se lo suelta", str(r.get("error")))
+        s, r = c.llamar("editar_pasar_arriba", g[0], 0.0, "V2", 3)
+        ok(r.get("error") == "Ese pedido no es válido.", "la página no puede pasar el tope de pistas", str(r)[:100])
+        s, r = c.llamar("editar_bajar_a_la_principal", g[2], 6.0)
+        ok("error" not in r and r["resultado"]["corrio"] is False and r["resultado"]["inicio"] == 6.0 and r["resultado"]["perdio_lugar"] is False, "editar_bajar_a_la_principal, al negro: no corre nada",
+           str(r.get("error") or r.get("resultado")))
+        s, r = c.llamar("editar_bajar_a_la_principal", g[1], 1.0)
+        ok("error" not in r and r["resultado"]["corrio"] is True and r["resultado"]["inicio"] == 0.0, "y sobre un clip: al corte más cercano, corriendo lo que sigue", str(r.get("error") or r.get("resultado")))
+        for _ in range(3):
+            s, r = c.llamar("editar_deshacer")                # queda: g[1] en V2, g[2] en la principal, y negro de 3 a 5
+        os.environ["MOVIOLA_ANDROID"] = "1"
+        try:
+            s, r = c.llamar("editar_pasar_arriba", g[2], 3.5)
+            ok("teléfono entra un solo video encima" in (r.get("error") or ""), "en el teléfono, donde ya hay uno encima no entra otro", r.get("error"))
+            s, r = c.llamar("editar_pasar_arriba", g[2], 5.0, "V3")
+            ok("teléfono hay una sola pista" in (r.get("error") or ""), "ni se puede pedir la tercera pista", r.get("error"))
+            s, r = c.llamar("editar_pasar_arriba", g[2])
+            ok("error" not in r and r["resultado"]["pista"] == "V2", "y donde no hay, sí", r.get("error"))
+            s, r = c.llamar("editar_deshacer")
+        finally:
+            os.environ.pop("MOVIOLA_ANDROID", None)
+        en_negro = os.path.join(TMP, "en-negro.moviola")
+        s, r = c.llamar("editar_eliminar_clip", clips(r["proyecto"], "V2")[0]["id"])
+        r = api._guardar_en(en_negro)
+        with open(en_negro, encoding="utf-8") as fh:
+            v = json.load(fh)["version"]
+        s, r = c.llamar("abrir", en_negro)
+        ok(v == 5 and "error" not in r and [x["inicio"] for x in clips(r["proyecto"], "V1")] == [0.0, 5.0], "guardado como versión 5 y vuelto a abrir, el hueco sigue", "%s %s" % (v, r.get("error")))
+        mal = []
+        for nombre, args in (("editar_dejar_en_negro", []), ("editar_dejar_en_negro", ["g999"]), ("editar_dejar_en_negro", [g[0], "nada"]), ("editar_dejar_en_negro", [[g[0]]]),
+                             ("editar_dejar_en_negro_rango", [1.0]), ("editar_dejar_en_negro_rango", ["a", 2.0]), ("editar_dejar_en_negro_rango", [3.2, 4.0]), ("editar_dejar_en_negro_rango", [None, 1.0]),
+                             ("editar_dejar_en_negro_rango", [0.0, 100.0]),
+                             ("editar_cerrar_hueco", []), ("editar_cerrar_hueco", ["4"]), ("editar_cerrar_hueco", [1.0]), ("editar_cerrar_hueco", [None]), ("editar_cerrar_hueco", [True]),
+                             ("editar_pasar_arriba", []), ("editar_pasar_arriba", ["g999"]), ("editar_pasar_arriba", [g[0], "1"]), ("editar_pasar_arriba", [g[0], 1e308]), ("editar_pasar_arriba", [g[0], 1.0, "V1"]),
+                             ("editar_pasar_arriba", [g[0], 1.0, ["V2"]]), ("editar_bajar_a_la_principal", []), ("editar_bajar_a_la_principal", [g[0]]), ("editar_bajar_a_la_principal", ["g999", 1.0]),
+                             ("editar_bajar_a_la_principal", [{"a": 1}])):
+            s, r = c.llamar(nombre, *args)
+            if s != 200 or not isinstance(r, dict) or "error" not in r:
+                mal.append("%s%r -> %s %s" % (nombre, args, s, str(r)[:80]))
+        ok(not mal, "veinticuatro pedidos mal armados: todos contestan con un error claro", "; ".join(mal[:3]))
+        with api._lock_proyecto:
+            problemas = api.proyecto.validar()
+        ok(not problemas and [x["inicio"] for x in clips(c.llamar("proyecto_estado")[1]["proyecto"], "V1")] == [0.0, 5.0], "y el proyecto queda como estaba", str(problemas[:2]))
     finally:
         os.environ.pop("MOVIOLA_ANDROID", None)
         api.cerrar()

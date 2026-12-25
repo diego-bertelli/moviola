@@ -337,14 +337,25 @@ def estado_transcripcion():
 
 
 def _pistas_de_voz(p):
+    """Las pistas que se transcriben: A1 y, donde A1 no tiene ningún clip, el sonido de los videos de encima (Proyecto.voz_de_arriba),
+    recortado a esos momentos. Una pista silenciada no se transcribe. Son copias: se pueden exportar tal cual."""
     a1 = next((t for t in p.pistas if t["id"] == "A1"), None)
-    return a1 if a1 and a1["clips"] and not a1.get("silenciada") else None
+    out = [a1] if a1 and a1["clips"] and not a1.get("silenciada") else []
+    sueltas = {}
+    for t, c, x, y in p.voz_de_arriba():
+        if t.get("silenciada") or c["volumen"] <= 0:
+            continue
+        desde, hasta = sorted((p.a_fuente(c, x), p.a_fuente(c, y)))
+        entero = abs(x - c["inicio"]) < 1e-4 and abs(y - p.fin(c)) < 1e-4
+        pedazo = dict(c) if entero else dict(c, id="%s_%d" % (c["id"], round(x * 1000)), desde=desde, hasta=hasta, inicio=x, fade_in=0.0, fade_out=0.0)
+        sueltas.setdefault(t["id"], dict(t, clips=[]))["clips"].append(pedazo)
+    return out + [sueltas[k] for k in sorted(sueltas)]
 
 
-def _filtrar(segmentos, p, a1, duracion):
+def _filtrar(segmentos, p, pistas, duracion):
     """Saca lo que whisper inventa sobre los silencios y lo que cae donde no hay voz. Cada segmento es (inicio, fin, texto) o
     (inicio, fin, texto, indice); las frases que quedan llevan el `indice` del segmento del que salieron (clave «seg»), si lo tenian."""
-    voz = [(c["inicio"], p.fin(c)) for c in a1["clips"]]
+    voz = [(c["inicio"], p.fin(c)) for t in pistas for c in t["clips"]]
     out = []
     for s in segmentos:
         a, b, t = s[0], s[1], s[2]
@@ -647,7 +658,7 @@ def _correr_whisper(cmd, cancelar, aviso, desde, hasta):
 
 
 def transcribir_completo(p, idioma="es", max_letras=32, cancelar=None, avisar=None):
-    """Transcribe el audio de A1 del montaje. Devuelve {"frases": [{inicio, fin, texto, palabras: [índices]}], "palabras": [{texto, inicio, fin,
+    """Transcribe la voz del montaje (ver _pistas_de_voz). Devuelve {"frases": [{inicio, fin, texto, palabras: [índices]}], "palabras": [{texto, inicio, fin,
     habla}]}: las frases son los renglones de subtítulo y las palabras tienen su propio tiempo (para editar por texto y resaltar la que se dice).
     Todo en tiempos de la línea de tiempo."""
     from motor import exportar as _ex
@@ -660,8 +671,8 @@ def transcribir_completo(p, idioma="es", max_letras=32, cancelar=None, avisar=No
     est = estado_transcripcion()
     if not est["disponible"]:
         raise ErrorSubtitulo(est["motivo"])
-    a1 = _pistas_de_voz(p)
-    if a1 is None:
+    voz = _pistas_de_voz(p)
+    if not voz:
         raise ErrorSubtitulo("No hay audio para transcribir (la pista A1 está vacía o silenciada).")
     duracion = p.duracion()
 
@@ -672,7 +683,7 @@ def transcribir_completo(p, idioma="es", max_letras=32, cancelar=None, avisar=No
     carpeta = tempfile.mkdtemp(prefix=_prefijo_temporal("voz"))
     try:
         copia = p.instantanea()
-        copia.pistas = [pista for pista in copia.pistas if pista["id"] == a1["id"]]      # solo la voz
+        copia.pistas = _pistas_de_voz(copia)      # solo la voz
         r = _ex.exportar(copia, carpeta, "voz", formato="wav", al_progresar=lambda f: aviso(f * 0.1), cancelar=cancelar)
         wav = os.path.join(carpeta, "voz16.wav")
         subprocess.run([_proxy._ffmpeg(), "-v", "error", "-y", "-nostdin", *SOLO_ARCHIVOS, "-i", r["archivo"], "-ar", "16000", "-ac", "1", wav],
@@ -700,7 +711,7 @@ def transcribir_completo(p, idioma="es", max_letras=32, cancelar=None, avisar=No
         for i, s in enumerate(datos.get("transcription", [])):
             segmentos.append((s["offsets"]["from"] / 1000.0, s["offsets"]["to"] / 1000.0, _a_texto(s["text"]), i))
             por_segmento.append(palabras_de_segmento(s))
-        frases = _filtrar(segmentos, p, a1, duracion)
+        frases = _filtrar(segmentos, p, voz, duracion)
         # las palabras de las frases que quedaron, en orden, y a cada frase los indices de las suyas
         crudas, dueno, repartidas = [], [], 0
         for k, f in enumerate(frases):
@@ -750,7 +761,7 @@ def transcribir_completo(p, idioma="es", max_letras=32, cancelar=None, avisar=No
 
 
 def transcribir(p, idioma="es", max_letras=32, cancelar=None, avisar=None):
-    """Transcribe el audio de A1 del montaje. Devuelve la lista de frases [{inicio, fin, texto}] en tiempos de la línea de tiempo."""
+    """Transcribe la voz del montaje (ver _pistas_de_voz). Devuelve la lista de frases [{inicio, fin, texto}] en tiempos de la línea de tiempo."""
     frases = transcribir_completo(p, idioma, max_letras, cancelar, avisar)["frases"]
     for f in frases:
         f.pop("palabras", None)

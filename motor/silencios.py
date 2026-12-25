@@ -21,7 +21,7 @@ from motor import popen as _popen          # atado a Moviola: si se cierra, se c
 
 from motor import exportar as _ex
 from motor import proxy as _proxy
-from motor.proyecto import TOL
+from motor.proyecto import TOL, restar_tramos as _restar
 from motor import SOLO_ARCHIVOS            # FFmpeg solo abre archivos (nada de direcciones de internet)
 
 _SIN_VENTANA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -96,23 +96,6 @@ def _unir(tramos):
     return out
 
 
-def _restar(tramos, sacar):
-    """Lo que queda de `tramos` (ordenados, sin pisarse) después de sacarles `sacar` (igual)."""
-    out = []
-    for a, b in tramos:
-        for x, y in sacar:
-            if y <= a or x >= b:
-                continue
-            if x > a:
-                out.append((a, x))
-            a = max(a, y)
-            if a >= b:
-                break
-        if b > a:
-            out.append((a, b))
-    return out
-
-
 def analizar(p, umbral_db=-35.0, duracion_min=0.5, margen=0.1, cancelar=None):
     """Silencios de la línea de tiempo del proyecto `p`.
 
@@ -124,8 +107,10 @@ def analizar(p, umbral_db=-35.0, duracion_min=0.5, margen=0.1, cancelar=None):
                                     ("El margen", margen, MARGEN)):
         if not isinstance(valor, (int, float)) or isinstance(valor, bool) or not lo <= valor <= hi:
             raise ErrorSilencio("%s va de %s a %s." % (nombre, str(lo).replace(".", ","), str(hi).replace(".", ",")))
-    a1 = next((t for t in p.pistas if t["id"] == "A1"), None)
-    if a1 is None or not a1["clips"]:
+    de_a1 = [c for t in p.pistas if t["id"] == "A1" for c in t["clips"]]
+    # donde la principal no tiene sonido, la voz es la de los videos de encima
+    de_arriba = [(c, x, y) for t, c, x, y in p.voz_de_arriba() if not t.get("silenciada") and c["volumen"] > 0]
+    if not de_a1 and not de_arriba:
         raise ErrorSilencio("Este proyecto no tiene audio que analizar.")
 
     ya = {}                                    # un archivo (y una pista de audio) se analiza una sola vez, aunque tenga muchos clips
@@ -144,8 +129,11 @@ def analizar(p, umbral_db=-35.0, duracion_min=0.5, margen=0.1, cancelar=None):
             out += _a_linea(p, suyos, ya[(fid, pista)])
         return out
 
-    todos = _unir(callados(a1["clips"]))
-    if todos:                                  # sin silencios en la principal no hace falta escuchar lo de arriba
+    todos = callados(de_a1)
+    for c, x, y in de_arriba:
+        todos += [(max(a, x), min(b, y)) for a, b in callados([c]) if min(b, y) - max(a, x) > TOL]
+    todos = _unir(todos)
+    if todos:                                  # sin silencios en la voz no hace falta escuchar lo demas de arriba
         arriba = p.grupos_de_arriba()
         for t in p.pistas:
             if t["tipo"] == "audio" and t["id"] != "A1" and not t.get("silenciada"):

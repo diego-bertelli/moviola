@@ -42,6 +42,10 @@ class EdicionAPI:
         """Mueve un clip suelto; un video de arriba puede además cambiar de pista ('V2' o 'V3'). El tope de pistas lo pone la API."""
         return self._editar('mover_clip', cid, inicio, pista, self._tope_de_pistas())
 
+    def editar_pasar_arriba(self, grupo, inicio=None, pista=None):
+        """Pasa un clip de la pista principal a una de arriba; su lugar queda en negro. El tope de pistas lo pone la API."""
+        return self._editar('pasar_arriba', grupo, inicio, pista, self._tope_de_pistas())
+
     def tramo_normalizar(self, t0, t1, objetivo=-1.0):
         """Normaliza el tramo [t0, t1] de la linea de tiempo: mide su pico (a la frecuencia original, sin tocar nada) y lo sube o lo
         baja hasta que llegue a `objetivo` dB (0 es el maximo; -1 deja un margen). Es la accion «ganancia» del tramo con la cuenta hecha."""
