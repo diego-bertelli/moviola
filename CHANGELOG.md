@@ -4,15 +4,19 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+## [2.1.0] - 2026-12-25
+
+Dejar un pedazo en negro, pasar clips de una línea a otra y transiciones entre pistas.
+
 ### Agregado
 
 - **Saber si hay una versión nueva.** «Buscar actualizaciones», en «Acerca de», lo pregunta a GitHub y ofrece abrir la página de
   descarga. Y si se acepta, Moviola lo mira sola al abrirse, como mucho una vez por día, y avisa en la pantalla de inicio. Ese aviso
   arranca apagado. No baja ni instala nada.
-- **Dejar un pedazo en negro sin correr lo que sigue.** «Borrar y dejar negro» (o Mayús+Supr) saca el clip elegido, o el tramo marcado, y su lugar
-  queda negro y callado; «En negro solo la imagen» deja que el sonido siga. Ese negro se puede llenar soltando otro clip o tirando de
-  un borde, sin que nada se corra, y «Cerrar el hueco» lo saca. Un proyecto que tiene uno se guarda como versión 5: la 2.0 dice que es
-  de otra versión.
+- **Dejar un pedazo en negro sin correr lo que sigue.** «Borrar y dejar negro» (o Mayús+Supr) saca el clip elegido, o el tramo
+  marcado, y su lugar queda negro y callado; «En negro solo la imagen» deja que el sonido siga. Ese negro se puede llenar soltando
+  otro clip o tirando de un borde, sin que nada se corra, y «Cerrar el hueco» lo saca. Un proyecto que tiene uno se guarda como
+  versión 5: la 2.0 dice que es de otra versión.
 - **Pasar un clip de una línea a otra.** Un clip de la pista principal se lleva a «Video 2» o «Video 3» arrastrándolo, o con «Pasar
   encima»: va con su sonido y su lugar queda en negro. Y al revés, «Bajar a la principal»: entra en el negro, o en el corte más
   cercano. En el teléfono, con los botones.
