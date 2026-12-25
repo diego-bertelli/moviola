@@ -152,9 +152,9 @@ Si nunca editaste, empezá por acá. Vas a sacarle el principio y el final a un 
    ahí mismo, arriba a la derecha.
 2. Tocá **Espacio** para verlo. Cuando llegues a donde querés que empiece, pausá con **Espacio** otra vez.
 3. Tocá **Dividir** (o la tecla **S**): el video queda partido en dos en ese punto.
-4. Hacé clic en el pedazo de la izquierda (se marca en coral) y tocá **Borrar** (o **Supr**). El resto se corre solo al principio.
+4. Hacé clic en el pedazo de la izquierda (se marca en coral) y tocá **Borrar y juntar** (o **Supr**). El resto se corre solo al principio.
 5. Repetí lo mismo con el final: llevá la línea roja hasta donde querés que termine, **Dividir**, elegí el pedazo de la derecha y
-   **Borrar**.
+   **Borrar y juntar**.
 6. Tocá **Exportar…** (arriba a la derecha), elegí la calidad **Liviana** si es para WhatsApp, y **Exportar**.
 7. Al terminar, **Mostrar en la carpeta** te lleva al archivo nuevo.
 
@@ -273,13 +273,13 @@ copia.
 
 **Cortar en un punto:** llevá el cursor al lugar y tocá **Dividir** (o **S**). El clip queda partido en dos.
 
-**Borrar un clip:** hacé clic en él (se marca en coral) y tocá **Borrar** (o **Supr**). El hueco se cierra solo: lo que sigue se
+**Borrar un clip:** hacé clic en él (se marca en coral) y tocá **Borrar y juntar** (o **Supr**). El hueco se cierra solo: lo que sigue se
 corre hacia la izquierda.
 
-**Borrar un tramo:** marcá dónde empieza con **Entrada** (**I**) y dónde termina con **Salida** (**O**), y tocá **Borrar**. Para
+**Borrar un tramo:** marcá dónde empieza con **Entrada** (**I**) y dónde termina con **Salida** (**O**), y tocá **Borrar tramo y juntar**. Para
 quedarte solo con ese tramo y tirar el resto, usá **Recortar**. **Sacar marcas** (o **Esc**) las quita.
 
-**Sacar algo sin correr lo que sigue:** elegí el clip (o marcá el tramo) y tocá **En negro** (o **Mayús + Supr**). Su lugar queda en
+**Sacar algo sin correr lo que sigue:** elegí el clip (o marcá el tramo) y tocá **Borrar y dejar negro** (o **Mayús + Supr**). Su lugar queda en
 negro y todo lo demás sigue donde estaba, también la música y los videos de encima.
 
 - El sonido de ese pedazo se va con la imagen. Si querés que siga, usá **En negro solo la imagen**, en la pestaña **Clip**.

@@ -1078,7 +1078,10 @@ function actualizarHerramientas() {
   ed.btnRehacer.disabled = !hay || !p.puede_rehacer;
   ed.btnAudio.disabled = !hay;
   const txt = $('btn-borrar-txt');          // el boton lleva un icono: solo cambia la etiqueta
-  if (txt) txt.textContent = rango ? 'Borrar tramo' : 'Borrar';
+  // «y juntar» solo cuando de verdad corre lo que sigue, para que se lea como par de «Borrar y dejar negro»: con un video de
+  // encima o una música elegidos no corre nada, y en un proyecto de solo audio no hay par
+  const junta = !S.soloAudio && !!(rango || S.hueco || !S.sel || principalElegido());
+  if (txt) txt.textContent = rango ? (junta ? 'Borrar tramo y juntar' : 'Borrar tramo') : (junta ? 'Borrar y juntar' : 'Borrar');
   pintarTramo(rango);
 }
 
