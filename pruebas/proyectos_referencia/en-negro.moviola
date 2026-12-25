@@ -1,0 +1,316 @@
+{
+ "version": 5,
+ "fuentes": {
+  "s1": {
+   "inicio": 0.0,
+   "id": "s1",
+   "ruta": "medios/fuente.mp4",
+   "tipo": "video",
+   "duracion": 6.0,
+   "pistas_audio": 1,
+   "ruta_relativa": "medios/fuente.mp4"
+  },
+  "s2": {
+   "id": "s2",
+   "ruta": "medios/musica.mp3",
+   "tipo": "audio",
+   "duracion": 6.0,
+   "pistas_audio": 1,
+   "ruta_relativa": "medios/musica.mp3"
+  }
+ },
+ "pistas": [
+  {
+   "id": "V1",
+   "tipo": "video",
+   "nombre": "Video",
+   "silenciada": false,
+   "clips": [
+    {
+     "id": "c1",
+     "fuente": "s1",
+     "desde": 0.0,
+     "hasta": 1.0,
+     "inicio": 0.0,
+     "grupo": "g1",
+     "volumen": 1.0,
+     "fade_in": 0.0,
+     "fade_out": 0.0,
+     "curva_in": "tri",
+     "curva_out": "tri",
+     "color_fundido": "negro",
+     "efectos": [],
+     "transicion": null,
+     "velocidad": 1.0,
+     "mantener_tono": true,
+     "interpolar": false,
+     "reversa": false
+    },
+    {
+     "id": "c7",
+     "fuente": "s1",
+     "desde": 3.0,
+     "hasta": 4.0,
+     "inicio": 3.0,
+     "grupo": "g6",
+     "volumen": 1.0,
+     "fade_in": 0.0,
+     "fade_out": 0.0,
+     "curva_in": "tri",
+     "curva_out": "tri",
+     "color_fundido": "negro",
+     "efectos": [],
+     "transicion": null,
+     "velocidad": 1.0,
+     "mantener_tono": true,
+     "interpolar": false,
+     "reversa": false
+    },
+    {
+     "id": "c11",
+     "fuente": "s1",
+     "desde": 5.0,
+     "hasta": 6.0,
+     "inicio": 5.0,
+     "grupo": "g10",
+     "volumen": 1.0,
+     "fade_in": 0.0,
+     "fade_out": 0.0,
+     "curva_in": "tri",
+     "curva_out": "tri",
+     "color_fundido": "negro",
+     "efectos": [],
+     "transicion": null,
+     "velocidad": 1.0,
+     "mantener_tono": true,
+     "interpolar": false,
+     "reversa": false
+    }
+   ]
+  },
+  {
+   "id": "A1",
+   "tipo": "audio",
+   "nombre": "Audio",
+   "silenciada": false,
+   "clips": [
+    {
+     "id": "c2",
+     "fuente": "s1",
+     "desde": 0.0,
+     "hasta": 1.0,
+     "inicio": 0.0,
+     "grupo": "g1",
+     "volumen": 1.0,
+     "fade_in": 0.0,
+     "fade_out": 0.0,
+     "curva_in": "tri",
+     "curva_out": "tri",
+     "color_fundido": "negro",
+     "efectos": [],
+     "transicion": null,
+     "velocidad": 1.0,
+     "mantener_tono": true,
+     "interpolar": false,
+     "reversa": false,
+     "pista_audio": 0
+    },
+    {
+     "id": "c8",
+     "fuente": "s1",
+     "desde": 3.0,
+     "hasta": 4.0,
+     "inicio": 3.0,
+     "grupo": "g6",
+     "volumen": 1.0,
+     "fade_in": 0.0,
+     "fade_out": 0.0,
+     "curva_in": "tri",
+     "curva_out": "tri",
+     "color_fundido": "negro",
+     "efectos": [],
+     "transicion": null,
+     "velocidad": 1.0,
+     "mantener_tono": true,
+     "interpolar": false,
+     "reversa": false,
+     "pista_audio": 0
+    },
+    {
+     "id": "c10",
+     "fuente": "s1",
+     "desde": 4.0,
+     "hasta": 5.0,
+     "inicio": 4.0,
+     "grupo": "g8",
+     "volumen": 1.0,
+     "fade_in": 0.0,
+     "fade_out": 0.0,
+     "curva_in": "tri",
+     "curva_out": "tri",
+     "color_fundido": "negro",
+     "efectos": [],
+     "transicion": null,
+     "velocidad": 1.0,
+     "mantener_tono": true,
+     "interpolar": false,
+     "reversa": false,
+     "pista_audio": 0
+    },
+    {
+     "id": "c12",
+     "fuente": "s1",
+     "desde": 5.0,
+     "hasta": 6.0,
+     "inicio": 5.0,
+     "grupo": "g10",
+     "volumen": 1.0,
+     "fade_in": 0.0,
+     "fade_out": 0.0,
+     "curva_in": "tri",
+     "curva_out": "tri",
+     "color_fundido": "negro",
+     "efectos": [],
+     "transicion": null,
+     "velocidad": 1.0,
+     "mantener_tono": true,
+     "interpolar": false,
+     "reversa": false,
+     "pista_audio": 0
+    }
+   ]
+  },
+  {
+   "id": "V2",
+   "tipo": "video",
+   "nombre": "Video 2",
+   "silenciada": false,
+   "clips": [
+    {
+     "id": "c3",
+     "fuente": "s1",
+     "desde": 1.0,
+     "hasta": 2.0,
+     "inicio": 1.0,
+     "grupo": "g2",
+     "volumen": 1.0,
+     "fade_in": 0.0,
+     "fade_out": 0.0,
+     "curva_in": "tri",
+     "curva_out": "tri",
+     "color_fundido": "negro",
+     "efectos": [],
+     "transicion": null,
+     "velocidad": 1.0,
+     "mantener_tono": true,
+     "interpolar": false,
+     "reversa": false,
+     "capa": {
+      "params": {
+       "modo": "completa",
+       "posicion": "abajo_derecha",
+       "x": 50.0,
+       "y": 50.0,
+       "tamano": 30,
+       "opacidad": 1.0,
+       "margen": 3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "A2",
+   "tipo": "audio",
+   "nombre": "Audio 2",
+   "silenciada": false,
+   "clips": [
+    {
+     "id": "c4",
+     "fuente": "s1",
+     "desde": 1.0,
+     "hasta": 2.0,
+     "inicio": 1.0,
+     "grupo": "g2",
+     "volumen": 1.0,
+     "fade_in": 0.0,
+     "fade_out": 0.0,
+     "curva_in": "tri",
+     "curva_out": "tri",
+     "color_fundido": "negro",
+     "efectos": [],
+     "transicion": null,
+     "velocidad": 1.0,
+     "mantener_tono": true,
+     "interpolar": false,
+     "reversa": false,
+     "pista_audio": 0
+    }
+   ]
+  },
+  {
+   "id": "A3",
+   "tipo": "audio",
+   "nombre": "Audio 3",
+   "silenciada": false,
+   "clips": [
+    {
+     "id": "c13",
+     "fuente": "s2",
+     "desde": 0.0,
+     "hasta": 6.0,
+     "inicio": 0.0,
+     "grupo": "g12",
+     "volumen": 1.0,
+     "fade_in": 0.0,
+     "fade_out": 0.0,
+     "curva_in": "tri",
+     "curva_out": "tri",
+     "color_fundido": "negro",
+     "efectos": [],
+     "transicion": null,
+     "velocidad": 1.0,
+     "mantener_tono": true,
+     "interpolar": false,
+     "reversa": false,
+     "pista_audio": 0
+    }
+   ],
+   "ducking": {
+    "activo": true,
+    "reduccion": 12
+   }
+  }
+ ],
+ "duracion": 6.0,
+ "salida": {
+  "formato": "original"
+ },
+ "n": {
+  "clip": 13,
+  "grupo": 12,
+  "fuente": 2,
+  "efecto": 0,
+  "sub": 0,
+  "pal": 0,
+  "objeto": 0
+ },
+ "subtitulos": {
+  "frases": [],
+  "estilo": {
+   "fuente": "segoeuib",
+   "tamano": 6.0,
+   "color": "blanco",
+   "contorno": true,
+   "caja": false,
+   "mayusculas": false,
+   "posicion": "abajo",
+   "margen": 8.0,
+   "karaoke": false,
+   "resaltado": "amarillo"
+  },
+  "huella": "",
+  "palabras": []
+ },
+ "objetos": {}
+}

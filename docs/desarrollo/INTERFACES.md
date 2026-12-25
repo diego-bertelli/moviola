@@ -36,7 +36,7 @@ Son 162 métodos. `app.API` hereda de nueve clases de `api/` y arma el diccionar
 | --- | --- | --- | --- |
 | `ProyectoAPI` | `api/proyecto.py` | 15 | `abrir`, `abrir_proyecto`, `guardar_proyecto`, `recientes`, `abrir_recuperacion`, `elegir_archivo` |
 | `EdicionAPI` | `api/edicion.py` | 11 | `agregar_audio`, `analizar_silencios`, `analizar_escenas`, `sincronizar_audio`, `ritmo_buscar`, `medir_volumen` |
-| Operaciones de edición | `api/base.py`, `motor/proyecto.py` | 58 | `editar_dividir`, `editar_borrar_rango`, `editar_mover_clip`, `editar_poner_encima`, `editar_capa_cambiar`, `editar_deshacer`, `editar_subtitulos_poner` |
+| Operaciones de edición | `api/base.py`, `motor/proyecto.py` | 63 | `editar_dividir`, `editar_borrar_rango`, `editar_mover_clip`, `editar_poner_encima`, `editar_capa_cambiar`, `editar_deshacer`, `editar_subtitulos_poner` |
 | `MediosAPI` | `api/medios.py` | 16 | `agregar_medio`, `elegir_medios`, `rutas_soltadas`, `fotos_iniciar`, `proxy_estado`, `cuadro_a_fotos` |
 | `ExportarAPI` | `api/exportar.py` | 11 | `exportar_opciones`, `exportar_iniciar`, `exportar_estado`, `lote_iniciar`, `mostrar_en_carpeta` |
 | `IAAPI` | `api/ia.py` | 20 | `transcribir_iniciar`, `traducir_iniciar`, `objeto_seguir_iniciar`, `objeto_pegar_capa`, `caras_cuadro`, `fondo_cuadro`, `modelos_estado`, `modelo_bajar` |
@@ -80,6 +80,10 @@ Las claves (keyframes) de un efecto, y las del volumen de un clip de audio, van 
 **La versión 3 es la 2 más el efecto `animacion`** (una animación Lottie encima del video), con la misma regla: se guarda como 3 solo el proyecto que lo usa. El efecto guarda la ruta del `.json` y sus ajustes (lugar, tamaño, opacidad, tramo, «repetir»); los cuadros ya dibujados no van en el proyecto, quedan en la caché (`motor/animaciones.py`).
 
 **La versión 4 es la 3 más las pistas de video de arriba** (`V2` y `V3`: un video encima de otro), con la misma regla: se guarda como 4 solo el proyecto que tiene un clip en una de esas pistas, o un «Quitar el fondo verde o azul» que pone atrás «El video de abajo». Un clip de `V2` o `V3` lleva además `capa`, su lugar en la imagen: `{"params": {"modo": "completa" o "recuadro", "posicion", "x", "y", "tamano", "opacidad", "margen"}, "claves": {…}}`, con las claves como las de un efecto (se animan `x`, `y`, `tamano` y `opacidad`). Esos clips son sueltos (no tienen que empezar donde termina el anterior), no llevan transición, y su audio enlazado va en una pista de audio extra con el mismo `grupo`. La película dura hasta donde llegue el último clip de video, de la pista que sea. A un 4, una Moviola anterior le contesta «es de otra versión del programa».
+
+**La versión 5 es la 4 más los huecos en la pista principal** (un tramo en negro), con la misma regla: se guarda como 5 solo el proyecto que tiene uno. No agrega ningún campo: un hueco es que un clip de `V1` no empiece donde termina el anterior (o que el primero no empiece en 0). Una `V1` vacía del todo, con videos encima, es versión 4. Al cerrar el hueco, vuelve a guardarse con el número de antes.
+
+Las cinco operaciones de montar entre pistas: `editar_dejar_en_negro(grupo, que)` y `editar_dejar_en_negro_rango(desde, hasta, que)`, con `que` en `"todo"` (lo de siempre) o `"imagen"`, contestan `{desde, hasta, duracion, al_final}`; `editar_cerrar_hueco(segundo)`; `editar_pasar_arriba(grupo, inicio, pista)`, que contesta `{clip, grupo, pista, inicio, fin}`; y `editar_bajar_a_la_principal(grupo, segundo)`, que contesta `{clip, grupo, inicio, fin, corrio, perdio_lugar}`. El tope de pistas de `editar_pasar_arriba` lo pone la API. `editar_palabras_acortar_pausas` contesta además `salteadas`.
 
 Lo que el diseño garantiza:
 

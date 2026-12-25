@@ -880,8 +880,7 @@ Cómo quedó hecho el motor (modelo, exportador y API; la página va aparte), y 
 - **«Cortar silencios» escucha también los videos de arriba.** Borrar un tramo se lleva lo que hay encima, y con la
   principal callada proponía cortar justo donde sonaba el de arriba. No es silencio donde suena uno; donde ese también
   está callado, sí (se mide igual, con el mismo nivel, no se mira solo si hay un clip). Una pista silenciada y la música no
-  cuentan. **Falta lo mismo** en «Acortar pausas» de la edición por texto, que mide las pausas con la transcripción de `A1`:
-  va con «la voz de arriba» de la 2.1 (que los subtítulos y «bajar la música» también escuchen esos videos).
+  cuentan. Lo mismo en «Acortar pausas» de la edición por texto, desde la 2.1 (ver «Montar entre pistas», «la voz de arriba»).
 - **Componer por islas** (`motor/exportar.py`). Se midieron cinco maneras (está en el diseño y en
   `pruebas/prueba_capas_ffmpeg.py`). Correr un clip en segundos lo hace entrar un cuadro antes cuando sus cuadros por
   segundo no son los de la salida; `enable='between(n,…)'` dentro de `overlay` no sirve (no hay que usarlo nunca); una
@@ -985,3 +984,45 @@ Cómo quedó hecho el motor (modelo, exportador y API; la página va aparte), y 
   empuja a los demás hacia abajo y el puntero queda sobre otro carril: el clip cambiaba de pista solo (lo encontró
   `prueba_pistas_app` con el puntero en coordenadas fijas). Al empezar el arrastre se anota a qué altura de la pantalla
   estaba el carril, y cada vez que se arman los carriles vacíos se desplaza el panel para dejarlo ahí.
+
+## Montar entre pistas: tramos en negro y clips que cambian de línea (2.1, decisiones de Diego del 24/12/2026)
+
+Lo que decidió Diego (las cuatro preguntas del diseño):
+
+1. Va en la **2.1**, no en la 2.0.0.
+2. «Dejar en negro» **se lleva también el sonido**, y hay una segunda opción, «solo la imagen», para que siga la voz.
+3. Entre pistas alcanzan **ocho de las diez transiciones** (sin Pixelar ni Acercarse; Deslizar entra por encima).
+4. Al bajar un clip a la principal: **sobre negro, ocupa el negro y no corre nada; sobre un clip, entra en el corte más
+   cercano y corre lo que sigue.**
+
+Cómo quedó hecho el motor (la página y las transiciones van aparte), y por qué:
+
+- **Un hueco es la FALTA de un clip en `V1`, no un «clip negro».** Un clip negro necesitaría un archivo que no existe, y habría
+  que enseñárselo a todo lo que lee archivos (miniaturas, onda, reproducción, archivos perdidos). El modelo y el exportador ya
+  aceptaban un lugar vacío. **Un hueco aparece solo si se lo pide** (`dejar_en_negro`, `dejar_en_negro_rango`, `pasar_arriba`):
+  las demás operaciones, en cualquier orden, no lo crean. Lo vigila `prueba_negro` con secuencias al azar.
+- **Formato versión 5**, solo si la principal tiene un hueco. Hasta la 2.0 el archivo se abría sin avisar y la página se salteaba
+  el hueco: se veía una película distinta de la que se exportaba. Una principal vacía del todo, con videos arriba, sigue siendo 4.
+- **Al lado del negro no se corre nada.** Tirar de un borde usa el negro o lo agranda; soltar ahí un clip (insertar, mover, bajar),
+  también, y si no entra se dice cuánto sobra. Lejos del negro todo sigue como siempre: borrar cierra, la velocidad corre.
+- **`cerrar_hueco` se niega si en ese tramo hay un video de encima o sigue el sonido.** Cerrar es borrar el tramo en todas las
+  pistas, y se iría justo lo que se dejó a propósito. La música sí se corta, como al borrar.
+- **«Solo la imagen» en el último clip se niega.** La película dura hasta donde llegue la imagen: ese sonido no saldría.
+- **Un resto de menos de 0,05 s (`HUECO_MINIMO`) no es un hueco.** Aparece al llenar el negro con un video de otros cuadros por
+  segundo, cuyo largo es de cuadros enteros suyos. Al exportar sigue el último cuadro del que termina: en negro sería un parpadeo.
+- **Exportar un proyecto con huecos va siempre por el reloj común** (`_video_con_capas`), aunque tenga una sola pista: cuenta los
+  cuadros justos aunque se mezclen videos de 25 y de 30. Sin huecos, el grafo es el de antes, letra por letra.
+- **Subir un clip y bajarlo sin tocarlo lo deja como estaba.** Arriba entra a pantalla completa, con sus efectos, su velocidad y
+  sus fundidos. Al bajar pierde el recuadro, la opacidad y sus claves, que la principal no tiene (`perdio_lugar`, para avisar), y
+  sus bordes van a un cuadro de su archivo, siempre hacia adentro.
+- **La voz de arriba** (`Proyecto.voz_de_arriba`): donde `A1` no tiene ningún clip, la voz de la película es el sonido enlazado a
+  los videos de encima. De ahí salen los subtítulos, la edición por texto y los silencios. **Donde `A1` tiene un clip, manda
+  `A1`**: un detalle puesto encima de alguien que habla trae ruido, no lo que se dice. «Bajar la música» sí escucha a los dos,
+  porque ahí lo que importa es que algo suena.
+- **Los subtítulos siguen al día si la voz no cambió.** Su firma (`huella_linea`) mira la voz, no en qué pista está: subir un clip
+  sin moverlo de lugar no la cambia. Un proyecto guardado con la 2.0, con frases y videos encima, se abre con las frases al día.
+- **«Acortar pausas» saltea las que tienen un video de encima sonando** y dice cuántas (`salteadas`). Las que la persona elige una
+  por una no se saltean: ahí ve lo que está cortando.
+- **El limitador atrasa todo el sonido 5 ms cuando hay más de una pista de audio.** No es nuevo (pasa con cualquier música desde que
+  hay limitador) y no se nota. Se anota porque la prueba que compara un clip abajo y arriba tuvo que descontarlo.
+- **Probado en Linux** (FFmpeg 6.1.1), en el archivo que sale: `prueba_negro_exportar`.

@@ -214,6 +214,8 @@ Para aislarse usan dos variables de entorno: `EDITOR_AJUSTES` (otro archivo de a
 | `prueba_pistas_exportar.py` | un video encima de otro, **exportado y medido cuadro por cuadro**: el reloj común, el recuadro, el orden de las pistas, opacidad y fundidos, claves de lugar y de tamaño, el recuadro pegado a un objeto, las islas, lo de arriba después del final, transiciones y velocidad, la pantalla verde sobre el video de abajo, sonido, subtítulos, GIF, vista previa y medidores |
 | `prueba_pistas_api.py` | lo mismo por HTTP: lo que la página va a pedir, el tope de pistas que pone la API (dos en el teléfono), pegar el recuadro a un objeto, exportar, y pedidos mal armados |
 | `prueba_pistas_app.py` | lo mismo **en la ventana**: «Poner encima», los carriles «Video 2» y «Video 3», la capa en el visor comparada con la cuenta del motor, arrastrar el recuadro (y sus claves), mover, recortar y cambiar de carril, el tramo negro en pausa y reproduciendo, tres pistas, el teléfono (una capa en movimiento, sin tercera pista), «Pegar a un objeto», borrar y deshacer |
+| `prueba_negro.py` | montar entre pistas, en el modelo: dejar en negro (todo o solo la imagen), cerrar el hueco, los bordes y los clips al lado del negro, pasar un clip arriba y bajarlo, la voz de los videos de encima, y 400 secuencias al azar |
+| `prueba_negro_exportar.py` | lo mismo, **exportado y medido cuadro por cuadro**: los tramos negros y su silencio, videos de 25 y 30 mezclados, un clip que cambia de línea sin que cambie la película, la música que baja con la voz de encima, lo que se transcribe, los silencios, la vista previa y los medidores |
 | `prueba_ritmo.py` | buscar el ritmo de una música (`motor/ritmo.py`) con temas de pulso conocido (`musica_de_prueba.py`): acierto, corrimiento, tempo que cambia, lo que no tiene pulso; las marcas en el proyecto (poner, deshacer, «Doble», «Mitad», a mano, guardar, abrir un archivo con marcas rotas) y por la API, con FFmpeg de verdad |
 | `prueba_ritmo_app.py` | el ritmo en la **ventana real**: el panel, «Buscar el ritmo», las marcas dibujadas y raleadas con el zoom, el imán y el cursor pegándose a ellas, la tecla M y un audio sin pulso |
 | `prueba_animacion.py` | el efecto «Animación encima» sin ventana (Pillow hace de página): qué se dibuja para cada tamaño, recibir los cuadros y todo lo que se rechaza, las series guardadas y su limpieza, el proyecto (formato 3), **lo exportado medido cuadro por cuadro** (repetir, una sola vez, un tramo, otros cuadros por segundo, salteando cuadros, claves, transición, vista previa, GIF), la API y la biblioteca que va adentro (SHA-256 y licencia) |
@@ -464,8 +466,9 @@ Un `Proyecto` tiene **fuentes** (archivos), **pistas** (`V1` video, `A1` audio d
 puesto en la línea de tiempo (`inicio`). Los clips del video y su audio comparten un **grupo** y se cortan y borran
 juntos. Es Python puro, sin ffmpeg ni interfaz, para poder probarlo a fondo solo.
 
-`V1` con `A1` es el **bloque principal**: no deja huecos, y cambiarle el largo a un clip corre todo lo que sigue. Todo lo
-demás es **suelto** (la música, y los videos de `V2` y `V3` con su audio, que va a una pista de audio extra): se pone
+`V1` con `A1` es el **bloque principal**: borrar cierra el hueco, y cambiarle el largo a un clip corre todo lo que sigue. Un
+**hueco** en `V1` se ve negro y es la falta de un clip: aparece solo si se lo pide («Dejar en negro», o pasar un clip a una
+pista de arriba), y al lado de uno nada se corre. Todo lo demás es **suelto** (la música, y los videos de `V2` y `V3` con su audio, que va a una pista de audio extra): se pone
 donde uno quiere y no empuja a nadie. Un clip de `V2` o `V3` lleva además su **`capa`**: cómo se ve sobre lo de abajo (a
 pantalla completa o en un recuadro, con lugar, tamaño y opacidad que se animan con claves). Tiene la forma de un efecto
 (`motor/efectos.CAPA`) pero no está en el catálogo. La grilla de cuadros la da `V1`: un clip de arriba se corta en el
@@ -475,7 +478,7 @@ viajan con él. Tope: tres pistas de video (el teléfono deja armar dos; lo deci
 ventana).
 
 El archivo de proyecto se guarda con la versión más baja que alcance: 2 si alguna clave tiene curva, 3 si usa una
-animación, 4 si tiene un video encima de otro. Así un proyecto que no usa lo nuevo lo sigue abriendo una Moviola anterior.
+animación, 4 si tiene un video encima de otro, 5 si la pista principal tiene un hueco. Así un proyecto que no usa lo nuevo lo sigue abriendo una Moviola anterior.
 
 Garantías (todas verificadas, ver `pruebas/prueba_proyecto.py`):
 
@@ -490,7 +493,7 @@ Garantías (todas verificadas, ver `pruebas/prueba_proyecto.py`):
   suyos a su largo nuevo.
 
 Las pruebas incluyen **propiedades al azar**: miles de secuencias de operaciones donde, tras cada una, el proyecto
-sigue válido, el video y el audio siguen sincronizados, V1 no tiene huecos, y deshacer todo vuelve al inicio. Esas
+sigue válido, el video y el audio siguen sincronizados, V1 no tiene huecos que nadie pidió, y deshacer todo vuelve al inicio. Esas
 pruebas encontraron un bug real que las pruebas escritas a mano no veían: cortar un clip con un fundido de 8 s en un
 punto temprano dejaba la mitad izquierda *más corta que su propio fundido*, un estado inválido.
 
@@ -637,7 +640,9 @@ Decisiones que importan para que el resultado sea **exacto**, no solo plausible:
   fracciones exactas (`_Plan._cuadro`). La película dura hasta donde llegue la imagen: si lo de arriba sigue después del
   final de la principal, abajo va negro. Un clip de arriba lleva transparencia solo si hace falta (opacidad, fundidos,
   que van hacia transparente, o la pantalla verde quitada con «el video de abajo» atrás).
-- **Un proyecto sin clips en las pistas de arriba arma el mismo grafo que antes de que existieran**, letra por letra:
+- **Un hueco en la pista principal** sale negro y va también por el reloj común, aunque no haya nada encima. Uno de menos de
+  0,05 s no se pinta: sigue el último cuadro del clip que termina.
+- **Un proyecto sin clips en las pistas de arriba ni huecos arma el mismo grafo que antes de que existieran**, letra por letra:
   lo vigila `pruebas/prueba_grafos_referencia.py`.
 
 **Verificación (`pruebas/prueba_exportar.py`)**: las fuentes sintéticas llevan el número de cada cuadro escrito como

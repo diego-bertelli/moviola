@@ -157,11 +157,29 @@ def proyecto_dos_pistas(video, musica):
     return p
 
 
+def proyecto_en_negro(video, musica):
+    """Formato 5: tramos en negro en la pista principal. Un clip que paso a V2 (su lugar abajo quedo en negro), un hueco donde no se
+    ve nada, otro donde sigue el sonido, y la musica, que baja con la voz de las dos lineas."""
+    p = base(video)
+    for t in (1.0, 2.0, 3.0, 4.0, 5.0):
+        p.dividir(t)
+    g = [c["grupo"] for c in p.pista("V1")["clips"]]
+    p.pasar_arriba(g[1])                         # de 1 a 2 se ve lo mismo, pero en V2
+    p.dejar_en_negro(g[2])                       # de 2 a 3, negro y callado
+    p.dejar_en_negro(g[4], "imagen")             # de 4 a 5, negro con su sonido
+    fm = p.agregar_fuente(musica, "audio", float(DUR), None, 1)
+    p.agregar_audio(fm, 0.0, 0.0, 6.0)
+    p.ducking(next(x["id"] for x in p.pistas if any(c["fuente"] == fm for c in x["clips"])), True, 12)
+    return p
+
+
 PROYECTOS = {"cortes": proyecto_cortes, "velocidad-reversa": proyecto_velocidad, "claves": proyecto_claves, "transicion": proyecto_transicion,
              # sumados antes de empezar las pistas de video de arriba (2.0), guardados con la 1.7
              "musica": proyecto_musica, "subtitulos": proyecto_subtitulos,
              # el primero del formato 4 (un video encima de otro), guardado con el motor de la 2.0
-             "dos-pistas": proyecto_dos_pistas}
+             "dos-pistas": proyecto_dos_pistas,
+             # el primero del formato 5 (tramos en negro en la pista principal), guardado con el motor de la 2.1
+             "en-negro": proyecto_en_negro}
 
 
 def viejo(p):
@@ -195,7 +213,7 @@ def huella(p, carpeta):
     h = {"duracion": round(p.duracion(), 3), "cuadros": len(codigos), "codigos": codigos}
     if p.pistas[0]["clips"] and any(c.get("transicion") for c in p.pistas[0]["clips"]):
         h["ignorar"] = [60, 110]          # el fundido encadenado mezcla los dos codigos: ahi no se lee
-    if any(x["tipo"] == "video" and x["id"] != "V1" and x["clips"] for x in p.pistas):
+    if any(c.get("capa", {}).get("params", {}).get("modo") == "recuadro" for x in p.pistas if x["id"] == "V2" for c in x["clips"]):
         # un video encima de otro: además, el número de cuadro que se lee ADENTRO del recuadro de V2 mientras se ve entero
         x0, y0, w, alto = RECUADRO["caja"]
         adentro = ex.leer_codigos(r["archivo"], lambda x, y: (x0 + x * w / 640.0, y0 + y * alto / 360.0))

@@ -1,6 +1,6 @@
 # Proyectos de referencia
 
-Proyectos `.moviola` guardados con el formato de cada momento (`version: 1`, y uno de `version: 4`). La prueba `pruebas/prueba_proyectos_referencia.py` los abre,
+Proyectos `.moviola` guardados con el formato de cada momento (`version: 1`, uno de `version: 4` y uno de `version: 5`). La prueba `pruebas/prueba_proyectos_referencia.py` los abre,
 los guarda, los vuelve a abrir y los exporta, y compara lo exportado con `huellas.json` (qué cuadro de la fuente sale en cada cuadro).
 
 - No traen medios: la prueba hace de nuevo el video (con el número de cada cuadro dibujado) y la música en una carpeta temporal.
@@ -17,3 +17,6 @@ los guarda, los vuelve a abrir y los exporta, y compara lo exportado con `huella
   la pista principal en dos clips, un clip en `V2` en un recuadro arriba a la izquierda con un fundido de salida, otro en `V3`
   con claves de opacidad y de lugar, sus dos audios enlazados y una música. Su huella trae además lo que se lee ADENTRO del
   recuadro de `V2` (`recuadro`): qué cuadro del clip de arriba se ve en cada cuadro exportado. Los siete anteriores no cambiaron.
+- `en-negro.moviola` es el primero del **formato 5** (tramos en negro en la pista principal), guardado el 25/12/2026 con el motor de
+  la 2.1: un clip que pasó a `V2` y dejó negro abajo, un hueco donde no se ve ni se oye nada, otro donde sigue el sonido, y una música
+  que baja con la voz de las dos líneas. En su huella, un cuadro negro da el número 0. Los ocho anteriores no cambiaron.

@@ -4,8 +4,15 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+### Cambiado
+
+- **La voz de un video puesto encima ahora cuenta como voz.** Donde el video de abajo no tiene sonido, los subtítulos y la edición por
+  texto transcriben el de encima, y «Silencios…» busca ahí las pausas. «Bajar la música cuando habla» también baja con esa voz.
+
 ### Corregido
 
+- **«Acortar pausas» ya no corta un video puesto encima.** Una pausa de la voz donde sonaba otro video se acortaba igual y se llevaba
+  un pedazo. Ahora esas pausas quedan como están.
 - **Un proyecto con el audio separado ya no puede quedar imposible de abrir.** Si se separaba el audio de un video, se lo corría
   apenas para emparejarlo y después se cortaba, las dos mitades del audio podían quedar pisadas por milésimas. Se guardaba sin
   quejas, y al abrirlo Moviola decía que estaba dañado. Los proyectos que quedaron así ahora se abren, arreglados.
