@@ -503,6 +503,26 @@ def capas_tiempo(b):
     return p
 
 
+def capas_transiciones(b):
+    """Una por mecanismo: un fundido, por un color, con máscara y deslizando; a pantalla completa, en un recuadro, y con claves."""
+    p = b.proyecto()
+    otra = b.fuente(p, "otra.mp4")
+    casos = (("disolver", "fundido_negro", {}), ("deslizar_izquierda", "deslizar_derecha", {}), ("circulo", "granulado", {}),
+             ("deslizar_derecha", "cortina_izquierda", {"modo": "recuadro", "tamano": 40}), ("fundido_blanco", "circulo", {"modo": "recuadro", "tamano": 40}))
+    for i, (entra, sale, capa) in enumerate(casos):
+        r = p.poner_encima(otra, (0.5, 0.8, 2.6, 4.4, 6.2)[i])         # el segundo se pisa con el primero: va a V3
+        p.recortar_borde(r["grupo"], "fin", p.clip(r["clip"])[1]["inicio"] + 1.5)
+        if capa:
+            p.capa_cambiar(r["clip"], capa)
+        p.poner_transicion(r["grupo"], entra, 0.5)
+        p.poner_transicion(r["grupo"], sale, 0.4, "out")
+    c = p.clip(r["clip"])[1]                                  # la última, además, con la opacidad y el tamaño animados
+    for t, op, tam in ((c["inicio"], 0.4, 20), (c["inicio"] + 1.0, 1.0, 60)):
+        p.clave_poner(c["id"], CAPA, "opacidad", t, op)
+        p.clave_poner(c["id"], CAPA, "tamano", t, tam)
+    return p
+
+
 def capas_vertical(b):
     return capas_recuadro(b), {"formato": "vertical", "encuadre": "barras"}
 
@@ -547,7 +567,7 @@ CASOS = {
     "capas-sobrante": capas_sobrante, "capas-principal-vacia": capas_principal_vacia, "capas-pantalla-verde": capas_pantalla_verde,
     "capas-tiempo": capas_tiempo, "capas-vertical": capas_vertical, "capas-a-60": capas_a_60, "capas-gif": capas_gif,
     "capas-vista-previa": capas_vista_previa, "capas-solo-audio": capas_solo_audio, "capas-subtitulos": capas_subtitulos,
-    "capas-archivo-dos-pistas": _archivo("dos-pistas"),
+    "capas-archivo-dos-pistas": _archivo("dos-pistas"), "capas-transiciones": capas_transiciones,
 }
 # los que tienen video en las pistas de arriba (o lo dejan ver): no existían en la 1.7
 CON_CAPAS = tuple(n for n in CASOS if n.startswith("capas-"))

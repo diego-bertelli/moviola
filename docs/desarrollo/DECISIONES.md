@@ -866,7 +866,7 @@ Cómo quedó hecho el motor (modelo, exportador y API; la página va aparte), y 
   un cuadro suyo: sus cuadros no tienen por qué coincidir con los de abajo, y si cada mitad se llevara a un cuadro propio
   quedarían separadas o pisadas. Costo conocido: un pedazo de un clip de arriba puede empezar hasta un cuadro de su
   archivo antes de lo exacto (menos de 42 ms a 24 por segundo). No se nota; el sonido sí es exacto.
-- **Entre dos clips de arriba no hay transiciones**: el modelo las rechaza y la interfaz no las ofrece
+- **Entre dos clips de arriba no hay transiciones** (en la 2.0; desde la 2.1 sí, ver más abajo): el modelo las rechaza y la interfaz no las ofrece
   (`transicion_maxima` da 0). Un clip de arriba tiene fundidos, que van hacia TRANSPARENTE (dejan ver lo de abajo): es la
   disolvencia entre pistas de cualquier editor. El color del fundido («a blanco») no cuenta en un clip de arriba.
 - **Cambio de comportamiento**: cambiar la velocidad o repetir un clip SUELTO (también la música) ya no corre el resto de
@@ -995,7 +995,7 @@ Lo que decidió Diego (las cuatro preguntas del diseño):
 4. Al bajar un clip a la principal: **sobre negro, ocupa el negro y no corre nada; sobre un clip, entra en el corte más
    cercano y corre lo que sigue.**
 
-Cómo quedó hecho el motor (la página y las transiciones van aparte), y por qué:
+Cómo quedó hecho el motor (la página y las transiciones van más abajo), y por qué:
 
 - **Un hueco es la FALTA de un clip en `V1`, no un «clip negro».** Un clip negro necesitaría un archivo que no existe, y habría
   que enseñárselo a todo lo que lee archivos (miniaturas, onda, reproducción, archivos perdidos). El modelo y el exportador ya
@@ -1050,10 +1050,40 @@ Cómo quedó hecho el motor (la página y las transiciones van aparte), y por qu
 - **La página repite dos cuentas del motor**: qué es un hueco (`huecosDePrincipal`, con el mismo `HUECO_MINIMO`) y en qué negro cae un
   clip que se arrastra (`negroPara`, la de `Proyecto._negro_para`). Si cambia una, cambia la otra.
 
+### Las transiciones entre pistas
+
+- **Van adentro del clip de arriba, contra lo que se vea debajo.** Una al entrar (`transicion`, el campo de siempre) y otra al salir
+  (`transicion_salida`, que existe solo en el clip que la tiene). No usan imagen de más, así que no hay «material sobrante» que contar:
+  el tope es el largo del clip, y 3 s. En la principal sigue habiendo una sola, la de entrada del clip que sigue.
+- **Se hacen con la transparencia del clip, sin copiar lo de abajo.** El primer intento fue el `xfade` de siempre entre lo de abajo y lo
+  de abajo con el clip puesto: hay que partir la imagen en dos, y FFmpeg guarda en memoria los cuadros de una rama hasta que llega la
+  otra. Con diez clips en 1080p pasaba de 5 GB. Con transparencia, esos diez clips piden entre 0 y 280 MB más que sin transiciones (que son 850 MB), y no hay nada que
+  arrastrar de una punta a la otra de la película.
+- **Cada una es la misma de la pista principal**, medida cuadro por cuadro en el archivo que sale (`prueba_transiciones_encima`):
+  - disolvencia, un fundido de la transparencia;
+  - granulado, cortina y círculo, el mismo `xfade`, hecho entre negro y blanco: esa imagen gris es la transparencia del clip. El blanco se
+    escribe con `geq` (255): pedido por su nombre sale en 235, y el clip quedaba un 8 % transparente todo el tiempo;
+  - por negro y por blanco, dos pasos: el color tapa lo de abajo y después aparece el clip. Las proporciones (0,7 y 0,18 de la duración)
+    salen de seguir la curva de `fadeblack` y `fadewhite`. Se acercan sin ser idénticas: ningún punto se aparta más de 40 de 255;
+  - deslizar, a pantalla completa, es mover el clip (la `x` del `overlay`); en un recuadro se corre adentro de su recuadro. No empuja lo de
+    abajo, que es lo que decidió Diego.
+- **Se multiplican con lo que el clip ya tenía**: la opacidad, fija o con claves, y el fondo verde quitado.
+- **Reemplazan al fundido de la imagen de ese lado**, como en la principal. El del sonido queda aparte, y se cambia con el mismo control.
+- **El sonido las acompaña con fundidos comunes**: el del clip, y el del clip de abajo si termina (o empieza) en ese rato. Son los de
+  siempre, a la vista y editables: no hay un tipo de fundido nuevo. Uno puesto a mano no se toca; al quitar la transición se van los que
+  puso ella (se reconocen por el largo).
+- **El tiempo que se ofrece es lo que se pisan los dos videos**, si el de abajo termina o empieza ahí; si sigue, 1 s.
+- **Al cortar el clip, la de entrada queda en la primera mitad y la de salida en la segunda.** Repetirlo, igual: entra una vez y sale una
+  vez. Si se acorta y no entran las dos, primero cede la de salida. Al bajarlo a la principal se van y se avisa (`perdio_transicion`).
+- **Formato versión 5** si algún clip de arriba tiene una: la 2.0 diría que el proyecto está dañado.
+- **El visor las muestra** con lo que ya sabe hacer la página (transparencia, recorte, una máscara redonda, correr la imagen): no pide nada
+  al motor. Granulado se ve ahí como un fundido.
+
 ### Una entrada de FFmpeg por lugar de la línea (`_entrada`, motor/exportar.py)
 
 - **El mismo pedazo de un archivo en dos lugares se lee dos veces.** Desde la 1.1 los dos compartían la lectura. FFmpeg decodificaba para el
-  primero y, como el segundo todavía no lo necesitaba, le guardaba los cuadros: 3 MB cada uno en 1080p. Se encontró midiendo: tres clips de 8 s, iguales, puestos encima, pedían 2,8 GB; ahora, 0,5. Repetir un clip de 8 s: de 1 GB a 0,36.
+  primero y, como el segundo todavía no lo necesitaba, le guardaba los cuadros: 3 MB cada uno en 1080p. Se encontró midiendo las
+  transiciones: tres clips de 8 s, iguales, puestos encima, pedían 2,8 GB; ahora, 0,5. Repetir un clip de 8 s: de 1 GB a 0,36.
 - **Solo comparten la lectura las piezas que van a la vez**: un video y su audio enlazado. Por eso la clave lleva el segundo de la línea donde
   empieza.
 - **Lo exportado no cambia**: cuadros y sonido idénticos, comparados por su huella antes y después. Costo: un decodificador más por

@@ -1,0 +1,179 @@
+{
+ "version": 5,
+ "fuentes": {
+  "s1": {
+   "inicio": 0.0,
+   "id": "s1",
+   "ruta": "medios/fuente.mp4",
+   "tipo": "video",
+   "duracion": 6.0,
+   "pistas_audio": 1,
+   "ruta_relativa": "medios/fuente.mp4"
+  }
+ },
+ "pistas": [
+  {
+   "id": "V1",
+   "tipo": "video",
+   "nombre": "Video",
+   "silenciada": false,
+   "clips": [
+    {
+     "id": "c1",
+     "fuente": "s1",
+     "desde": 0.0,
+     "hasta": 6.0,
+     "inicio": 0.0,
+     "grupo": "g1",
+     "volumen": 1.0,
+     "fade_in": 0.0,
+     "fade_out": 0.0,
+     "curva_in": "tri",
+     "curva_out": "tri",
+     "color_fundido": "negro",
+     "efectos": [],
+     "transicion": null,
+     "velocidad": 1.0,
+     "mantener_tono": true,
+     "interpolar": false,
+     "reversa": false
+    }
+   ]
+  },
+  {
+   "id": "A1",
+   "tipo": "audio",
+   "nombre": "Audio",
+   "silenciada": false,
+   "clips": [
+    {
+     "id": "c2",
+     "fuente": "s1",
+     "desde": 0.0,
+     "hasta": 6.0,
+     "inicio": 0.0,
+     "grupo": "g1",
+     "volumen": 1.0,
+     "fade_in": 0.0,
+     "fade_out": 0.0,
+     "curva_in": "tri",
+     "curva_out": "tri",
+     "color_fundido": "negro",
+     "efectos": [],
+     "transicion": null,
+     "velocidad": 1.0,
+     "mantener_tono": true,
+     "interpolar": false,
+     "reversa": false,
+     "pista_audio": 0
+    }
+   ]
+  },
+  {
+   "id": "V2",
+   "tipo": "video",
+   "nombre": "Video 2",
+   "silenciada": false,
+   "clips": [
+    {
+     "id": "c3",
+     "fuente": "s1",
+     "desde": 0.0,
+     "hasta": 3.5,
+     "inicio": 0.0,
+     "grupo": "g2",
+     "volumen": 1.0,
+     "fade_in": 0.0,
+     "fade_out": 0.0,
+     "curva_in": "tri",
+     "curva_out": "tri",
+     "color_fundido": "negro",
+     "efectos": [],
+     "transicion": {
+      "tipo": "circulo",
+      "duracion": 1.0
+     },
+     "velocidad": 1.0,
+     "mantener_tono": true,
+     "interpolar": false,
+     "reversa": false,
+     "capa": {
+      "params": {
+       "modo": "recuadro",
+       "posicion": "arriba_izquierda",
+       "x": 50.0,
+       "y": 50.0,
+       "tamano": 40,
+       "opacidad": 1.0,
+       "margen": 0
+      }
+     },
+     "transicion_salida": {
+      "tipo": "fundido_negro",
+      "duracion": 0.5
+     }
+    }
+   ]
+  },
+  {
+   "id": "A2",
+   "tipo": "audio",
+   "nombre": "Audio 2",
+   "silenciada": false,
+   "clips": [
+    {
+     "id": "c4",
+     "fuente": "s1",
+     "desde": 0.0,
+     "hasta": 3.5,
+     "inicio": 0.0,
+     "grupo": "g2",
+     "volumen": 1.0,
+     "fade_in": 1.0,
+     "fade_out": 0.5,
+     "curva_in": "tri",
+     "curva_out": "tri",
+     "color_fundido": "negro",
+     "efectos": [],
+     "transicion": null,
+     "velocidad": 1.0,
+     "mantener_tono": true,
+     "interpolar": false,
+     "reversa": false,
+     "pista_audio": 0
+    }
+   ]
+  }
+ ],
+ "duracion": 6.0,
+ "salida": {
+  "formato": "original"
+ },
+ "n": {
+  "clip": 4,
+  "grupo": 2,
+  "fuente": 1,
+  "efecto": 0,
+  "sub": 0,
+  "pal": 0,
+  "objeto": 0
+ },
+ "subtitulos": {
+  "frases": [],
+  "estilo": {
+   "fuente": "segoeuib",
+   "tamano": 6.0,
+   "color": "blanco",
+   "contorno": true,
+   "caja": false,
+   "mayusculas": false,
+   "posicion": "abajo",
+   "margen": 8.0,
+   "karaoke": false,
+   "resaltado": "amarillo"
+  },
+  "huella": "",
+  "palabras": []
+ },
+ "objetos": {}
+}

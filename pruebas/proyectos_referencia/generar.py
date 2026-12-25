@@ -173,13 +173,27 @@ def proyecto_en_negro(video, musica):
     return p
 
 
+def proyecto_entre_pistas(video, musica):
+    """Formato 5, sin huecos: un video de encima, en el recuadro de RECUADRO, que entra con una transicion (de 0 a 1) y sale con otra (de 3
+    a 3,5). Entre las dos se ve entero, y ahi se lee su numero de cuadro."""
+    p = base(video)
+    a = p.poner_encima(next(iter(p.fuentes)), 0.0)
+    p.recortar_borde(a["grupo"], "fin", 3.5)
+    p.capa_cambiar(a["clip"], {"modo": "recuadro", "posicion": "arriba_izquierda", "tamano": 40, "margen": 0})
+    p.poner_transicion(a["grupo"], "circulo", 1.0)
+    p.poner_transicion(a["grupo"], "fundido_negro", 0.5, "out")
+    return p
+
+
 PROYECTOS = {"cortes": proyecto_cortes, "velocidad-reversa": proyecto_velocidad, "claves": proyecto_claves, "transicion": proyecto_transicion,
              # sumados antes de empezar las pistas de video de arriba (2.0), guardados con la 1.7
              "musica": proyecto_musica, "subtitulos": proyecto_subtitulos,
              # el primero del formato 4 (un video encima de otro), guardado con el motor de la 2.0
              "dos-pistas": proyecto_dos_pistas,
              # el primero del formato 5 (tramos en negro en la pista principal), guardado con el motor de la 2.1
-             "en-negro": proyecto_en_negro}
+             "en-negro": proyecto_en_negro,
+             # y el primero con transiciones en un video de encima, que tambien es del formato 5
+             "entre-pistas": proyecto_entre_pistas}
 
 
 def viejo(p):

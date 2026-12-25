@@ -13,6 +13,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 - **Pasar un clip de una línea a otra.** Un clip de la pista principal se lleva a «Video 2» o «Video 3» arrastrándolo, o con «Pasar
   encima»: va con su sonido y su lugar queda en negro. Y al revés, «Bajar a la principal»: entra en el negro, o en el corte más
   cercano. En el teléfono, con los botones.
+- **Transiciones entre pistas.** Un video puesto encima puede entrar y salir con una transición contra lo que se ve debajo: disolvencia,
+  fundido por negro o por blanco, granulado, deslizar, cortina o círculo. El sonido las acompaña, y en el visor se ven mientras pasa el
+  cursor. Un proyecto que tiene una también se guarda como versión 5.
 
 ### Cambiado
 

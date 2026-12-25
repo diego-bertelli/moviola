@@ -380,8 +380,13 @@ la cosa que se mueve en el video de abajo. Moviola la sigue y mueve el recuadro 
 en la lista y tocá **Pegar**. Quedan claves de lugar, que podés retocar una por una.
 
 **Moverlo y cortarlo.** Es un clip suelto, como la música: arrastralo para cambiarlo de momento, o tirá de sus bordes para acortarlo
-o alargarlo, y nada de eso corre lo demás. Cambiarle la velocidad tampoco. **Borrar** lo saca sin dejar hueco que cerrar. Entre dos
-clips de arriba no hay transiciones: se usan los fundidos.
+o alargarlo, y nada de eso corre lo demás. Cambiarle la velocidad tampoco. **Borrar** lo saca sin dejar hueco que cerrar.
+
+**Que entre o salga con una transición.** Elegí el clip de arriba y, en la pestaña **Efectos**, en *Transiciones*, elegí una **Al
+entrar**, una **Al salir**, o las dos: disolvencia, fundido por negro o por blanco, granulado, deslizar, cortina o círculo. Va contra lo
+que se vea debajo en ese momento. Si el video de abajo termina mientras entra el de arriba, Moviola ofrece justo lo que se pisan. El
+sonido las acompaña solo. Pixelar y acercarse son solo de la pista principal, y si bajás el clip a la principal las transiciones se
+van: ahí van entre dos clips pegados ([capítulo 16](#16-transiciones-velocidad-y-cámara-lenta)).
 
 **Un tercero.** Si ponés otro video encima donde ya hay uno, va a **Video 3**, que tapa a **Video 2**. Con **▲ Subir de pista** y
 **▼ Bajar de pista** (pestaña **Clip**), o arrastrando el clip de un carril al otro, elegís cuál queda adelante. Son tres pistas de
@@ -688,6 +693,7 @@ Al exportar, **Normalizar el volumen** deja el video al nivel que usan las redes
 **Transición:** elegí el clip que viene **después** de un corte; en la pestaña **Efectos**, en *Transición*, elegí el tipo
 (disolvencia, fundido por negro o por blanco, deslizar, cortina, círculo que se abre, pixelar, acercarse…) y la duración. La
 transición se arma con un poquito de imagen que sobra a cada lado del corte, así que **no cambia lo que dura el video**.
+Un video puesto encima de otro tiene dos, al entrar y al salir ([capítulo 6](#poner-un-video-encima-de-otro)).
 
 **Velocidad** (pestaña **Clip**): de ¼× (cuatro veces más lento) a 4× (cuatro veces más rápido).
 

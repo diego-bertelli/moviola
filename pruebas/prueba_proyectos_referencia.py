@@ -85,7 +85,7 @@ def main():
             huellas = json.load(f)
         nombres = sorted(n[:-len(".moviola")] for n in os.listdir(CARPETA) if n.endswith(".moviola"))
         ok(nombres == sorted(huellas), "cada proyecto de referencia tiene su huella (y al revés)", str(nombres))
-        ok(len(nombres) >= 9, "hay al menos nueve (cortes, velocidad y reversa, claves, transición, formato viejo, música, subtítulos, dos pistas, en negro)", str(len(nombres)))
+        ok(len(nombres) >= 10, "hay al menos diez (cortes, velocidad y reversa, claves, transición, formato viejo, música, subtítulos, dos pistas, en negro, entre pistas)", str(len(nombres)))
 
         for nombre in nombres:
             print("=== %s ===" % nombre, flush=True)
@@ -170,6 +170,14 @@ def main():
                 a1 = [(c["inicio"], p.fin(c)) for c in p.pista("A1")["clips"]]
                 ok((1.0, 2.0) not in a1 and (2.0, 3.0) not in a1 and (4.0, 5.0) in a1 and [(c["inicio"], p.fin(c)) for x in p.pistas_de_voz() for c in x["clips"]] == [(1.0, 2.0)],
                    "el sonido del que pasó arriba fue a otra pista, el del primer hueco se fue y el del segundo sigue", str(a1))
+            if nombre == "entre-pistas":
+                rec = h["recuadro"]
+                x0, y0, w, alto = rec["caja"]
+                adentro = ex.leer_codigos(r["archivo"], lambda x, y: (x0 + x * w / 640.0, y0 + y * alto / 360.0))[rec["desde"]:rec["hasta"]]
+                ok(adentro == rec["codigos"] == list(range(30, 90)), "entre las dos transiciones se ve entero, cuadro por cuadro, como dice la huella", str(adentro[:5]))
+                c = p.pista("V2")["clips"][0]
+                ok(datos["version"] == 5 and not p.huecos() and c["transicion"] == {"tipo": "circulo", "duracion": 1.0} and c["transicion_salida"] == {"tipo": "fundido_negro", "duracion": 0.5},
+                   "es del formato 5 por sus transiciones, la de entrada y la de salida", "%s %s %s" % (datos["version"], c.get("transicion"), c.get("transicion_salida")))
             if nombre == "cortes-formato-viejo":
                 ok(all("velocidad" not in c for pista in datos["pistas"] for c in pista["clips"]), "(el archivo de verdad no trae los campos nuevos)")
     finally:

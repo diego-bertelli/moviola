@@ -217,6 +217,8 @@ Para aislarse usan dos variables de entorno: `EDITOR_AJUSTES` (otro archivo de a
 | `prueba_negro.py` | montar entre pistas, en el modelo: dejar en negro (todo o solo la imagen), cerrar el hueco, los bordes y los clips al lado del negro, pasar un clip arriba y bajarlo, la voz de los videos de encima, y 400 secuencias al azar |
 | `prueba_negro_exportar.py` | lo mismo, **exportado y medido cuadro por cuadro**: los tramos negros y su silencio, videos de 25 y 30 mezclados, un clip que cambia de línea sin que cambie la película, la música que baja con la voz de encima, lo que se transcribe, los silencios, la vista previa y los medidores |
 | `prueba_negro_app.py` | lo mismo **en la ventana**: «En negro», el tramo que se dibuja y se elige, el cursor adentro, reproducir atravesándolo (el reloj, el video que retoma en su cuadro, arrancar, pausar y saltar ahí), el sonido que sigue solo, arrastrar entre líneas, los bordes, los botones, los avisos, y editar mientras se reproduce |
+| `prueba_transiciones_encima.py` | las transiciones de un video de encima: el modelo (topes, fundidos, cortar, repetir, acortar, bajar, el sonido, el formato) y lo exportado, **comparado cuadro por cuadro con la misma transición en la pista principal**; en un recuadro, con opacidad, con claves y con el fondo quitado |
+| `prueba_transiciones_encima_app.py` | lo mismo en la **ventana**: el panel con las dos, las marcas del clip, cómo se ve cada una en el visor (con el cursor y reproduciendo) y el aviso al bajar el clip |
 | `prueba_ritmo.py` | buscar el ritmo de una música (`motor/ritmo.py`) con temas de pulso conocido (`musica_de_prueba.py`): acierto, corrimiento, tempo que cambia, lo que no tiene pulso; las marcas en el proyecto (poner, deshacer, «Doble», «Mitad», a mano, guardar, abrir un archivo con marcas rotas) y por la API, con FFmpeg de verdad |
 | `prueba_ritmo_app.py` | el ritmo en la **ventana real**: el panel, «Buscar el ritmo», las marcas dibujadas y raleadas con el zoom, el imán y el cursor pegándose a ellas, la tecla M y un audio sin pulso |
 | `prueba_animacion.py` | el efecto «Animación encima» sin ventana (Pillow hace de página): qué se dibuja para cada tamaño, recibir los cuadros y todo lo que se rechaza, las series guardadas y su limpieza, el proyecto (formato 3), **lo exportado medido cuadro por cuadro** (repetir, una sola vez, un tramo, otros cuadros por segundo, salteando cuadros, claves, transición, vista previa, GIF), la API y la biblioteca que va adentro (SHA-256 y licencia) |
@@ -596,7 +598,9 @@ Cuatro efectos nuevos en *Efectos de video* (se ven **al exportar**, la vista pr
   los cuadros fuera de la transición siguen exactos. La duración máxima sale de ese material sobrante (hasta 3 s).
 - Una transición entre dos mitades de la **misma toma continua** no se nota (las dos muestran el mismo instante): sirve cuando se borró algo en el medio o cuando son tomas distintas.
 - Reemplaza a los fundidos de sus bordes. Si después un corte o un borrado la deja sin clip pegado, o sin material, el motor la saca sola, dentro del mismo paso de deshacer.
-- Se ve al exportar (la vista previa todavía no la muestra).
+- Se ve en la vista previa (P) y al exportar; en el visor, no.
+- Un **video de encima** tiene dos, al entrar y al salir, contra lo que se ve debajo. Es otro camino (`_terminar_capa` en `motor/exportar.py`): se hacen con la transparencia del clip. En el visor sí se ven
+  (`transicionDeCapa` en `web/capas.js`). El porqué está en `desarrollo/DECISIONES.md`.
 
 ### Cortar silencios y medir el volumen (`motor/silencios.py`, `web/silencios.js`)
 
