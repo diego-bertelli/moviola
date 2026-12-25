@@ -28,6 +28,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   quejas, y al abrirlo Moviola decía que estaba dañado. Los proyectos que quedaron así ahora se abren, arreglados.
 - **«Bajar la música cuando habla» ya no deja la película sin música al final.** Si el sonido del video terminaba antes que la
   imagen (la película cierra con una foto o con un video sin sonido), la música se cortaba ahí al exportar. Pasaba desde la 1.1.
+- **Repetir un clip ya no llena la memoria al exportar.** Con el mismo pedazo de un video en dos lugares de la película, FFmpeg lo
+  leía una vez y guardaba todos sus cuadros hasta que le tocaba al segundo: 90 MB por cada segundo de video en 1080p. Un clip de
+  un minuto repetido pedía más de 5 GB. Ahora cada lugar lee su pedazo. Lo exportado es idéntico. Pasaba desde la 1.1.
 
 ### Seguridad
 

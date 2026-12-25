@@ -1049,3 +1049,13 @@ Cómo quedó hecho el motor (la página y las transiciones van aparte), y por qu
   Con el dedo no se cambia de línea arrastrando (como en la 2.0): están los botones.
 - **La página repite dos cuentas del motor**: qué es un hueco (`huecosDePrincipal`, con el mismo `HUECO_MINIMO`) y en qué negro cae un
   clip que se arrastra (`negroPara`, la de `Proyecto._negro_para`). Si cambia una, cambia la otra.
+
+### Una entrada de FFmpeg por lugar de la línea (`_entrada`, motor/exportar.py)
+
+- **El mismo pedazo de un archivo en dos lugares se lee dos veces.** Desde la 1.1 los dos compartían la lectura. FFmpeg decodificaba para el
+  primero y, como el segundo todavía no lo necesitaba, le guardaba los cuadros: 3 MB cada uno en 1080p. Se encontró midiendo: tres clips de 8 s, iguales, puestos encima, pedían 2,8 GB; ahora, 0,5. Repetir un clip de 8 s: de 1 GB a 0,36.
+- **Solo comparten la lectura las piezas que van a la vez**: un video y su audio enlazado. Por eso la clave lleva el segundo de la línea donde
+  empieza.
+- **Lo exportado no cambia**: cuadros y sonido idénticos, comparados por su huella antes y después. Costo: un decodificador más por
+  repetición (unos 45 MB). Cambió la firma de dos casos de `grafos_referencia`: `tiempo`, que era de la 1.7 (anotado en `casos.REHECHOS`),
+  y `capas-archivo-dos-pistas`.

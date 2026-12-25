@@ -10,8 +10,8 @@ Red de seguridad para agregarle al exportador las pistas de video de arriba (2.0
 exportándose exactamente como en la 1.7. Para cada caso de pruebas/grafos_referencia/casos.py (cortes, velocidad, transiciones,
 claves, casi todos los efectos, música, dos archivos, cada formato de salida, la vista previa, los proyectos guardados…) se arma
 el plan de exportación SIN correr FFmpeg y se compara su firma (tamaño, cuadros por segundo, duración, entradas y grafo de
-filtros) con la guardada en grafos.json, línea por línea. Las 35 firmas de la 1.7 tienen además un candado (HUELLA_DE_LA_1_7):
-si alguien las vuelve a guardar, la prueba lo dice.
+filtros) con la guardada en grafos.json, línea por línea. Las firmas de la 1.7 tienen además un candado (HUELLA_DE_LA_1_7): si
+alguien las vuelve a guardar, la prueba lo dice. Eran 35; una se rehízo a propósito (casos.REHECHOS).
 
 Los casos con un video encima de otro (casos.CON_CAPAS) no existían en la 1.7: su firma se guardó con el exportador de la 2.0,
 después de medir lo que hace cada mecanismo en el archivo exportado (pruebas/prueba_pistas_exportar.py).
@@ -36,8 +36,8 @@ os.environ.setdefault("EDITOR_SIN_GPU", "1")
 import casos  # noqa: E402
 from motor import capacidades, efectos, proxy  # noqa: E402
 
-# la huella de las 35 firmas que dio el exportador de la 1.7 (el árbol del traspaso 12), tal como quedaron guardadas el 23/12/2026
-HUELLA_DE_LA_1_7 = "e8a4d51b26a9f414756b81f1c10b1dd2f72ad1a2fb4c485c4c9aff7d97f232da"
+# la huella de las 34 firmas que siguen siendo las que dio el exportador de la 1.7 (el árbol del traspaso 12), guardadas el 23/12/2026
+HUELLA_DE_LA_1_7 = "006f85cf2b87508c251c1ceb64f13c88081bd3f800dfcfb478b2f98c6bcf36cf"
 fallos = []
 
 
@@ -66,9 +66,9 @@ def main():
     sondear, tiene_filtro = proxy.sondear, capacidades.tiene_filtro
     ok(sorted(guardados) == sorted(casos.CASOS), "cada caso tiene su firma guardada (y al revés)",
        "faltan %s; sobran %s" % (sorted(set(casos.CASOS) - set(guardados)), sorted(set(guardados) - set(casos.CASOS))))
-    de_una_pista = {n: guardados[n] for n in guardados if n not in casos.CON_CAPAS}
+    de_una_pista = {n: guardados[n] for n in guardados if n not in casos.CON_CAPAS and n not in casos.REHECHOS}
     huella = hashlib.sha256(json.dumps(de_una_pista, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
-    ok(len(de_una_pista) == 35 and huella == HUELLA_DE_LA_1_7, "las 35 firmas de una sola pista son las que dio la 1.7: nadie las volvió a guardar",
+    ok(len(de_una_pista) == 34 and huella == HUELLA_DE_LA_1_7, "34 firmas de una sola pista son las que dio la 1.7: nadie las volvió a guardar",
        "%d firmas, huella %s" % (len(de_una_pista), huella))
     ok(len(casos.CON_CAPAS) >= 15 and all(n in guardados for n in casos.CON_CAPAS), "y hay por lo menos 15 casos con un video encima de otro", str(len(casos.CON_CAPAS)))
     iguales = 0
@@ -87,7 +87,7 @@ def main():
                 continue
             if hoy == guardados[nombre]:
                 iguales += 1
-            ok(hoy == guardados[nombre], "%s: el exportador pide lo mismo que %s" % (nombre, "cuando se guardó" if nombre in casos.CON_CAPAS else "en la 1.7"),
+            ok(hoy == guardados[nombre], "%s: el exportador pide lo mismo que %s" % (nombre, "cuando se guardó" if nombre in casos.CON_CAPAS or nombre in casos.REHECHOS else "en la 1.7"),
                "" if hoy == guardados[nombre] else diferencia(guardados[nombre], hoy))
 
         # qué parte del catálogo recorren los casos: cada efecto y cada transición, salvo los que no se pueden firmar

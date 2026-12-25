@@ -267,6 +267,13 @@ def main():
     crp = ex.leer_codigos(arch)
     esp = ex.esperados(p, tiempos)
     ok(len(crp) == len(esp) == 420 and crp == esp and crp[60:150] == list(range(60, 90)) * 3, "repetir x3: el tramo de 1 s se ve tres veces seguidas y los cuadros siguen exactos", f"{len(crp)} cuadros")
+    # cada lugar de la linea lee su pedazo por su cuenta: compartiendo la lectura, FFmpeg guardaba en memoria todo el clip repetido
+    from motor import exportar as motor_exportar
+    p, fid, tiempos = ex.armar(src)
+    p.repetir_grupo(p.pista("V1")["clips"][0]["grupo"], 3)
+    plan = motor_exportar._Plan(p, "original", "recortar", (0.5, 0.5), None, True, True)
+    grafo = plan.grafo()
+    ok(len(plan.entradas) == 3 and all(grafo.count("[%d:%s" % (k, x)) == 1 for k in range(3) for x in ("0]", "a:0]")), "y cada repeticion lee el archivo por su cuenta, con su sonido", f"{len(plan.entradas)} entradas")
     # tres clips con velocidades distintas: ni el video ni el audio se corren
     p, fid, tiempos = ex.armar(src)
     p.dividir(4.0)

@@ -551,6 +551,8 @@ CASOS = {
 }
 # los que tienen video en las pistas de arriba (o lo dejan ver): no existían en la 1.7
 CON_CAPAS = tuple(n for n in CASOS if n.startswith("capas-"))
+# los de una sola pista que se volvieron a guardar a propósito después de la 1.7, y por qué. Lo que se ve y se oye no cambió
+REHECHOS = {"tiempo": "2.1: cada repetición de un clip lee el archivo por su cuenta (antes FFmpeg guardaba el clip entero en memoria)"}
 # los que dependen de una letra instalada en la computadora: si no está, ese caso no se puede armar ahí
 CON_LETRA = ("titulo", "subtitulos-quemados", "capas-subtitulos")
 # los efectos que no están en ningún caso: preparan antes un archivo cuyo nombre depende de la ruta (los de IA), o necesitan cuadros

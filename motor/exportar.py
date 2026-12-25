@@ -343,10 +343,13 @@ class _Plan:
             self.fuentes[fid] = {"ruta": f["ruta"], "info": info, "off": desfase_de_fuente(f, info)}
         return self.fuentes[fid]
 
-    def _entrada(self, ruta, a, b):
-        """(indice de entrada, x). a y b son tiempos de ffmpeg; x es donde se hace el -ss."""
+    def _entrada(self, ruta, a, b, inicio):
+        """(indice de entrada, x). a y b son tiempos de ffmpeg; x es donde se hace el -ss. `inicio` es dónde va en la línea de tiempo: solo
+        comparten una entrada las piezas que suenan y se ven a la vez (el video y su audio). Con el mismo pedazo en dos lugares, FFmpeg
+        lo leería para el primero y guardaría en memoria todos sus cuadros hasta que le tocara al segundo: unos 90 MB por segundo de
+        video en 1080p. Repetir un clip de un minuto pedía más de 5 GB."""
         x = max(0.0, a - 0.5)
-        clave = (ruta, round(x, 6), round(b, 6))
+        clave = (ruta, round(x, 6), round(b, 6), round(inicio, 3))
         if clave not in self._clave:
             self._clave[clave] = len(self.entradas)
             self.entradas.append({"ruta": ruta, "ss": x, "t": (b - x) + 0.1})
@@ -826,11 +829,11 @@ class _Plan:
                 antes_hechos = True
                 preparado = True
         if caras_prep or img_prep:
-            k, x = self._entrada(os.path.join(self.trabajo, (caras_prep or img_prep)["salida"]), a - x0, b - x0)
+            k, x = self._entrada(os.path.join(self.trabajo, (caras_prep or img_prep)["salida"]), a - x0, b - x0, c["inicio"])
             a, b = a - x0, b - x0
             base = []
         else:
-            k, x = self._entrada(f["ruta"], a, b)
+            k, x = self._entrada(f["ruta"], a, b, c["inicio"])
         cad = ["trim=start=%.6f:end=%.6f" % (a - x - 0.0005, b - x - 0.0005), "setpts=PTS-STARTPTS"]
         if abs(vel - 1.0) > 1e-9:
             cad.append("setpts=PTS/%.6f" % vel)
@@ -1205,11 +1208,11 @@ class _Plan:
                 prep["salida"] = "voz-%s.wav" % huella
                 if not any(q.get("salida") == prep["salida"] for q in self.preparaciones):
                     self.preparaciones.append(prep)
-            k, _ = self._entrada(os.path.join(self.trabajo, prep["salida"]), 0.0, t)
+            k, _ = self._entrada(os.path.join(self.trabajo, prep["salida"]), 0.0, t, c["inicio"])
             a_rel, b_rel = a - x0, b - x0
             pista_entrada = 0
         else:
-            k, x = self._entrada(f["ruta"], a, b)
+            k, x = self._entrada(f["ruta"], a, b, c["inicio"])
             a_rel, b_rel = a - x, b - x
         largo = (c["hasta"] - c["desde"]) / vel + ext_ini + ext_fin
         cad = ["atrim=start=%.6f:end=%.6f" % (a_rel, b_rel), "asetpts=PTS-STARTPTS",

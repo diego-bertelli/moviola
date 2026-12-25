@@ -11,9 +11,10 @@ para quince proyectos con **un video encima de otro**.
   de `pruebas/proyectos_referencia/`.
 - De cada uno saca su **firma**: tamaño, cuadros por segundo, duración, las entradas (qué tramo de qué archivo) y el grafo de
   filtros de FFmpeg, línea por línea. **No corre FFmpeg**: arma el plan (`motor.exportar._Plan`) y lee lo que quedó.
-- `grafos.json` tiene las firmas que dio el exportador de la **1.7** (el árbol del traspaso 12), el 23/12/2026.
+- `grafos.json` tiene las firmas que dio el exportador de la **1.7** (el árbol del traspaso 12), el 23/12/2026. Una se rehízo en la
+  2.1 a propósito (`tiempo`, en `casos.REHECHOS`: el motivo está ahí); las otras 34 siguen siendo aquellas.
 - `pruebas/prueba_grafos_referencia.py` las compara con las de hoy. Tarda menos de un segundo. Además guarda la huella
-  (SHA-256) de esas 35 firmas: si alguien las vuelve a guardar, la prueba falla aunque coincidan con lo de hoy.
+  (SHA-256) de esas 34 firmas: si alguien las vuelve a guardar, la prueba falla aunque coincidan con lo de hoy.
 - Los 15 casos `capas-…` (`casos.CON_CAPAS`) tienen video en las pistas de arriba (el último es el proyecto guardado
   `dos-pistas`, abierto como lo abre el programa): a pantalla completa y en recuadro, con
   opacidad, fundidos y claves de lugar, tamaño y opacidad, islas de varios pedazos, lo de arriba después del final de la
@@ -53,6 +54,7 @@ ninguna letra que sirva, esos dos casos se saltean.
 
    Si es uno de los 35 de una sola pista, además hay que cambiar a propósito la huella que guarda la prueba
    (`HUELLA_DE_LA_1_7`): son dos pasos para que no pase por descuido.
+   También se anota en `casos.REHECHOS`, con el motivo.
 3. Un caso nuevo se agrega en `casos.py` y se guarda corriendo `generar.py` sin opciones: guarda los que faltan y no toca los
    que están.
 
