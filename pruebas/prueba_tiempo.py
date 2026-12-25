@@ -325,6 +325,18 @@ def main():
     ok(abs(libre_con - libre_sin) / libre_sin < 0.1, "y cuando la voz calla, la musica vuelve a su nivel", f"{libre_sin:.3f} -> {libre_con:.3f}")
     ok(ex.goertzel(duck_m, 2.0, 5.0, 440) > 0.8 * ex.goertzel(base_m, 2.0, 5.0, 440), "la voz NO se toca", f"{ex.goertzel(duck_m, 2.0, 5.0, 440):.2e} vs {ex.goertzel(base_m, 2.0, 5.0, 440):.2e}")
 
+    # el sonido de la principal se termina antes que la musica (sigue un video sin sonido, o una foto): la musica no se corta ahi
+    pf, _, _ = ex.armar(voz)
+    pf.recortar_a(0.0, 6.0)
+    otro_mudo = pf.agregar_fuente(mudo, "video", 12.0, [i / 30.0 for i in range(360)], 0, ancho=640, alto=360)
+    pf.insertar_fuente(otro_mudo)
+    ex.agregar_audio_archivo(pf, tono1k, inicio=0.0, hasta=12.0)
+    base_f = ex.muestras(exportar(pf, "tm_duck_fin_sin")[0])
+    pf.ducking("A2", True, 12)
+    duck_f = ex.muestras(exportar(pf, "tm_duck_fin_con")[0])
+    ok(pf.pista("A1")["clips"][-1]["inicio"] == 0.0 and abs(ex.rms(duck_f, 8.0, 11.0) - ex.rms(base_f, 8.0, 11.0)) / ex.rms(base_f, 8.0, 11.0) < 0.1,
+       "si el sonido de la principal termina antes, la musica sigue sonando hasta su final", f"{ex.rms(base_f, 8.0, 11.0):.3f} -> {ex.rms(duck_f, 8.0, 11.0):.3f}")
+
     print("=== 6. silencios con velocidad ===")
     hablado = os.path.join(TMP, "hablado.mp4")
     ex.ffmpeg("-i", mudo, "-f", "lavfi", "-i", "aevalsrc='0.5*sin(2*PI*440*t)*(1-between(t,3,5)-between(t,8,9.5))':s=48000:d=12:c=mono",

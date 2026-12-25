@@ -1007,6 +1007,7 @@ class _Plan:
         # ducking: las pistas de musica con "bajar cuando habla el audio del video" se comprimen con A1 como disparador
         if salidas:
             etiquetas = {pistas[i]["id"]: salidas[i] for i in range(len(salidas))}
+            fines = {t["id"]: max(p.fin(c) for c in t["clips"]) for t in pistas}
             voz = etiquetas.get("A1")
             duck = [pid for pid in etiquetas if pid != "A1" and (self.p.pista(pid).get("ducking") or {}).get("activo")]
             if voz and duck:
@@ -1017,6 +1018,12 @@ class _Plan:
                 for pid, disparo in zip(duck, disparos):
                     red = float(self.p.pista(pid)["ducking"]["reduccion"])
                     razon = 1.0 / (1.0 - min(red, 19.0) / 20.0)          # con una voz ~20 dB sobre el umbral, la razon da la reduccion pedida
+                    # el compresor termina cuando termina cualquiera de sus dos entradas: si la voz se acaba antes que la música (la
+                    # película sigue con una foto o con un video sin sonido), la música se cortaba ahí. La voz sigue en silencio
+                    if fines["A1"] < fines[pid] - 1e-3:
+                        y = self._etiqueta("ay")
+                        self.lineas.append("[%s]apad[%s]" % (disparo, y))
+                        disparo = y
                     x = self._etiqueta("ad")
                     self.lineas.append("[%s][%s]sidechaincompress=threshold=0.05:ratio=%.2f:attack=20:release=300:makeup=1[%s]"
                                        % (etiquetas[pid], disparo, razon, x))

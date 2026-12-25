@@ -4,6 +4,11 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+### Corregido
+
+- **«Bajar la música cuando habla» ya no deja la película sin música al final.** Si el sonido del video terminaba antes que la
+  imagen (la película cierra con una foto o con un video sin sonido), la música se cortaba ahí al exportar. Pasaba desde la 1.1.
+
 ### Seguridad
 
 - **El instalador de Windows se arma sin ninguna ruta de la computadora donde se hizo**, y el armado se frena si encuentra una en
