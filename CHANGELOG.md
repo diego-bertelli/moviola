@@ -4,6 +4,11 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+### Seguridad
+
+- **El instalador de Windows se arma sin ninguna ruta de la computadora donde se hizo**, y el armado se frena si encuentra una en
+  cualquier archivo.
+
 ## [2.0.0] - 2026-12-24
 
 Un video encima de otro.

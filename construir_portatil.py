@@ -109,6 +109,35 @@ def copiar_arbol(origen, destino, excluir_nombres=(), excluir_extensiones=()):
     return cantidad
 
 
+def viaja(rel):
+    """Si un archivo de un paquete (su ruta dentro de site-packages) va en la copia.
+
+    `direct_url.json` lo escribe pip cuando un paquete se instalo desde un archivo de la PC, y guarda la ruta entera. No lo usa
+    nadie para correr."""
+    partes = rel.replace("\\", "/").split("/")
+    return not (rel.startswith("..") or "__pycache__" in partes or partes[-1] == "direct_url.json" or rel.endswith((".pyc", ".pdb", ".lib")))
+
+
+def rutas_privadas(carpeta, casa=None):
+    """Los archivos de `carpeta` que tienen adentro la ruta de la carpeta personal de quien arma el paquete (con su nombre de usuario),
+    escrita con barras de cualquiera de los dos lados, dobles o como en una direccion de internet, en UTF-8 o en UTF-16."""
+    partes = [p for p in re.split(r"[\\/]+", casa or os.path.expanduser("~")) if p][-2:]
+    formas = set()
+    for sep in ("\\", "/", "\\\\", "%5c", "%2f"):
+        t = (sep.join(partes) if len(partes) == 2 else sep + partes[0]).lower()
+        formas |= {t.encode("utf-8"), t.encode("utf-16-le")}
+    # el nombre tiene que terminar ahi: con el usuario «ana», C:\\Users\\anabel no es suya
+    busca = re.compile(b"(?:" + b"|".join(re.escape(x) for x in sorted(formas, key=len, reverse=True)) + rb")(?!\0?[0-9a-z_])")
+    halladas = []
+    for raiz, _, archivos in os.walk(carpeta):
+        for a in archivos:
+            ruta = os.path.join(raiz, a)
+            with open(ruta, "rb") as f:
+                if busca.search(f.read().lower()):
+                    halladas.append(os.path.relpath(ruta, carpeta).replace("\\", "/"))
+    return sorted(halladas)
+
+
 def copiar_python(dest_python, dest_lic):
     base = sys.base_prefix
     os.makedirs(dest_python, exist_ok=True)
@@ -133,7 +162,7 @@ def copiar_python(dest_python, dest_lic):
         copiados = 0
         for f in d.files or []:
             rel = str(f)
-            if rel.startswith("..") or "__pycache__" in rel or rel.endswith((".pyc", ".pdb", ".lib")):
+            if not viaja(rel):
                 continue
             origen = d.locate_file(f)
             if not os.path.isfile(origen):
@@ -351,6 +380,11 @@ def main():
     import json
     with open(os.path.join(destino, VERSIONES), "w", encoding="utf-8") as f:
         json.dump(versiones_actuales(con_ffmpeg=not a.sin_ffmpeg), f, indent=1, ensure_ascii=False)
+    print("Buscando datos de esta PC...")
+    privadas = rutas_privadas(destino)
+    if privadas:
+        raise SystemExit("NO SE PUEDE REPARTIR: estos archivos tienen adentro la ruta de tu carpeta personal, con tu usuario:\n  "
+                         + "\n  ".join(privadas))
     total = sum(os.path.getsize(os.path.join(r, x)) for r, _, fs in os.walk(destino) for x in fs)
     print("Listo: %s  (%.0f MB)" % (destino, total / 1048576))
 
