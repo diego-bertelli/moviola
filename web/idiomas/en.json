@@ -1877,7 +1877,6 @@
  "Primero tiene que haber un video en la línea de tiempo: el de encima va sobre ese.": "There has to be a video on the timeline first: the one on top goes over it.",
  "En el teléfono entra un solo video encima a la vez: en ese lugar ya hay uno.": "On the phone only one video fits on top at a time: there's already one in that place.",
  "En ese lugar ya no entra otro video encima: corré o acortá los que hay.": "No other video fits on top in that place: move or shorten the ones there.",
- "Las transiciones van entre clips de la pista principal. A un video de encima ponele un fundido.": "Transitions go between clips on the main track. Give a video on top a fade instead.",
  "Solo un video de encima se puede cambiar de pista.": "Only a video on top can change tracks.",
  "En el teléfono hay una sola pista de video encima.": "On the phone there is only one video track on top.",
  "Esa pista no es una de las de encima.": "That track isn't one of the ones on top.",
@@ -1938,5 +1937,16 @@
  "Ahí había otro clip: entró en el corte más cercano y se corrió lo que sigue. «Deshacer» (Ctrl+Z) lo devuelve.": "There was another clip there: it went in at the nearest cut and what follows shifted. «Undo» (Ctrl+Z) brings it back.",
  "En la pista principal se ve a pantalla completa: se sacaron su recuadro, su opacidad y las claves de su lugar. «Deshacer» (Ctrl+Z) lo devuelve.": "On the main track it fills the screen: its box, its opacity and its position keyframes were removed. «Undo» (Ctrl+Z) brings them back.",
  "Acá la pista principal está en negro: no hay un cuadro para abrir en Fotos.": "The main track is black here: there is no frame to open in Photos.",
- "Pausas que quedaron como estaban, porque ahí suena un video de encima: {}.": "Pauses left as they were, because a video on top is playing sound there: {}."
+ "Pausas que quedaron como estaban, porque ahí suena un video de encima: {}.": "Pauses left as they were, because a video on top is playing sound there: {}.",
+ "Transiciones": "Transitions",
+ "Al entrar": "On entry",
+ "Al salir": "On exit",
+ "Van contra lo que se ve debajo, adentro del clip: la película dura lo mismo. El sonido las acompaña con fundidos.": "They blend with what is visible underneath, inside the clip: the film keeps its length. The sound follows with fades.",
+ "Transición de salida: {}, {} s": "Out transition: {}, {} s",
+ "Ese clip no tiene transición de salida.": "That clip has no out transition.",
+ "La transición es de entrada o de salida.": "The transition is either in or out.",
+ "Esa transición es solo para la pista principal.": "That transition is only for the main track.",
+ "Ahí solo entra una transición de hasta {} s: el clip no da para más.": "Only a transition of up to {} s fits there: the clip is not long enough for more.",
+ "En la pista principal la transición se pone en la entrada del clip que sigue.": "On the main track, the transition goes on the entry of the next clip.",
+ "En la pista principal las transiciones van entre dos clips pegados: se sacaron las que tenía este. «Deshacer» (Ctrl+Z) lo devuelve.": "On the main track, transitions go between two adjoining clips: the ones this clip had were removed. «Undo» (Ctrl+Z) brings them back."
 }

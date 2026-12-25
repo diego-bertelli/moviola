@@ -1877,7 +1877,6 @@
  "Primero tiene que haber un video en la línea de tiempo: el de encima va sobre ese.": "Primeiro precisa haver um vídeo na linha do tempo: o de cima vai sobre ele.",
  "En el teléfono entra un solo video encima a la vez: en ese lugar ya hay uno.": "No telefone cabe um só vídeo em cima por vez: nesse lugar já há um.",
  "En ese lugar ya no entra otro video encima: corré o acortá los que hay.": "Nesse lugar não cabe mais outro vídeo em cima: mova ou encurte os que estão lá.",
- "Las transiciones van entre clips de la pista principal. A un video de encima ponele un fundido.": "As transições ficam entre clipes da faixa principal. Em um vídeo de cima, coloque um fade.",
  "Solo un video de encima se puede cambiar de pista.": "Só um vídeo de cima pode mudar de faixa.",
  "En el teléfono hay una sola pista de video encima.": "No telefone há uma só faixa de vídeo em cima.",
  "Esa pista no es una de las de encima.": "Essa faixa não é uma das de cima.",
@@ -1938,5 +1937,16 @@
  "Ahí había otro clip: entró en el corte más cercano y se corrió lo que sigue. «Deshacer» (Ctrl+Z) lo devuelve.": "Havia outro clipe ali: ele entrou no corte mais próximo e o que vem depois se deslocou. «Desfazer» (Ctrl+Z) o devolve.",
  "En la pista principal se ve a pantalla completa: se sacaron su recuadro, su opacidad y las claves de su lugar. «Deshacer» (Ctrl+Z) lo devuelve.": "Na faixa principal ele ocupa a tela inteira: o quadro, a opacidade e os quadros-chave de posição foram removidos. «Desfazer» (Ctrl+Z) os devolve.",
  "Acá la pista principal está en negro: no hay un cuadro para abrir en Fotos.": "Aqui a faixa principal está em preto: não há um quadro para abrir em Fotos.",
- "Pausas que quedaron como estaban, porque ahí suena un video de encima: {}.": "Pausas que ficaram como estavam, porque ali toca o som de um vídeo de cima: {}."
+ "Pausas que quedaron como estaban, porque ahí suena un video de encima: {}.": "Pausas que ficaram como estavam, porque ali toca o som de um vídeo de cima: {}.",
+ "Transiciones": "Transições",
+ "Al entrar": "Ao entrar",
+ "Al salir": "Ao sair",
+ "Van contra lo que se ve debajo, adentro del clip: la película dura lo mismo. El sonido las acompaña con fundidos.": "Misturam-se com o que aparece embaixo, dentro do clipe: o filme dura o mesmo. O som as acompanha com fades.",
+ "Transición de salida: {}, {} s": "Transição de saída: {}, {} s",
+ "Ese clip no tiene transición de salida.": "Esse clipe não tem transição de saída.",
+ "La transición es de entrada o de salida.": "A transição é de entrada ou de saída.",
+ "Esa transición es solo para la pista principal.": "Essa transição é só para a faixa principal.",
+ "Ahí solo entra una transición de hasta {} s: el clip no da para más.": "Aí só cabe uma transição de até {} s: o clipe não dá para mais.",
+ "En la pista principal la transición se pone en la entrada del clip que sigue.": "Na faixa principal, a transição fica na entrada do clipe seguinte.",
+ "En la pista principal las transiciones van entre dos clips pegados: se sacaron las que tenía este. «Deshacer» (Ctrl+Z) lo devuelve.": "Na faixa principal, as transições ficam entre dois clipes encostados: as que este tinha foram removidas. «Desfazer» (Ctrl+Z) as devolve."
 }

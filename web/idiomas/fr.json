@@ -1877,7 +1877,6 @@
  "Primero tiene que haber un video en la línea de tiempo: el de encima va sobre ese.": "Il faut d'abord une vidéo sur la timeline : celle du dessus se place par-dessus.",
  "En el teléfono entra un solo video encima a la vez: en ese lugar ya hay uno.": "Sur le téléphone, une seule vidéo tient par-dessus à la fois : il y en a déjà une à cet endroit.",
  "En ese lugar ya no entra otro video encima: corré o acortá los que hay.": "Aucune autre vidéo ne tient par-dessus à cet endroit : déplacez ou raccourcissez celles qui s'y trouvent.",
- "Las transiciones van entre clips de la pista principal. A un video de encima ponele un fundido.": "Les transitions se placent entre des clips de la piste principale. Pour une vidéo du dessus, utilisez un fondu.",
  "Solo un video de encima se puede cambiar de pista.": "Seule une vidéo du dessus peut changer de piste.",
  "En el teléfono hay una sola pista de video encima.": "Sur le téléphone, il n'y a qu'une seule piste vidéo au-dessus.",
  "Esa pista no es una de las de encima.": "Cette piste n'est pas l'une de celles du dessus.",
@@ -1938,5 +1937,16 @@
  "Ahí había otro clip: entró en el corte más cercano y se corrió lo que sigue. «Deshacer» (Ctrl+Z) lo devuelve.": "Il y avait un autre clip : il est entré à la coupe la plus proche et la suite s'est décalée. « Annuler » (Ctrl+Z) le rétablit.",
  "En la pista principal se ve a pantalla completa: se sacaron su recuadro, su opacidad y las claves de su lugar. «Deshacer» (Ctrl+Z) lo devuelve.": "Sur la piste principale, il occupe tout l'écran : son cadre, son opacité et ses images clés de position ont été retirés. « Annuler » (Ctrl+Z) les rétablit.",
  "Acá la pista principal está en negro: no hay un cuadro para abrir en Fotos.": "Ici, la piste principale est noire : il n'y a pas d'image à ouvrir dans Photos.",
- "Pausas que quedaron como estaban, porque ahí suena un video de encima: {}.": "Pauses laissées telles quelles, car le son d'une vidéo du dessus y joue : {}."
+ "Pausas que quedaron como estaban, porque ahí suena un video de encima: {}.": "Pauses laissées telles quelles, car le son d'une vidéo du dessus y joue : {}.",
+ "Transiciones": "Transitions",
+ "Al entrar": "À l'entrée",
+ "Al salir": "À la sortie",
+ "Van contra lo que se ve debajo, adentro del clip: la película dura lo mismo. El sonido las acompaña con fundidos.": "Elles se font avec ce qui est visible en dessous, à l'intérieur du clip : le film garde sa durée. Le son les accompagne par des fondus.",
+ "Transición de salida: {}, {} s": "Transition de sortie : {}, {} s",
+ "Ese clip no tiene transición de salida.": "Ce clip n'a pas de transition de sortie.",
+ "La transición es de entrada o de salida.": "La transition est d'entrée ou de sortie.",
+ "Esa transición es solo para la pista principal.": "Cette transition est réservée à la piste principale.",
+ "Ahí solo entra una transición de hasta {} s: el clip no da para más.": "Seule une transition de {} s maximum tient ici : le clip n'est pas assez long.",
+ "En la pista principal la transición se pone en la entrada del clip que sigue.": "Sur la piste principale, la transition se place à l'entrée du clip suivant.",
+ "En la pista principal las transiciones van entre dos clips pegados: se sacaron las que tenía este. «Deshacer» (Ctrl+Z) lo devuelve.": "Sur la piste principale, les transitions vont entre deux clips accolés : celles de ce clip ont été retirées. « Annuler » (Ctrl+Z) les rétablit."
 }

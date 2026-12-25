@@ -1877,7 +1877,6 @@
  "Primero tiene que haber un video en la línea de tiempo: el de encima va sobre ese.": "Primero tiene que haber un video en la línea de tiempo: el de encima va sobre ese.",
  "En el teléfono entra un solo video encima a la vez: en ese lugar ya hay uno.": "En el teléfono entra un solo video encima a la vez: en ese lugar ya hay uno.",
  "En ese lugar ya no entra otro video encima: corré o acortá los que hay.": "En ese lugar ya no entra otro video encima: mueva o acorte los que hay.",
- "Las transiciones van entre clips de la pista principal. A un video de encima ponele un fundido.": "Las transiciones van entre clips de la pista principal. A un video de encima póngale un fundido.",
  "Solo un video de encima se puede cambiar de pista.": "Solo un video de encima se puede cambiar de pista.",
  "En el teléfono hay una sola pista de video encima.": "En el teléfono hay una sola pista de video encima.",
  "Esa pista no es una de las de encima.": "Esa pista no es una de las de encima.",
@@ -1938,5 +1937,16 @@
  "Ahí había otro clip: entró en el corte más cercano y se corrió lo que sigue. «Deshacer» (Ctrl+Z) lo devuelve.": "Ahí había otro clip: entró en el corte más cercano y se corrió lo que sigue. «Deshacer» (Ctrl+Z) lo devuelve.",
  "En la pista principal se ve a pantalla completa: se sacaron su recuadro, su opacidad y las claves de su lugar. «Deshacer» (Ctrl+Z) lo devuelve.": "En la pista principal se ve a pantalla completa: se quitaron su recuadro, su opacidad y las claves de su lugar. «Deshacer» (Ctrl+Z) lo devuelve.",
  "Acá la pista principal está en negro: no hay un cuadro para abrir en Fotos.": "Aquí la pista principal está en negro: no hay un cuadro para abrir en Fotos.",
- "Pausas que quedaron como estaban, porque ahí suena un video de encima: {}.": "Pausas que quedaron como estaban, porque ahí suena un video de encima: {}."
+ "Pausas que quedaron como estaban, porque ahí suena un video de encima: {}.": "Pausas que quedaron como estaban, porque ahí suena un video de encima: {}.",
+ "Transiciones": "Transiciones",
+ "Al entrar": "Al entrar",
+ "Al salir": "Al salir",
+ "Van contra lo que se ve debajo, adentro del clip: la película dura lo mismo. El sonido las acompaña con fundidos.": "Van contra lo que se ve debajo, dentro del clip: la película dura lo mismo. El sonido las acompaña con fundidos.",
+ "Transición de salida: {}, {} s": "Transición de salida: {}, {} s",
+ "Ese clip no tiene transición de salida.": "Ese clip no tiene transición de salida.",
+ "La transición es de entrada o de salida.": "La transición es de entrada o de salida.",
+ "Esa transición es solo para la pista principal.": "Esa transición es solo para la pista principal.",
+ "Ahí solo entra una transición de hasta {} s: el clip no da para más.": "Ahí solo entra una transición de hasta {} s: el clip no da para más.",
+ "En la pista principal la transición se pone en la entrada del clip que sigue.": "En la pista principal la transición se pone en la entrada del clip que sigue.",
+ "En la pista principal las transiciones van entre dos clips pegados: se sacaron las que tenía este. «Deshacer» (Ctrl+Z) lo devuelve.": "En la pista principal las transiciones van entre dos clips pegados: se quitaron las que tenía este. «Deshacer» (Ctrl+Z) lo devuelve."
 }

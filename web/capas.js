@@ -13,6 +13,7 @@
        audio enlazado, como la música: web/edicion.js, previaTick). El recuadro se arrastra, como el logo;
      - el panel: la sección «Lugar en la imagen» de la pestaña Clip, armada con lo que dice el motor (fx.capa), con sus claves
        y «Pegar a un objeto» (el objeto es del video de ABAJO).
+   Un fundido o una transición de un clip de arriba se ve acá mientras pasa el cursor (transicionDeCapa).
    La cuenta del recuadro es la del exportador (motor/efectos.py: fraccion_capa, claves_capa, lugar_capa). El visor muestra el
    archivo, no el encuadre final ni los efectos del clip de arriba: lo exacto es «Vista previa» (P).
    Se carga después de objetos.js y usa lo de edicion.js, claves.js y efectos.js (S, fx, operar, valorAnimado, medioVisor...).
@@ -87,6 +88,38 @@ function fundidoDeCapa(c, tl) {
   if (c.fade_in > 1e-6 && pos < c.fade_in) g *= pos / c.fade_in;
   if (c.fade_out > 1e-6 && pos > largo - c.fade_out) g *= (largo - pos) / c.fade_out;
   return clamp01(g);
+}
+
+/** Cómo se ve el clip en el segundo tl por sus transiciones (c.transicion al entrar, c.transicion_salida al salir):
+ *  {opacidad, tinta: cuánto se ve la imagen sobre el color, fondo, corrido: en % de su ancho, recorte: [izquierda, derecha] en %,
+ *  mascara}. Las mismas cuentas del exportador (motor/exportar.py; las de xfade), salvo «Granulado», que acá es un fundido. */
+function transicionDeCapa(c, tl) {
+  const r = { opacidad: 1, tinta: 1, fondo: '', corrido: 0, recorte: [0, 0], mascara: '' };
+  const largo = largoClip(c);
+  const pos = Math.min(Math.max(tl - c.inicio, 0), largo);
+  [[c.transicion, pos, true], [c.transicion_salida, largo - pos, false]].forEach(([t, hecho, entra]) => {
+    if (!t || !(t.duracion > 0) || hecho >= t.duracion) return;
+    const q = clamp01(hecho / t.duracion);                // 0: no se ve nada del clip; 1: ya está entero
+    const falta = (1 - q) * 100;
+    if (t.tipo === 'fundido_negro' || t.tipo === 'fundido_blanco') {
+      r.fondo = t.tipo === 'fundido_negro' ? '#000' : '#fff';
+      r.tinta *= entra ? q * clamp01(q / 0.7) : clamp01(1 - (1 - q) / 0.18);
+      r.opacidad *= entra ? clamp01(q / 0.18) : clamp01(1 - (0.78 - q) / 0.76);
+    } else if (t.tipo === 'cortina_izquierda') {          // se corre de derecha a izquierda: al entrar lo descubre, al salir lo tapa
+      r.recorte[entra ? 0 : 1] = Math.max(r.recorte[entra ? 0 : 1], falta);
+    } else if (t.tipo === 'deslizar_izquierda' || t.tipo === 'deslizar_derecha') {
+      const derecha = (t.tipo === 'deslizar_izquierda') === entra;        // de qué lado queda corrido
+      r.corrido = derecha ? falta : -falta;
+      r.recorte = derecha ? [0, falta] : [falta, 0];
+    } else if (t.tipo === 'circulo') {                    // al entrar se abre desde el centro; al salir, un agujero que crece
+      const p = (entra ? 0.5 - q : q - 0.5) * 300;
+      r.mascara = 'radial-gradient(circle farthest-corner at center, ' + (entra ? '#000 ' + (-p) + '%, transparent ' + (100 - p) + '%'
+        : 'transparent ' + (-p) + '%, #000 ' + (100 - p) + '%') + ')';
+    } else {
+      r.opacidad *= q;
+    }
+  });
+  return r;
 }
 
 /* ---------- el visor ---------- */
@@ -179,7 +212,14 @@ function colocarCapa(k, c, tl, rm, rv) {
   s.top = (rm.top - rv.top + y) + 'px';
   s.width = w + 'px';
   s.height = h + 'px';
-  s.opacity = String(clamp01(p.opacidad * fundidoDeCapa(c, tl)));
+  const t = transicionDeCapa(c, tl);
+  s.opacity = String(clamp01(p.opacidad * fundidoDeCapa(c, tl) * t.opacidad));
+  s.background = t.fondo;
+  s.setProperty('--tinta', String(t.tinta));
+  s.transform = t.corrido ? 'translateX(' + t.corrido.toFixed(2) + '%)' : '';
+  s.clipPath = t.recorte[0] || t.recorte[1] ? 'inset(0 ' + t.recorte[1].toFixed(2) + '% 0 ' + t.recorte[0].toFixed(2) + '%)' : '';
+  s.webkitMaskImage = t.mascara;
+  s.maskImage = t.mascara;
   k.caja.classList.toggle('capa-visor--recuadro', recuadro);
   k.caja.classList.toggle('capa-visor--sel', !!(S.sel && S.sel.grupo === c.grupo));
   k.caja.title = recuadro ? 'Arrastralo para ponerlo donde quieras' : '';

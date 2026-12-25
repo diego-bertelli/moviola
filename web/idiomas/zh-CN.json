@@ -1877,7 +1877,6 @@
  "Primero tiene que haber un video en la línea de tiempo: el de encima va sobre ese.": "时间线上必须先有一个视频：上层的视频叠放在它上面。",
  "En el teléfono entra un solo video encima a la vez: en ese lugar ya hay uno.": "在手机上，同一位置只能叠放一个视频：这里已经有一个了。",
  "En ese lugar ya no entra otro video encima: corré o acortá los que hay.": "这个位置已经放不下更多叠放的视频了：请移动或缩短已有的视频。",
- "Las transiciones van entre clips de la pista principal. A un video de encima ponele un fundido.": "转场只能放在主轨道的片段之间。上层的视频请使用淡变。",
  "Solo un video de encima se puede cambiar de pista.": "只有上层的视频才能更换轨道。",
  "En el teléfono hay una sola pista de video encima.": "在手机上只有一条上层视频轨道。",
  "Esa pista no es una de las de encima.": "该轨道不是上层轨道。",
@@ -1938,5 +1937,16 @@
  "Ahí había otro clip: entró en el corte más cercano y se corrió lo que sigue. «Deshacer» (Ctrl+Z) lo devuelve.": "那里有别的片段：已放到最近的剪辑点，后面的内容后移了。「撤销」(Ctrl+Z) 可恢复。",
  "En la pista principal se ve a pantalla completa: se sacaron su recuadro, su opacidad y las claves de su lugar. «Deshacer» (Ctrl+Z) lo devuelve.": "在主轨道上会全屏显示：它的画框、不透明度和位置关键帧已移除。「撤销」(Ctrl+Z) 可恢复。",
  "Acá la pista principal está en negro: no hay un cuadro para abrir en Fotos.": "这里主轨道是黑色：没有可在“照片”中打开的画面。",
- "Pausas que quedaron como estaban, porque ahí suena un video de encima: {}.": "因上层视频在此处有声音而保持原样的停顿：{}。"
+ "Pausas que quedaron como estaban, porque ahí suena un video de encima: {}.": "因上层视频在此处有声音而保持原样的停顿：{}。",
+ "Transiciones": "转场",
+ "Al entrar": "入场时",
+ "Al salir": "出场时",
+ "Van contra lo que se ve debajo, adentro del clip: la película dura lo mismo. El sonido las acompaña con fundidos.": "在片段内部与下层画面衔接，影片总长不变。声音会以淡入淡出配合。",
+ "Transición de salida: {}, {} s": "出场转场：{}，{} 秒",
+ "Ese clip no tiene transición de salida.": "该片段没有出场转场。",
+ "La transición es de entrada o de salida.": "转场只能是入场或出场。",
+ "Esa transición es solo para la pista principal.": "该转场仅适用于主轨道。",
+ "Ahí solo entra una transición de hasta {} s: el clip no da para más.": "这里只能放入最长 {} 秒的转场：片段不够长。",
+ "En la pista principal la transición se pone en la entrada del clip que sigue.": "在主轨道上，转场放在下一个片段的入场处。",
+ "En la pista principal las transiciones van entre dos clips pegados: se sacaron las que tenía este. «Deshacer» (Ctrl+Z) lo devuelve.": "在主轨道上，转场位于两个相邻片段之间：此片段原有的转场已移除。「撤销」(Ctrl+Z) 可恢复。"
 }

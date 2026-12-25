@@ -1877,7 +1877,6 @@
  "Primero tiene que haber un video en la línea de tiempo: el de encima va sobre ese.": "Zuerst muss ein Video auf der Zeitleiste liegen: Das obere kommt darüber.",
  "En el teléfono entra un solo video encima a la vez: en ese lugar ya hay uno.": "Auf dem Telefon passt jeweils nur ein Video darüber: An dieser Stelle liegt schon eins.",
  "En ese lugar ya no entra otro video encima: corré o acortá los que hay.": "An dieser Stelle passt kein weiteres Video darüber: Verschieben oder kürzen Sie die vorhandenen.",
- "Las transiciones van entre clips de la pista principal. A un video de encima ponele un fundido.": "Übergänge liegen zwischen Clips der Hauptspur. Geben Sie einem darüberliegenden Video stattdessen eine Blende.",
  "Solo un video de encima se puede cambiar de pista.": "Nur ein darüberliegendes Video kann die Spur wechseln.",
  "En el teléfono hay una sola pista de video encima.": "Auf dem Telefon gibt es nur eine obere Videospur.",
  "Esa pista no es una de las de encima.": "Diese Spur ist keine der oberen.",
@@ -1938,5 +1937,16 @@
  "Ahí había otro clip: entró en el corte más cercano y se corrió lo que sigue. «Deshacer» (Ctrl+Z) lo devuelve.": "Dort war ein anderer Clip: Er kam an den nächsten Schnitt, und das Folgende hat sich verschoben. „Rückgängig“ (Strg+Z) stellt es wieder her.",
  "En la pista principal se ve a pantalla completa: se sacaron su recuadro, su opacidad y las claves de su lugar. «Deshacer» (Ctrl+Z) lo devuelve.": "Auf der Hauptspur füllt er das ganze Bild: Sein Rahmen, seine Deckkraft und die Keyframes seiner Position wurden entfernt. „Rückgängig“ (Strg+Z) stellt es wieder her.",
  "Acá la pista principal está en negro: no hay un cuadro para abrir en Fotos.": "Hier ist die Hauptspur schwarz: Es gibt kein Bild, das sich in Fotos öffnen lässt.",
- "Pausas que quedaron como estaban, porque ahí suena un video de encima: {}.": "Pausen, die unverändert blieben, weil dort ein darüberliegendes Video zu hören ist: {}."
+ "Pausas que quedaron como estaban, porque ahí suena un video de encima: {}.": "Pausen, die unverändert blieben, weil dort ein darüberliegendes Video zu hören ist: {}.",
+ "Transiciones": "Übergänge",
+ "Al entrar": "Am Eingang",
+ "Al salir": "Am Ausgang",
+ "Van contra lo que se ve debajo, adentro del clip: la película dura lo mismo. El sonido las acompaña con fundidos.": "Sie gehen in das über, was darunter zu sehen ist, innerhalb des Clips: Der Film bleibt gleich lang. Der Ton begleitet sie mit Blenden.",
+ "Transición de salida: {}, {} s": "Ausgangsübergang: {}, {} s",
+ "Ese clip no tiene transición de salida.": "Dieser Clip hat keinen Ausgangsübergang.",
+ "La transición es de entrada o de salida.": "Der Übergang ist entweder am Eingang oder am Ausgang.",
+ "Esa transición es solo para la pista principal.": "Diesen Übergang gibt es nur auf der Hauptspur.",
+ "Ahí solo entra una transición de hasta {} s: el clip no da para más.": "Hier passt nur ein Übergang von bis zu {} s: Für mehr ist der Clip zu kurz.",
+ "En la pista principal la transición se pone en la entrada del clip que sigue.": "Auf der Hauptspur kommt der Übergang an den Anfang des nächsten Clips.",
+ "En la pista principal las transiciones van entre dos clips pegados: se sacaron las que tenía este. «Deshacer» (Ctrl+Z) lo devuelve.": "Auf der Hauptspur liegen Übergänge zwischen zwei aneinandergrenzenden Clips: Die dieses Clips wurden entfernt. „Rückgängig“ (Strg+Z) stellt sie wieder her."
 }

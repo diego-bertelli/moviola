@@ -15,7 +15,7 @@
 
 const fx = {
   catalogo: null,                       // {tipo: {nombre, categoria, descripcion, params: [...]}}
-  transiciones: null,                   // {id: {nombre}}
+  transiciones: null,                   // {id: {nombre, encima: si sirve para un video de encima}}
   cuerpoTrans: $('trans-cuerpo'),
   seccionTrans: $('sec-transicion'),
   video: $('fx-video'),
@@ -578,25 +578,57 @@ function pintarSeccionEfectos(contenedor, seccion, categoria, entrada) {
   }
 }
 
-/* ---------- transicion de entrada del clip elegido ---------- */
+/* ---------- transiciones del clip elegido ---------- */
+/* En la pista principal, una: la de entrada, desde el clip pegado de antes. Un video de encima tiene dos, contra lo que se ve
+   debajo: al entrar y al salir. */
 function pintarTransicion(cs) {
   const cuerpo = fx.cuerpoTrans;
   cuerpo.textContent = '';
   const base = cs.length ? (cs.find((x) => x.pista.tipo === 'video') || cs[0]) : null;
-  const t = base ? base.clip.transicion : null;
-  const maximo = base ? (base.clip.transicion_max || 0) : 0;
+  const arriba = !!base && base.pista.tipo === 'video' && base.pista.id !== 'V1';
+  const c = base ? base.clip : {};
+  const maximo = c.transicion_max || 0;
   // sin otro clip pegado antes (o sin material a los lados): no hay nada que ofrecer
-  fx.seccionTrans.hidden = !base || (!t && maximo < 0.1);
+  fx.seccionTrans.hidden = !base || (arriba ? !c.transiciones : !c.transicion && maximo < 0.1);
+  fx.seccionTrans.querySelector('summary').textContent = arriba ? 'Transiciones' : 'Transición de entrada';
   if (fx.seccionTrans.hidden) return;
-  const grupo = base.clip.grupo;
-  const tope = Math.max(0.1, Math.min(3, Math.floor(maximo * 10) / 10));
+  if (arriba) {
+    [['in', 'Al entrar', c.transicion], ['out', 'Al salir', c.transicion_salida]].forEach(([lado, titulo, t]) => {
+      const de = c.transiciones[lado];
+      if (!t && de.max < 0.1) return;
+      controlesTransicion(cuerpo, { grupo: c.grupo, lado, titulo, t, maximo: de.max, ofrece: de.ofrece });
+    });
+  } else {
+    controlesTransicion(cuerpo, { grupo: c.grupo, lado: 'in', titulo: '', t: c.transicion, maximo, ofrece: 1.0 });
+  }
+  const nota = document.createElement('p');
+  nota.className = 'fx__nota';
+  nota.textContent = arriba
+    ? 'Van contra lo que se ve debajo, adentro del clip: la película dura lo mismo. El sonido las acompaña con fundidos.'
+    : 'Está centrada en el corte, con la imagen y el sonido que sobran a cada lado: no cambia lo que dura el proyecto. Se ve al exportar.';
+  cuerpo.appendChild(nota);
+}
+
+/** El tipo, la duración y el botón de una transición. d: {grupo, lado, titulo, t: la que tiene (o nada), maximo, ofrece}. */
+function controlesTransicion(cuerpo, d) {
+  const { t, lado } = d;
+  const encima = !!d.titulo;                            // de un video de encima: lleva título, y dice de qué lado es
+  const tope = Math.max(0.1, Math.min(3, Math.floor(d.maximo * 10 + 1e-6) / 10));
+  const clave = 'trans:' + (lado === 'out' ? 'sale:' : '');
+  if (encima) {
+    const titulo = document.createElement('h4');
+    titulo.className = 'trans__lado';
+    titulo.textContent = d.titulo;
+    cuerpo.appendChild(titulo);
+  }
 
   const campoTipo = document.createElement('label');
   campoTipo.className = 'campo campo--lista';
   campoTipo.appendChild(document.createTextNode('Tipo'));
   const lista = document.createElement('select');
-  lista.dataset.fxk = 'trans:tipo';
+  lista.dataset.fxk = clave + 'tipo';
   Object.keys(fx.transiciones || {}).forEach((k) => {
+    if (encima && !fx.transiciones[k].encima) return;
     const o = document.createElement('option');
     o.value = k;
     o.textContent = fx.transiciones[k].nombre;
@@ -614,8 +646,8 @@ function pintarTransicion(cs) {
   rango.min = '0.1';
   rango.max = String(tope);
   rango.step = '0.1';
-  rango.value = String(Math.min(tope, t ? t.duracion : 1.0));
-  rango.dataset.fxk = 'trans:duracion';
+  rango.value = String(Math.min(tope, t ? t.duracion : d.ofrece));
+  rango.dataset.fxk = clave + 'duracion';
   const salida = document.createElement('output');
   const pintarSalida = () => { salida.textContent = Number(rango.value).toFixed(1).replace('.', ',') + ' s'; };
   pintarSalida();
@@ -624,25 +656,21 @@ function pintarTransicion(cs) {
   campoDur.appendChild(rango);
   cuerpo.appendChild(campoDur);
 
-  const aplicar = () => operar('poner_transicion', [grupo, lista.value, Number(rango.value)]);
+  const aplicar = () => operar('poner_transicion', [d.grupo, lista.value, Number(rango.value)].concat(encima ? [lado] : []));
   const boton = document.createElement('button');
   boton.type = 'button';
   boton.className = 'herr herr--ancho';
-  boton.dataset.fxk = 'trans:accion';
+  boton.dataset.fxk = clave + 'accion';
   if (t) {
     lista.addEventListener('change', aplicar);
     rango.addEventListener('change', aplicar);
     boton.textContent = 'Quitar la transición';
-    boton.addEventListener('click', () => operar('quitar_transicion', [grupo]));
+    boton.addEventListener('click', () => operar('quitar_transicion', [d.grupo].concat(encima ? [lado] : [])));
   } else {
     boton.textContent = 'Agregar la transición';
     boton.addEventListener('click', aplicar);
   }
   cuerpo.appendChild(boton);
-  const nota = document.createElement('p');
-  nota.className = 'fx__nota';
-  nota.textContent = 'Está centrada en el corte, con la imagen y el sonido que sobran a cada lado: no cambia lo que dura el proyecto. Se ve al exportar.';
-  cuerpo.appendChild(nota);
 }
 
 /* ---------- velocidad, reversa y repetir ---------- */

@@ -1877,7 +1877,6 @@
  "Primero tiene que haber un video en la línea de tiempo: el de encima va sobre ese.": "Prima ci deve essere un video sulla timeline: quello sopra va su quello.",
  "En el teléfono entra un solo video encima a la vez: en ese lugar ya hay uno.": "Sul telefono ci sta un solo video sopra alla volta: in quel punto ce n'è già uno.",
  "En ese lugar ya no entra otro video encima: corré o acortá los que hay.": "In quel punto non ci sta un altro video sopra: sposta o accorcia quelli che ci sono.",
- "Las transiciones van entre clips de la pista principal. A un video de encima ponele un fundido.": "Le transizioni vanno tra clip della traccia principale. A un video sopra metti una dissolvenza.",
  "Solo un video de encima se puede cambiar de pista.": "Solo un video che sta sopra può cambiare traccia.",
  "En el teléfono hay una sola pista de video encima.": "Sul telefono c'è una sola traccia video sopra.",
  "Esa pista no es una de las de encima.": "Quella traccia non è una di quelle sopra.",
@@ -1938,5 +1937,16 @@
  "Ahí había otro clip: entró en el corte más cercano y se corrió lo que sigue. «Deshacer» (Ctrl+Z) lo devuelve.": "Lì c'era un'altra clip: è entrata nel taglio più vicino e quello che segue si è spostato. «Annulla» (Ctrl+Z) ripristina.",
  "En la pista principal se ve a pantalla completa: se sacaron su recuadro, su opacidad y las claves de su lugar. «Deshacer» (Ctrl+Z) lo devuelve.": "Sulla traccia principale si vede a schermo intero: riquadro, opacità e fotogrammi chiave della posizione sono stati tolti. «Annulla» (Ctrl+Z) li ripristina.",
  "Acá la pista principal está en negro: no hay un cuadro para abrir en Fotos.": "Qui la traccia principale è nera: non c'è un fotogramma da aprire in Foto.",
- "Pausas que quedaron como estaban, porque ahí suena un video de encima: {}.": "Pause rimaste com'erano, perché lì suona un video sopra: {}."
+ "Pausas que quedaron como estaban, porque ahí suena un video de encima: {}.": "Pause rimaste com'erano, perché lì suona un video sopra: {}.",
+ "Transiciones": "Transizioni",
+ "Al entrar": "In entrata",
+ "Al salir": "In uscita",
+ "Van contra lo que se ve debajo, adentro del clip: la película dura lo mismo. El sonido las acompaña con fundidos.": "Si fondono con quello che si vede sotto, dentro la clip: il film dura uguale. Il suono le accompagna con dissolvenze.",
+ "Transición de salida: {}, {} s": "Transizione in uscita: {}, {} s",
+ "Ese clip no tiene transición de salida.": "Quella clip non ha transizione in uscita.",
+ "La transición es de entrada o de salida.": "La transizione è in entrata o in uscita.",
+ "Esa transición es solo para la pista principal.": "Quella transizione è solo per la traccia principale.",
+ "Ahí solo entra una transición de hasta {} s: el clip no da para más.": "Qui ci sta solo una transizione fino a {} s: la clip non è abbastanza lunga.",
+ "En la pista principal la transición se pone en la entrada del clip que sigue.": "Nella traccia principale la transizione si mette all'entrata della clip successiva.",
+ "En la pista principal las transiciones van entre dos clips pegados: se sacaron las que tenía este. «Deshacer» (Ctrl+Z) lo devuelve.": "Nella traccia principale le transizioni vanno tra due clip attaccate: quelle di questa sono state tolte. «Annulla» (Ctrl+Z) le ripristina."
 }

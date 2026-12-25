@@ -1292,6 +1292,11 @@ select { color-scheme: dark; }
   pointer-events: none;
 }
 
+.trans__lado { margin: 0; font-size: 12.5px; font-weight: 700; color: var(--texto-1); }
+.trans__lado:not(:first-child) { margin-top: 6px; }
+.clip__trans--sale { left: auto; right: 6px; }
+.clip__trans--sale ~ .clip__fx { top: 22px; }
+
 /* velocidad y tiempo */
 .vel__pasos { display: flex; gap: 6px; flex-wrap: wrap; }
 .boton--marcado { color: #240F14; background: var(--coral); border-color: var(--coral); }
@@ -1967,7 +1972,7 @@ body.modo-fotos #barra .acel, body.modo-fotos #btn-presets, body.modo-fotos #met
 #capas-visor { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 1; pointer-events: none; overflow: hidden; }      /* sin «inset»: Chrome 74 no lo entiende y la caja quedaría de 0 x 0 */
 .capa-visor { position: absolute; overflow: hidden; pointer-events: auto; user-select: none; touch-action: none; }
 .capa-visor[hidden] { display: none; }
-.capa-visor > img, .capa-visor > video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; max-width: none; display: block; object-fit: cover; pointer-events: none; }
+.capa-visor > img, .capa-visor > video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; max-width: none; display: block; object-fit: cover; pointer-events: none; opacity: var(--tinta, 1); }
 .capa-visor > img[hidden], .capa-visor > video[hidden] { display: none; }
 .capa-visor > img:not([src]) { visibility: hidden; }
 .capa-visor--recuadro { cursor: grab; }

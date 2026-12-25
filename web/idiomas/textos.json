@@ -1877,7 +1877,6 @@
  "Primero tiene que haber un video en la línea de tiempo: el de encima va sobre ese.": "",
  "En el teléfono entra un solo video encima a la vez: en ese lugar ya hay uno.": "",
  "En ese lugar ya no entra otro video encima: corré o acortá los que hay.": "",
- "Las transiciones van entre clips de la pista principal. A un video de encima ponele un fundido.": "",
  "Solo un video de encima se puede cambiar de pista.": "",
  "En el teléfono hay una sola pista de video encima.": "",
  "Esa pista no es una de las de encima.": "",
@@ -1938,5 +1937,16 @@
  "Ahí había otro clip: entró en el corte más cercano y se corrió lo que sigue. «Deshacer» (Ctrl+Z) lo devuelve.": "aviso después de «Bajar a la principal» sobre otro clip",
  "En la pista principal se ve a pantalla completa: se sacaron su recuadro, su opacidad y las claves de su lugar. «Deshacer» (Ctrl+Z) lo devuelve.": "aviso después de «Bajar a la principal» un clip en un recuadro",
  "Acá la pista principal está en negro: no hay un cuadro para abrir en Fotos.": "aviso de «Editar en Fotos» con el cursor en un tramo en negro",
- "Pausas que quedaron como estaban, porque ahí suena un video de encima: {}.": "aviso de «Acortar pausas». {} es una cantidad"
+ "Pausas que quedaron como estaban, porque ahí suena un video de encima: {}.": "aviso de «Acortar pausas». {} es una cantidad",
+ "Transiciones": "título de la sección del panel, para un video de encima: tiene una al entrar y otra al salir",
+ "Al entrar": "la transición con que aparece un video de encima",
+ "Al salir": "la transición con que se va un video de encima",
+ "Van contra lo que se ve debajo, adentro del clip: la película dura lo mismo. El sonido las acompaña con fundidos.": "nota debajo de las dos transiciones de un video de encima",
+ "Transición de salida: {}, {} s": "tipo de transición y duración",
+ "Ese clip no tiene transición de salida.": "",
+ "La transición es de entrada o de salida.": "error",
+ "Esa transición es solo para la pista principal.": "",
+ "Ahí solo entra una transición de hasta {} s: el clip no da para más.": "{} es un número de segundos",
+ "En la pista principal la transición se pone en la entrada del clip que sigue.": "error",
+ "En la pista principal las transiciones van entre dos clips pegados: se sacaron las que tenía este. «Deshacer» (Ctrl+Z) lo devuelve.": "aviso al bajar un video de encima"
 }

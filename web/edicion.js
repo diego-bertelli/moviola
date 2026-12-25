@@ -230,13 +230,15 @@ function bloqueDeClip(c, caja, ancho, alto, dur, arriba) {
       ve.title = 'Velocidad ' + String(Number((c.velocidad || 1).toFixed(2))).replace('.', ',') + '×' + (c.reversa ? ', al revés' : '');
       bloque.appendChild(ve);
     }
-    if (c.transicion) {
+    [['in', c.transicion], ['out', c.transicion_salida]].forEach(([lado, t]) => {
+      if (!t) return;
       const tr = document.createElement('span');
-      tr.className = 'clip__trans';
+      tr.className = 'clip__trans' + (lado === 'out' ? ' clip__trans--sale' : '');
       tr.textContent = '⇄';
-      tr.title = 'Transición de entrada: ' + String(c.transicion.tipo).replace(/_/g, ' ') + ', ' + c.transicion.duracion.toFixed(1).replace('.', ',') + ' s';
+      const nombre = typeof fx !== 'undefined' && fx.transiciones && fx.transiciones[t.tipo] ? fx.transiciones[t.tipo].nombre : String(t.tipo).replace(/_/g, ' ');
+      tr.title = (lado === 'in' ? 'Transición de entrada: ' : 'Transición de salida: ') + nombre + ', ' + t.duracion.toFixed(1).replace('.', ',') + ' s';
       bloque.appendChild(tr);
-    }
+    });
     if (c.efectos && c.efectos.length) {
       const fx = document.createElement('span');
       fx.className = 'clip__fx';
@@ -270,7 +272,9 @@ function bloqueDeClip(c, caja, ancho, alto, dur, arriba) {
     }
     // los fundidos se ven como un degradado en el borde del clip (el de un clip de arriba va hacia transparente, no a un color)
     ['in', 'out'].forEach((lado) => {
-      const seg = lado === 'in' ? c.fade_in : c.fade_out;
+      // la transición de un clip de arriba pasa adentro del clip: se dibuja como un fundido
+      const t = arriba ? (lado === 'in' ? c.transicion : c.transicion_salida) : null;
+      const seg = t ? t.duracion : (lado === 'in' ? c.fade_in : c.fade_out);
       if (seg > 1e-6) {
         const f = document.createElement('div');
         f.className = 'clip__fundido clip__fundido--' + lado + (!arriba && c.color_fundido === 'blanco' ? ' clip__fundido--blanco' : '');
@@ -1015,6 +1019,7 @@ async function bajarALaPrincipal(grupo, t) {
   actualizarSeleccion();
   if (r.resultado.corrio) avisar('Ahí había otro clip: entró en el corte más cercano y se corrió lo que sigue. «Deshacer» (Ctrl+Z) lo devuelve.', 'info');
   if (r.resultado.perdio_lugar) avisar('En la pista principal se ve a pantalla completa: se sacaron su recuadro, su opacidad y las claves de su lugar. «Deshacer» (Ctrl+Z) lo devuelve.', 'info');
+  if (r.resultado.perdio_transicion) avisar('En la pista principal las transiciones van entre dos clips pegados: se sacaron las que tenía este. «Deshacer» (Ctrl+Z) lo devuelve.', 'info');
   return r;
 }
 

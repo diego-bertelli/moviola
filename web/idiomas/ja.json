@@ -1877,7 +1877,6 @@
  "Primero tiene que haber un video en la línea de tiempo: el de encima va sobre ese.": "先にタイムラインに動画が必要です：重ねる動画はその上に置かれます。",
  "En el teléfono entra un solo video encima a la vez: en ese lugar ya hay uno.": "スマートフォンでは、同じ位置に重ねられる動画は 1 つだけです：その位置にはすでに 1 つあります。",
  "En ese lugar ya no entra otro video encima: corré o acortá los que hay.": "その位置にはこれ以上動画を重ねられません：すでにある動画を移動するか短くしてください。",
- "Las transiciones van entre clips de la pista principal. A un video de encima ponele un fundido.": "トランジションはメイントラックのクリップの間に入れます。重ねた動画にはフェードを使ってください。",
  "Solo un video de encima se puede cambiar de pista.": "トラックを変更できるのは重ねた動画だけです。",
  "En el teléfono hay una sola pista de video encima.": "スマートフォンでは、重ねる動画トラックは 1 つだけです。",
  "Esa pista no es una de las de encima.": "そのトラックは重ねる用のトラックではありません。",
@@ -1938,5 +1937,16 @@
  "Ahí había otro clip: entró en el corte más cercano y se corrió lo que sigue. «Deshacer» (Ctrl+Z) lo devuelve.": "そこには別のクリップがありました：いちばん近いカットに入り、後ろがずれました。「元に戻す」(Ctrl+Z) で戻ります。",
  "En la pista principal se ve a pantalla completa: se sacaron su recuadro, su opacidad y las claves de su lugar. «Deshacer» (Ctrl+Z) lo devuelve.": "メイントラックでは全画面になります：枠、不透明度、位置のキーフレームは取り除かれました。「元に戻す」(Ctrl+Z) で戻ります。",
  "Acá la pista principal está en negro: no hay un cuadro para abrir en Fotos.": "ここではメイントラックが黒です：写真で開けるフレームがありません。",
- "Pausas que quedaron como estaban, porque ahí suena un video de encima: {}.": "重ねた動画の音が鳴っているためそのままにした間：{}。"
+ "Pausas que quedaron como estaban, porque ahí suena un video de encima: {}.": "重ねた動画の音が鳴っているためそのままにした間：{}。",
+ "Transiciones": "トランジション",
+ "Al entrar": "開始時",
+ "Al salir": "終了時",
+ "Van contra lo que se ve debajo, adentro del clip: la película dura lo mismo. El sonido las acompaña con fundidos.": "クリップの範囲内で、下に見えている映像と切り替わります。作品の長さは変わりません。音声もフェードで合わせます。",
+ "Transición de salida: {}, {} s": "終了トランジション：{}、{} 秒",
+ "Ese clip no tiene transición de salida.": "そのクリップには終了トランジションがありません。",
+ "La transición es de entrada o de salida.": "トランジションは開始か終了のどちらかです。",
+ "Esa transición es solo para la pista principal.": "そのトランジションはメイントラック専用です。",
+ "Ahí solo entra una transición de hasta {} s: el clip no da para más.": "ここには最大 {} 秒のトランジションしか入りません：クリップの長さが足りません。",
+ "En la pista principal la transición se pone en la entrada del clip que sigue.": "メイントラックでは、トランジションは次のクリップの開始側に置きます。",
+ "En la pista principal las transiciones van entre dos clips pegados: se sacaron las que tenía este. «Deshacer» (Ctrl+Z) lo devuelve.": "メイントラックでは、トランジションは隣り合う 2 つのクリップの間に入ります：このクリップのものは取り除かれました。「元に戻す」(Ctrl+Z) で戻ります。"
 }

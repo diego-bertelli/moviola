@@ -1877,7 +1877,6 @@
  "Primero tiene que haber un video en la línea de tiempo: el de encima va sobre ese.": "Сначала на монтажной линейке должно быть видео: верхнее кладётся поверх него.",
  "En el teléfono entra un solo video encima a la vez: en ese lugar ya hay uno.": "На телефоне поверх помещается только одно видео за раз: в этом месте оно уже есть.",
  "En ese lugar ya no entra otro video encima: corré o acortá los que hay.": "В этом месте поверх больше не помещается другое видео: передвиньте или укоротите те, что есть.",
- "Las transiciones van entre clips de la pista principal. A un video de encima ponele un fundido.": "Переходы ставятся между клипами основной дорожки. Для видео, лежащего поверх, используйте затемнение.",
  "Solo un video de encima se puede cambiar de pista.": "Сменить дорожку может только видео, лежащее поверх.",
  "En el teléfono hay una sola pista de video encima.": "На телефоне только одна верхняя видеодорожка.",
  "Esa pista no es una de las de encima.": "Эта дорожка не из верхних.",
@@ -1938,5 +1937,16 @@
  "Ahí había otro clip: entró en el corte más cercano y se corrió lo que sigue. «Deshacer» (Ctrl+Z) lo devuelve.": "Там был другой клип: этот встал на ближайшую склейку, а остальное сдвинулось. «Отменить» (Ctrl+Z) это вернёт.",
  "En la pista principal se ve a pantalla completa: se sacaron su recuadro, su opacidad y las claves de su lugar. «Deshacer» (Ctrl+Z) lo devuelve.": "На основной дорожке он занимает весь экран: рамка, непрозрачность и ключевые кадры положения убраны. «Отменить» (Ctrl+Z) это вернёт.",
  "Acá la pista principal está en negro: no hay un cuadro para abrir en Fotos.": "Здесь основная дорожка чёрная: кадра, который можно открыть в «Фото», нет.",
- "Pausas que quedaron como estaban, porque ahí suena un video de encima: {}.": "Паузы, оставленные как были, потому что там звучит видео поверх: {}."
+ "Pausas que quedaron como estaban, porque ahí suena un video de encima: {}.": "Паузы, оставленные как были, потому что там звучит видео поверх: {}.",
+ "Transiciones": "Переходы",
+ "Al entrar": "При появлении",
+ "Al salir": "При исчезновении",
+ "Van contra lo que se ve debajo, adentro del clip: la película dura lo mismo. El sonido las acompaña con fundidos.": "Они смешиваются с тем, что видно снизу, внутри клипа: длина фильма не меняется. Звук сопровождает их плавным нарастанием и затуханием.",
+ "Transición de salida: {}, {} s": "Выходной переход: {}, {} с",
+ "Ese clip no tiene transición de salida.": "У этого клипа нет выходного перехода.",
+ "La transición es de entrada o de salida.": "Переход бывает входной или выходной.",
+ "Esa transición es solo para la pista principal.": "Этот переход только для основной дорожки.",
+ "Ahí solo entra una transición de hasta {} s: el clip no da para más.": "Здесь помещается только переход до {} с: на больший не хватает длины клипа.",
+ "En la pista principal la transición se pone en la entrada del clip que sigue.": "На основной дорожке переход ставится на вход следующего клипа.",
+ "En la pista principal las transiciones van entre dos clips pegados: se sacaron las que tenía este. «Deshacer» (Ctrl+Z) lo devuelve.": "На основной дорожке переходы ставятся между двумя соседними клипами: переходы этого клипа убраны. «Отменить» (Ctrl+Z) их вернёт."
 }
