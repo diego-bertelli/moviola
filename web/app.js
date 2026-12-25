@@ -103,9 +103,13 @@ const S = {
   segs: [],             // tramos que se reproducen, en orden: [{inicio, fin, desde, hasta}]
   segIdx: 0,            // tramo que se esta reproduciendo
   saltando: false,      // saltando de un tramo al siguiente (esperando el 'seeked')
-  negro: null,          // reproduciendo el tramo negro del final (lo de arriba sigue y la pista principal ya termino): {t0, tl0}
+  negro: null,          // reproduciendo un tramo negro (un hueco de la pista principal, o despues de su final): {t0, tl0, listo}
+  pedidoEn: 0,          // cuando se le pidio la ultima busqueda al <video> (moverVideo), y hasta donde habia llegado antes de ella
+  ultimoCt: 0,
+  salto: 0,             // a que segundo de la linea va el salto que se esta esperando (vale mientras `saltando`)
   medidasCuadro: null,  // [ancho, alto] del ultimo cuadro de verdad que se pinto en el visor (la imagen negra del tramo negro lo copia)
   sel: null,            // clip elegido: {grupo, clip}
+  hueco: null,          // tramo en negro elegido de la pista principal: {inicio, fin} (si hay un clip elegido, ninguno)
   marcaIn: null,        // marcas de entrada y salida, en segundos de la linea de tiempo
   marcaOut: null,
   picosFuente: {},      // picos del espectro de las fuentes extra (audios agregados)
@@ -120,11 +124,13 @@ const S = {
 // Linea de tiempo EDITADA: para cada cuadro, de que cuadro de la fuente sale (tN) y en que segundo de
 // la linea cae (tT). Sin ediciones es null y vale la identidad: todo funciona como antes.
 const L = { tN: null, tT: null, tF: null, fids: [] };       // tF: de que archivo sale cada cuadro (indice en fids); null = siempre el principal
-/* Desde la 2.0 la pelicula puede seguir DESPUES del final de la pista principal: un video puesto encima (pistas V2 y V3) que
-   termina mas tarde alarga la pelicula, con fondo negro. Esos cuadros del final son «negros»: son de reloj (uno cada 1/fps), no
-   salen de ningun archivo y en tN llevan -1. La pista principal no tiene huecos, asi que el tramo negro, si hay, es uno y va
-   al final (o es todo, si la principal quedo vacia). */
+/* La pelicula puede tener tramos en negro: los huecos de la pista principal (2.1, «Dejar en negro» o un clip que paso a una pista
+   de arriba) y lo que sigue DESPUES de su final si un video puesto encima (pistas V2 y V3) termina mas tarde. Esos cuadros son
+   «negros»: son de reloj (uno cada 1/fps), no salen de ningun archivo y en tN llevan -1. En S.segs cada tramo negro es un tramo
+   mas, con `negro` en true, entre los de los clips. Un espacio de HUECO_MINIMO o menos no es un tramo negro (es el resto de menos de
+   un cuadro que queda al llenar un hueco con un video de otros cuadros por segundo): el motor tampoco lo pinta. */
 const SIN_CUADRO = -1;
+const HUECO_MINIMO = 0.05;      // el de motor/proyecto.py
 
 const ANCHO_NITIDO = 540;   // al soltar: cuadro nítido (~3,5 ms en el backend)
 const ANCHO_LIVIANO = 270;  // mientras se arrastra: cuadro liviano (~1,1 ms)
@@ -430,21 +436,22 @@ function cuadroDe(t) {
 }
 
 /** Cuadro de la FUENTE que corresponde al cuadro k de la linea de tiempo (es lo que se le pide al motor).
- *  SIN_CUADRO (-1) si ese cuadro es del tramo negro del final: no sale de ningun archivo. */
+ *  SIN_CUADRO (-1) si ese cuadro es de un tramo negro: no sale de ningun archivo. */
 function fuenteDe(k) {
   k = acotar(k);
   return L.tN ? L.tN[k] : k;
 }
 
-/** Si el cuadro k de la linea de tiempo es del tramo negro (despues del final de la pista principal). */
+/** Si el cuadro k de la linea de tiempo es de un tramo negro (un hueco de la pista principal, o despues de su final). */
 function esCuadroNegro(k) {
   return !!L.tN && L.tN[acotar(k)] === SIN_CUADRO;
 }
 
-/** La forma de la imagen negra del tramo negro, como [ancho, alto]. Con algo en la pista principal es la de la imagen que el
+/** La forma de la imagen negra de un tramo negro, como [ancho, alto]. Con algo en la pista principal es la de la imagen que el
  *  visor viene mostrando (el ultimo cuadro de verdad que pinto: ya con el giro del celular y los pixeles corregidos), para que
- *  al pasar del ultimo cuadro al negro nada cambie de lugar. Con la principal vacia manda la pista de video mas baja que tenga
- *  algo, que es la que elige el exportador: la forma de su primer clip, que la dice el motor. */
+ *  al pasar del ultimo cuadro al negro nada cambie de lugar. Con la principal vacia, o si todavia no se pinto ningun cuadro (la
+ *  pelicula empieza en negro), manda la pista de video mas baja que tenga algo, que es la que elige el exportador: la forma de su
+ *  primer clip, que la dice el motor. */
 function medidasDePelicula() {
   const p = S.proy;
   const v1 = p ? p.pistas.find((x) => x.id === 'V1') : null;
@@ -461,7 +468,7 @@ function medidasDePelicula() {
   return [16, 9];
 }
 
-/** Una imagen negra con la forma de la pelicula y `ancho` pixeles de ancho (para el tramo negro). */
+/** Una imagen negra con la forma de la pelicula y `ancho` pixeles de ancho (para un tramo negro). */
 const imagenesNegras = new Map();
 function cuadroNegro(ancho) {
   const [w, h] = medidasDePelicula();
@@ -498,8 +505,9 @@ function reconstruirLinea() {
   const guia = (S.soloAudio || !v1) ? p.pistas.find((x) => x.id === 'A1') : v1;
   S.duracion = Math.max(p.duracion, 1e-3);
   const clips = guia ? guia.clips : [];
-  S.segs = clips.map((c) => ({ inicio: c.inicio, fin: c.inicio + (c.hasta - c.desde) / (c.velocidad || 1), desde: c.desde, hasta: c.hasta, clip: c.id,
-                              v: c.velocidad || 1, rev: !!c.reversa, mt: c.mantener_tono !== false, fuente: c.fuente }));
+  const segDe = (c) => ({ inicio: c.inicio, fin: c.inicio + (c.hasta - c.desde) / (c.velocidad || 1), desde: c.desde, hasta: c.hasta, clip: c.id,
+                          v: c.velocidad || 1, rev: !!c.reversa, mt: c.mantener_tono !== false, fuente: c.fuente });
+  S.segs = clips.map(segDe);
   if (!S.segs.length) S.segs = [{ inicio: 0, fin: S.duracion, desde: 0, hasta: S.duracion }];
   if (S.soloAudio || !v1) {
     S.totalCuadros = Math.max(1, Math.ceil(S.duracion * S.fps));
@@ -510,13 +518,21 @@ function reconstruirLinea() {
   let finArriba = 0;
   p.pistas.forEach((x) => { if (x.tipo === 'video' && x.id !== 'V1') x.clips.forEach((c) => { finArriba = Math.max(finArriba, c.inicio + (c.hasta - c.desde) / (c.velocidad || 1)); }); });
   const negros = finArriba - finV1 > 0.5 / S.fps ? Math.max(1, Math.round((finArriba - finV1) * S.fps)) : 0;
-  if (negros) {
-    const tramo = { inicio: finV1, fin: finV1 + negros / S.fps, negro: true };
-    if (clips.length) S.segs.push(tramo); else S.segs = [tramo];
+  // los tramos, en orden: los huecos de la principal van entre los de sus clips, y al final el negro de lo que sigue arriba
+  const huecos = clips.map((c, i) => {
+    const antes = i ? S.segs[i - 1].fin : 0;
+    return c.inicio - antes > HUECO_MINIMO ? { inicio: antes, fin: c.inicio, negro: true, n: Math.max(1, Math.round((c.inicio - antes) * S.fps)) } : null;
+  });
+  const conHuecos = huecos.some(Boolean);
+  if (conHuecos || negros) {
+    const tramos = [];
+    clips.forEach((c, i) => { if (huecos[i]) tramos.push(huecos[i]); tramos.push(segDe(c)); });
+    if (negros) tramos.push({ inicio: finV1, fin: finV1 + negros / S.fps, negro: true, n: negros });
+    S.segs = tramos;
   }
   const sinTiempo = clips.every((c) => (c.velocidad || 1) === 1 && !c.reversa);
   // un solo clip que cubre toda la fuente desde cero: no hay ediciones, vale la identidad
-  if (!negros && clips.length === 1 && sinTiempo && Math.abs(clips[0].desde) < 1e-6 && Math.abs(clips[0].inicio) < 1e-6 &&
+  if (!negros && !conHuecos && clips.length === 1 && sinTiempo && Math.abs(clips[0].desde) < 1e-6 && Math.abs(clips[0].inicio) < 1e-6 &&
       Math.abs(clips[0].hasta - S.srcDuracion) < 1e-6 && (!clips[0].fuente || clips[0].fuente === S.fidPrincipal)) {
     S.totalCuadros = S.srcTotal;
     return;
@@ -540,12 +556,19 @@ function reconstruirLinea() {
     total += n;
     return { c, normal, n, F, ix };
   });
-  total += negros;
+  S.segs.forEach((s) => { if (s.negro) total += s.n; });
   const tN = new Int32Array(total);
   const tT = new Float64Array(total);
   const tF = new Uint16Array(total);
   let k = 0;
-  rangos.forEach((r) => {
+  const pintarDeNegro = (s) => {
+    for (let j = 0; j < s.n; j++, k++) {
+      tN[k] = SIN_CUADRO;
+      tT[k] = s.inicio + j / S.fps;
+    }
+  };
+  rangos.forEach((r, indice) => {
+    if (huecos[indice]) pintarDeNegro(huecos[indice]);
     if (r.normal) {
       for (let i = r.i0; i < r.i1; i++) {
         tN[k] = i;
@@ -566,10 +589,7 @@ function reconstruirLinea() {
       k++;
     }
   });
-  for (let j = 0; j < negros; j++, k++) {
-    tN[k] = SIN_CUADRO;
-    tT[k] = finV1 + j / S.fps;
-  }
+  if (negros) pintarDeNegro(S.segs[S.segs.length - 1]);
   L.tN = tN;
   L.tT = tT;
   L.tF = tF;
@@ -582,6 +602,7 @@ function reconstruirLinea() {
 function aplicarProyecto(p, dibujar) {
   const t = (S.proy && S.info) ? tiempoDe(S.cuadro) : 0;
   const c = completarParcial(p, S.proy);
+  const tramoAntes = S.reproduciendo ? JSON.stringify(S.segs[S.segIdx]) : '';
   S.proy = c.proyecto || null;
   if (c.falta) pedirProyectoEntero();
   reconstruirLinea();
@@ -590,6 +611,11 @@ function aplicarProyecto(p, dibujar) {
   if (S.info) {
     el.cuadroTotal.textContent = rellenarCuadro(Math.max(0, S.totalCuadros - 1));
     el.tiempoTotal.textContent = formatoTiempo(S.duracion);
+  }
+  if (S.reproduciendo) {
+    // se edito mientras se reproduce. Si el tramo que sonaba ya no es el mismo, se vuelve a encontrar el lugar en la linea nueva
+    if (JSON.stringify(S.segs[S.segIdx]) !== tramoAntes) saltarVideoA(tiempoDe(S.cuadro));
+    else if (S.negro) { S.negro.listo = false; prepararSalidaDelNegro(); }      // puede haber cambiado el clip que viene despues
   }
   if (typeof pintarBotonInicio === 'function') pintarBotonInicio();   // proyectos.js: «Inicio» aparece apenas hay proyecto
   if (dibujar === false) return;
@@ -799,11 +825,13 @@ function aplicarVideo(ruta, d) {
   S.proy = null;
   L.tN = L.tT = null;
   S.sel = null;
+  S.hueco = null;
   S.marcaIn = S.marcaOut = null;
   S.picosFuente = {};
   S.cuadro = 0;
   S.reproduciendo = false;
   S.negro = null;
+  S.videoCebado = false;
   S.medidasCuadro = null;
   S.pendiente = null;
   S.ultimoPintado = null;
@@ -910,6 +938,7 @@ function aplicarAudio(ruta, d) {
   S.proy = null;
   L.tN = L.tT = null;
   S.sel = null;
+  S.hueco = null;
   S.marcaIn = S.marcaOut = null;
   S.picosFuente = {};
   S.cuadro = 0;
@@ -1103,6 +1132,7 @@ async function ponerFuenteEnVideo(fid) {
   video.src = url;
   video.load();
   S.fuenteVideo = fid;
+  S.ultimoCt = 0;
   try { await esperarEvento(video, 'loadedmetadata', 6000); } catch (e) { /* se sigue: el seek reintenta */ }
   return true;
 }
@@ -1142,9 +1172,11 @@ function tiempoLineaDeVideo(ct) {
   return s.inicio + Math.min(Math.max(ct - s.desde, 0), s.hasta - s.desde) / (s.v || 1);
 }
 
-/* El tramo negro del final (lo de arriba sigue, la pista principal ya termino): ahi el <video> de la principal no tiene nada
-   que mostrar ni tiempo que marcar. El reloj pasa a ser el del sistema: S.negro guarda en que instante (performance.now) el
-   cursor estaba en que segundo de la linea. Los audios y los videos de arriba los sigue llevando previaTick, como siempre. */
+/* Un tramo negro (un hueco de la pista principal, o lo de arriba que sigue despues de su final): ahi el <video> de la principal no
+   tiene nada que mostrar ni tiempo que marcar. El reloj pasa a ser el del sistema: S.negro guarda en que instante
+   (performance.now) el cursor estaba en que segundo de la linea. Los audios y los videos de arriba los sigue llevando previaTick,
+   como siempre. Si despues del negro viene un clip, el <video>, escondido, se deja parado en su primer cuadro mientras corre el
+   negro (prepararSalidaDelNegro): asi sigue sin esperar la busqueda. */
 function tiempoDelNegro() {
   return S.negro ? S.negro.tl0 + (performance.now() - S.negro.t0) / 1000 : 0;
 }
@@ -1154,12 +1186,12 @@ function tiempoDeReproduccion() {
   return S.negro ? tiempoDelNegro() : tiempoLineaDeVideo(el.capaVideo.currentTime);
 }
 
-/** Pone a correr el reloj del tramo negro desde el segundo tl de la linea (el ultimo tramo de S.segs). */
+/** Pone a correr el reloj del tramo negro donde cae el segundo tl de la linea. */
 function entrarAlNegro(tl) {
   const video = el.capaVideo;
-  S.segIdx = S.segs.length - 1;
+  S.segIdx = indiceSegmento(tl);
   S.saltando = false;
-  S.negro = { t0: performance.now(), tl0: tl };
+  S.negro = { t0: performance.now(), tl0: tl, listo: false, frenando: video.paused ? null : esperarEvento(video, 'pause', 600) };
   // el cursor, ya en el tramo negro: cuando se llega porque el <video> aviso que termino, la proxima vuelta del bucle puede tardar
   const k = cuadroDe(tl);
   if (k !== S.cuadro) { S.cuadro = k; pintarPosicion(); }
@@ -1168,15 +1200,67 @@ function entrarAlNegro(tl) {
   S.ultimoPintado = null;
   video.hidden = true;
   if (typeof previaInicio === 'function') previaInicio(tl);
+  prepararSalidaDelNegro();
 }
 
-/** Arranca la reproduccion directamente en el tramo negro, desde el segundo tl de la linea: no hay <video> que esperar. */
+/** Mientras corre un tramo negro: deja el <video> cargado y parado en el primer cuadro del clip que viene despues, si hay uno que se
+ *  pueda reproducir. S.negro.listo dice que quedo; si no llega a tiempo, pasarAlSiguienteTramo hace la busqueda como siempre. */
+async function prepararSalidaDelNegro() {
+  const estoy = S.negro, video = el.capaVideo;
+  const sig = S.segs[S.segIdx + 1];
+  if (!sig || sig.negro || sig.rev || S.soloAudio || !urlDeFuente(sig.fuente)) return;
+  if (S.cebando) await S.cebando;                    // el <video> esta arrancando mudo para tener permiso (cebarVideo): despues se lo mueve
+  if (estoy.frenando) await estoy.frenando;          // que termine de frenar antes de pedirle otra cosa
+  if (S.negro !== estoy) return;
+  if (!(await ponerFuenteEnVideo(sig.fuente)) || S.negro !== estoy) return;
+  if (Math.abs(video.currentTime - sig.desde) > 1e-3) {
+    moverVideo(sig.desde);
+    await esperarEvento(video, 'seeked', 3000);
+  }
+  if (S.negro === estoy && !video.seeking && Math.abs(video.currentTime - sig.desde) < 0.05) estoy.listo = true;
+}
+
+/** Un resguardo: el <video> tendria que estar andando desde `desde`. Si al rato sigue quieto, se lo busca de nuevo en ese lugar, que en
+ *  WebKitGTK lo destraba; hasta tres veces. */
+function vigilarArranque(desde, veces) {
+  const video = el.capaVideo, idx = S.segIdx;
+  setTimeout(() => {
+    if (!S.reproduciendo || S.negro || S.saltando || S.segIdx !== idx || video.seeking || video.currentTime > desde + 0.12) return;
+    moverVideo(desde + 0.002 * (4 - veces));          // un lugar apenas distinto: buscar donde ya esta no hace nada
+    esperarEvento(video, 'seeked', 1500).then(() => {
+      if (S.reproduciendo && !S.negro && S.segIdx === idx) { video.play().catch(() => {}); if (veces > 1) vigilarArranque(desde, veces - 1); }
+    });
+  }, 700);
+}
+
+/** Se le da play con el cursor en un tramo negro y despues viene un clip: el <video> de la principal va a arrancar mas tarde, desde el
+ *  bucle, y WebKitGTK (Linux) solo deja arrancar dentro de un gesto de la persona. Como los audios (previaCebar, web/edicion.js):
+ *  arranca mudo ahora, se pausa enseguida, y despues lo deja. */
+function cebarVideo() {
+  const video = el.capaVideo;
+  if (S.videoCebado || S.cebando || S.soloAudio || !video.src || !video.paused) return;
+  let promesa = null;
+  video.muted = true;
+  try { promesa = arrancarMedio(video); } catch (e) { promesa = null; }
+  if (!promesa) return;
+  const listo = (anduvo) => { S.cebando = null; S.videoCebado = anduvo; if (S.negro || !S.reproduciendo) { video.pause(); video.muted = false; } };
+  S.cebando = promesa.then(() => listo(true), () => listo(false));
+}
+
+/** Arranca la reproduccion directamente en un tramo negro, desde el segundo tl de la linea: no hay <video> que esperar. */
 function reproducirElNegro(tl) {
   entrarAlNegro(tl);
   S.reproduciendo = true;
   pintarPlay();
   detenerBucle();
   S.raf = requestAnimationFrame(bucle);
+}
+
+/** Lleva el <video> de la principal al segundo ts de su archivo. Todas las busquedas pasan por aca: asi se sabe cuales se pidieron. */
+function moverVideo(ts) {
+  S.pedidoEn = performance.now();
+  S.ultimoCt = 0;
+  el.capaVideo.currentTime = ts;
 }
 
 /** Ajusta el <video> a lo que pide el tramo: velocidad (y si conserva el tono). Un tramo al revés no se puede reproducir. */
@@ -1193,14 +1277,20 @@ function saltarVideoA(t) {
   if (s.negro) { entrarAlNegro(t); return; }
   const veniaDelNegro = !!S.negro;
   S.negro = null;
+  S.salto = t;
   const llevar = () => {
-    el.capaVideo.currentTime = s.desde + (t - s.inicio) * (s.v || 1);
+    moverVideo(s.desde + (t - s.inicio) * (s.v || 1));
     aplicarVelocidadTramo(s);
     if (typeof previaInicio === 'function') previaInicio(t);
-    if (veniaDelNegro && S.reproduciendo) {       // en el tramo negro el <video> estaba frenado y escondido
+    if (!veniaDelNegro || !S.reproduciendo) return;
+    // en el tramo negro el <video> estaba frenado y escondido: aparece cuando ya esta en su lugar (si no, se ve un instante otro cuadro)
+    const seguir = () => {
+      if (!S.reproduciendo || S.negro) return;
+      previaSilencio(t);
       el.capaVideo.hidden = S.soloAudio;
       el.capaVideo.play().catch(() => {});
-    }
+    };
+    if (el.capaVideo.seeking) esperarEvento(el.capaVideo, 'seeked', 1500).then(seguir); else seguir();
   };
   if (!s.fuente || s.fuente === S.fuenteVideo) { llevar(); return; }
   // el tramo es de OTRO archivo: se carga en el <video> y recien ahi se mueve
@@ -1216,29 +1306,50 @@ function saltarVideoA(t) {
 /** Se acabo el tramo actual y hay otro: se salta a el (de otro archivo, si hace falta). false si se freno ahi (un tramo que no se puede reproducir). */
 function pasarAlSiguienteTramo() {
   const video = el.capaVideo;
+  const delNegro = S.negro;
   S.segIdx++;
   const sig = S.segs[S.segIdx];
-  if (sig.negro) { entrarAlNegro(sig.inicio); return true; }     // se acabo la principal y lo de arriba sigue: cambia el reloj
+  if (sig.negro) { entrarAlNegro(sig.inicio); return true; }     // la principal no tiene nada ahi: cambia el reloj
   if (sig.rev) {                      // un tramo al revés no se puede reproducir: se frena ahí
     S.raf = 0;
     avisar('El siguiente tramo está al revés y la vista previa no lo reproduce: recorrelo con las flechas. Se ve bien al exportar.', 'ojo');
     pausar().then(() => { irA(cuadroDe(sig.inicio), ANCHO_NITIDO); });
     return false;
   }
+  if (delNegro && !urlDeFuente(sig.fuente)) {        // se arranco en el negro, asi que nadie miro todavia si este archivo se puede reproducir
+    S.raf = 0;
+    avisarSinReproduccion(sig.fuente);
+    pausar().then(() => { irA(cuadroDe(sig.inicio), ANCHO_NITIDO); });
+    return false;
+  }
+  S.negro = null;
+  S.salto = sig.inicio;
+  if (delNegro && delNegro.listo && sig.fuente === S.fuenteVideo && !video.seeking && Math.abs(video.currentTime - sig.desde) < 0.05) {      // ya esta parado en su primer cuadro: aparece y sigue
+    aplicarVelocidadTramo(sig);
+    previaSilencio(sig.inicio);
+    video.hidden = S.soloAudio;
+    video.play().catch(() => {});
+    vigilarArranque(sig.desde, 3);
+    if (typeof previaInicio === 'function') previaInicio(sig.inicio);
+    return true;
+  }
+  const mostrar = () => { if (delNegro && S.reproduciendo) { video.hidden = S.soloAudio; vigilarArranque(sig.desde, 3); } };        // en el negro estaba escondido
+  if (delNegro) previaSilencio(sig.inicio);
   S.saltando = true;
   if (sig.fuente && sig.fuente !== S.fuenteVideo) {
     // el siguiente tramo es de OTRO archivo: se cambia lo que tiene el <video> (hay un instante de carga; es la vista previa)
     ponerFuenteEnVideo(sig.fuente).then((bien) => {
       if (!bien) { S.saltando = false; avisarSinReproduccion(sig.fuente); pausar().then(() => { irA(cuadroDe(sig.inicio), ANCHO_NITIDO); }); return; }
       aplicarVelocidadTramo(sig);
-      video.currentTime = sig.desde;
-      esperarEvento(video, 'seeked', 3000).then(() => { S.saltando = false; if (S.reproduciendo) video.play().catch(() => {}); });
+      moverVideo(sig.desde);
+      esperarEvento(video, 'seeked', 3000).then(() => { S.saltando = false; mostrar(); if (S.reproduciendo) video.play().catch(() => {}); });
     });
   } else {
     aplicarVelocidadTramo(sig);
-    video.currentTime = sig.desde;
+    moverVideo(sig.desde);
     esperarEvento(video, 'seeked', 1500).then(() => {
       S.saltando = false;
+      mostrar();
       if (S.reproduciendo && video.paused) video.play().catch(() => {});       // si el tramo anterior llego al final del archivo, el <video> se habia frenado solo
     });
   }
@@ -1252,8 +1363,13 @@ function bucle() {
     const video = el.capaVideo;
     const s = S.segs[S.segIdx];
     if (S.negro) {
-      if (tiempoDelNegro() >= s.fin - 1e-3) {       // el tramo negro es el ultimo: ahi termina la pelicula
-        S.raf = 0;
+      if (tiempoDelNegro() >= s.fin - 1e-3) {
+        if (S.segIdx + 1 < S.segs.length) {          // un hueco de la principal: sigue el clip que viene
+          if (!pasarAlSiguienteTramo()) return;
+          S.raf = requestAnimationFrame(bucle);
+          return;
+        }
+        S.raf = 0;                                   // el tramo negro es el ultimo: ahi termina la pelicula
         pausar().then(() => { irA(S.totalCuadros - 1, ANCHO_NITIDO); });
         return;
       }
@@ -1289,8 +1405,9 @@ async function reproducir() {
   const desde = (S.cuadro >= S.totalCuadros - 1 && S.totalCuadros > 1) ? 0 : S.cuadro;
   const segInicial = S.segs[indiceSegmento(tiempoDe(desde))];
   if (segInicial && segInicial.negro) {
-    // el cursor esta en el tramo negro del final: no hay <video> de la principal que reproducir, corre el reloj
+    // el cursor esta en un tramo negro: no hay <video> de la principal que reproducir, corre el reloj
     if (desde !== S.cuadro) { S.cuadro = desde; pintarPosicion(); }
+    if (S.segs[indiceSegmento(tiempoDe(desde)) + 1]) cebarVideo();      // despues viene un clip
     reproducirElNegro(tiempoDe(desde));
     return;
   }
@@ -1327,7 +1444,7 @@ async function reproducir() {
     aplicarVelocidadTramo(s);
     const ts = s.desde + (t - s.inicio) * (s.v || 1);
     if (Math.abs(video.currentTime - ts) > (0.5 / ctxFuente(s.fuente).fps)) {
-      video.currentTime = ts;
+      moverVideo(ts);
       await esperarEvento(video, 'seeked', 2000);
     }
     S.saltando = false;
@@ -1355,7 +1472,8 @@ async function pausar() {
   video.pause();
   video.playbackRate = 1;
   const estaba = S.reproduciendo;
-  const tl = estaba ? tiempoDeReproduccion() : 0;      // antes de soltar el reloj del tramo negro
+  // antes de soltar el reloj del tramo negro. En medio de un salto el <video> todavia esta en otro lado: vale adonde iba
+  const tl = estaba ? (S.saltando ? S.salto : tiempoDeReproduccion()) : 0;
   S.reproduciendo = false;
   S.saltando = false;
   S.negro = null;
@@ -1459,8 +1577,19 @@ el.btnSegAtras.addEventListener('click', () => irA(cuadroEnSegundos(-1), ANCHO_N
 el.btnSegAdelante.addEventListener('click', () => irA(cuadroEnSegundos(1), ANCHO_NITIDO));
 el.btnPlay.addEventListener('click', alternarReproduccion);
 
+el.capaVideo.addEventListener('timeupdate', () => { S.ultimoCt = Math.max(S.ultimoCt, el.capaVideo.currentTime); });
+/* WebKitGTK (Linux), cada tanto: al llegar al final de un archivo que se cargo despues de otro, en vez de avisar que termino vuelve
+   solo al principio y lo pasa de nuevo. Una busqueda que nadie pidio, al principio, viniendo del final del tramo: eso es que termino. */
+el.capaVideo.addEventListener('seeking', () => {
+  const s = S.segs[S.segIdx];
+  if (!S.reproduciendo || S.negro || S.saltando || !s || performance.now() - S.pedidoEn < 300) return;
+  if (el.capaVideo.currentTime > 0.05 || S.ultimoCt < s.hasta - 1) return;
+  if (S.segIdx + 1 < S.segs.length) { pasarAlSiguienteTramo(); return; }
+  detenerBucle();
+  pausar().then(() => { irA(S.totalCuadros - 1, ANCHO_NITIDO); });
+});
 el.capaVideo.addEventListener('ended', () => {
-  if (S.negro) return;            // ya se paso al tramo negro: la pelicula sigue con el reloj, sin este <video>
+  if (S.negro) return;            // ya se paso a un tramo negro: la pelicula sigue con el reloj, sin este <video>
   // el archivo se acabo: si el tramo que sigue es de otro archivo (o de otro punto de este), se sigue; si no, fin
   if (S.reproduciendo && !S.saltando && S.segIdx + 1 < S.segs.length) { pasarAlSiguienteTramo(); return; }
   pausar();

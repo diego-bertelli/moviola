@@ -10,6 +10,9 @@
    - Arrastrar un clip de video (con su audio) lo cambia de lugar entre los demas (mover_grupo); un audio suelto, la musica, se mueve a
      donde se suelte (mover_clip). Un video puesto ENCIMA (pistas «Video 2» y «Video 3») tambien se mueve a donde se suelte, con su
      audio, y ademas de carril: soltarlo sobre el otro carril de arriba lo pasa a esa pista.
+   - Entre la pista principal y las de arriba (2.1): un clip de la principal soltado en un carril de arriba pasa ahi, y su lugar
+     queda en negro; uno de arriba soltado en la principal entra en el negro, o en el corte mas cercano. Dentro de la principal, un
+     clip soltado en un tramo en negro queda donde se lo suelta. Con el dedo no se cambia de linea arrastrando: estan los botones.
    - Tirar de los bordes de un clip lo recorta o lo estira (recortar_borde): el bloque principal corre lo que sigue; un audio suelto no.
    - Iman: los bordes se pegan al cursor, a las marcas de entrada y salida y a los bordes de los demas clips (Alt lo apaga mientras se arrastra).
      Si no hay nada de eso cerca, a las marcas de ritmo de la musica (ritmo.js); con el iman prendido, tambien el cursor se pega a ellas.
@@ -291,6 +294,13 @@ function esBloquePrincipal(grupo) {
   return g.length > 1 || g.some((x) => x.pista.id === 'V1');
 }
 
+/** El tramo en negro pegado a ese borde del clip (de la pista principal), o null. */
+function negroAlLado(c, lado) {
+  const v = clipsDelGrupo(c.grupo).find((x) => x.pista.id === 'V1');
+  if (!v) return null;
+  return huecosDePrincipal().find((h) => (lado === 'fin' ? Math.abs(h.inicio - finClip(v.clip)) < 1e-3 : Math.abs(h.fin - v.clip.inicio) < 1e-3)) || null;
+}
+
 /** Hasta donde se puede tirar de un borde: [minimo, maximo] en segundos de la linea de tiempo. */
 function limitesBorde(c, lado) {
   const g = clipsDelGrupo(c.grupo);
@@ -304,10 +314,14 @@ function limitesBorde(c, lado) {
   const sobraAntes = base.desde / v, sobraDespues = (f.duracion - base.hasta) / v;
   if (lado === 'fin') {
     const mas = rev ? sobraAntes : sobraDespues;
-    return [a + LARGO_MIN, b + mas];
+    const h = principal ? negroAlLado(c, 'fin') : null;
+    return [a + LARGO_MIN, h ? Math.min(b + mas, h.fin) : b + mas];
   }
   const mas = rev ? sobraDespues : sobraAntes;
-  if (principal) return [a - mas, b - LARGO_MIN];
+  if (principal) {
+    const h = negroAlLado(c, 'inicio');                  // con negro al lado el borde usa el negro: se para donde termina el otro clip
+    return [h ? Math.max(a - mas, h.inicio) : a - mas, b - LARGO_MIN];
+  }
   return [Math.max(0, a - mas), b - LARGO_MIN];
 }
 
@@ -467,14 +481,18 @@ lt.desp.addEventListener('pointerdown', (e) => {
 
 lt.desp.addEventListener('pointermove', (e) => {
   if (lt.pendiente && !lt.drag && (e.buttons & 1)) {
-    if (Math.abs(e.clientX - lt.pendiente.x0) >= UMBRAL_ARRASTRE_PX) {
+    // un video tambien se agarra moviendolo para arriba o para abajo, para llevarlo a otra linea (con el dedo no: ahi estan los botones)
+    const deLinea = !TACTIL && lt.pendiente.pista.tipo === 'video' && Math.abs(e.clientY - lt.pendiente.y0) >= 2 * UMBRAL_ARRASTRE_PX;
+    if (Math.abs(e.clientX - lt.pendiente.x0) >= UMBRAL_ARRASTRE_PX || deLinea) {
       const p = lt.pendiente;
       lt.pendiente = null;
       S.arrastrando = false;                                    // ya no es arrastrar el cursor
       el.carriles.classList.remove('arrastrando');
       const arriba = esGrupoDeArriba(p.grupo);
       lt.drag = { tipo: p.bloque ? 'mover-bloque' : (arriba ? 'mover-arriba' : 'mover-audio'), grupo: p.grupo, clip: p.clip, id: e.pointerId, x0: p.x0, nuevo: null, pegado: null };
-      if (arriba && !TACTIL) mostrarCarrilesDestino(true);         // con el dedo no se cambia de carril arrastrando: estan los botones del panel
+      // los carriles de arriba, tambien para un clip de la principal: se lo puede llevar ahi. Con el dedo no se cambia de carril
+      // arrastrando: estan los botones del panel
+      if (!TACTIL && !S.soloAudio && (arriba || clipsDelGrupo(p.grupo).some((x) => x.pista.id === 'V1'))) mostrarCarrilesDestino(true);
       document.body.classList.add('lt-arrastrando');
     }
   }
@@ -569,13 +587,91 @@ function bordesDestino(grupo) {
   return { todos: [...out].sort((a, b) => a - b), propios: [mio.inicio, finClip(mio)] };
 }
 
+/** El tramo en negro de la pista principal donde cae t, contando el lugar que deja el clip `c` de esa pista (null si el que se arrastra
+ *  viene de otra linea). La misma cuenta que hace el motor (Proyecto._negro_para, motor/proyecto.py): {inicio, fin} o null. */
+function negroPara(c, t) {
+  const huecos = huecosDePrincipal(), v1 = pistaDe('V1');
+  const finV1 = v1 && v1.clips.length ? Math.max(...v1.clips.map(finClip)) : 0;
+  if (!c) {
+    const h = huecos.find((x) => t >= x.inicio && t < x.fin);
+    return h || (t >= finV1 - 1e-6 ? { inicio: finV1, fin: Infinity } : null);
+  }
+  const a = c.inicio, b = finClip(c);
+  const otros = v1.clips.filter((x) => x.id !== c.id);
+  const desde = Math.max(0, ...otros.filter((x) => x.inicio < a).map(finClip));
+  const hasta = Math.min(Infinity, ...otros.filter((x) => x.inicio > a).map((x) => x.inicio));
+  if (a - desde > HUECO_MINIMO || (hasta !== Infinity && hasta - b > HUECO_MINIMO)) {
+    if (t >= desde && t < hasta) return { inicio: desde, fin: hasta };
+  }
+  return huecos.find((x) => t >= x.inicio && t < x.fin && (x.fin <= desde + 1e-6 || x.inicio >= hasta - 1e-6)) || null;
+}
+
+/** Donde queda un clip de `largo` segundos que se arrastra sobre un tramo en negro: {t, guia, entra}. Se pega a los bordes como la musica
+ *  y no se sale del negro. Si no entra, queda en su principio (al soltarlo el motor dice cuanto sobra). */
+function lugarEnElNegro(e, d, inicio, largo, negro) {
+  if (largo > negro.fin - negro.inicio + 1e-3) return { t: negro.inicio, guia: null, entra: false };
+  const puntos = puntosIman(d.grupo);
+  const pa = pegar(inicio, puntos, e.altKey), pb = pegar(inicio + largo, puntos, e.altKey);
+  if (pa.pegado != null && pb.pegado != null && pa.ritmo !== pb.ritmo) { if (pa.ritmo) pa.pegado = null; else pb.pegado = null; }
+  let t = inicio, guia = null;
+  if (pa.pegado != null && (pb.pegado == null || Math.abs(pa.t - inicio) <= Math.abs(pb.t - (inicio + largo)))) { t = pa.t; guia = pa.pegado; }
+  else if (pb.pegado != null) { t = pb.t - largo; guia = pb.pegado; }
+  const dentro = Math.max(negro.inicio, Math.min(t, negro.fin - largo));
+  return { t: dentro, guia: Math.abs(dentro - t) < 1e-6 ? guia : null, entra: true };
+}
+
+/** Si el puntero esta a la altura de la pista principal (la pelicula). */
+function sobreLaPrincipal(clientY) {
+  const r = el.tira.closest('.pelicula').getBoundingClientRect();
+  return clientY >= r.top && clientY <= r.bottom;
+}
+
+function marcarCarrilDestino(id) {
+  $('arriba').querySelectorAll('.pista-arriba--destino').forEach((n) => n.classList.toggle('pista-arriba--sobre', n.dataset.carril === id));
+}
+
+/** Un clip de la pista principal, con el puntero sobre un carril de arriba: pasaria ahi, donde se lo suelte (como la musica). */
+function moverAArriba(e, d, clip, destino) {
+  const largo = largoClip(clip);
+  const bruto = Math.max(0, clip.inicio + (e.clientX - d.x0) / Math.max(pxPorSeg(), 1e-6));
+  const puntos = puntosIman(null);                         // su propio lugar tambien cuenta: volver al mismo instante es lo mas comun
+  const pa = pegar(bruto, puntos, e.altKey), pb = pegar(bruto + largo, puntos, e.altKey);
+  if (pa.pegado != null && pb.pegado != null && pa.ritmo !== pb.ritmo) { if (pa.ritmo) pa.pegado = null; else pb.pegado = null; }
+  let t = bruto, guia = null;
+  if (pa.pegado != null && (pb.pegado == null || Math.abs(pa.t - bruto) <= Math.abs(pb.t - (bruto + largo)))) { t = pa.t; guia = pa.pegado; }
+  else if (pb.pegado != null) { t = pb.t - largo; guia = pb.pegado; }
+  t = Math.max(0, t);
+  d.pasa = 'arriba';
+  d.pista = destino;
+  d.nuevo = t;
+  marcarCarrilDestino(destino);
+  const fila = filaDe(destino);
+  if (fila) crearCaja('lt__fantasma', pxDe(t), fila.top, pxDe(t + largo) - pxDe(t), fila.alto, '');
+  mostrarGuia(guia);
+}
+
 function moverBloque(e, d) {
   const c = buscarClip(d.clip.id);
   if (!c) { cancelarArrastre(); return; }
-  const clip = c.clip;
+  const v = clipsDelGrupo(d.grupo).find((x) => x.pista.id === 'V1');
+  const clip = v ? v.clip : c.clip;
+  d.pasa = null;
+  if (v && !TACTIL) {
+    const carril = carrilDeArribaEn(e.clientY);
+    if (carril) { moverAArriba(e, d, clip, carril); return; }
+    marcarCarrilDestino(null);
+  }
   const filas = filasDelGrupo(d.grupo);
   const dx = e.clientX - d.x0;
   const x0 = pxDe(clip.inicio) + dx, ancho = pxDe(finClip(clip)) - pxDe(clip.inicio);
+  const negro = v ? negroPara(clip, tDeX(e.clientX)) : null;
+  if (negro) {                                             // sobre un tramo en negro: queda donde se lo suelta y no corre nada
+    const l = lugarEnElNegro(e, d, clip.inicio + dx / Math.max(pxPorSeg(), 1e-6), largoClip(clip), negro);
+    d.nuevo = Math.abs(l.t - clip.inicio) < 1e-4 ? null : l.t;
+    crearCaja('lt__fantasma' + (l.entra ? '' : ' lt__fantasma--no'), pxDe(l.t), filas.top, ancho, filas.alto, '');
+    mostrarGuia(l.guia);
+    return;
+  }
   crearCaja('lt__fantasma', x0, filas.top, ancho, filas.alto, '');
   const { todos, propios } = bordesDestino(d.grupo);
   const tm = tDeX(e.clientX);
@@ -606,6 +702,27 @@ function moverAudio(e, d) {
   mostrarGuia(guia);
 }
 
+/** Un video de encima, con el puntero sobre la pista principal: entra en el negro, donde se lo suelte, o en el corte mas cercano. */
+function moverALaPrincipal(e, d, clip, bruto) {
+  const largo = largoClip(clip), fila = filaDe('V1'), tm = tDeX(e.clientX);
+  d.pasa = 'principal';
+  marcarCarrilDestino(null);
+  const negro = negroPara(null, tm);
+  if (negro) {
+    const l = lugarEnElNegro(e, d, bruto, largo, negro);
+    d.nuevo = l.t;
+    crearCaja('lt__fantasma' + (l.entra ? '' : ' lt__fantasma--no'), pxDe(l.t), fila.top, pxDe(l.t + largo) - pxDe(l.t), fila.alto, '');
+    mostrarGuia(l.guia);
+    return;
+  }
+  const v1 = pistaDe('V1');
+  const cortes = [0];
+  v1.clips.forEach((x) => cortes.push(x.inicio, finClip(x)));
+  d.nuevo = cortes.reduce((m, x) => (Math.abs(x - tm) < Math.abs(m - tm) ? x : m), 0);
+  crearCaja('lt__fantasma', pxDe(bruto), fila.top, pxDe(bruto + largo) - pxDe(bruto), fila.alto, '');
+  crearCaja('lt__destino', pxDe(d.nuevo) - 1.5, fila.top - 6, 3, fila.alto + 12, '');
+}
+
 /** Un video de encima (con su audio enlazado, si lo tiene) va a donde se suelte, como la musica, y ademas cambia de carril si se
  *  lo suelta sobre otro de los de arriba. El motor dice que no si pisa a otro clip de esa pista. */
 function moverArriba(e, d) {
@@ -621,12 +738,14 @@ function moverArriba(e, d) {
   if (pa.pegado != null && (pb.pegado == null || Math.abs(pa.t - bruto) <= Math.abs(pb.t - (bruto + largo)))) { t = pa.t; guia = pa.pegado; }
   else if (pb.pegado != null) { t = pb.t - largo; guia = pb.pegado; }
   t = Math.max(0, t);
+  d.pasa = null;
+  if (!TACTIL && sobreLaPrincipal(e.clientY)) { moverALaPrincipal(e, d, clip, bruto); return; }
   const sobre = TACTIL ? null : carrilDeArribaEn(e.clientY);
   const destino = sobre || v.pista.id;
   d.pista = destino === v.pista.id ? null : destino;
   d.clipVideo = clip.id;
   d.nuevo = (Math.abs(t - clip.inicio) < 1e-4 && !d.pista) ? null : t;
-  $('arriba').querySelectorAll('.pista-arriba--destino').forEach((n) => n.classList.toggle('pista-arriba--sobre', n.dataset.carril === destino));
+  marcarCarrilDestino(destino);
   // la caja del video, en el carril al que va; y la de su audio, en el suyo
   clipsDelGrupo(d.grupo).forEach((x) => {
     const fila = filaDe(x.pista === v.pista ? destino : x.pista.id);
@@ -640,6 +759,17 @@ function moverArriba(e, d) {
    ============================================================ */
 async function confirmarArrastre(d) {
   let r = null;
+  if (d.pasa === 'arriba') {
+    const v = clipsDelGrupo(d.grupo).find((x) => x.pista.id === 'V1');       // en el mismo instante: sin decir cual, para no redondearlo
+    r = await operar('pasar_arriba', [d.grupo, v && Math.abs(v.clip.inicio - d.nuevo) < 0.002 ? null : Math.round(d.nuevo * 1000) / 1000, d.pista]);
+    if (r) { S.sel = { grupo: r.resultado.grupo, clip: r.resultado.clip }; actualizarSeleccion(); }
+    return;
+  }
+  if (d.pasa === 'principal') {
+    const v = clipsDelGrupo(d.grupo).find((x) => esPistaDeArriba(x.pista));
+    await bajarALaPrincipal(d.grupo, v && Math.abs(v.clip.inicio - d.nuevo) < 0.002 ? undefined : Math.round(d.nuevo * 1000) / 1000);
+    return;
+  }
   if (d.tipo === 'borde') r = await operar('recortar_borde', [d.grupo, d.lado, Math.round(d.nuevo * 1000) / 1000]);
   else if (d.tipo === 'mover-bloque') r = await operar('mover_grupo', [d.grupo, Math.round(d.nuevo * 1000) / 1000]);
   else if (d.tipo === 'mover-arriba') r = await operar('mover_clip', d.pista ? [d.clipVideo, Math.round(d.nuevo * 1000) / 1000, d.pista] : [d.clipVideo, Math.round(d.nuevo * 1000) / 1000]);

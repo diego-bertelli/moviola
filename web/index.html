@@ -233,6 +233,12 @@
       </div>
     </details>
     <p id="props-vacio" class="props__vacio">Elegí un clip con un clic en la línea de tiempo para ver y cambiar sus propiedades.</p>
+    <!-- un tramo en negro de la pista principal, elegido en la línea de tiempo (2.1) -->
+    <div id="hueco-panel" class="solo-clip" hidden>
+      <p class="inspector__titulo">Tramo en negro</p>
+      <p id="hueco-dura" class="fx__nota"></p>
+      <button id="btn-cerrar-hueco" class="herr herr--ancho" type="button" title="Sacar este tramo en negro y correr lo que sigue, en todas las pistas (Supr)">Cerrar el hueco</button>
+    </div>
     <div id="inspector" hidden>
       <p class="inspector__titulo" id="inspector-titulo">Clip</p>
       <!-- un video puesto encima de otro (2.0): a pantalla completa o en un recuadro. La arma capas.js con lo que dice el motor -->
@@ -301,12 +307,15 @@
           <button id="btn-mover-despues" class="herr herr--ancho" type="button" title="Poner este clip después del siguiente (cambia el orden de los videos)">Mover después ▶</button>
           <button id="btn-subir-pista" class="herr herr--ancho" type="button" hidden title="Pasar este clip a la pista de video de más arriba: tapa a lo que haya en la otra">▲ Subir de pista</button>
           <button id="btn-bajar-pista" class="herr herr--ancho" type="button" hidden title="Pasar este clip a la pista de video de abajo: lo que haya en la otra lo tapa">▼ Bajar de pista</button>
+          <button id="btn-pasar-arriba" class="herr herr--ancho" type="button" hidden title="Pasar este clip, con su sonido, a la pista de video de encima, en el mismo momento: su lugar en la pista principal queda en negro">▲ Pasar encima</button>
+          <button id="btn-a-principal" class="herr herr--ancho" type="button" hidden title="Pasar este clip a la pista principal: si ahí hay un tramo en negro, entra sin correr nada; si hay otro clip, entra en el corte más cercano y se corre lo que sigue">▼ Bajar a la principal</button>
         </div>
       </details>
       <details class="sec solo-clip" id="sec-enlace" open>
         <summary>Clip</summary>
         <div class="sec__cuerpo">
           <button id="btn-separar" class="herr herr--ancho" type="button" title="Separar el audio del video para poder editarlos por separado">Separar audio</button>
+          <button id="btn-negro-imagen" class="herr herr--ancho" type="button" title="Sacar la imagen de este clip y dejar que su sonido siga">En negro solo la imagen</button>
         </div>
       </details>
     </div>
@@ -338,6 +347,9 @@
         <button id="btn-borrar" class="herr" type="button" title="Borrar el clip elegido, o el tramo marcado, y cerrar el hueco (Supr)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14"/><path d="M10 7V4h4v3"/><path d="M7 7l1 13h8l1-13"/></svg>
           <span class="herr__txt" id="btn-borrar-txt">Borrar</span></button>
+        <button id="btn-negro" class="herr" type="button" title="Sacar el clip elegido, o el tramo marcado, y dejar su lugar en negro, sin correr lo que sigue (Mayús+Supr)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4v10H3z"/><path d="M17 7h4v10h-4z"/><path d="M9 7h6v10H9z" fill="currentColor"/></svg>
+          <span class="herr__txt">En negro</span></button>
         <button id="btn-recortar" class="herr" type="button" title="Quedarse solo con el tramo marcado">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v14h14"/><path d="M3 7h14v14"/></svg>
           <span class="herr__txt">Recortar</span></button>

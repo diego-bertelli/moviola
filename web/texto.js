@@ -311,6 +311,7 @@ async function acortarPausas() {
   if (r) {
     const res = r.resultado || {};
     avisar('Se acortaron ' + res.pausas + (res.pausas === 1 ? ' pausa' : ' pausas') + ' (' + comaTx(res.duracion || 0, 1) + ' s menos). «Deshacer» (Ctrl+Z) las devuelve.', 'info');
+    if (res.salteadas) avisar('Pausas que quedaron como estaban, porque ahí suena un video de encima: ' + res.salteadas + '.', 'info');
   }
 }
 

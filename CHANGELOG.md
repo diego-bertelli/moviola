@@ -4,6 +4,16 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+### Agregado
+
+- **Dejar un pedazo en negro sin correr lo que sigue.** «En negro» (o Mayús+Supr) saca el clip elegido, o el tramo marcado, y su lugar
+  queda negro y callado; «En negro solo la imagen» deja que el sonido siga. Ese negro se puede llenar soltando otro clip o tirando de
+  un borde, sin que nada se corra, y «Cerrar el hueco» lo saca. Un proyecto que tiene uno se guarda como versión 5: la 2.0 dice que es
+  de otra versión.
+- **Pasar un clip de una línea a otra.** Un clip de la pista principal se lleva a «Video 2» o «Video 3» arrastrándolo, o con «Pasar
+  encima»: va con su sonido y su lugar queda en negro. Y al revés, «Bajar a la principal»: entra en el negro, o en el corte más
+  cercano. En el teléfono, con los botones.
+
 ### Cambiado
 
 - **La voz de un video puesto encima ahora cuenta como voz.** Donde el video de abajo no tiene sonido, los subtítulos y la edición por

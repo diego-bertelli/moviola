@@ -72,7 +72,7 @@ MEDIR = """(() => {
   return {iw: window.innerWidth, ih: window.innerHeight, sw: document.documentElement.scrollWidth, bsw: document.body.scrollWidth,
           barra: r('barra'), exportar: r('btn-exportar'), visor: r('visor'), escena: r('escena'), tiempo: r('zona-tiempo'), carriles: r('carriles'), props: r('props'), edicion: r('edicion'), play: r('btn-play'), transporte: r('transporte'),
           franja: document.getElementById('herramientas').scrollWidth - document.getElementById('edicion').clientWidth,
-          plegado: document.getElementById('edicion').dataset.plegado, mas: document.getElementById('edicion').dataset.mas};
+          plegado: document.getElementById('edicion').dataset.plegado, ultimo: String(franja.tandas.length), mas: document.getElementById('edicion').dataset.mas};
 })()"""
 
 
@@ -117,7 +117,7 @@ def _correr(w, src):
             ok(m["props"]["r"] <= m["iw"] + 1 and m["edicion"]["l"] >= 0, etiqueta + ": las herramientas y las propiedades entran en la ventana", "props hasta %s, ventana %s" % (m["props"]["r"], m["iw"]))
             ok(m["edicion"]["r"] <= m["carriles"]["r"] + 1 and m["edicion"]["b"] <= m["carriles"]["t"], etiqueta + ": la franja de herramientas va sobre la linea de tiempo (fase 20)", str(m["edicion"]))
             # entran, o (ultimo recurso de web/franja.js) estan plegadas al maximo y la franja se desplaza con la flecha de «hay mas»
-            ok(m["franja"] <= 1 or (m["plegado"] == "3" and m["mas"] == "1"), etiqueta + ": las herramientas entran en la franja, o van solo con iconos y la franja avisa que hay mas", "sobran %s px, plegado %s, hay mas %s" % (m["franja"], m["plegado"], m["mas"]))
+            ok(m["franja"] <= 1 or (m["plegado"] == m["ultimo"] and m["mas"] == "1"), etiqueta + ": las herramientas entran en la franja, o van solo con iconos y la franja avisa que hay mas", "sobran %s px, plegado %s, hay mas %s" % (m["franja"], m["plegado"], m["mas"]))
             ok(m["visor"]["h"] >= 90 and m["visor"]["w"] >= 160, etiqueta + ": el visor tiene lugar de verdad", "%sx%s" % (m["visor"]["w"], m["visor"]["h"]))
             ok(m["tiempo"]["b"] <= m["ih"] + 1, etiqueta + ": la linea de tiempo entra en la altura (no hay que desplazarse)", "hasta %s de %s" % (m["tiempo"]["b"], m["ih"]))
         else:

@@ -22,6 +22,12 @@ const ed = {
   btnDividir:  $('btn-dividir'),
   btnBorrar:   $('btn-borrar'),
   btnRecortar: $('btn-recortar'),
+  btnNegro:    $('btn-negro'),
+  btnNegroImagen: $('btn-negro-imagen'),
+  btnPasarArriba: $('btn-pasar-arriba'),
+  btnAPrincipal: $('btn-a-principal'),
+  btnCerrarHueco: $('btn-cerrar-hueco'),
+  huecoPanel:  $('hueco-panel'),
   btnDeshacer: $('btn-deshacer'),
   btnRehacer:  $('btn-rehacer'),
   btnAudio:    $('btn-agregar-audio'),
@@ -89,6 +95,28 @@ function clipsDelGrupo(grupo) {
   }
   return out;
 }
+
+/* ---------- los tramos en negro de la pista principal (2.1) ----------
+   Un hueco es la FALTA de un clip en V1 (motor/proyecto.py). Lo que sigue despues de su ultimo clip no es uno: no hay nada que cerrar. */
+/** Los huecos de la pista principal, en orden: [{inicio, fin}]. */
+function huecosDePrincipal() {
+  const v1 = pistaDe('V1');
+  const out = [];
+  let t = 0;
+  (v1 ? v1.clips : []).forEach((c) => {
+    if (c.inicio - t > HUECO_MINIMO) out.push({ inicio: t, fin: c.inicio });
+    t = finClip(c);
+  });
+  return out;
+}
+
+function hayHuecos() { return S.segs.some((s) => s.negro); }
+
+/** El hueco de la pista principal donde cae el segundo t, o null. */
+function huecoEn(t) { return huecosDePrincipal().find((h) => t >= h.inicio - 1e-6 && t < h.fin - 1e-6) || null; }
+
+/** Si mientras dura el clip c hay algun tramo negro en la pista principal. */
+function tocaUnHueco(c) { return S.segs.some((s) => s.negro && s.inicio < finClip(c) - 1e-3 && s.fin > c.inicio + 1e-3); }
 
 /** Los clips que estan elegidos (el video y su audio, o un audio extra). */
 function elegidos() {
@@ -271,6 +299,17 @@ function renderizarVideo() {
 
   const fragmento = document.createDocumentFragment();
   v1.clips.forEach((c) => fragmento.appendChild(bloqueDeClip(c, caja, ancho, alto, dur, false)));
+  huecosDePrincipal().forEach((h) => {
+    const x0 = Math.round(h.inicio / dur * ancho), w = Math.max(1, Math.round(h.fin / dur * ancho) - x0);
+    const d = document.createElement('div');
+    d.className = 'hueco' + (S.hueco && Math.abs(S.hueco.inicio - h.inicio) < 1e-3 ? ' hueco--sel' : '');
+    d.dataset.inicio = String(h.inicio);
+    d.style.left = x0 + 'px';
+    d.style.width = w + 'px';
+    d.title = 'Tramo en negro: ' + (h.fin - h.inicio).toFixed(1).replace('.', ',') + ' s';
+    if (w >= 46) d.textContent = 'Negro';
+    fragmento.appendChild(d);
+  });
   caja.appendChild(fragmento);
   caja.appendChild(rotulo);
 }
@@ -809,10 +848,13 @@ function seleccionarEn(e) {
   let c = null;
   if (carril) c = clipEn(pistaDe(carril.dataset.carril), t);
   S.sel = c ? { grupo: c.grupo, clip: c.id } : null;
+  S.hueco = !c && carril && carril.dataset.carril === 'V1' ? huecoEn(t) : null;
   actualizarSeleccion();
 }
 
 function actualizarSeleccion() {
+  if (S.sel) S.hueco = null;
+  el.tira.querySelectorAll('.hueco').forEach((d) => { d.classList.toggle('hueco--sel', !!S.hueco && Math.abs(Number(d.dataset.inicio) - S.hueco.inicio) < 1e-3); });
   el.carriles.querySelectorAll('.clip').forEach((b) => {
     b.classList.toggle('clip--sel', !!(S.sel && b.dataset.grupo === S.sel.grupo));
   });
@@ -914,6 +956,7 @@ async function accionBorrar() {
     if (r) limpiarMarcas();
     return;
   }
+  if (S.hueco) { await cerrarHueco(); return; }
   const clips = elegidos();
   if (!clips.length) {
     avisar('Elegí un clip con un clic en la línea de tiempo, o marcá una entrada (I) y una salida (O).', 'ojo');
@@ -923,6 +966,56 @@ async function accionBorrar() {
   const r = soloExtra ? await operar('eliminar_clip', [clips[0].clip.id]) : await operar('borrar_grupo', [S.sel.grupo]);
   if (r) S.sel = null;
   actualizarSeleccion();
+}
+
+/** El clip elegido, si es de la pista principal (con su video): {pista, clip}, o null. */
+function principalElegido() { return elegidos().find((x) => x.pista.id === 'V1') || null; }
+
+/** «En negro»: saca el tramo marcado, o el clip elegido, y deja su lugar en negro. `que`: 'todo' o 'imagen' (el sonido sigue). */
+async function accionNegro(que) {
+  if (!S.proy || S.soloAudio) return;
+  const rango = S.marcaIn != null && S.marcaOut != null;
+  const v = principalElegido();
+  if (!rango && !v) {
+    avisar('Elegí un clip con un clic en la línea de tiempo, o marcá una entrada (I) y una salida (O).', 'ojo');
+    return;
+  }
+  const r = rango ? await operar('dejar_en_negro_rango', [Math.min(S.marcaIn, S.marcaOut), Math.max(S.marcaIn, S.marcaOut), que])
+                  : await operar('dejar_en_negro', [v.clip.grupo, que]);
+  if (!r) return;
+  if (rango) limpiarMarcas();
+  // queda elegido el tramo que se hizo: el panel ofrece cerrarlo
+  S.sel = null;
+  S.hueco = huecoEn((r.resultado.desde + r.resultado.hasta) / 2);
+  actualizarSeleccion();
+  if (r.resultado.al_final) avisar('Era lo último de la película: ahora termina antes. «Deshacer» (Ctrl+Z) lo devuelve.', 'info');
+}
+
+/** Saca el tramo en negro elegido: lo que sigue se corre, en todas las pistas. */
+async function cerrarHueco() {
+  if (!S.hueco) return;
+  const r = await operar('cerrar_hueco', [(S.hueco.inicio + S.hueco.fin) / 2]);
+  if (r) S.hueco = null;
+  actualizarSeleccion();
+}
+
+/** Pasa el clip elegido de la pista principal a una de arriba, en el mismo momento. */
+async function pasarEncima() {
+  const v = principalElegido();
+  if (!v) return;
+  const r = await operar('pasar_arriba', [v.clip.grupo]);
+  if (r) { S.sel = { grupo: r.resultado.grupo, clip: r.resultado.clip }; actualizarSeleccion(); }
+}
+
+/** Pasa un video de encima a la pista principal. Sin `t`, donde está. */
+async function bajarALaPrincipal(grupo, t) {
+  const r = await operar('bajar_a_la_principal', t === undefined ? [grupo] : [grupo, t]);
+  if (!r) return null;
+  S.sel = { grupo: r.resultado.grupo, clip: r.resultado.clip };
+  actualizarSeleccion();
+  if (r.resultado.corrio) avisar('Ahí había otro clip: entró en el corte más cercano y se corrió lo que sigue. «Deshacer» (Ctrl+Z) lo devuelve.', 'info');
+  if (r.resultado.perdio_lugar) avisar('En la pista principal se ve a pantalla completa: se sacaron su recuadro, su opacidad y las claves de su lugar. «Deshacer» (Ctrl+Z) lo devuelve.', 'info');
+  return r;
 }
 
 async function accionRecortar() {
@@ -969,7 +1062,9 @@ function actualizarHerramientas() {
   const hay = !!p;
   const rango = S.marcaIn != null && S.marcaOut != null;
   ed.btnDividir.disabled = !hay;
-  ed.btnBorrar.disabled = !hay || !(rango || S.sel);
+  ed.btnBorrar.disabled = !hay || !(rango || S.sel || S.hueco);
+  ed.btnNegro.hidden = S.soloAudio;
+  ed.btnNegro.disabled = !hay || !(rango || principalElegido());
   ed.btnRecortar.disabled = !hay || !rango;
   ed.btnEntrada.classList.toggle('herr--activa', S.marcaIn != null);
   ed.btnSalida.classList.toggle('herr--activa', S.marcaOut != null);
@@ -1030,6 +1125,9 @@ async function accionTramo(accion, valor) {
    ============================================================ */
 function pintarInspector() {
   const cs = elegidos();
+  ed.huecoPanel.hidden = !S.hueco;
+  $('props-vacio').hidden = !!S.hueco;
+  if (S.hueco) $('hueco-dura').textContent = 'Dura ' + (S.hueco.fin - S.hueco.inicio).toFixed(1).replace('.', ',') + ' s. Lo que haya encima se ve igual.';
   if (!cs.length) { ed.inspector.hidden = true; return; }
   ed.inspector.hidden = false;
   const video = cs.find((x) => x.pista.tipo === 'video');
@@ -1077,8 +1175,12 @@ function pintarInspector() {
   const v1 = pistaDe('V1');
   const ix = video && v1 ? v1.clips.findIndex((c) => c.grupo === video.clip.grupo) : -1;
   const ordenable = !!(video && v1 && v1.clips.length > 1 && ix >= 0 && video.pista.id === 'V1');
-  $('sec-orden').hidden = !(ordenable || arriba);
-  ed.btnMoverAntes.hidden = ed.btnMoverDespues.hidden = arriba;
+  const enPrincipal = !!(video && video.pista.id === 'V1');
+  $('sec-orden').hidden = !(enPrincipal || arriba);
+  ed.btnMoverAntes.hidden = ed.btnMoverDespues.hidden = arriba || !ordenable;
+  ed.btnPasarArriba.hidden = !enPrincipal;
+  ed.btnAPrincipal.hidden = !arriba;
+  ed.btnNegroImagen.hidden = !(enPrincipal && audio);
   ed.btnMoverAntes.disabled = ix <= 0;
   ed.btnMoverDespues.disabled = ix < 0 || ix >= (v1 ? v1.clips.length : 0) - 1;
   // un video de encima cambia de pista: «Video 3» tapa a «Video 2». La tercera pista existe solo donde el motor la deja armar
@@ -1162,6 +1264,10 @@ async function cambiarDePista(destino) {
 }
 ed.btnSubirPista.addEventListener('click', () => { cambiarDePista('V3'); ed.btnSubirPista.blur(); });
 ed.btnBajarPista.addEventListener('click', () => { cambiarDePista('V2'); ed.btnBajarPista.blur(); });
+ed.btnPasarArriba.addEventListener('click', () => { pasarEncima(); ed.btnPasarArriba.blur(); });
+ed.btnAPrincipal.addEventListener('click', () => { if (S.sel) bajarALaPrincipal(S.sel.grupo); ed.btnAPrincipal.blur(); });
+ed.btnNegroImagen.addEventListener('click', () => { accionNegro('imagen'); ed.btnNegroImagen.blur(); });
+ed.btnCerrarHueco.addEventListener('click', () => { cerrarHueco(); ed.btnCerrarHueco.blur(); });
 ed.btnSeparar.addEventListener('click', async () => {
   if (S.sel) { await operar('desenlazar', [S.sel.grupo]); pintarInspector(); }
   ed.btnSeparar.blur();
@@ -1172,7 +1278,7 @@ ed.btnSeparar.addEventListener('click', async () => {
    ============================================================ */
 [
   [ed.btnEntrada, marcarEntrada], [ed.btnSalida, marcarSalida], [ed.btnLimpiar, limpiarMarcas],
-  [ed.btnDividir, accionDividir], [ed.btnBorrar, accionBorrar], [ed.btnRecortar, accionRecortar],
+  [ed.btnDividir, accionDividir], [ed.btnBorrar, accionBorrar], [ed.btnNegro, () => accionNegro('todo')], [ed.btnRecortar, accionRecortar],
   [ed.btnDeshacer, () => operar('deshacer')], [ed.btnRehacer, () => operar('rehacer')],
   [ed.btnAudio, accionAgregarAudio]
 ].forEach(([boton, accion]) => boton.addEventListener('click', () => { accion(); boton.blur(); }));
@@ -1184,6 +1290,7 @@ function puntosDeCorte() {
   if (!pista) return [];
   const ts = [0];
   pista.clips.forEach((c) => ts.push(c.inicio));
+  if (pista.id === 'V1') huecosDePrincipal().forEach((h) => ts.push(h.inicio));       // donde empieza un tramo en negro tambien es un corte
   ts.push(finClip(pista.clips[pista.clips.length - 1]));
   return ts.sort((a, b) => a - b).filter((t, i, v) => i === 0 || t - v[i - 1] > 1e-6);
 }
@@ -1228,10 +1335,11 @@ window.addEventListener('keydown', (e) => {
       irAlCorte(e.code === 'ArrowUp' ? -1 : 1);
       break;
     case 'Delete':
-    case 'Backspace': accionBorrar(); break;
+    case 'Backspace': if (e.shiftKey && !S.soloAudio && !S.hueco) accionNegro('todo'); else accionBorrar(); break;
     case 'Escape':
-      if (S.marcaIn == null && S.marcaOut == null && !S.sel) return;
+      if (S.marcaIn == null && S.marcaOut == null && !S.sel && !S.hueco) return;
       S.sel = null;
+      S.hueco = null;
       limpiarMarcas();
       actualizarSeleccion();
       break;
@@ -1250,6 +1358,7 @@ function alActualizarProyecto() {
   if (!p) return;
   // la seleccion puede haber desaparecido (se borro, se deshizo)
   if (S.sel && !(clipsDelGrupo(S.sel.grupo).length || buscarClip(S.sel.clip))) S.sel = null;
+  if (S.hueco) S.hueco = huecoEn((S.hueco.inicio + S.hueco.fin) / 2);
   // las marcas tienen que caer dentro de lo que queda
   const dur = S.duracion;
   if (S.marcaIn != null && S.marcaIn > dur) S.marcaIn = null;
@@ -1328,9 +1437,10 @@ function previaCebar() {
   const tl = tiempoDe(S.cuadro);
   let n = 0;
   S.proy.pistas.forEach((p) => {
-    if (p.tipo !== 'audio' || p.id === 'A1') return;
+    if (p.tipo !== 'audio') return;
     p.clips.forEach((c) => {
       if (n >= CEBAR_MAX || finClip(c) <= tl) return;          // los que ya pasaron no suenan en esta reproducción
+      if (p.id === 'A1' && !tocaUnHueco(c)) return;            // el sonido del video lo da el <video>, menos sobre un tramo negro
       const a = audioExtra(c, S.proy.fuentes[c.fuente]);
       if (!a || a.cebado || a.cebando || !a.paused) return;
       n += 1;
@@ -1345,22 +1455,33 @@ function previaCebar() {
   });
 }
 
+/** Si el <video> de la principal va mudo en el segundo tl: donde A1 no tiene nada, o esta silenciada. Al salir de un tramo negro se lo
+ *  llama ANTES de darle play: en WebKitGTK, cambiar «muted» mientras el <video> esta arrancando lo deja esperando para siempre. Por lo
+ *  mismo no se lo toca adentro del negro (esta frenado: no suena). */
+function previaSilencio(tl) {
+  const a1 = pistaDe('A1');
+  const mudo = !clipEn(a1, tl) || !!(a1 && a1.silenciada);
+  if (el.capaVideo.muted !== mudo) el.capaVideo.muted = mudo;
+}
+
 function previaTick(tl) {
   if (!S.proy) return;
   aplicarFundidoVisor(tl);
   const video = el.capaVideo;
-  // el audio del video (A1): volumen y fundidos
+  // el audio del video (A1): volumen y fundidos. Lo da el <video> de la principal, salvo en un tramo negro: ahi esta frenado, y el
+  // sonido que quedo solo («Dejar en negro solo la imagen») suena como un audio extra
   const a1 = pistaDe('A1');
   const ca = clipEn(a1, tl);
-  video.muted = !ca || !!(a1 && a1.silenciada);
+  if (!S.negro) previaSilencio(tl);
   if (ca) video.volume = clamp01(valorAnimado(ca, ca, 'volumen', tl, ca.volumen) * gananciaFundido(ca, tl));
   // los audios extra
   S.proy.pistas.forEach((p) => {
-    if (p.tipo !== 'audio' || p.id === 'A1') return;
+    if (p.tipo !== 'audio' || (p.id === 'A1' && !hayHuecos())) return;
     p.clips.forEach((c) => {
+      if (p.id === 'A1' && !tocaUnHueco(c)) return;
       const a = audioExtra(c, S.proy.fuentes[c.fuente]);
       if (!a || a.cebando) return;
-      const activo = !p.silenciada && tl >= c.inicio && tl < finClip(c);
+      const activo = !p.silenciada && tl >= c.inicio && tl < finClip(c) && (p.id !== 'A1' || !!S.negro);
       if (activo) {
         a.volume = clamp01(valorAnimado(c, c, 'volumen', tl, c.volumen) * gananciaFundido(c, tl));
         if (a.paused) {

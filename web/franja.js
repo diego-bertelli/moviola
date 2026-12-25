@@ -8,7 +8,8 @@
    No usa cortes fijos por resolución: mide si los botones entran en la franja y, si no, les va sacando el rótulo de a
    tandas, de lo menos necesario a lo más. Así anda igual en el TV de 1360×768, en una ventana sin maximizar o con la
    escala de Windows en 125 % o 150 % (que achica los píxeles que ve la página).
-   Orden: 1) los de ícono conocido (sacar marcas, deshacer, rehacer); 2) marcar y cortar; 3) todos.
+   Orden: 1) los de ícono conocido (sacar marcas, deshacer, rehacer) y «En negro»; 2) medidores; 3) marcar y cortar; 4) Fotos;
+   5) todos.
    Si ni con íconos entra, la franja se desplaza de costado.
    ============================================================ */
 'use strict';
@@ -18,8 +19,10 @@ const franja = {
   caja: $('edicion'),
   botones: $('herramientas'),
   tandas: [
-    ['btn-limpiar-marcas', 'btn-deshacer', 'btn-rehacer'],
+    ['btn-limpiar-marcas', 'btn-deshacer', 'btn-rehacer', 'btn-negro'],
+    ['btn-medidores'],
     ['btn-entrada', 'btn-salida', 'btn-dividir', 'btn-borrar', 'btn-recortar'],
+    ['btn-cuadro-fotos'],
     null                                      // null: todos los que quedan
   ],
   nivel: -1,

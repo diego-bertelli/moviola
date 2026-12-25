@@ -69,6 +69,7 @@ Moviola tiene que permitir que una persona sin conocimientos técnicos edite vid
 | RF-23 | Marcar el pulso de una música en la línea de tiempo y que el imán y el cursor se peguen a esas marcas, con corrección a mano | `prueba_ritmo`, `prueba_ritmo_app` |
 | RF-24 | Poner una animación Lottie (`.json`) encima del video, verla en el visor mientras se edita y que salga igual al exportar | `prueba_lottie`, `prueba_animacion`, `prueba_animacion_app` |
 | RF-25 | Poner un video encima de otro (a pantalla completa o en un recuadro que se ubica, se anima con claves y puede seguir a un objeto del video de abajo), con su sonido, verlo en el visor mientras se edita y que salga igual al exportar. Hasta tres pistas de video (dos en el teléfono) | `prueba_pistas`, `prueba_pistas_exportar`, `prueba_pistas_api`, `prueba_pistas_app`, `prueba_capas_ffmpeg`, `prueba_grafos_referencia`, y el emulador en GitHub Actions |
+| RF-26 | Sacar un clip o un tramo y dejar su lugar en negro sin correr lo que sigue (con su sonido, o solo la imagen), llenarlo o cerrarlo, y pasar un clip de una línea de video a otra | `prueba_negro`, `prueba_negro_exportar`, `prueba_negro_app`, `prueba_pistas_api` |
 
 ## Requisitos de calidad
 

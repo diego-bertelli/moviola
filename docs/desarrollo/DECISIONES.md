@@ -1026,3 +1026,26 @@ Cómo quedó hecho el motor (la página y las transiciones van aparte), y por qu
 - **El limitador atrasa todo el sonido 5 ms cuando hay más de una pista de audio.** No es nuevo (pasa con cualquier música desde que
   hay limitador) y no se nota. Se anota porque la prueba que compara un clip abajo y arriba tuvo que descontarlo.
 - **Probado en Linux** (FFmpeg 6.1.1), en el archivo que sale: `prueba_negro_exportar`.
+
+### La página (el cursor, la reproducción y el arrastre)
+
+- **`S.segs` lleva los tramos negros entre los de los clips**, cada uno con sus cuadros de reloj (`SIN_CUADRO` en `L.tN`). Todo lo que
+  ya recorría la línea (cursor, flechas, contador) entra en el negro sin saber que existe.
+- **En un tramo negro el reloj es el del sistema**, como en la cola negra de la 2.0, y al terminar sigue el clip que viene. Mientras
+  corre, el `<video>`, escondido, se deja parado en el primer cuadro de ese clip (`prepararSalidaDelNegro`): retoma en unas centésimas,
+  también si es de otro archivo.
+- **No se le cambia `muted` al `<video>` mientras está arrancando** (`previaSilencio`). En WebKitGTK eso lo deja esperando para siempre:
+  dice que anda, y el tiempo no avanza. Se encontró al salir del negro, y se midió: con el cambio se traba siempre; sin él, nunca. Se lo
+  silencia, o no, antes de darle play. `vigilarArranque` queda de resguardo.
+- **Play con el cursor en el negro**: el `<video>` va a arrancar más tarde, fuera del clic, y WebKitGTK no lo dejaría. `cebarVideo` lo
+  arranca mudo adentro del clic y lo frena, como ya se hacía con los audios.
+- **El sonido que quedó solo sobre un negro** («solo la imagen») suena como un audio extra; en el resto, el de `A1` lo sigue dando el
+  `<video>`.
+- **Editar mientras se reproduce**: si el tramo que estaba andando cambió, se vuelve a encontrar el lugar en la línea nueva. Antes se
+  seguía con el número de tramo viejo.
+- **El hueco se elige con un clic**, y `Supr` lo cierra. Después de «En negro» queda elegido, así el panel ofrece cerrarlo.
+- **Arrastrar entre líneas**: un video se agarra también moviéndolo para arriba o para abajo. Los carriles de arriba vacíos aparecen
+  mientras se arrastra un clip de la principal. Lo que no entra en un negro se dibuja con línea cortada, y el motor dice cuánto sobra.
+  Con el dedo no se cambia de línea arrastrando (como en la 2.0): están los botones.
+- **La página repite dos cuentas del motor**: qué es un hueco (`huecosDePrincipal`, con el mismo `HUECO_MINIMO`) y en qué negro cae un
+  clip que se arrastra (`negroPara`, la de `Proyecto._negro_para`). Si cambia una, cambia la otra.

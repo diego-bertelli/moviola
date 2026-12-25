@@ -272,6 +272,15 @@ corre hacia la izquierda.
 **Borrar un tramo:** marcá dónde empieza con **Entrada** (**I**) y dónde termina con **Salida** (**O**), y tocá **Borrar**. Para
 quedarte solo con ese tramo y tirar el resto, usá **Recortar**. **Sacar marcas** (o **Esc**) las quita.
 
+**Sacar algo sin correr lo que sigue:** elegí el clip (o marcá el tramo) y tocá **En negro** (o **Mayús + Supr**). Su lugar queda en
+negro y todo lo demás sigue donde estaba, también la música y los videos de encima.
+
+- El sonido de ese pedazo se va con la imagen. Si querés que siga, usá **En negro solo la imagen**, en la pestaña **Clip**.
+- Ese negro se puede llenar: soltá ahí otro clip, o tirá del borde del clip de al lado. Nada se corre.
+- Para cerrarlo, hacé clic en el tramo negro y tocá **Cerrar el hueco** (o **Supr**): lo que sigue se corre. Si ahí hay un video
+  encima, o quedó sonando la voz, primero hay que correr o sacar eso.
+- Con lo último de la película no queda negro: termina antes. Para terminar en negro, sumá una foto negra al final.
+
 **Con el mouse:**
 
 - **Arrastrá un clip** para ponerlo antes o después de otro. En la pestaña **Clip** también están **◀ Mover antes** y
@@ -308,7 +317,8 @@ lo podés arrastrar adonde quieras.
 poco, o la imagen aparece desde negro (o blanco). **Silenciar el audio** apaga una pista entera sin borrarla.
 
 **Que la música baje cuando alguien habla:** elegí un clip de la pista de música y activá **Bajar cuando habla el audio del video**.
-Esta técnica se llama **ducking**: mientras suena la voz, la música baja; cuando la voz calla, vuelve.
+Esta técnica se llama **ducking**: mientras suena la voz, la música baja; cuando la voz calla, vuelve. Cuenta también la voz de los
+videos puestos encima.
 
 **Sincronizar un audio grabado aparte.** Si grabaste el sonido con otro aparato (un grabador, un micrófono corbatero, el celular),
 Moviola lo pone en su lugar exacto:
@@ -378,6 +388,17 @@ clips de arriba no hay transiciones: se usan los fundidos.
 video como mucho: la principal y dos encima. En el teléfono, la principal y una
 ([capítulo 25](#25-moviola-en-el-teléfono-android)).
 
+**Pasar un clip de una línea a otra.** Un clip de la pista principal se puede llevar a **Video 2** o **Video 3**, con su sonido:
+arrastralo hacia arriba hasta ese carril, o tocá **▲ Pasar encima** (pestaña **Clip**). Donde estaba queda negro, y no se corre
+nada. Para bajarlo, arrastralo hasta la película o tocá **▼ Bajar a la principal**:
+
+- si ahí hay un tramo en negro, entra sin correr nada (si no entra, Moviola dice cuánto sobra);
+- si hay otro clip, entra en el corte más cercano y lo que sigue se corre.
+
+En la pista principal un clip va siempre a pantalla completa: si estaba en un recuadro, lo pierde. Así se puede armar un montaje con
+un pedazo en una línea y el que sigue en la otra, pisándose un poco: con un fundido de entrada en el de arriba, uno aparece sobre el
+otro.
+
 **Si lo de arriba sigue después de que termina lo de abajo**, la película se alarga y esa parte sale sobre negro.
 
 **Pantalla verde.** Si el video de arriba se grabó delante de un fondo verde o azul, ponele el efecto **Quitar el fondo verde o
@@ -386,8 +407,8 @@ azul** y, en **Poner atrás**, elegí **El video de abajo**: donde estaba el col
 El visor muestra el video de arriba como es el archivo. Sus efectos (el color, un recorte, el fondo quitado) y el encuadre final se
 ven con **Vista previa** (tecla **P**) y al exportar.
 
-**Un proyecto con un video encima de otro no se abre en Moviola 1.7 o anterior** (avisa que es de otra versión). Los demás se
-siguen abriendo.
+**Un proyecto con un video encima de otro no se abre en Moviola 1.7 o anterior**, y uno con un tramo en negro en la pista principal,
+en la 2.0 o anterior (avisan que es de otra versión). Los demás se siguen abriendo.
 
 ---
 
@@ -449,8 +470,8 @@ computadora**. Nada se manda a internet.
 Al exportar podés **quemarlos** (quedan dibujados sobre la imagen, para redes) o guardarlos aparte como archivo **.srt** o **.vtt**
 (el formato que aceptan YouTube y los reproductores, para activarlos o no).
 
-Los subtítulos se transcriben de la pista **A1** (la voz del video), tal como quedó el montaje. Si después cortás algo, Moviola
-avisa que conviene transcribir de nuevo.
+Los subtítulos se transcriben de la pista **A1** (la voz del video), tal como quedó el montaje. Donde A1 no tiene nada, se transcribe
+la voz del video que esté encima. Si después cortás algo, Moviola avisa que conviene transcribir de nuevo.
 
 **Traducir los subtítulos, sin internet.** En el mismo diálogo, elegí de qué idioma a cuál y tocá **Traducir las frases**. Moviola
 traduce oraciones enteras y deja los tiempos como estaban. De fábrica traduce entre español e inglés. **Ctrl + Z** vuelve al
@@ -475,7 +496,8 @@ Además:
 
 - **Muletillas**: encuentra los «eh», «mmm», «o sea», «bueno» o «digamos». **Marcarlas en el texto** las elige todas para borrarlas
   juntas.
-- **Pausas largas**: las marcas ‖ con un número muestran cuánto dura cada silencio. **Acortarlas** las achica todas de una vez.
+- **Pausas largas**: las marcas ‖ con un número muestran cuánto dura cada silencio. **Acortarlas** las achica todas de una vez,
+  menos las que tienen un video de encima sonando.
 - **Doble clic** en una palabra la corrige (cambia el subtítulo, no el audio).
 - **Espacio** (o **▶ Escuchar**) reproduce desde la palabra elegida.
 
@@ -900,8 +922,8 @@ en *Ajustes → Aplicaciones → Moviola → Permisos*.
 - En la línea de tiempo, **dos dedos** acercan y alejan (además de los botones − y +).
 - [Un video encima de otro](#poner-un-video-encima-de-otro): en el teléfono se arma **una** pista encima de la principal, no dos.
   Un proyecto hecho en la computadora con dos pistas encima se abre, se edita y se exporta igual; mientras se reproduce, en el
-  visor se mueve solo la de más arriba (la otra se ve quieta). Para pasar un clip de una pista de arriba a la otra están los
-  botones **▲ Subir de pista** y **▼ Bajar de pista**.
+  visor se mueve solo la de más arriba (la otra se ve quieta). Con el dedo no se cambia de línea arrastrando: para eso están los
+  botones **▲ Pasar encima**, **▼ Bajar a la principal**, **▲ Subir de pista** y **▼ Bajar de pista**, en la pestaña **Clip**.
 - Para ver lo que exportaste, tocá **Ver**: se abre con el reproductor o visor que tengas. También aparece en la galería.
 - Las fotos **HEIC** y **RAW** las decodifica el propio teléfono (hace falta Android 9 o más nuevo). De RAW abre DNG y los
   formatos que ese teléfono entienda, con el revelado del teléfono. Las HEIC no conservan los datos de la cámara (fecha, modelo).
@@ -944,7 +966,8 @@ y mejorar la resolución, la cámara lenta con IA y agrandar en Fotos.
 | I / O | Marcar entrada / salida |
 | Esc | Sacar las marcas, cancelar un arrastre o volver al proyecto |
 | S | Dividir en el cursor |
-| Supr | Borrar el clip elegido, el tramo marcado, las palabras elegidas o la clave elegida |
+| Supr | Borrar el clip elegido, el tramo marcado, las palabras elegidas o la clave elegida; cerrar el tramo en negro elegido |
+| Mayús + Supr | Sacar el clip elegido, o el tramo marcado, y dejar su lugar en negro |
 | Ctrl + Z / Ctrl + Y | Deshacer / rehacer |
 | Ctrl + S | Guardar el proyecto |
 | Ctrl + E | Exportar |

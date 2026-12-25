@@ -117,9 +117,11 @@ class ProyectoAPI:
         # cuanto admite una transicion en la entrada de cada clip (0 = no se puede): la interfaz lo usa para ofrecerla o no
         for p in d['pistas']:
             arriba = p['tipo'] == 'video' and p['id'] != 'V1'
-            for c in p['clips']:
+            for i, c in enumerate(p['clips']):
                 c['transicion_max'] = self.proyecto.transicion_maxima(c['id'])
-                if arriba:          # un video puesto encima: la forma de su recuadro, para que el visor lo dibuje como va a salir
+                # un video puesto encima: la forma de su recuadro, para que el visor lo dibuje como va a salir. Y si la pelicula empieza
+                # en negro, la del primer clip de la principal: es la forma de ese negro, y el visor todavia no vio ninguna imagen
+                if arriba or (p['id'] == 'V1' and i == 0 and c['inicio'] > 0):
                     c['forma'] = self._forma_de_clip(c)
         return d
 

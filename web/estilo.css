@@ -676,6 +676,8 @@ kbd {
 #props[data-pestana="archivos"] :is(.solo-clip, .solo-efectos, #props-vacio, #inspector) { display: none !important; }
 .props__vacio { margin: 0; padding: 14px; font-size: 13px; line-height: 1.55; color: var(--texto-3); border: 1px dashed var(--borde-fuerte); border-radius: 10px; }
 #props:has(#inspector:not([hidden])) .props__vacio { display: none; }
+#hueco-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+#hueco-panel[hidden] { display: none; }
 
 #inspector { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .inspector__titulo { margin: 0; font-size: 13px; font-weight: 600; color: var(--coral); }
@@ -1971,6 +1973,26 @@ body.modo-fotos #barra .acel, body.modo-fotos #btn-presets, body.modo-fotos #met
 .capa-visor--recuadro { cursor: grab; }
 .capa-visor--recuadro:hover, .capa-visor--sel.capa-visor--recuadro { outline: 1px dashed var(--coral); outline-offset: 2px; }
 .capa-visor--arrastrando { cursor: grabbing; outline: 1px solid var(--coral); outline-offset: 2px; }
+
+/* un tramo en negro de la película (2.1): se ve vacío, pero se puede elegir */
+.hueco {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--borde-fuerte);
+  background: #000 repeating-linear-gradient(135deg, rgba(255, 255, 255, .06) 0 6px, transparent 6px 12px);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--texto-3);
+  white-space: nowrap;
+}
+.hueco--sel { box-shadow: inset 0 0 0 2px var(--coral); color: var(--texto-1); }
+.lt__fantasma--no { background: rgba(255, 90, 90, .12); border-style: dashed; }      /* lo que se arrastra no entra en ese tramo en negro */
 
 /* ============ que los carriles no dejen al visor sin lugar ============
    La línea de tiempo mide lo que miden sus carriles, y el visor se queda con el resto. Con varias pistas (dos de video encima,
