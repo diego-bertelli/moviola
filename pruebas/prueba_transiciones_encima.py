@@ -25,7 +25,7 @@ sys.path.insert(0, AQUI)
 os.environ.setdefault("EDITOR_SIN_GPU", "1")
 
 import av  # noqa: E402
-from PIL import ImageChops, ImageStat  # noqa: E402
+from PIL import Image, ImageChops, ImageStat  # noqa: E402
 
 from motor import efectos, exportar, previa  # noqa: E402
 from motor.proyecto import CAPA, Proyecto, revisar_datos, version_de  # noqa: E402
@@ -228,22 +228,24 @@ def parte_formato():
 
 # ---------- lo que sale ----------
 def cuadros(ruta):
+    """Cada cuadro como está guardado: (el brillo, los dos planos de color), sin pasarlo a otro formato."""
     c = av.open(ruta)
-    out = [f.to_image().convert("L") for f in c.decode(c.streams.video[0])]
+    out = [[Image.frombytes("L", (p.width, p.height), bytes(p), "raw", "L", p.line_size) for p in f.planes] for f in c.decode(c.streams.video[0])]
     c.close()
     return out
 
 
 def difieren(a, b):
-    """(diferencia media, parte de los puntos que difieren en más de 40) entre dos cuadros."""
-    d = ImageChops.difference(a, b)
-    h = d.histogram()
-    return ImageStat.Stat(d).mean[0], sum(h[41:]) / float(sum(h))
+    """Entre dos cuadros: (diferencia media del brillo, la del punto que más difiere, diferencia media del color)."""
+    d = [ImageChops.difference(x, y) for x, y in zip(a, b)]
+    return ImageStat.Stat(d[0]).mean[0], d[0].getextrema()[1], max(ImageStat.Stat(x).mean[0] for x in d[1:])
 
 
 def parte_igual_que_abajo(X, uno, dos):
     """La misma película de dos maneras: A y después B en la principal con una transición de un segundo centrada en el segundo 3; y A abajo
-    con B encima, que entra en 2,5 con esa misma transición (o B abajo y A encima, que sale en 3,5). Tienen que verse igual."""
+    con B encima, que entra en 2,5 con esa misma transición (o B abajo y A encima, que sale en 3,5). Tienen que verse igual.
+    Se exportan sin pérdida: así se compara lo que arma Moviola y no lo que le hace la compresión, que con el grano cambia de una versión
+    de FFmpeg a otra (el mismo granulado, idéntico antes de comprimir, daba 3,2 con la 6.1 y 4,6 con la 9.0)."""
     print("=== 4. la misma transición, en la principal y entre pistas ===")
     sacar = {}
     for tipo in ENCIMA:
@@ -282,15 +284,17 @@ def parte_igual_que_abajo(X, uno, dos):
             n = min(len(a), len(b))
             d = [difieren(x, y) for x, y in zip(a[:n], b[:n])]
             fuera, durante = d[:75] + d[105:], d[75:105]
-            peor = max(x[0] for x in durante)
-            muchos = max(x[1] for x in durante)
-            igual = max(x[0] for x in fuera) < 3
+            peor, punto = max(x[0] for x in durante), max(x[1] for x in durante)
+            dice = "brillo: peor cuadro %.1f, peor punto %d, fuera %d; color %.1f" % (peor, punto, max(x[1] for x in fuera), max(x[2] for x in durante))
+            # Fuera de la transición, el brillo es exacto en los dos: ni un punto distinto. El color se mira con margen: xfade trabaja con el
+            # color a tamaño completo, y en la principal el ida y vuelta lo ablanda un poco. El video de encima no pasa por ahí
+            igual = max(x[1] for x in fuera) == 0 and max(x[2] for x in fuera) < 3
             if tipo.startswith("deslizar"):
                 # la de encima se desliza por arriba, sin empujar a la otra: la mitad que ya entró es la misma
-                ok(igual and peor > 5, "«%s» %s: igual antes y después; durante, la de abajo se queda quieta" % (tipo, que), "%.1f" % peor)
+                ok(igual and peor > 5, "«%s» %s: igual antes y después; durante, la de abajo se queda quieta" % (tipo, que), dice)
                 continue
-            tope = 25 if "fundido" in tipo else 4
-            ok(igual and peor < tope and muchos < 0.02, "«%s» %s: igual que en la principal" % (tipo, que), "peor cuadro %.1f, puntos distintos %.1f %%, fuera %.1f" % (peor, 100 * muchos, max(x[0] for x in fuera)))
+            tope = {"granulado": 0, "cortina_izquierda": 0, "fundido_negro": 26, "fundido_blanco": 26}.get(tipo, 3)
+            ok(igual and punto <= tope and max(x[2] for x in durante) < 9, "«%s» %s: %s" % (tipo, que, "igual que en la principal" if tope < 26 else "muy cerca de la principal"), dice)
 
 
 def parte_lugares(X, F):
@@ -345,7 +349,7 @@ def parte_lugares(X, F):
     # el fondo quitado: lo transparente sigue transparente
     p.capa_cambiar(cid, {"modo": "completa", "opacidad": 1.0})
     e = p.agregar_efecto(cid, "quitar_fondo", {"color": "azul", "fondo": "transparente"})
-    for tipo in ("cortina_izquierda", "disolver", "fundido_negro", "deslizar_izquierda"):
+    for tipo in ("cortina_izquierda", "disolver", "fundido_negro", "fundido_blanco", "deslizar_izquierda"):
         p.poner_transicion(g, tipo, 1.0), p.poner_transicion(g, tipo, 0.5, "out")
         m = mirar("fondo", [izq, der])
         ok(all(es(c, ROJO) for x in m for c in x), "«%s» con el fondo quitado: donde era transparente se sigue viendo lo de abajo" % tipo, str(next((i for i, x in enumerate(m) if not all(es(c, ROJO) for c in x)), "")))
@@ -387,7 +391,13 @@ def main():
             ruta = os.path.join(X.TMP, nombre)
             X.ffmpeg("-f", "lavfi", "-i", fuente + ",format=yuv420p", "-f", "lavfi", "-i", "sine=f=500:d=6:r=48000", "-c:v", "libx264", "-crf", "12", "-c:a", "aac", "-shortest", ruta)
             return ruta
-        parte_igual_que_abajo(X, movido("uno.mp4", "testsrc2=s=320x180:r=30:d=6"), movido("dos.mp4", "mandelbrot=s=320x180:r=30:start_scale=0.5,trim=duration=6,setpts=PTS-STARTPTS"))
+        perfil = exportar.PERFILES["mp4_h264"]
+        como = perfil["video"]
+        perfil["video"] = lambda q: ["-c:v", "libx264", "-preset", "ultrafast", "-qp", "0", "-pix_fmt", "yuv420p"]
+        try:
+            parte_igual_que_abajo(X, movido("uno.mp4", "testsrc2=s=320x180:r=30:d=6"), movido("dos.mp4", "mandelbrot=s=320x180:r=30:start_scale=0.5,trim=duration=6,setpts=PTS-STARTPTS"))
+        finally:
+            perfil["video"] = como
         parte_lugares(X, {"rojo": X.crear("rojo.mp4", "red", 10), "azul25": X.crear("azul25.mp4", "blue", 6, fps="25")})
     finally:
         shutil.rmtree(X.TMP, ignore_errors=True)

@@ -248,16 +248,21 @@ _CON_MASCARA = ("granulado", "cortina_izquierda", "circulo")
 def _fundido_encima(tipo, lado, largo, d):
     """Los filtros de una transición de un video de encima que es un fundido: (los que van sobre su imagen, los que van sobre su
     transparencia). Por negro y por blanco son dos pasos: el color tapa lo de abajo y después aparece el clip (al salir, al revés). Las
-    curvas siguen a las de xfade (fadeblack, fadewhite), que es lo que usa la pista principal: medido, ningún punto difiere más de 40/255."""
+    curvas siguen a las de xfade (fadeblack, fadewhite), que es lo que usa la pista principal: medido, ningún punto difiere más de 25/255."""
     en, fuera = "fade=t=in:st=%.6f:d=%.6f", "fade=t=out:st=%.6f:d=%.6f"
     if tipo == "disolver":
         return [], [(en % (0, d) if lado == "in" else fuera % (largo - d, d)) + ":alpha=1"]
     if tipo not in ("fundido_negro", "fundido_blanco"):
         return [], []
-    color = ":color=" + ("white" if tipo == "fundido_blanco" else "black")
     if lado == "in":
-        return [en % (0, 0.7 * d) + color, en % (0, d) + color], [en % (0, 0.18 * d) + ":alpha=1"]
-    return [fuera % (largo - d, 0.18 * d) + color], [fuera % (largo - 0.78 * d, 0.76 * d) + ":alpha=1"]
+        imagen, alfa = [en % (0, 0.7 * d), en % (0, d)], [en % (0, 0.18 * d) + ":alpha=1"]
+    else:
+        imagen, alfa = [fuera % (largo - d, 0.18 * d)], [fuera % (largo - 0.78 * d, 0.76 * d) + ":alpha=1"]
+    if tipo == "fundido_blanco":
+        # a blanco es a negro con la imagen en negativo. Con `color=white`, fade pasa el clip ENTERO a RGB y lo devuelve: los colores
+        # cambiaban en todos sus cuadros, no solo en la transición. El negativo de un negativo es exacto
+        imagen = ["negate"] + imagen + ["negate"]
+    return imagen, alfa
 
 
 def _cadena_atempo(v):
@@ -1067,7 +1072,9 @@ class _Plan:
         for lado in ("in", "out"):
             t = trans.get(lado)
             if t:
-                negro, junta = plano(0, t["duracion"] + 1.0), self._etiqueta("va")
+                # el que se termina dura justo lo de la transición, como en la pista principal: si sigue, xfade tarda dos cuadros más en
+                # soltarlo, y la cortina deja una columna sin descubrir
+                negro, junta = plano(0, t["duracion"] + (0.0 if lado == "in" else 1.0)), self._etiqueta("va")
                 self.lineas.append("[%s][%s]xfade=transition=%s:duration=%.6f:offset=%.6f[%s]"
                                    % (negro if lado == "in" else e, e if lado == "in" else negro, _fx.TRANSICIONES[t["tipo"]]["xfade"], t["duracion"],
                                       0.0 if lado == "in" else largo - t["duracion"], junta))
@@ -1079,7 +1086,7 @@ class _Plan:
     def _deslizar_adentro(self, e, lado, t, lugar, largo, cuadros):
         """Un clip en un recuadro que entra o sale deslizándose: se corre adentro de su recuadro, contra una imagen transparente."""
         nada, junta = self._etiqueta("va"), self._etiqueta("v")
-        self.lineas.append("color=c=black@0:s=%dx%d:r=%s:d=%.6f,format=yuva420p,setsar=1[%s]" % (lugar["ancho"], lugar["alto"], self.fps, t["duracion"] + 1.0, nada))
+        self.lineas.append("color=c=black@0:s=%dx%d:r=%s:d=%.6f,format=yuva420p,setsar=1[%s]" % (lugar["ancho"], lugar["alto"], self.fps, t["duracion"] + (0.0 if lado == "in" else 1.0), nada))
         self.lineas.append("[%s][%s]xfade=transition=%s:duration=%.6f:offset=%.6f,format=yuva420p,trim=end_frame=%d[%s]"
                            % (nada if lado == "in" else e, e if lado == "in" else nada, _fx.TRANSICIONES[t["tipo"]]["xfade"], t["duracion"],
                               0.0 if lado == "in" else largo - t["duracion"], cuadros, junta))

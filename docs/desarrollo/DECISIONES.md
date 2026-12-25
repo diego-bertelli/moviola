@@ -1059,12 +1059,17 @@ Cómo quedó hecho el motor (la página y las transiciones van más abajo), y po
   de abajo con el clip puesto: hay que partir la imagen en dos, y FFmpeg guarda en memoria los cuadros de una rama hasta que llega la
   otra. Con diez clips en 1080p pasaba de 5 GB. Con transparencia, esos diez clips piden entre 0 y 280 MB más que sin transiciones (que son 850 MB), y no hay nada que
   arrastrar de una punta a la otra de la película.
-- **Cada una es la misma de la pista principal**, medida cuadro por cuadro en el archivo que sale (`prueba_transiciones_encima`):
+- **Cada una es la misma de la pista principal**, medida cuadro por cuadro (`prueba_transiciones_encima`). Se mide exportando **sin
+  pérdida**: comprimido, el granulado idéntico difería 3,2 con FFmpeg 6.1 y 4,6 con el 9.0, y eso tapaba dos
+  errores de verdad (el blanco y la cortina, acá abajo). Cómo se hace cada una:
   - disolvencia, un fundido de la transparencia;
   - granulado, cortina y círculo, el mismo `xfade`, hecho entre negro y blanco: esa imagen gris es la transparencia del clip. El blanco se
-    escribe con `geq` (255): pedido por su nombre sale en 235, y el clip quedaba un 8 % transparente todo el tiempo;
+    escribe con `geq` (255): pedido por su nombre sale en 235, y el clip quedaba un 8 % transparente todo el tiempo. Al entrar,
+    el negro dura justo lo de la transición: si sigue, `xfade` tarda dos cuadros más en soltarlo y la cortina deja una columna sin descubrir;
   - por negro y por blanco, dos pasos: el color tapa lo de abajo y después aparece el clip. Las proporciones (0,7 y 0,18 de la duración)
-    salen de seguir la curva de `fadeblack` y `fadewhite`. Se acercan sin ser idénticas: ningún punto se aparta más de 40 de 255;
+    salen de seguir la curva de `fadeblack` y `fadewhite`. Se acercan sin ser idénticas: ningún punto se aparta más de 25 de 255.
+    El blanco se hace a negro con la imagen en negativo: con `color=white`, el filtro `fade` pasa el clip **entero** a RGB y lo devuelve, y
+    los colores cambiaban en todos sus cuadros;
   - deslizar, a pantalla completa, es mover el clip (la `x` del `overlay`); en un recuadro se corre adentro de su recuadro. No empuja lo de
     abajo, que es lo que decidió Diego.
 - **Se multiplican con lo que el clip ya tenía**: la opacidad, fija o con claves, y el fondo verde quitado.
