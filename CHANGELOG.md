@@ -37,6 +37,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 - **Repetir un clip ya no llena la memoria al exportar.** Con el mismo pedazo de un video en dos lugares de la película, FFmpeg lo
   leía una vez y guardaba todos sus cuadros hasta que le tocaba al segundo: 90 MB por cada segundo de video en 1080p. Un clip de
   un minuto repetido pedía más de 5 GB. Ahora cada lugar lee su pedazo. Lo exportado es idéntico. Pasaba desde la 1.1.
+- **Un fundido a blanco o una transición ya no cambian el color del resto del clip.** El fundido a blanco corría un poco los colores
+  del clip entero, y una transición ablandaba el color de los dos clips que une, también lejos del corte. Se notaba apenas, en bordes
+  de colores fuertes. Ahora, fuera del fundido o de la transición, la imagen queda igual que en el video original. Pasaba desde la 1.1.
 
 ### Seguridad
 

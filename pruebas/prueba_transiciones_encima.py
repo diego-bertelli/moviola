@@ -10,7 +10,8 @@ Uso:  python -I -X utf8 pruebas/prueba_transiciones_encima.py
   2. el sonido que las acompaña;
   3. la versión del formato, y lo que validar() rechaza;
   4. exportado y comparado, cuadro por cuadro, con la MISMA transición hecha en la pista principal;
-  5. exportado: deslizarse, en un recuadro, con opacidad, con claves y con el fondo quitado; la vista previa no la corta por la mitad.
+  5. lo que queda afuera de un fundido o de una transición, también en la pista principal, sale igual al video original;
+  6. exportado: deslizarse, en un recuadro, con opacidad, con claves y con el fondo quitado; la vista previa no la corta por la mitad.
 """
 
 import json
@@ -236,9 +237,15 @@ def cuadros(ruta):
 
 
 def difieren(a, b):
-    """Entre dos cuadros: (diferencia media del brillo, la del punto que más difiere, diferencia media del color)."""
+    """Entre dos cuadros: (diferencia media del brillo, la del punto que más difiere, la media del color, la del punto que más difiere)."""
     d = [ImageChops.difference(x, y) for x, y in zip(a, b)]
-    return ImageStat.Stat(d[0]).mean[0], d[0].getextrema()[1], max(ImageStat.Stat(x).mean[0] for x in d[1:])
+    return ImageStat.Stat(d[0]).mean[0], d[0].getextrema()[1], max(ImageStat.Stat(x).mean[0] for x in d[1:]), max(x.getextrema()[1] for x in d[1:])
+
+
+def distintos(a, b):
+    """Cuántos cuadros de `a` no son EXACTOS a los de `b`, y el punto que más difiere (brillo o color)."""
+    d = [difieren(x, y) for x, y in zip(a, b)]
+    return sum(1 for x in d if x[1] or x[3]), max(max(x[1], x[3]) for x in d)
 
 
 def parte_igual_que_abajo(X, uno, dos):
@@ -285,20 +292,20 @@ def parte_igual_que_abajo(X, uno, dos):
             d = [difieren(x, y) for x, y in zip(a[:n], b[:n])]
             fuera, durante = d[:75] + d[105:], d[75:105]
             peor, punto = max(x[0] for x in durante), max(x[1] for x in durante)
-            dice = "brillo: peor cuadro %.1f, peor punto %d, fuera %d; color %.1f" % (peor, punto, max(x[1] for x in fuera), max(x[2] for x in durante))
-            # Fuera de la transición, el brillo es exacto en los dos: ni un punto distinto. El color se mira con margen: xfade trabaja con el
-            # color a tamaño completo, y en la principal el ida y vuelta lo ablanda un poco. El video de encima no pasa por ahí
-            igual = max(x[1] for x in fuera) == 0 and max(x[2] for x in fuera) < 3
+            dice = "brillo: peor cuadro %.1f, peor punto %d, fuera %d; color: %.1f, fuera %d" % (peor, punto, max(x[1] for x in fuera), max(x[2] for x in durante), max(x[3] for x in fuera))
+            # Fuera de la transición es exacto, el brillo y el color: ni un punto distinto. Durante, el color se mira con margen: se guarda a la
+            # mitad del tamaño, y en el borde del grano o de la cortina un mismo punto de color es de los dos videos
+            igual = max(x[1] for x in fuera) == 0 and max(x[3] for x in fuera) == 0
             if tipo.startswith("deslizar"):
                 # la de encima se desliza por arriba, sin empujar a la otra: la mitad que ya entró es la misma
                 ok(igual and peor > 5, "«%s» %s: igual antes y después; durante, la de abajo se queda quieta" % (tipo, que), dice)
                 continue
             tope = {"granulado": 0, "cortina_izquierda": 0, "fundido_negro": 26, "fundido_blanco": 26}.get(tipo, 3)
-            ok(igual and punto <= tope and max(x[2] for x in durante) < 9, "«%s» %s: %s" % (tipo, que, "igual que en la principal" if tope < 26 else "muy cerca de la principal"), dice)
+            ok(igual and punto <= tope and max(x[2] for x in durante) < 8, "«%s» %s: %s" % (tipo, que, "igual que en la principal" if tope < 26 else "muy cerca de la principal"), dice)
 
 
 def parte_lugares(X, F):
-    print("=== 5. deslizarse, un recuadro, la opacidad, las claves y el fondo quitado ===")
+    print("=== 6. deslizarse, un recuadro, la opacidad, las claves y el fondo quitado ===")
     from prueba_pistas_exportar import AZUL, ROJO, es, leer
     p, fid, _ = X.proyecto(F["rojo"])
     azul = X.sumar(p, F["azul25"])
@@ -380,6 +387,50 @@ def parte_lugares(X, F):
     ok(len(m) == 250 and es(m[49][0], ROJO) and es(m[63][0], AZUL) and es(m[87][0], AZUL) and es(m[100][0], ROJO), "a 25 cuadros por segundo, en su lugar")
 
 
+def parte_color(X, uno, dos):
+    """Un fundido o una transición no puede tocar los cuadros que no son suyos: tienen que salir como en el video original, también el color.
+    Hasta la 2.0, el fundido a blanco pasaba el clip entero a RGB, y las transiciones de la pista principal ablandaban el color de los dos."""
+    print("=== 5. lo que queda afuera de un fundido o de una transición sale exacto ===")
+    a, b = cuadros(uno), cuadros(dos)
+    for tipo in efectos.TRANSICIONES:
+        p, fa, _ = X.proyecto(uno)
+        fb = X.sumar(p, dos)
+        p.dividir(3.0)
+        p.borrar_grupo(clips(p, "V1")[1]["grupo"])
+        p.insertar_fuente(fb, 3.0)
+        g = clips(p, "V1")[1]["grupo"]
+        p.recortar_borde(g, "inicio", 4.0)
+        p.poner_transicion(g, tipo, 1.0)
+        m = cuadros(X.exportar_a(p, "color-" + tipo)["archivo"])
+        antes, despues = distintos(m[:75], a[:75]), distintos(m[105:], b[45:])
+        ok(antes == (0, 0) and despues == (0, 0), "«%s» en la pista principal: los dos videos, exactos" % tipo, "%s %s" % (antes, despues))
+    # la misma principal, en el otro camino: con un video encima
+    p.poner_encima(fa, 6.0)
+    m = cuadros(X.exportar_a(p, "color-capas")["archivo"])
+    antes, despues = distintos(m[:75], a[:75]), distintos(m[105:180], b[45:120])
+    ok(antes == (0, 0) and despues == (0, 0), "y con un video puesto encima más adelante, también", "%s %s" % (antes, despues))
+    for color in ("negro", "blanco"):
+        p, fa, _ = X.proyecto(uno)
+        g = clips(p, "V1")[0]["grupo"]
+        p.fade_grupo(g, "in", 1.0, color=color), p.fade_grupo(g, "out", 1.0, color=color)
+        m = cuadros(X.exportar_a(p, "funde-" + color)["archivo"])
+        lleno = m[0][0].getextrema()
+        medio = [ImageStat.Stat(x[0]).mean[0] for x in (m[15], a[15])]
+        ok(distintos(m[30:150], a[30:150]) == (0, 0) and (lleno[1] <= 16 if color == "negro" else lleno[0] >= 235) and (medio[0] < medio[1] - 20 if color == "negro" else medio[0] > medio[1] + 20),
+           "un fundido a %s: arranca %s y el resto del clip sale exacto" % (color, color), "%s %s, a la mitad %.0f contra %.0f" % (distintos(m[30:150], a[30:150]), lleno, medio[0], medio[1]))
+    # en un recuadro, deslizándose: contra el mismo recuadro sin transición
+    salen = []
+    for tipo in (None, "deslizar_izquierda"):
+        p, fa, _ = X.proyecto(uno)
+        r = p.poner_encima(X.sumar(p, dos), 0.0)
+        p.capa_cambiar(r["clip"], {"modo": "recuadro", "tamano": 50})
+        if tipo:
+            p.poner_transicion(r["grupo"], tipo, 1.0), p.poner_transicion(r["grupo"], tipo, 1.0, "out")
+        salen.append(cuadros(X.exportar_a(p, "color-recuadro")["archivo"]))
+    d = distintos(salen[0][31:150], salen[1][31:150])
+    ok(d == (0, 0), "en un recuadro, entre las dos transiciones, exacto al mismo recuadro sin ellas", str(d))
+
+
 def main():
     parte_modelo()
     parte_sonido()
@@ -396,6 +447,7 @@ def main():
         perfil["video"] = lambda q: ["-c:v", "libx264", "-preset", "ultrafast", "-qp", "0", "-pix_fmt", "yuv420p"]
         try:
             parte_igual_que_abajo(X, movido("uno.mp4", "testsrc2=s=320x180:r=30:d=6"), movido("dos.mp4", "mandelbrot=s=320x180:r=30:start_scale=0.5,trim=duration=6,setpts=PTS-STARTPTS"))
+            parte_color(X, os.path.join(X.TMP, "uno.mp4"), os.path.join(X.TMP, "dos.mp4"))
         finally:
             perfil["video"] = como
         parte_lugares(X, {"rojo": X.crear("rojo.mp4", "red", 10), "azul25": X.crear("azul25.mp4", "blue", 6, fps="25")})

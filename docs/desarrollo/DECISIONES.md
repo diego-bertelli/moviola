@@ -1095,6 +1095,17 @@ Cómo quedó hecho el motor (la página y las transiciones van más abajo), y po
   repetición (unos 45 MB). Cambió la firma de dos casos de `grafos_referencia`: `tiempo`, que era de la 1.7 (anotado en `casos.REHECHOS`),
   y `capas-archivo-dos-pistas`.
 
+### El color, exacto fuera de un fundido o de una transición (motor/exportar.py)
+
+- **La regla**: un fundido o una transición no toca los cuadros que no son suyos. Se mide exportando sin pérdida y comparando con el video
+  original, brillo y color, punto por punto (`prueba_transiciones_encima`, parte 5).
+- **El fundido a blanco es uno a negro con la imagen en negativo** (`_a_blanco`). El filtro `fade`, con un color que no es negro, solo trabaja en
+  RGB: pasaba el clip entero y lo devolvía, con diferencias de hasta 26 de 255. El negativo de un negativo es exacto.
+- **Las transiciones agrandan y achican el color a mano** (`_COLOR_GRANDE`, `_COLOR_CHICO`). `xfade` lo necesita a tamaño completo y el video lo
+  guarda a la mitad. FFmpeg hacía el ida y vuelta solo, suavizando, en los dos clips enteros. Repetir cada punto al subir y promediar los
+  cuatro iguales al bajar es exacto, en FFmpeg 6.1 y en 9.0. Tarda y pesa lo mismo.
+- **Seis firmas de la 1.7 se rehicieron por esto** (`casos.REHECHOS`); con `tiempo`, siete. Las otras 28 siguen con su candado.
+
 ## Versiones nuevas
 
 2026-12-25. Diego pidió un botón para buscarlas y que Moviola avise, con el aviso apagado hasta que la persona lo acepte.

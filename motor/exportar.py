@@ -245,6 +245,18 @@ _DESLIZAR = ("deslizar_izquierda", "deslizar_derecha")
 _CON_MASCARA = ("granulado", "cortina_izquierda", "circulo")
 
 
+# Las transiciones (xfade) trabajan con el color a tamaño completo y el video lo guarda a la mitad. Dejado a FFmpeg, el ida y vuelta ablandaba
+# el color de los dos clips ENTEROS, no solo en la transición. Así es exacto: al agrandar se repite cada punto y al achicar se promedian los
+# cuatro iguales (medido con FFmpeg 6.1 y 9.0: ni un punto distinto).
+_COLOR_GRANDE, _COLOR_CHICO = "scale=flags=neighbor,format=yuv%s444p", "scale=flags=area,format=yuv%s420p"
+
+
+def _a_blanco(filtros):
+    """Los mismos fundidos (filtros fade a negro), pero a blanco: a negro con la imagen en negativo. Con `color=white`, fade pasa el clip
+    ENTERO a RGB y lo devuelve: los colores cambiaban en todos sus cuadros, no solo en el fundido. El negativo de un negativo es exacto."""
+    return ["negate"] + filtros + ["negate"] if filtros else []
+
+
 def _fundido_encima(tipo, lado, largo, d):
     """Los filtros de una transición de un video de encima que es un fundido: (los que van sobre su imagen, los que van sobre su
     transparencia). Por negro y por blanco son dos pasos: el color tapa lo de abajo y después aparece el clip (al salir, al revés). Las
@@ -258,11 +270,7 @@ def _fundido_encima(tipo, lado, largo, d):
         imagen, alfa = [en % (0, 0.7 * d), en % (0, d)], [en % (0, 0.18 * d) + ":alpha=1"]
     else:
         imagen, alfa = [fuera % (largo - d, 0.18 * d)], [fuera % (largo - 0.78 * d, 0.76 * d) + ":alpha=1"]
-    if tipo == "fundido_blanco":
-        # a blanco es a negro con la imagen en negativo. Con `color=white`, fade pasa el clip ENTERO a RGB y lo devuelve: los colores
-        # cambiaban en todos sus cuadros, no solo en la transición. El negativo de un negativo es exacto
-        imagen = ["negate"] + imagen + ["negate"]
-    return imagen, alfa
+    return (_a_blanco(imagen) if tipo == "fundido_blanco" else imagen), alfa
 
 
 def _cadena_atempo(v):
@@ -536,11 +544,15 @@ class _Plan:
         """La imagen de un proyecto de una sola pista de video: sus clips, uno detrás del otro, en `salida`. Es lo de siempre: un
         proyecto sin pistas de arriba tiene que dar el mismo grafo que antes de que existieran (pruebas/prueba_grafos_referencia.py)."""
         piezas, t = [], 0.0
-        cadena = None                       # (etiqueta, duracion) del tramo que se va armando: los clips pegados con transicion se encadenan
+        cadena = None                       # (etiqueta, duracion, si tiene transiciones) del tramo que se va armando: los clips pegados con transicion se encadenan
 
         def cerrar():
             nonlocal cadena
             if cadena is not None:
+                if cadena[2]:
+                    e = self._etiqueta("vk")
+                    self.lineas.append("[%s]%s[%s]" % (cadena[0], _COLOR_CHICO % "", e))
+                    cadena = (e,)
                 piezas.append(cadena[0])
                 cadena = None
 
@@ -560,10 +572,10 @@ class _Plan:
                 x = self._etiqueta("vx")
                 self.lineas.append("[%s][%s]xfade=transition=%s:duration=%.6f:offset=%.6f[%s]"
                                    % (cadena[0], seg, _fx.TRANSICIONES[tr[0]]["xfade"], tr[1], cadena[1] - tr[1], x))
-                cadena = (x, cadena[1] + largo_seg - tr[1])
+                cadena = (x, cadena[1] + largo_seg - tr[1], True)
             else:
                 cerrar()
-                cadena = (seg, largo_seg)
+                cadena = (seg, largo_seg, ext_ini > 0.0 or ext_fin > 0.0)
             t = self.p.fin(c)
         cerrar()
         self.lineas.append("%sconcat=n=%d:v=1:a=0[%s]" % ("".join("[%s]" % s for s in piezas), len(piezas), salida))
@@ -595,8 +607,8 @@ class _Plan:
             nonlocal cadena
             if cadena is not None:
                 e = self._etiqueta("vk")
-                self.lineas.append("[%s]tpad=stop=-1:stop_mode=clone,trim=end_frame=%d[%s]"
-                                   % (cadena[0], self._cuadro(t) - self._cuadro(cadena[2]), e))
+                self.lineas.append("[%s]%s,tpad=stop=-1:stop_mode=clone,trim=end_frame=%d[%s]"
+                                   % (cadena[0], _COLOR_CHICO % "", self._cuadro(t) - self._cuadro(cadena[2]), e))
                 piezas.append(e)
                 cadena = None
 
@@ -946,11 +958,14 @@ class _Plan:
             cad.append("tpad=stop=3:stop_mode=clone,trim=end_frame=%d" % max(1, n))
         if lugar is not None:
             return self._terminar_capa(c, lugar, entrada, cad, largo, max(1, cuadros), con_alfa)
-        color = "white" if c.get("color_fundido") == "blanco" else "black"
+        fundidos = []
         if c["fade_in"] > TOL:
-            cad.append("fade=t=in:st=0:d=%.6f:color=%s" % (c["fade_in"], color))
+            fundidos.append("fade=t=in:st=0:d=%.6f:color=black" % c["fade_in"])
         if c["fade_out"] > TOL:
-            cad.append("fade=t=out:st=%.6f:d=%.6f:color=%s" % (largo - c["fade_out"], c["fade_out"], color))
+            fundidos.append("fade=t=out:st=%.6f:d=%.6f:color=black" % (largo - c["fade_out"], c["fade_out"]))
+        cad += _a_blanco(fundidos) if c.get("color_fundido") == "blanco" else fundidos
+        if ext_ini > 0.0 or ext_fin > 0.0:      # va en una cadena de transiciones: vuelve a su color de siempre al cerrarla
+            cad.append(_COLOR_GRANDE % "")
         e = self._etiqueta("v")
         self.lineas.append("[%s]%s[%s]" % (entrada, ",".join(cad) or "null", e))
         return e
@@ -1085,11 +1100,12 @@ class _Plan:
 
     def _deslizar_adentro(self, e, lado, t, lugar, largo, cuadros):
         """Un clip en un recuadro que entra o sale deslizándose: se corre adentro de su recuadro, contra una imagen transparente."""
-        nada, junta = self._etiqueta("va"), self._etiqueta("v")
-        self.lineas.append("color=c=black@0:s=%dx%d:r=%s:d=%.6f,format=yuva420p,setsar=1[%s]" % (lugar["ancho"], lugar["alto"], self.fps, t["duracion"] + (0.0 if lado == "in" else 1.0), nada))
-        self.lineas.append("[%s][%s]xfade=transition=%s:duration=%.6f:offset=%.6f,format=yuva420p,trim=end_frame=%d[%s]"
-                           % (nada if lado == "in" else e, e if lado == "in" else nada, _fx.TRANSICIONES[t["tipo"]]["xfade"], t["duracion"],
-                              0.0 if lado == "in" else largo - t["duracion"], cuadros, junta))
+        nada, grande, junta = self._etiqueta("va"), self._etiqueta("vc"), self._etiqueta("v")
+        self.lineas.append("color=c=black@0:s=%dx%d:r=%s:d=%.6f,format=yuva444p,setsar=1[%s]" % (lugar["ancho"], lugar["alto"], self.fps, t["duracion"] + (0.0 if lado == "in" else 1.0), nada))
+        self.lineas.append("[%s]%s[%s]" % (e, _COLOR_GRANDE % "a", grande))
+        self.lineas.append("[%s][%s]xfade=transition=%s:duration=%.6f:offset=%.6f,%s,trim=end_frame=%d[%s]"
+                           % (nada if lado == "in" else grande, grande if lado == "in" else nada, _fx.TRANSICIONES[t["tipo"]]["xfade"], t["duracion"],
+                              0.0 if lado == "in" else largo - t["duracion"], _COLOR_CHICO % "a", cuadros, junta))
         return junta
 
     def _audio(self):
