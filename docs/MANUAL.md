@@ -997,8 +997,8 @@ En el **selector de archivos**: flechas, Inicio y Fin para recorrer; Enter abre;
 ## 27. Problemas frecuentes
 
 **¿Moviola manda algo a internet?**
-No. Todo se procesa en tu computadora. Solo se conecta si le pedís bajar un video de YouTube, y el instalador, para bajar las
-herramientas que elegiste.
+No. Todo se procesa en tu computadora. Solo se conecta si le pedís bajar un video de YouTube o buscar una versión nueva (o si aceptaste
+que avise cuando la haya), y el instalador, para bajar las herramientas que elegiste. En el teléfono, también si le pedís bajar un modelo.
 
 **¿Cuesta algo? ¿Tiene marca de agua?**
 No y no. Es software libre ([ver abajo](#sobre-moviola)).

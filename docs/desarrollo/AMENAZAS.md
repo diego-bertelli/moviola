@@ -79,6 +79,7 @@ Moviola defiende tres cosas: que nada salga de la computadora, que ningún archi
 | --- | --- | --- |
 | Al usar el programa | Nada |  |
 | Al tocar «Bajar de YouTube» | yt-dlp, que ejecuta con Deno el JavaScript de YouTube | YouTube |
+| Al tocar «Buscar actualizaciones», o una vez por día al abrir si la persona aceptó el aviso (arranca apagado) | Moviola (`motor/actualizaciones.py`), sin mandar ningún dato | GitHub |
 | Al instalar | El instalador de Windows o `moviola-componentes` en Linux | GitHub, Hugging Face, PyPI y Microsoft (WebView2) |
 | Android: al tocar «Bajar el modelo» en *Subtítulos → Cambiar el modelo…* o en *Acerca de → Bajar funciones de IA…* | Moviola (`motor/componentes.py`), sin mandar ningún dato | Hugging Face y GitHub (y los almacenes de archivos a los que redirigen) |
 

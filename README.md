@@ -63,8 +63,8 @@ El [**manual**](docs/MANUAL.md) explica todo paso a paso, sin palabras técnicas
 
 ## Tus archivos son tuyos
 
-Todo se procesa en tu computadora. Moviola solo se conecta a internet si le pedís bajar un video de YouTube, y el instalador,
-para bajar las herramientas que elegís. Tus videos, audios y fotos originales nunca se modifican: el resultado siempre se guarda en un archivo
+Todo se procesa en tu computadora. Moviola solo se conecta a internet si le pedís bajar un video de YouTube o buscar una
+versión nueva (o si aceptaste que avise cuando la haya), y el instalador, para bajar las herramientas que elegís. Tus videos, audios y fotos originales nunca se modifican: el resultado siempre se guarda en un archivo
 aparte.
 
 ## Colaborar

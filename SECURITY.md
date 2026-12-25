@@ -24,7 +24,9 @@ Moviola es un proyecto personal sin garantía: se responde cuando se puede.
 - **Proyectos `.moviola`**: son JSON; se validan enteros (tipos, rangos y cada valor que llega a FFmpeg, contra su lista) antes de
   abrir, y un archivo dañado no cambia nada de lo abierto. Los contadores de ids se recalculan desde lo que hay. Un proyecto con rutas de red (`\\servidor\...`) no se abre: con
   solo preguntar si el archivo existe, Windows mandaría las credenciales de la sesión a ese servidor.
-- **Red**: el programa no usa internet salvo «Bajar de YouTube» (yt-dlp, pedido explícito de la persona). El **instalador** sí baja cosas
+- **Red**: el programa no usa internet salvo «Bajar de YouTube» (yt-dlp, pedido explícito de la persona) y la consulta de versiones nuevas
+  (`motor/actualizaciones.py`), que se hace al tocar «Buscar actualizaciones» o, como mucho una vez por día, si la persona aceptó el aviso:
+  va a una dirección fija de GitHub, no manda datos y de la respuesta solo usa el número de versión. El **instalador** sí baja cosas
   (whisper.cpp, un modelo, yt-dlp, Deno, WebView2) y verifica cada una con SHA-256 o con la firma de Microsoft.
 
 ## Límites conocidos
