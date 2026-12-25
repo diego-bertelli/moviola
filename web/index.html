@@ -110,6 +110,16 @@
             <button id="btn-recuperar" class="boton boton--chico" type="button">Recuperarlo</button>
             <button id="btn-descartar-recup" class="boton boton--chico boton--fantasma" type="button">Descartar</button>
           </p>
+          <!-- versiones nuevas (actualizaciones.js): la pregunta sale una sola vez; hasta un «sí» no se consulta a nadie -->
+          <div id="act-pregunta" class="recuperar" hidden>
+            <span>¿Querés que Moviola te avise cuando haya una versión nueva? Le pregunta a GitHub una vez por día, al abrirse, y no manda nada tuyo.</span>
+            <button id="btn-act-si" class="boton boton--chico" type="button">Sí, avisame</button>
+            <button id="btn-act-no" class="boton boton--chico boton--fantasma" type="button">No, gracias</button>
+          </div>
+          <div id="act-hay" class="recuperar" hidden role="status">
+            <span id="act-hay-texto"></span>
+            <button id="btn-act-ver" class="boton boton--chico" type="button">Ver la descarga</button>
+          </div>
           <div id="recientes" hidden>
             <p class="rotulo">Abiertos hace poco</p>
             <ul id="recientes-lista"></ul>
@@ -558,6 +568,14 @@
       <label for="ac-idioma"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></svg>Idioma</label>
       <!-- cada idioma con su nombre en ese idioma: quien no entiende el que está puesto encuentra el suyo -->
       <select id="ac-idioma" data-sin-traducir></select>
+    </div>
+    <div class="ac__versiones">
+      <div class="ac__versiones-fila">
+        <button id="ac-act-buscar" class="boton boton--chico" type="button">Buscar actualizaciones</button>
+        <button id="ac-act-ver" class="boton boton--chico" type="button" hidden>Ver la descarga</button>
+      </div>
+      <p id="ac-act-texto" class="exp__nota" role="status" hidden></p>
+      <label class="ac__selector"><input id="ac-act-aviso" type="checkbox"> Avisarme cuando haya una versión nueva</label>
     </div>
     <label id="ac-selector-fila" class="ac__selector" hidden><input id="ac-selector" type="checkbox"> Usar siempre el selector de archivos del sistema</label>      <!-- solo en la PC: el selector de Moviola es el de siempre -->
     <div>
@@ -1090,6 +1108,7 @@
 <script src="subtitulos.js"></script>
 <script src="modelos.js"></script>      <!-- los modelos de subtitulos que se bajan desde la app (solo actua en Android) -->
 <script src="acerca.js"></script>
+<script src="actualizaciones.js"></script>
 <script src="texto.js"></script>
 <script src="linea-tiempo.js"></script>
 <script src="proyectos.js"></script>

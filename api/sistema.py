@@ -3,7 +3,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Este programa se distribuye SIN NINGUNA GARANTIA. Ver el archivo LICENSE.
 """La API: «Acerca de», la GPU y los ajustes. Se movió de app.py sin cambios (fase D del plan)."""
+import http.client
+import webbrowser
+
 from api.base import *  # noqa: F401,F403
+from motor import actualizaciones as actualizaciones_mod
 
 
 def _version_onnx():
@@ -167,6 +171,65 @@ class SistemaAPI:
             except OSError:
                 pass
         return {'ok': True}
+
+    # --- versiones nuevas (motor/actualizaciones.py) ---
+    # Buscar a mano siempre se puede. El aviso al abrir arranca apagado: sin un «sí» guardado no se consulta a nadie.
+
+    def actualizaciones_estado(self):
+        """`aviso` es None si todavía no se preguntó, o lo que la persona eligió."""
+        elegido = self._ajustes_leidos().get('buscar_actualizaciones')
+        return {'aviso': elegido if isinstance(elegido, bool) else None}
+
+    def actualizaciones_aviso(self, activar):
+        if gpu_mod is None:
+            return {'error': 'No pude guardar la elección.'}
+        try:
+            self._cambiar_ajustes(lambda a: a.__setitem__('buscar_actualizaciones', activar is True))
+        except OSError as e:
+            _registrar('no pude guardar si avisa de versiones nuevas: ' + repr(e))
+            return {'error': 'No pude guardar la elección.'}
+        return {'ok': True, 'aviso': activar is True}
+
+    def actualizaciones_buscar(self):
+        try:
+            ultima = actualizaciones_mod.ultima()
+        except (OSError, ValueError, http.client.HTTPException) as e:
+            _registrar('no pude preguntar por una version nueva: ' + repr(e))
+            return {'error': 'No pude preguntar si hay una versión nueva. Revisá la conexión a internet.'}
+        return {'actual': VERSION, 'ultima': ultima, 'hay': actualizaciones_mod.es_mas_nueva(ultima, VERSION)}
+
+    def actualizaciones_al_abrir(self):
+        """Lo que la página pregunta al cargar. Consulta como mucho una vez por día (entre medio responde con lo último que
+        supo) y, si algo falla, no dice nada: vuelve a probar la próxima vez que se abra."""
+        ajustes = self._ajustes_leidos()
+        if ajustes.get('buscar_actualizaciones') is not True:
+            return {'hay': False}
+        vista = ajustes.get('actualizacion_vista')
+        vista = vista if isinstance(vista, dict) else {}
+        ultima, cuando = vista.get('ultima'), vista.get('cuando')
+        ahora = time.time()
+        if not (isinstance(cuando, (int, float)) and 0 <= ahora - cuando < 86400 and actualizaciones_mod.numeros(ultima)):
+            r = self.actualizaciones_buscar()
+            if 'error' in r:
+                return {'hay': False}
+            ultima = r['ultima']
+            try:
+                self._cambiar_ajustes(lambda a: a.__setitem__('actualizacion_vista', {'cuando': ahora, 'ultima': ultima}))
+            except OSError:
+                pass
+        return {'hay': actualizaciones_mod.es_mas_nueva(ultima, VERSION), 'ultima': ultima}
+
+    def actualizaciones_abrir(self):
+        """Abre la página de descarga, que es fija. En el teléfono la abre la página misma: la app manda al navegador todo
+        enlace de afuera (MainActivity)."""
+        if es_android():
+            return {'enlace': actualizaciones_mod.DESCARGA}
+        try:
+            abierto = webbrowser.open(actualizaciones_mod.DESCARGA)
+        except Exception as e:
+            _registrar('no pude abrir la pagina de descarga: ' + repr(e))
+            abierto = False
+        return {'ok': True} if abierto else {'error': 'No pude abrir el navegador.'}
 
     # --- API que ve la interfaz ---
 

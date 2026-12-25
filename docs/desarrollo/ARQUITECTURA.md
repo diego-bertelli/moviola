@@ -6,7 +6,7 @@ Moviola es un solo proceso de Python que levanta un servidor HTTP en `127.0.0.1`
 
 Cuatro objetivos mandan sobre todo lo demás. El detalle está en [`REQUISITOS.md`](REQUISITOS.md).
 
-1. **Privacidad:** nada sale de la computadora, salvo «Bajar de YouTube».
+1. **Privacidad:** nada sale de la computadora, salvo «Bajar de YouTube» y, si se pide o se acepta, la consulta de versiones nuevas (no lleva datos de la persona).
 2. **Los originales no se tocan:** exportar siempre crea un archivo nuevo.
 3. **Exactitud de cuadro:** lo que se exporta es lo que se vio.
 4. **Una sola interfaz** en Windows, Linux y Android.
@@ -19,7 +19,7 @@ Cuatro objetivos mandan sobre todo lo demás. El detalle está en [`REQUISITOS.m
 | Los archivos del usuario | Leer videos, audios y fotos. Escribir proyectos y exportados | Rutas del disco. Nunca se escribe sobre un original |
 | FFmpeg y ffprobe | Exportar, miniaturas, forma de onda, análisis | Proceso hijo, con lista de argumentos y ruta completa. Solo lee archivos (`-protocol_whitelist file`) |
 | whisper-cli | Transcribir | Proceso hijo |
-| yt-dlp con Deno | Bajar un video de YouTube | Proceso hijo. Es la única conexión a internet del programa |
+| yt-dlp con Deno | Bajar un video de YouTube | Proceso hijo. Con `motor/actualizaciones.py`, son las únicas conexiones a internet del programa |
 | Modelos de IA | Caras, fondo, objetos, separar voz y música, traducir | ONNX Runtime y CTranslate2 dentro del proceso. DeepFilterNet, Real-ESRGAN y RIFE como programas aparte |
 | El instalador | Bajar las herramientas elegidas | Internet, con versión fija y suma SHA-256. No forma parte del programa en marcha |
 

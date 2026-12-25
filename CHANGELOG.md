@@ -6,6 +6,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ### Agregado
 
+- **Saber si hay una versión nueva.** «Buscar actualizaciones», en «Acerca de», lo pregunta a GitHub y ofrece abrir la página de
+  descarga. Y si se acepta, Moviola lo mira sola al abrirse, como mucho una vez por día, y avisa en la pantalla de inicio. Ese aviso
+  arranca apagado. No baja ni instala nada.
 - **Dejar un pedazo en negro sin correr lo que sigue.** «En negro» (o Mayús+Supr) saca el clip elegido, o el tramo marcado, y su lugar
   queda negro y callado; «En negro solo la imagen» deja que el sonido siga. Ese negro se puede llenar soltando otro clip o tirando de
   un borde, sin que nada se corra, y «Cerrar el hueco» lo saca. Un proyecto que tiene uno se guarda como versión 5: la 2.0 dice que es

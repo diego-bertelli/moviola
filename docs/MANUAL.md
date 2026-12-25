@@ -128,6 +128,13 @@ Moviola queda en el menú, y los proyectos `.moviola` se abren con doble clic. L
 
 **Actualizar:** se hace igual que instalar. La versión nueva reemplaza a la vieja y conserva tus ajustes.
 
+**Saber si hay una versión nueva:** en **Acerca de**, el botón **Buscar actualizaciones** lo pregunta y, si la hay, **Ver la
+descarga** abre la página. La primera vez, la pantalla de inicio también pregunta si querés que Moviola te avise sola: si aceptás,
+lo mira al abrirse, como mucho una vez por día. Se prende y se apaga con **Avisarme cuando haya una versión nueva**, en «Acerca de».
+
+Para saberlo, Moviola consulta a GitHub, donde se publican las versiones. No le manda nada tuyo; como cualquier sitio, GitHub ve
+desde qué dirección de internet se lo consulta. No baja ni instala nada por su cuenta, y si no hay internet no pasa nada.
+
 **Desinstalar en Windows:** desde *Configuración → Aplicaciones → Aplicaciones instaladas → Moviola*, o con
 `Desinstalar-Moviola.bat` dentro de la carpeta del programa. Lo que se bajó aparte (whisper, los modelos) lo pregunta uno por uno.
 

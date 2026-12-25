@@ -1094,3 +1094,14 @@ Cómo quedó hecho el motor (la página y las transiciones van más abajo), y po
 - **Lo exportado no cambia**: cuadros y sonido idénticos, comparados por su huella antes y después. Costo: un decodificador más por
   repetición (unos 45 MB). Cambió la firma de dos casos de `grafos_referencia`: `tiempo`, que era de la 1.7 (anotado en `casos.REHECHOS`),
   y `capas-archivo-dos-pistas`.
+
+## Versiones nuevas
+
+2026-12-25. Diego pidió un botón para buscarlas y que Moviola avise, con el aviso apagado hasta que la persona lo acepte.
+
+- **Sin un «sí» guardado no se consulta a nadie.** Se pregunta una vez, en la pantalla de inicio. El botón de «Acerca de» consulta
+  porque se lo tocó.
+- **De la respuesta de GitHub se usa solo el número**, con la forma X.Y.Z. La dirección que se consulta y la que se abre son fijas.
+- **Lo hace Python**, así que la CSP de la página no cambia.
+- **Una consulta por día**; si falla, no se avisa nada y se vuelve a probar al abrir otra vez.
+- **No baja ni instala.** La 2.0 y las anteriores no se enteran solas.

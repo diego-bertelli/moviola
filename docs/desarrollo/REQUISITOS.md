@@ -76,7 +76,7 @@ Moviola tiene que permitir que una persona sin conocimientos técnicos edite vid
 
 | Id | Requisito | Cómo se garantiza | Se comprueba en |
 | --- | --- | --- | --- |
-| RC-01 | **Privacidad.** No se conecta a internet, salvo «Bajar de YouTube» y el instalador | La página lleva una política CSP que le impide conectarse a otro lado. ONNX Runtime corre con la telemetría apagada | `prueba_app`, `prueba_servidor`, `prueba_privacidad` |
+| RC-01 | **Privacidad.** No se conecta a internet, salvo «Bajar de YouTube», el instalador y la consulta de versiones nuevas, que solo se hace al pedirla o si la persona aceptó el aviso | La página lleva una política CSP que le impide conectarse a otro lado. ONNX Runtime corre con la telemetría apagada | `prueba_app`, `prueba_servidor`, `prueba_privacidad`, `prueba_actualizaciones` |
 | RC-02 | **Los archivos del usuario no se modifican.** Exportar crea siempre un archivo nuevo | Nombres versionados (`nombre-v1`, `nombre-v2`) | `prueba_exportar_api`, `prueba_salida` |
 | RC-03 | **Exactitud.** Lo exportado es lo que se ve, cuadro por cuadro | Tabla real de tiempos de cada archivo | `prueba_exportar`, que lee códigos de barras en cada cuadro |
 | RC-04 | **Seguridad del servidor local** | Solo `127.0.0.1`, llave en la ruta, control de `Host` y `Origin` | `prueba_servidor`, `prueba_fuzz_api`, `prueba_auditoria`, `prueba_auditoria_123` |
