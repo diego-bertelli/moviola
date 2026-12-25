@@ -95,6 +95,8 @@ def medir(p, t, que="onda", cancelar=None, espera=60, solo=None):
         copia.recortar_a(a, min(dur, a + largo))
     except Exception as e:
         raise ErrorMedidor("No pude tomar ese cuadro: %s" % e)
+    if not any(x["tipo"] == "video" and x["clips"] for x in copia.pistas):       # un tramo en negro
+        raise ErrorMedidor("No hay imagen para medir.")
     trabajo = tempfile.mkdtemp(prefix=_prefijo_temporal("medidor"))
     try:
         try:

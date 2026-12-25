@@ -52,7 +52,7 @@ from motor import proxy as _proxy
 from motor import limpiar_voz as _voz
 from motor import separar as _separar
 from motor import subtitulos as _sub
-from motor.proyecto import TOL
+from motor.proyecto import HUECO_MINIMO, TOL, hay_huecos
 from motor import SOLO_ARCHIVOS            # FFmpeg solo abre archivos (nada de direcciones de internet)
 
 _SIN_VENTANA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -297,7 +297,7 @@ class _Plan:
         self.lineas = []
         self.fuentes = {}
         self.fps = fps
-        self.capas = False                # hay video en las pistas de arriba (V2, V3): la imagen se compone y todo va en el reloj común
+        self.capas = False                # hay video en las pistas de arriba (V2, V3) o huecos en la principal: todo va en el reloj común
         self._fps_exacto = None
         self.ancho = self.alto = 0
         self.duracion = 0.0
@@ -370,7 +370,8 @@ class _Plan:
         pistas_v = [t for t in p.pistas if t["tipo"] == "video" and t["clips"]]
         # la muestra corta de un proyecto con pistas de arriba (motor/previa.py) trae su largo: puede no tener ningún clip (un tramo negro)
         muestra = getattr(p, "muestra_de_capas", None)
-        self.capas = any(t["id"] != "V1" for t in pistas_v) or muestra is not None
+        # un hueco en la pista principal va también por el reloj común: cuenta los cuadros justos aunque se mezclen videos de 25 y de 30
+        self.capas = any(t["id"] != "V1" for t in pistas_v) or muestra is not None or hay_huecos(p.pistas)
         if self.con_video:
             if not pistas_v and muestra is None:
                 raise ExportError("Este proyecto no tiene video: elegí un formato de audio.")
@@ -548,8 +549,15 @@ class _Plan:
         """La imagen de un proyecto con video en las pistas de arriba. Abajo va la pista principal (`clips`, que puede estar
         vacía), armada como siempre pero EN EL RELOJ COMÚN: cada pieza (hueco, clip, cadena de clips con transiciones) sale con
         la cantidad exacta de cuadros que le toca (ver _cuadro), y si lo de arriba sigue después de su final se alarga con
-        negro hasta ahí. Encima van las pistas de arriba (_poner_capas)."""
+        negro hasta ahí. Encima van las pistas de arriba (_poner_capas). Un espacio de menos de HUECO_MINIMO entre dos clips no se
+        pinta de negro (sería un parpadeo): sigue el último cuadro del que termina."""
         piezas, t = [], 0.0
+
+        def fin_visto(i):
+            fin = self.p.fin(clips[i])
+            if i + 1 < len(clips) and TOL < clips[i + 1]["inicio"] - fin <= HUECO_MINIMO:
+                return clips[i + 1]["inicio"]
+            return fin
         cadena = None                       # [etiqueta, duracion, inicio] de una cadena de clips pegados con transiciones
 
         def cerrar():
@@ -570,8 +578,8 @@ class _Plan:
                 if hueco > 0:
                     piezas.append(self._negro(hueco))
             if ext_ini == 0.0 and ext_fin == 0.0:
-                if self._cuadro(self.p.fin(c)) > self._cuadro(c["inicio"]):      # uno que no llega a ocupar un cuadro no se arma
-                    piezas.append(self._clip_video(c))
+                if self._cuadro(fin_visto(i)) > self._cuadro(c["inicio"]):       # uno que no llega a ocupar un cuadro no se arma
+                    piezas.append(self._clip_video(c, hasta=fin_visto(i)))
             else:
                 seg = self._clip_video(c, ext_ini, ext_fin)
                 largo_seg = (c["hasta"] - c["desde"]) / c.get("velocidad", 1.0) + ext_ini + ext_fin
@@ -582,7 +590,7 @@ class _Plan:
                     cadena = [x, cadena[1] + largo_seg - tr[1], cadena[2]]
                 else:
                     cadena = [seg, largo_seg, c["inicio"]]
-            t = self.p.fin(c)
+            t = fin_visto(i)
         cerrar()
         resto = self._cuadro(self.duracion) - self._cuadro(t)
         if resto > 0:                       # lo de arriba sigue después del final de la principal: negro hasta ahí
@@ -648,9 +656,10 @@ class _Plan:
         self.lineas.append("[%s][%s]overlay=x='%s':y='%s':eof_action=pass[%s]" % (abajo, e, isla["geo"][2], isla["geo"][3], salida))
         return salida
 
-    def _clip_video(self, c, ext_ini=0.0, ext_fin=0.0, lugar=None):
+    def _clip_video(self, c, ext_ini=0.0, ext_fin=0.0, lugar=None, hasta=None):
         """Arma un clip de video y devuelve la etiqueta de su imagen. `lugar` (solo para un clip de una pista de arriba; ver
-        _lugar): el tamaño al que se arma y su transparencia. Sin `lugar` es un clip de la pista principal: tapa toda la imagen."""
+        _lugar): el tamaño al que se arma y su transparencia. Sin `lugar` es un clip de la pista principal: tapa toda la imagen.
+        `hasta` (en el reloj común): hasta qué segundo de la película se ve, si es más que su final (queda su último cuadro)."""
         f = self._fuente(c["fuente"])
         v = f["info"]["video"]
         vel = c.get("velocidad", 1.0)
@@ -880,7 +889,7 @@ class _Plan:
         if self.capas:
             # con pistas de arriba, TODAS las piezas van en el reloj común (ver _cuadro). Las de una cadena con transiciones se
             # cuentan juntas, al cerrar la cadena (_video_con_capas)
-            cuadros = self._cuadro(self.p.fin(c)) - self._cuadro(c["inicio"])
+            cuadros = self._cuadro(self.p.fin(c) if hasta is None else hasta) - self._cuadro(c["inicio"])
             if ext_ini == 0.0 and ext_fin == 0.0:
                 cad.append("tpad=stop=-1:stop_mode=clone,trim=end_frame=%d" % max(1, cuadros))
         elif (abs(vel - 1.0) > 1e-9 or c.get("reversa")) and ext_ini == 0.0 and ext_fin == 0.0:
@@ -1004,23 +1013,36 @@ class _Plan:
             e = self._etiqueta("at")
             self.lineas.append("%sconcat=n=%d:v=0:a=1[%s]" % ("".join("[%s]" % s for s in piezas), len(piezas), e))
             salidas.append(e)
-        # ducking: las pistas de musica con "bajar cuando habla el audio del video" se comprimen con A1 como disparador
+        # ducking: las pistas de musica con "bajar cuando habla el audio del video" se comprimen con la voz como disparador: la de A1 y la
+        # de las pistas donde suenan los videos de encima
         if salidas:
             etiquetas = {pistas[i]["id"]: salidas[i] for i in range(len(salidas))}
             fines = {t["id"]: max(p.fin(c) for c in t["clips"]) for t in pistas}
-            voz = etiquetas.get("A1")
-            duck = [pid for pid in etiquetas if pid != "A1" and (self.p.pista(pid).get("ducking") or {}).get("activo")]
-            if voz and duck:
+            de_voz = {t["id"] for t in p.pistas_de_voz()} | {"A1"}
+            voces = [pid for pid in etiquetas if pid in de_voz]
+            duck = [pid for pid in etiquetas if pid not in de_voz and (self.p.pista(pid).get("ducking") or {}).get("activo")]
+            if voces and duck:
                 disparos = [self._etiqueta("ak") for _ in duck]
-                voz_m = self._etiqueta("am")
-                self.lineas.append("[%s]asplit=%d[%s]%s" % (voz, len(duck) + 1, voz_m, "".join("[%s]" % d for d in disparos)))
-                etiquetas["A1"] = voz_m
+                if len(voces) == 1:
+                    voz_m = self._etiqueta("am")
+                    self.lineas.append("[%s]asplit=%d[%s]%s" % (etiquetas[voces[0]], len(duck) + 1, voz_m, "".join("[%s]" % d for d in disparos)))
+                    etiquetas[voces[0]] = voz_m
+                else:
+                    copias = []
+                    for pid in voces:
+                        voz_m, copia = self._etiqueta("am"), self._etiqueta("ac")
+                        self.lineas.append("[%s]asplit=2[%s][%s]" % (etiquetas[pid], voz_m, copia))
+                        etiquetas[pid] = voz_m
+                        copias.append(copia)
+                    self.lineas.append("%samix=inputs=%d:duration=longest:normalize=0,asplit=%d%s"
+                                       % ("".join("[%s]" % x for x in copias), len(copias), len(duck), "".join("[%s]" % d for d in disparos)))
+                fin_voz = max(fines[pid] for pid in voces)
                 for pid, disparo in zip(duck, disparos):
                     red = float(self.p.pista(pid)["ducking"]["reduccion"])
                     razon = 1.0 / (1.0 - min(red, 19.0) / 20.0)          # con una voz ~20 dB sobre el umbral, la razon da la reduccion pedida
                     # el compresor termina cuando termina cualquiera de sus dos entradas: si la voz se acaba antes que la música (la
                     # película sigue con una foto o con un video sin sonido), la música se cortaba ahí. La voz sigue en silencio
-                    if fines["A1"] < fines[pid] - 1e-3:
+                    if fin_voz < fines[pid] - 1e-3:
                         y = self._etiqueta("ay")
                         self.lineas.append("[%s]apad[%s]" % (disparo, y))
                         disparo = y
