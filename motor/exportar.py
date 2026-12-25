@@ -212,7 +212,7 @@ def _fusionar(clips, audio=False):
     for c in clips:
         if out:
             a = out[-1]
-            if (not c.get("transicion") and a["fuente"] == c["fuente"] and abs(a["hasta"] - c["desde"]) < 1e-6
+            if (not c.get("transicion") and not a.get("transicion_salida") and a["fuente"] == c["fuente"] and abs(a["hasta"] - c["desde"]) < 1e-6
                     and a.get("velocidad", 1.0) == c.get("velocidad", 1.0) and not a.get("reversa") and not c.get("reversa")
                     and a.get("mantener_tono", True) == c.get("mantener_tono", True) and a.get("interpolar") == c.get("interpolar")
                     and abs((a["inicio"] + (a["hasta"] - a["desde"]) / a.get("velocidad", 1.0)) - c["inicio"]) < TOL
@@ -223,6 +223,8 @@ def _fusionar(clips, audio=False):
                     and (audio or a.get("color_fundido") == c.get("color_fundido"))
                     and a.get("capa") == c.get("capa")):          # en una pista de arriba: el mismo lugar en la imagen, con las mismas claves
                 a = dict(a, hasta=c["hasta"], fade_out=c["fade_out"], curva_out=c["curva_out"])
+                if c.get("transicion_salida"):          # la de un video de encima, al salir
+                    a["transicion_salida"] = c["transicion_salida"]
                 out[-1] = a
                 continue
         out.append(dict(c))
@@ -235,6 +237,27 @@ def _opacidad(valor):
     if _capacidades.tiene_filtro("lutyuv"):
         return "lutyuv=a=val*%.4f" % valor
     return "format=rgba,colorchannelmixer=aa=%.4f,format=yuva420p" % valor
+
+
+# Cómo se hace cada transición de un video de encima (motor/efectos.TRANSICIONES_ENCIMA). Las que no están en ninguna de las dos listas son
+# fundidos (_fundido_encima).
+_DESLIZAR = ("deslizar_izquierda", "deslizar_derecha")
+_CON_MASCARA = ("granulado", "cortina_izquierda", "circulo")
+
+
+def _fundido_encima(tipo, lado, largo, d):
+    """Los filtros de una transición de un video de encima que es un fundido: (los que van sobre su imagen, los que van sobre su
+    transparencia). Por negro y por blanco son dos pasos: el color tapa lo de abajo y después aparece el clip (al salir, al revés). Las
+    curvas siguen a las de xfade (fadeblack, fadewhite), que es lo que usa la pista principal: medido, ningún punto difiere más de 40/255."""
+    en, fuera = "fade=t=in:st=%.6f:d=%.6f", "fade=t=out:st=%.6f:d=%.6f"
+    if tipo == "disolver":
+        return [], [(en % (0, d) if lado == "in" else fuera % (largo - d, d)) + ":alpha=1"]
+    if tipo not in ("fundido_negro", "fundido_blanco"):
+        return [], []
+    color = ":color=" + ("white" if tipo == "fundido_blanco" else "black")
+    if lado == "in":
+        return [en % (0, 0.7 * d) + color, en % (0, d) + color], [en % (0, 0.18 * d) + ":alpha=1"]
+    return [fuera % (largo - d, 0.18 * d) + color], [fuera % (largo - 0.78 * d, 0.76 * d) + ":alpha=1"]
 
 
 def _cadena_atempo(v):
@@ -618,8 +641,23 @@ class _Plan:
         w, h, x, y = _fx.lugar_capa(capa, self.ancho, self.alto, forma,
                                     lambda var: _cl.variable_fuente(c["desde"], c["hasta"], vel, rev, c["inicio"], var))
         deja_ver = any(e.get("activo", True) and e["tipo"] == "quitar_fondo" and e["params"]["fondo"] == "transparente" for e in c.get("efectos", []))
-        return {"completa": completa, "ancho": w, "alto": h, "x": x, "y": y, "opacidad": float(params["opacidad"]), "claves": claves,
-                "alfa": bool(claves.get("opacidad")) or params["opacidad"] < 0.999 or c["fade_in"] > TOL or c["fade_out"] > TOL or deja_ver}
+        trans = {"in": c.get("transicion"), "out": c.get("transicion_salida")}
+        for lado, t in trans.items():
+            if t and completa and t["tipo"] in _DESLIZAR:       # a pantalla completa deslizarse es moverlo: ni transparencia hace falta
+                x = self._deslizado(x, c, lado, t)
+        con_alfa = any(t and not (completa and t["tipo"] in _DESLIZAR) for t in trans.values())
+        return {"trans": trans, "completa": completa, "ancho": w, "alto": h, "x": x, "y": y, "opacidad": float(params["opacidad"]), "claves": claves,
+                "alfa": bool(claves.get("opacidad")) or params["opacidad"] < 0.999 or c["fade_in"] > TOL or c["fade_out"] > TOL or deja_ver or con_alfa}
+
+    def _deslizado(self, x, c, lado, t):
+        """La `x` del overlay de un clip a pantalla completa que entra o sale deslizándose por encima. Mismo recorrido que la transición de la
+        pista principal, pero sin empujar lo de abajo. El tiempo del overlay es el de la película, y el clip empieza en su cuadro exacto."""
+        fps = _fraccion(self.fps)
+        borde = self._cuadro(c["inicio"] if lado == "in" else self.p.fin(c)) / fps
+        d, signo = t["duracion"], 1 if t["tipo"] == "deslizar_izquierda" else -1
+        if lado == "in":                    # deslizar a la izquierda: entra desde la derecha
+            return "(%s)+%d*W*max(0,1-(t-%.6f)/%.6f)" % (x, signo, borde, d)
+        return "(%s)-%d*W*max(0,(t-%.6f)/%.6f)" % (x, signo, borde - d, d)
 
     def _capas_por_poner(self):
         """Las ISLAS de las pistas de arriba, en el orden en que se pintan (V2, después V3; en cada una, por tiempo). Una isla es
@@ -939,18 +977,31 @@ class _Plan:
             spec = _fx.animables(_fx.TIPO_CAPA)[pid]
             return _cl.expresion(claves[pid], _cl.variable_fuente(c["desde"], c["hasta"], vel, rev, 0.0, var), spec["min"], spec["max"])
 
+        # Las transiciones contra lo que se ve debajo se hacen con la transparencia del clip, sin copiar lo de abajo: con una copia, diez
+        # clips en 1080p pasaban de 5 GB de memoria (docs/desarrollo/DECISIONES.md). Las de deslizarse a pantalla completa ya van en el
+        # overlay (_deslizado): acá llegan las que son adentro de un recuadro.
+        trans = {lado: t for lado, t in lugar["trans"].items() if t and not (lugar["completa"] and t["tipo"] in _DESLIZAR)}
+        desliza = {lado: t for lado, t in trans.items() if t["tipo"] in _DESLIZAR}
         cola = []                           # lo que va después de darle transparencia al clip
         if lugar["alfa"]:
             if c["fade_in"] > TOL:
                 cola.append("fade=t=in:st=0:d=%.6f:alpha=1" % c["fade_in"])
             if c["fade_out"] > TOL:
                 cola.append("fade=t=out:st=%.6f:d=%.6f:alpha=1" % (largo - c["fade_out"], c["fade_out"]))
+        for lado, t in trans.items():
+            color, alfa = _fundido_encima(t["tipo"], lado, largo, t["duracion"])
+            cad += color
+            cola += alfa
+        tamano = []
         if claves.get("tamano"):
             # el clip se armó al tamaño más grande que toma; acá se lleva al de cada cuadro. Va al final: después de este filtro
             # la imagen cambia de tamaño cuadro a cuadro, y eso solo lo entiende el overlay que la pone encima
             tope = _fx.tamano_capa(100, self.ancho, self.alto, lugar["ancho"] / float(lugar["alto"]))[0]
-            cola.append("scale=w='min(%d,max(2,trunc(%d*(%s)/200)*2))':h=-2:eval=frame" % (tope, self.ancho, animado("tamano", "t")))
+            tamano.append("scale=w='min(%d,max(2,trunc(%d*(%s)/200)*2))':h=-2:eval=frame" % (tope, self.ancho, animado("tamano", "t")))
+        if not desliza:
+            cola += tamano
         e = self._etiqueta("v")
+        mascara = self._mascara({lado: t for lado, t in trans.items() if t["tipo"] in _CON_MASCARA}, lugar, largo, cuadros)
         if lugar["alfa"] and claves.get("opacidad"):
             # la opacidad cambia con el tiempo: una imagen gris chica, cuyo brillo es la opacidad de ese cuadro, agrandada y puesta
             # como transparencia del clip. Hacer la cuenta en cada píxel del video (geq, como en el logo) tarda unas 30 veces más
@@ -963,18 +1014,73 @@ class _Plan:
             gris = self._etiqueta("va")
             self.lineas.append("color=c=white:s=16x16:r=%s:d=%.6f,format=gray,geq=lum='255*clip(%s,0,1)',scale=%d:%d:flags=neighbor,"
                                "trim=end_frame=%d,setsar=1[%s]" % (self.fps, largo + 1.0, animado("opacidad", "T"), lugar["ancho"], lugar["alto"], cuadros, gris))
-            if propia is not None:
-                junta = self._etiqueta("va")
-                self.lineas.append("[%s][%s]blend=all_mode=multiply[%s]" % (propia, gris, junta))
-                gris = junta
+            for otra in (propia, mascara):
+                if otra is not None:
+                    gris = self._multiplicar(otra, gris)
             self.lineas.append("[%s][%s]alphamerge%s[%s]" % (imagen, gris, "".join("," + x for x in cola), e))
-            return e
-        if lugar["alfa"]:
-            cad.append("format=yuva420p")
+        elif mascara is not None:
+            if con_alfa:
+                imagen, propia = self._apartar_alfa(entrada, cad)
+                mascara = self._multiplicar(propia, mascara)
+            else:
+                imagen = self._etiqueta("vc")
+                self.lineas.append("[%s]%s[%s]" % (entrada, ",".join(cad) or "null", imagen))
             if lugar["opacidad"] < 0.999:
-                cad.append(_opacidad(lugar["opacidad"]))
-        self.lineas.append("[%s]%s[%s]" % (entrada, ",".join(cad + cola) or "null", e))
+                cola.insert(0, _opacidad(lugar["opacidad"]))
+            self.lineas.append("[%s][%s]alphamerge%s[%s]" % (imagen, mascara, "".join("," + x for x in cola), e))
+        else:
+            if lugar["alfa"]:
+                cad.append("format=yuva420p")
+                if lugar["opacidad"] < 0.999:
+                    cad.append(_opacidad(lugar["opacidad"]))
+            self.lineas.append("[%s]%s[%s]" % (entrada, ",".join(cad + cola) or "null", e))
+        for lado, t in desliza.items():
+            e = self._deslizar_adentro(e, lado, t, lugar, largo, cuadros)
+        if desliza and tamano:
+            sig = self._etiqueta("v")
+            self.lineas.append("[%s]%s[%s]" % (e, ",".join(tamano), sig))
+            e = sig
         return e
+
+    def _multiplicar(self, a, b):
+        """Junta dos transparencias (imágenes grises) en una."""
+        junta = self._etiqueta("va")
+        self.lineas.append("[%s][%s]blend=all_mode=multiply[%s]" % (a, b, junta))
+        return junta
+
+    def _mascara(self, trans, lugar, largo, cuadros):
+        """La transparencia de un clip de arriba que entra o sale con una de _CON_MASCARA, como imagen gris: la misma transición de la pista
+        principal, hecha entre negro (se ve lo de abajo) y blanco (se ve el clip). None si no tiene. El gris se escribe con geq, como la
+        opacidad con claves: pedido por el nombre del color, el blanco salía en 235 y el clip quedaba un 8 % transparente."""
+        if not trans:
+            return None
+
+        def plano(valor, dura):
+            x = self._etiqueta("va")
+            self.lineas.append("color=c=black:s=16x16:r=%s:d=%.6f,format=gray,geq=lum=%d,scale=%d:%d:flags=neighbor,setsar=1[%s]"
+                               % (self.fps, dura, valor, lugar["ancho"], lugar["alto"], x))
+            return x
+        e = plano(255, largo + 1.0)
+        for lado in ("in", "out"):
+            t = trans.get(lado)
+            if t:
+                negro, junta = plano(0, t["duracion"] + 1.0), self._etiqueta("va")
+                self.lineas.append("[%s][%s]xfade=transition=%s:duration=%.6f:offset=%.6f[%s]"
+                                   % (negro if lado == "in" else e, e if lado == "in" else negro, _fx.TRANSICIONES[t["tipo"]]["xfade"], t["duracion"],
+                                      0.0 if lado == "in" else largo - t["duracion"], junta))
+                e = junta
+        final = self._etiqueta("va")
+        self.lineas.append("[%s]trim=end_frame=%d[%s]" % (e, cuadros, final))
+        return final
+
+    def _deslizar_adentro(self, e, lado, t, lugar, largo, cuadros):
+        """Un clip en un recuadro que entra o sale deslizándose: se corre adentro de su recuadro, contra una imagen transparente."""
+        nada, junta = self._etiqueta("va"), self._etiqueta("v")
+        self.lineas.append("color=c=black@0:s=%dx%d:r=%s:d=%.6f,format=yuva420p,setsar=1[%s]" % (lugar["ancho"], lugar["alto"], self.fps, t["duracion"] + 1.0, nada))
+        self.lineas.append("[%s][%s]xfade=transition=%s:duration=%.6f:offset=%.6f,format=yuva420p,trim=end_frame=%d[%s]"
+                           % (nada if lado == "in" else e, e if lado == "in" else nada, _fx.TRANSICIONES[t["tipo"]]["xfade"], t["duracion"],
+                              0.0 if lado == "in" else largo - t["duracion"], cuadros, junta))
+        return junta
 
     def _audio(self):
         p = self.p

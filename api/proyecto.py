@@ -121,6 +121,8 @@ class ProyectoAPI:
                 c['transicion_max'] = self.proyecto.transicion_maxima(c['id'])
                 # un video puesto encima: la forma de su recuadro, para que el visor lo dibuje como va a salir. Y si la pelicula empieza
                 # en negro, la del primer clip de la principal: es la forma de ese negro, y el visor todavia no vio ninguna imagen
+                if arriba:                          # sus dos transiciones, contra lo que se ve debajo: cuanto pueden durar
+                    c['transiciones'] = self.proyecto.transiciones_de_arriba(c['id'])
                 if arriba or (p['id'] == 'V1' and i == 0 and c['inicio'] > 0):
                     c['forma'] = self._forma_de_clip(c)
         return d

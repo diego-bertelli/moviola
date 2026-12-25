@@ -34,9 +34,13 @@ def _zonas(p):
                 yield ini, ini + c["fade_in"]
             if c["fade_out"] > 0:
                 yield fin - c["fade_out"], fin
-            tr = c.get("transicion")
-            if tr:
+            tr, sale = c.get("transicion"), c.get("transicion_salida")
+            if tr and p.es_de_arriba(pista):             # la de un video de encima va entera adentro del clip
+                yield ini, ini + tr["duracion"]
+            elif tr:
                 yield ini - tr["duracion"] / 2.0, ini + tr["duracion"] / 2.0
+            if sale:
+                yield fin - sale["duracion"], fin
 
 
 def _ventana(p, a, b):

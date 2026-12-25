@@ -147,6 +147,8 @@ def version_de(pistas):
     """La versión del formato que hace falta para guardar estas pistas."""
     if hay_huecos(pistas):
         return 5
+    if any(pista.get("id") in PISTAS_DE_ARRIBA and (c.get("transicion") or c.get("transicion_salida")) for pista in pistas for c in pista["clips"]):
+        return 5                               # una transición en un video de encima: la 2.0 diría que el proyecto está dañado
     if any(pista.get("id") in PISTAS_DE_ARRIBA and pista["clips"] for pista in pistas):
         return 4                               # video en una pista de arriba: una Moviola anterior no sabría qué hacer con él
     version = 1
@@ -622,6 +624,7 @@ class Proyecto:
             corte = self.a_fuente(c, t)
         nuevo_g = mapa.setdefault(c["grupo"], self._nuevo_grupo())
         self._n["clip"] += 1
+        # la transición de salida de un video de encima (la de entrada queda en la mitad izquierda) se va con la derecha
         der = dict(c, id="c%d" % self._n["clip"], inicio=_r(t), grupo=nuevo_g,
                    fade_in=0.0, efectos=self._copiar_efectos(c.get("efectos", [])), transicion=None)
         if c.get("claves"):
@@ -637,6 +640,7 @@ class Proyecto:
             der["desde"] = corte
             c["hasta"] = corte
         c["fade_out"] = 0.0
+        c.pop("transicion_salida", None)
         # Cada mitad es mas corta que el clip original: sus fundidos no pueden pasar de su largo nuevo.
         self._acotar_fundidos(c)
         self._acotar_fundidos(der)
@@ -858,10 +862,12 @@ class Proyecto:
             if segundos > 0.0:
                 i = pista_c["clips"].index(c)
                 sig = pista_c["clips"][i + 1] if i + 1 < len(pista_c["clips"]) else None
-                if (lado == "in" and c.get("transicion")) or (lado == "out" and sig is not None and sig.get("transicion")
+                if (lado == "in" and c.get("transicion")) or (lado == "out" and sig is not None and not self.es_de_arriba(pista_c) and sig.get("transicion")
                                                               and abs(self.fin(c) - sig["inicio"]) < TOL):
                     raise ErrorEdicion("Ese borde tiene una transición: ya hace de fundido. Quitala si querés un fundido.")
-            otro = c["fade_out"] if lado == "in" else c["fade_in"]
+                if lado == "out" and c.get("transicion_salida"):
+                    raise ErrorEdicion("Ese borde tiene una transición: ya hace de fundido. Quitala si querés un fundido.")
+            otro = self._usado_en(pista_c, c, "out" if lado == "in" else "in")
             if segundos + otro > self.largo(c) + TOL:
                 segundos = max(0.0, self.largo(c) - otro)
             c["fade_" + lado] = _r(segundos)
@@ -881,7 +887,10 @@ class Proyecto:
             clips = self.clips_del_grupo(grupo)
             if not clips:
                 raise ErrorEdicion("Ese clip ya no existe.")
-            return [self.fade(c["id"], lado, segundos, curva, color) for _, c in clips][0]
+            # un video de encima con una transición de ese lado: el fundido es el de su sonido, que va aparte
+            campo = "transicion" if lado == "in" else "transicion_salida"
+            solo_sonido = [x for x in clips if not (self.es_de_arriba(x[0]) and x[1].get(campo))]
+            return [self.fade(c["id"], lado, segundos, curva, color) for _, c in (solo_sonido or clips)][0]
 
     def volumen(self, cid, valor):
         with self._transaccion():
@@ -1442,6 +1451,8 @@ class Proyecto:
             if not clips:
                 raise ErrorEdicion("Ese clip ya no existe.")
             for pista, c in clips:
+                if self.es_de_arriba(pista):
+                    continue                        # las de un video de encima no usan imagen de más: al revés andan igual
                 i = pista["clips"].index(c)
                 sig = pista["clips"][i + 1] if i + 1 < len(pista["clips"]) else None
                 if si and (c.get("transicion") or (sig is not None and sig.get("transicion") and abs(self.fin(c) - sig["inicio"]) < TOL)):
@@ -1473,11 +1484,13 @@ class Proyecto:
                                  transicion=None, efectos=self._copiar_efectos(c.get("efectos", [])))
                     if k < veces - 1:
                         copia["fade_out"] = 0.0          # un fundido de salida solo va al final de la ultima repeticion
+                        copia.pop("transicion_salida", None)
                     copia["fade_in"] = 0.0               # y uno de entrada solo al principio de la primera
                     p["clips"].append(copia)
             for p, c in originales:
                 if veces > 1:
                     c["fade_out"] = 0.0                  # la primera ya no es la ultima
+                    c.pop("transicion_salida", None)
             self._sin_pisarse()
             return {"veces": veces, "duracion": _r(veces * largo)}
 
@@ -2302,15 +2315,77 @@ class Proyecto:
         """Lo que la interfaz necesita saber para ofrecer (o no) una transicion en la entrada de este clip."""
         p, c = self.clip(cid)
         if self.es_de_arriba(p):
-            return 0.0                                  # entre dos videos de arriba no hay transición: se usa un fundido
+            return 0.0                                  # la de un video de encima es otra cosa: ver transiciones_de_arriba
         return round(self._limite_transicion(p, p["clips"].index(c)), 3)
 
-    def poner_transicion(self, grupo, tipo, duracion):
+    # Un video de encima (V2, V3) tiene hasta dos transiciones, contra lo que se vea debajo en ese momento: `transicion` al entrar, como
+    # los demás, y `transicion_salida` al salir. No usan otro clip ni imagen de más: duran lo que duran, adentro del clip.
+
+    @staticmethod
+    def _campo_transicion(lado):
+        if lado not in ("in", "out"):
+            raise ErrorEdicion("La transición es de entrada o de salida.")
+        return "transicion" if lado == "in" else "transicion_salida"
+
+    def _usado_en(self, pista, c, lado):
+        """Los segundos que ya ocupan, en ese borde del clip, un fundido o (en un video de encima) una transición."""
+        t = c.get("transicion" if lado == "in" else "transicion_salida") if self.es_de_arriba(pista) else None
+        return max(c["fade_" + lado], (t or {}).get("duracion", 0.0))
+
+    def transiciones_de_arriba(self, cid):
+        """Para el panel de un video de encima, por lado ("in" y "out"): {"max": lo que puede durar, "ofrece": lo que dura el rato en que
+        se pisa con el clip de abajo que termina (o empieza) ahí; 1 segundo si el de abajo sigue}."""
+        p, c = self.clip(cid)
+        out = {}
+        for lado in ("in", "out"):
+            tope = max(0.0, min(DURACION_TRANSICION_MAX, self.largo(c) - self._usado_en(p, c, "out" if lado == "in" else "in")))
+            cruces = [n for _, _, n in self._los_de_abajo(p, c, lado) if n >= _fx.DURACION_TRANSICION[0]]
+            out[lado] = {"max": round(tope, 3), "ofrece": round(min(tope, max(cruces) if cruces else 1.0), 3)}
+        return out
+
+    def _los_de_abajo(self, pista, c, lado):
+        """Los clips de video de más abajo que terminan cuando entra (lado "in") o empiezan cuando sale ("out") el clip `c`: a no más de lo
+        que puede durar una transición de ese borde. [(pista, clip, segundos que se pisan)]. Uno que sigue en otro pegado no termina ahí."""
+        ini, fin = c["inicio"], self.fin(c)
+        out = []
+        for p in self.pistas:
+            if p["tipo"] != "video" or p["id"] >= pista["id"]:
+                continue
+            for i, x in enumerate(p["clips"]):
+                if lado == "in":
+                    sig = p["clips"][i + 1] if i + 1 < len(p["clips"]) else None
+                    n, pegado = self.fin(x) - ini, sig is not None and sig["inicio"] - self.fin(x) < HUECO_MINIMO
+                else:
+                    n, pegado = fin - x["inicio"], i > 0 and x["inicio"] - self.fin(p["clips"][i - 1]) < HUECO_MINIMO
+                if TOL < n <= min(DURACION_TRANSICION_MAX, self.largo(c)) + TOL and not pegado:
+                    out.append((p, x, n))
+        return out
+
+    def _cruzar_sonido(self, clips, lado, antes, ahora):
+        """El sonido acompaña a la transición de un video de encima con fundidos comunes: el suyo, y el del clip de abajo que termina (o
+        empieza) en ese rato. Solo toca un fundido que no estaba, o que había puesto la transición de antes (el mismo largo)."""
+        pv, v = next((p, c) for p, c in clips if self.es_de_arriba(p))
+
+        def poner(c, l, valor):
+            if c["fade_" + l] < TOL or (antes > 0 and abs(c["fade_" + l] - antes) < 1e-3):
+                otro = c["fade_out" if l == "in" else "fade_in"]
+                c["fade_" + l] = _r(max(0.0, min(valor, self.largo(c) - otro)))
+        for p, c in clips:
+            if p["tipo"] == "audio":
+                poner(c, lado, ahora)
+        for _, x, _n in self._los_de_abajo(pv, v, lado):
+            for p, c in self.clips_del_grupo(x["grupo"]):
+                if p["tipo"] == "audio" and abs(c["inicio"] - x["inicio"]) < TOL and abs(self.fin(c) - self.fin(x)) < 0.1:
+                    poner(c, "out" if lado == "in" else "in", ahora)
+
+    def poner_transicion(self, grupo, tipo, duracion, lado="in"):
         """Pone (o cambia) la transicion de ENTRADA de un clip (y de su audio enlazado) desde el clip pegado que le precede.
-        No cambia la duracion del proyecto. Los fundidos de los dos bordes que se unen se sacan (la transicion ya los reemplaza)."""
+        No cambia la duracion del proyecto. Los fundidos de los dos bordes que se unen se sacan (la transicion ya los reemplaza).
+        En un video de encima, `lado` dice si es al entrar ("in") o al salir ("out")."""
         with self._transaccion():
             if tipo not in _fx.TRANSICIONES:
                 raise ErrorEdicion("Esa transición no existe.")
+            campo = self._campo_transicion(lado)
             duracion = float(duracion)
             lo, hi = _fx.DURACION_TRANSICION
             if not lo <= duracion <= hi:
@@ -2319,7 +2394,19 @@ class Proyecto:
             if not clips:
                 raise ErrorEdicion("Ese clip ya no existe.")
             if self._de_arriba(clips):
-                raise ErrorEdicion("Las transiciones van entre clips de la pista principal. A un video de encima ponele un fundido.")
+                pista, c = next((p, x) for p, x in clips if self.es_de_arriba(p))
+                if tipo not in _fx.TRANSICIONES_ENCIMA:
+                    raise ErrorEdicion("Esa transición es solo para la pista principal.")
+                tope = self.transiciones_de_arriba(c["id"])[lado]["max"]
+                if duracion > tope + 1e-6:
+                    raise ErrorEdicion("Ahí solo entra una transición de hasta %s s: el clip no da para más." % str(math.floor(tope * 10 + 1e-6) / 10.0).replace(".", ","))
+                antes = (c.get(campo) or {}).get("duracion", 0.0)
+                c[campo] = {"tipo": tipo, "duracion": _r(duracion)}
+                c["fade_" + lado] = 0.0
+                self._cruzar_sonido(clips, lado, antes, _r(duracion))
+                return
+            if lado != "in":
+                raise ErrorEdicion("En la pista principal la transición se pone en la entrada del clip que sigue.")
             puesta, maximo = False, 0.0
             for pista, c in clips:
                 i = pista["clips"].index(c)
@@ -2338,24 +2425,58 @@ class Proyecto:
             if not puesta:
                 raise ErrorEdicion("Para una transición hace falta otro clip pegado antes y que sobre imagen o sonido a los lados del corte.")
 
-    def quitar_transicion(self, grupo):
+    def quitar_transicion(self, grupo, lado="in"):
         with self._transaccion():
+            campo = self._campo_transicion(lado)
             clips = self.clips_del_grupo(grupo)
             if not clips:
                 raise ErrorEdicion("Ese clip ya no existe.")
-            if not any(c.get("transicion") for _, c in clips):
-                raise ErrorEdicion("Ese clip no tiene transición de entrada.")
+            if not any(c.get(campo) for _, c in clips):
+                raise ErrorEdicion("Ese clip no tiene transición de entrada." if lado == "in" else "Ese clip no tiene transición de salida.")
+            if self._de_arriba(clips):
+                c = next(x for p, x in clips if self.es_de_arriba(p))
+                antes = c[campo]["duracion"]
+                self._sacar_transicion(c, campo)
+                self._cruzar_sonido(clips, lado, antes, 0.0)
+                return
             for _, c in clips:
                 c["transicion"] = None
+
+    @staticmethod
+    def _sacar_transicion(c, campo):
+        if campo == "transicion":
+            c["transicion"] = None
+        else:
+            c.pop("transicion_salida", None)            # el campo existe solo en el clip que la tiene
 
     def _normalizar_transiciones(self):
         """Saca las transiciones que dejaron de tener sentido (se borro el clip anterior, ya no estan pegados, o no sobra
         material). Se llama al terminar cada operacion, dentro de su mismo paso de deshacer."""
         for pista in self.pistas:
             for i, c in enumerate(pista["clips"]):
+                if self.es_de_arriba(pista):
+                    self._acotar_transiciones(c)
+                    continue
                 t = c.get("transicion")
                 if t and (self._vecinos(pista, i) is None or t["duracion"] > self._limite_transicion(pista, i) + 1e-4):
                     c["transicion"] = None
+
+    def _acotar_transiciones(self, c):
+        """Un video de encima que quedó más corto: sus transiciones y fundidos no pueden pasar de su largo. Primero cede la salida."""
+        libre = self.largo(c)
+        for lado, campo in (("in", "transicion"), ("out", "transicion_salida")):
+            t = c.get(campo)
+            if not t:
+                libre = max(0.0, libre - c["fade_" + lado])
+                continue
+            otro = c["fade_out"] if lado == "in" and not c.get("transicion_salida") else 0.0
+            d = min(t["duracion"], max(0.0, libre - otro))
+            if d < _fx.DURACION_TRANSICION[0] - 1e-6:
+                self._sacar_transicion(c, campo)
+                continue
+            if d < t["duracion"] - 1e-9:
+                c[campo] = dict(t, duracion=_r(math.floor(d * 1e6) / 1e6))
+            libre -= c[campo]["duracion"]
 
     def _podar_pistas(self):
         """Una pista extra que se quedo sin clips desaparece: las de audio (A2...) y las de video de arriba (V2, V3). V1 y A1 son
@@ -2540,7 +2661,7 @@ class Proyecto:
         negro, ahi, sin correr nada (si no entra, no se puede); sobre un clip, en el corte mas cercano, y lo que sigue se corre en todas
         las pistas (si ese corte da a un tramo en negro donde entra, usa el negro). En la principal va a pantalla completa: pierde su
         recuadro, su opacidad y las claves de su lugar (`perdio_lugar`). Sus bordes se llevan a un cuadro, siempre para adentro.
-        Devuelve {"clip", "grupo", "inicio", "fin", "corrio", "perdio_lugar"}."""
+        Devuelve {"clip", "grupo", "inicio", "fin", "corrio", "perdio_lugar", "perdio_transicion"}."""
         clips = self.clips_del_grupo(grupo)
         if not clips:
             raise ErrorEdicion("Ese clip ya no existe.")
@@ -2562,6 +2683,9 @@ class Proyecto:
                 self._acotar_fundidos(c)
             pv["clips"].remove(v)
             del v["capa"]
+            perdio_transicion = bool(v.get("transicion") or v.get("transicion_salida"))        # eran contra lo de abajo: en la principal van entre dos clips
+            v["transicion"] = None
+            v.pop("transicion_salida", None)
             if not any(p["id"] == "V1" for p in self.pistas):
                 self.pistas.insert(0, {"id": "V1", "tipo": "video", "nombre": "Video", "silenciada": False, "clips": []})
             dur = self.largo(v)
@@ -2592,7 +2716,7 @@ class Proyecto:
             self._podar_pistas()
             if al_dia and not corre and abs(destino - antes) < 0.1:      # a lo sumo se arrimo a un cuadro: lo que se dice sigue en su lugar
                 self.subtitulos["huella"] = self.huella_linea()
-            return {"clip": v["id"], "grupo": grupo, "inicio": destino, "fin": self.fin(v), "corrio": corre, "perdio_lugar": perdio}
+            return {"clip": v["id"], "grupo": grupo, "inicio": destino, "fin": self.fin(v), "corrio": corre, "perdio_lugar": perdio, "perdio_transicion": perdio_transicion}
 
     def _pista_de_arriba_valida(self, pista, tope):
         if pista is not None and pista not in PISTAS_DE_ARRIBA[:tope - 1]:
@@ -2710,12 +2834,17 @@ class Proyecto:
                             malos.append("%s: el lugar en la imagen no es valido" % c["id"])
                     except _fx.ErrorEfecto:
                         malos.append("%s: el lugar en la imagen no es valido" % c["id"])
-                    if c.get("transicion"):
-                        malos.append("%s: una transicion en una pista de video de arriba" % c["id"])
+                    ts = c.get("transicion_salida")
+                    if ts is not None and (not isinstance(ts, dict) or not numero(ts.get("duracion")) or not 0 < ts["duracion"] <= DURACION_TRANSICION_MAX + 1e-3):
+                        malos.append("%s: transicion de salida invalida" % c["id"])
+                    if any(isinstance(x, dict) and (x.get("tipo") not in _fx.TRANSICIONES_ENCIMA or set(x) != {"tipo", "duracion"}) for x in (t, ts)):
+                        malos.append("%s: una transicion que no va en un video de encima" % c["id"])
                     if c["inicio"] > LUGAR_MAX:
                         malos.append("%s: un video de arriba demasiado lejos" % c["id"])
                 elif "capa" in c:
                     malos.append("%s: lugar en la imagen en un clip que no esta en una pista de video de arriba" % c["id"])
+                elif "transicion_salida" in c:
+                    malos.append("%s: transicion de salida en un clip que no esta en una pista de video de arriba" % c["id"])
         if malos:
             return malos
         ids = set()
@@ -2737,7 +2866,7 @@ class Proyecto:
                 v = c.get("velocidad", 1.0)
                 if not isinstance(v, (int, float)) or isinstance(v, bool) or not VELOCIDAD[0] - 1e-6 <= v <= VELOCIDAD[1] + 1e-6:
                     malos.append("%s: velocidad fuera de rango (%s)" % (c["id"], v))
-                if c.get("reversa") and c.get("transicion"):
+                if c.get("reversa") and c.get("transicion") and not self.es_de_arriba(p):
                     malos.append("%s: un clip al reves con transicion" % c["id"])
                 if c["desde"] < -TOL or c["hasta"] > f["duracion"] + TOL:
                     malos.append("%s: se sale de la fuente (%s-%s de %s)" % (c["id"], c["desde"], c["hasta"], f["duracion"]))
@@ -2769,6 +2898,10 @@ class Proyecto:
                         malos.append("%s: efecto %s invalido (%s)" % (c["id"], e.get("tipo"), err))
         for p in self.pistas:
             for i, c in enumerate(p["clips"]):
+                if self.es_de_arriba(p):
+                    if (c.get("transicion") or c.get("transicion_salida")) and self._usado_en(p, c, "in") + self._usado_en(p, c, "out") > self.largo(c) + 1e-3:
+                        malos.append("%s: las transiciones duran mas que el clip" % c["id"])
+                    continue
                 t = c.get("transicion")
                 if not t:
                     continue

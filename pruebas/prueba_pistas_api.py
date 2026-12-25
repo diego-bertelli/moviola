@@ -133,8 +133,8 @@ def main():
         ok([x["id"] for x in p["pistas"]] == ["V1", "A1", "V2", "A2"] and p["version"] == 4 and abs(p["duracion"] - 8.0) < 0.05,
            "el proyecto que vuelve trae las pistas nuevas y es versión 4", str([x["id"] for x in p["pistas"]]))
         cv = clips(p, "V2")[0]
-        ok(cv["capa"]["params"]["modo"] == "completa" and cv["transicion_max"] == 0 and clips(p, "A2")[0]["grupo"] == cv["grupo"],
-           "cada clip de arriba trae su lugar en la imagen, y no se le ofrece transición")
+        ok(cv["capa"]["params"]["modo"] == "completa" and cv["transiciones"]["in"]["max"] > 1 and clips(p, "A2")[0]["grupo"] == cv["grupo"],
+           "cada clip de arriba trae su lugar en la imagen, y lo que pueden durar sus transiciones")
         ok(cv.get("forma") == round(640 / 360.0, 6) and "forma" not in clips(p, "V1")[0] and "forma" not in clips(p, "A2")[0],
            "y la forma con que se ve (para dibujar su recuadro); los de la principal y los de sonido, no", str(cv.get("forma")))
         s, r = c.llamar("editar_poner_encima", f_verde, 3.0)
@@ -190,7 +190,20 @@ def main():
         s, r = c.llamar("editar_recortar_borde", grupo, "fin", 5.013)
         ok("error" not in r and abs(clips(r["proyecto"], "V2")[0]["hasta"] - 3.013) < 1e-6, "acortar un clip de arriba: al instante pedido", r.get("error"))
         s, r = c.llamar("editar_poner_transicion", grupo, "disolver", 0.5)
-        ok("pista principal" in (r.get("error") or ""), "una transición en una pista de arriba: error con explicación", r.get("error"))
+        cv = clips(r["proyecto"], "V2")[0]
+        ok("error" not in r and cv["transicion"] == {"tipo": "disolver", "duracion": 0.5} and "transicion_salida" not in cv, "una transición al entrar, con los argumentos de siempre", r.get("error"))
+        s, r = c.llamar("editar_poner_transicion", grupo, "circulo", 0.4, "out")
+        cv = clips(r["proyecto"], "V2")[0]
+        largo = (cv["hasta"] - cv["desde"]) / cv.get("velocidad", 1.0)
+        ok("error" not in r and cv["transicion_salida"] == {"tipo": "circulo", "duracion": 0.4} and abs(cv["transiciones"]["in"]["max"] - min(3.0, largo - 0.4)) < 1e-3
+           and abs(cv["transiciones"]["out"]["max"] - min(3.0, largo - 0.5)) < 1e-3, "otra al salir; y se le dice a la página cuánto puede durar cada una", str(cv.get("transiciones")))
+        for args, que in ((("pixelar", 0.5), "pista principal"), (("disolver", 0.5, "arriba"), "de entrada o de salida"), (("disolver", 9.0), "La transición dura entre")):
+            s, r = c.llamar("editar_poner_transicion", grupo, *args)
+            ok(que in (r.get("error") or ""), "no se puede: %s" % (args,), r.get("error"))
+        c.llamar("editar_quitar_transicion", grupo, "out")
+        s, r = c.llamar("editar_quitar_transicion", grupo)
+        cv = clips(r["proyecto"], "V2")[0]
+        ok("error" not in r and cv["transicion"] is None and "transicion_salida" not in cv, "y se quitan de a una", r.get("error"))
 
         print("=== 4. en el teléfono: dos pistas de video ===")
         os.environ["MOVIOLA_ANDROID"] = "1"

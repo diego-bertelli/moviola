@@ -552,10 +552,13 @@ TRANSICIONES = {
     "zoom": {"nombre": "Acercarse", "xfade": "zoomin"},
 }
 DURACION_TRANSICION = (0.1, 3.0)
+# Las que se pueden poner a un video de encima (V2, V3), contra lo que se vea debajo: se hacen con su transparencia, sin mirar lo de
+# abajo. Las otras dos deforman las dos imagenes, así que son solo de la pista principal.
+TRANSICIONES_ENCIMA = tuple(k for k in TRANSICIONES if k not in ("pixelar", "zoom"))
 
 
 def catalogo_transiciones():
-    return {k: {"nombre": v["nombre"]} for k, v in TRANSICIONES.items()}
+    return {k: {"nombre": v["nombre"], "encima": k in TRANSICIONES_ENCIMA} for k, v in TRANSICIONES.items()}
 
 
 class ErrorEfecto(ValueError):

@@ -406,9 +406,6 @@ def parte_capa():
     ok(e is not None and "En un recuadro" in e and da_error(p.clave_poner, b["id"], CAPA, "x", 5.0, 20.0) is not None, "a pantalla completa no se anima ni el lugar ni el tamaño", str(e))
     p.clave_poner(b["id"], CAPA, "opacidad", 5.0, 0.5)
     ok(b["capa"]["claves"] == {"opacidad": [[3.0, 0.5]]} and not p.validar(), "pero la opacidad sí")
-    # las transiciones son de la principal
-    e = da_error(p.poner_transicion, b["grupo"], "disolver", 0.5)
-    ok(e is not None and "pista principal" in e and p.transicion_maxima(b["id"]) == 0.0, "entre dos clips de arriba no hay transición (se usa un fundido), y a la interfaz se le dice que no la ofrezca", str(e))
     p.fade(a["id"], "in", 0.5)
     p.fade(b["id"], "out", 0.5)
     ok(clips(p, "V2")[0]["fade_in"] == 0.5 and clips(p, "V2")[1]["fade_out"] == 0.5 and not p.validar(), "los fundidos se ponen como en cualquier clip")
@@ -524,7 +521,7 @@ def parte_validar():
         "claves del lugar fuera de rango": lambda q: clips(q, "V2")[0]["capa"]["claves"].__setitem__("x", [[1.0, 500.0]]),
         "claves del lugar en algo que no se anima": lambda q: clips(q, "V2")[0]["capa"]["claves"].__setitem__("margen", [[1.0, 5]]),
         "claves del lugar vacías": lambda q: clips(q, "V2")[0]["capa"].__setitem__("claves", {}),
-        "una transición en una pista de arriba": lambda q: clips(q, "V2")[0].__setitem__("transicion", {"tipo": "disolver", "duracion": 0.5}),
+        "arriba, una transición que es solo de la principal": lambda q: clips(q, "V2")[0].__setitem__("transicion", {"tipo": "zoom", "duracion": 0.5}),
         "una cuarta pista de video": lambda q: q.pistas.append({"id": "V4", "tipo": "video", "nombre": "x", "silenciada": False, "clips": []}),
         "una pista de video con otro nombre": lambda q: pista(q, "V2").__setitem__("id", "W2"),
         "dos pistas con el mismo nombre": lambda q: q.pistas.append({"id": "V2", "tipo": "video", "nombre": "x", "silenciada": False, "clips": []}),
@@ -609,7 +606,7 @@ def parte_propiedades():
             sueltos = [c for x in p.pistas if x["id"] not in ("V1", "A1") for c in x["clips"]]
             op = azar.choice(["encima", "encima", "encima", "encima", "mover", "mover", "de_pista", "eliminar", "borde", "borde", "velocidad", "reversa", "repetir",
                               "capa", "capa", "capa", "clave", "clave", "clave", "clave", "clave", "clave", "clave_quitar", "clave_quitar", "clave_quitar",
-                              "pegar", "fundido", "efecto", "transicion", "borrar_grupo_arriba",
+                              "pegar", "fundido", "efecto", "transicion", "transicion", "transicion", "sin_transicion", "borrar_grupo_arriba",
                               "dividir", "dividir", "dividir_grupo", "borrar", "borrar", "recortar", "insertar", "mover_grupo", "mover_grupo", "velocidad_principal",
                               "borde_principal", "audio", "deshacer", "deshacer", "rehacer"])
             antes = estado(p)
@@ -671,7 +668,9 @@ def parte_propiedades():
                 elif op == "efecto" and arriba:
                     p.agregar_efecto(azar.choice(arriba)["id"], azar.choice(["color_basico", "voltear", "rotar", "recortar_bordes", CAPA]), {})
                 elif op == "transicion" and arriba:
-                    p.poner_transicion(azar.choice(arriba)["grupo"], "disolver", 0.3)
+                    p.poner_transicion(azar.choice(arriba)["grupo"], azar.choice(efectos.TRANSICIONES_ENCIMA), azar.uniform(0.1, 1.5), azar.choice(["in", "out"]))
+                elif op == "sin_transicion" and arriba:
+                    p.quitar_transicion(azar.choice(arriba)["grupo"], azar.choice(["in", "out"]))
                 elif op == "dividir":
                     p.dividir(azar.uniform(0, dur_ahora))
                 elif op == "dividir_grupo" and sueltos:
@@ -744,8 +743,9 @@ def parte_propiedades():
                     for _, ca in grupo:
                         if abs(cv["inicio"] - ca["inicio"]) > 1e-4 or abs(cv["desde"] - ca["desde"]) > 1e-4 or abs(cv["hasta"] - ca["hasta"]) > 1e-4 or cv["fuente"] != ca["fuente"]:
                             mal = "un clip de arriba y su audio se desincronizaron"
-            if (version_de(p.pistas) == 4) != bool(pistas_arriba):
-                mal = "la versión del formato no coincide con que haya clips arriba"
+            con_transicion = any(c.get("transicion") or c.get("transicion_salida") for x in pistas_arriba for c in x["clips"])
+            if (version_de(p.pistas) >= 4) != bool(pistas_arriba) or (version_de(p.pistas) == 5) != con_transicion:
+                mal = "la versión del formato no coincide con que haya clips arriba, o con que tengan transiciones"
             if mal:
                 malos.append((semilla, paso, op, mal))
                 break
@@ -761,10 +761,10 @@ def parte_propiedades():
     ok(con_arriba > total_ops * 0.4, "y la mayoría de las operaciones se hizo con clips en las pistas de arriba (la prueba recorre lo nuevo)", "%d de %d" % (con_arriba, total_ops))
     if n_secuencias >= 300:
         nuevas = ("encima", "mover", "de_pista", "eliminar", "borrar_grupo_arriba", "borde", "velocidad", "reversa", "repetir", "capa", "clave", "clave_quitar",
-                  "pegar", "fundido", "efecto", "dividir_grupo", "mover_grupo", "insertar", "borrar", "velocidad_principal", "borde_principal")
+                  "pegar", "fundido", "efecto", "dividir_grupo", "mover_grupo", "insertar", "borrar", "velocidad_principal", "borde_principal",
+                  "transicion")
         pocas = {k: hechas.get(k, 0) for k in nuevas if hechas.get(k, 0) < 15}
         ok(not pocas, "cada operación terminó bien por lo menos 15 veces (no es que siempre dé error)", str(pocas) + " " + str(sorted(hechas.items())))
-        ok(hechas.get("transicion", 0) == 0, "y una transición en una pista de arriba nunca entró")
 
 
 def pp_tipo(p, pid):
