@@ -294,10 +294,11 @@ def desfase_de_fuente(f, info):
     return 0.0
 
 
-def siguiente_destino(carpeta, base, extension):
-    """Primer nombre libre: base-v1.ext, base-v2.ext... Nunca pisa un archivo existente."""
+def siguiente_destino(carpeta, base, extension, acompanantes=()):
+    """Primer nombre libre: base-v1.ext, base-v2.ext... Nunca pisa un archivo existente. `acompanantes`: otras extensiones que se
+    escriben al lado (.srt, .vtt): el nombre tampoco sirve si alguno de esos ya existe."""
     n = 1
-    while os.path.exists(os.path.join(carpeta, "%s-v%d%s" % (base, n, extension))):
+    while any(os.path.exists(os.path.join(carpeta, "%s-v%d%s" % (base, n, e))) for e in (extension,) + tuple(acompanantes)):
         n += 1
     return os.path.join(carpeta, "%s-v%d%s" % (base, n, extension))
 
@@ -1504,7 +1505,8 @@ def exportar(p, carpeta, nombre_base=None, formato="original", encuadre="recorta
         nombre_base = os.path.splitext(os.path.basename(primera["ruta"]))[0] if primera else "montaje"
     nombre_base = _nombre_seguro(nombre_base)
     extension = FORMATOS_AUDIO[formato][0] if es_audio else PERFILES[perfil]["ext"]
-    destino = siguiente_destino(carpeta, nombre_base, extension)
+    al_lado = tuple(ext for clave, ext in (("srt", ".srt"), ("vtt", ".vtt")) if subtitulos and subtitulos.get(clave))
+    destino = siguiente_destino(carpeta, nombre_base, extension, al_lado)
     parcial = destino[:-len(extension)] + ".parcial" + extension
     _proxy._borrar(parcial)
 
@@ -1529,6 +1531,7 @@ def exportar(p, carpeta, nombre_base=None, formato="original", encuadre="recorta
 def _exportar(p, carpeta, nombre_base, formato, encuadre, foco, es_audio, extension, destino, parcial, medicion,
               fps, codificador, avisar, cancelar, trabajo, subtitulos=None, perfil="mp4_h264", calidad="alta", gif=None, previa=None):
     subtitulos = subtitulos or {}
+    al_lado = tuple(ext for clave, ext in (("srt", ".srt"), ("vtt", ".vtt")) if subtitulos.get(clave))
     pf = PERFILES[perfil]
     frases = p.subtitulos["frases"] if hasattr(p, "subtitulos") else []
     if (subtitulos.get("quemar") or subtitulos.get("srt") or subtitulos.get("vtt")) and not frases:
@@ -1602,10 +1605,10 @@ def _exportar(p, carpeta, nombre_base, formato, encuadre, foco, es_audio, extens
                 raise ExportError("El archivo exportado dura %.2f s y tenía que durar %.2f s." % (duracion, plan.duracion))
             aviso_duracion = ("El archivo dura %.2f s y tenía que durar %.2f s: revisalo antes de publicarlo (puede faltar o sobrar "
                               "un pedacito al final)." % (duracion, plan.duracion)).replace(".", ",", 2)
-        # nunca se pisa nada: si mientras tanto aparecio el nombre, se usa el siguiente
+        # nunca se pisa nada: si mientras tanto aparecio el video o uno de los subtitulos con ese nombre, se usa el siguiente
         final = destino
-        if os.path.exists(final):
-            final = siguiente_destino(carpeta, nombre_base, extension)
+        if any(os.path.exists(final[:-len(extension)] + e) for e in (extension,) + al_lado):
+            final = siguiente_destino(carpeta, nombre_base, extension, al_lado)
         os.replace(parcial, final)
         escritos = []
         for clave, ext, hacer in (("srt", ".srt", _sub.a_srt), ("vtt", ".vtt", _sub.a_vtt)):
