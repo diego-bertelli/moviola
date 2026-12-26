@@ -1605,9 +1605,9 @@ def _exportar(p, carpeta, nombre_base, formato, encuadre, foco, es_audio, extens
                 raise ExportError("El archivo exportado dura %.2f s y tenía que durar %.2f s." % (duracion, plan.duracion))
             aviso_duracion = ("El archivo dura %.2f s y tenía que durar %.2f s: revisalo antes de publicarlo (puede faltar o sobrar "
                               "un pedacito al final)." % (duracion, plan.duracion)).replace(".", ",", 2)
-        # nunca se pisa nada: si mientras tanto aparecio el nombre, se usa el siguiente
+        # nunca se pisa nada: si mientras tanto aparecio el video o uno de los subtitulos con ese nombre, se usa el siguiente
         final = destino
-        if os.path.exists(final):
+        if any(os.path.exists(final[:-len(extension)] + e) for e in (extension,) + al_lado):
             final = siguiente_destino(carpeta, nombre_base, extension, al_lado)
         os.replace(parcial, final)
         escritos = []

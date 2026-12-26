@@ -253,6 +253,31 @@ def main():
     ra = ex.exportar_a(q, "s_audio", formato="wav", subtitulos={"quemar": True, "srt": True})
     ok(os.path.isfile(ra["archivo"]) and len(ra["subtitulos"]) == 1, "exportar solo audio con subtitulos: no intenta quemar y deja el .srt")
 
+    # un .srt o .vtt que ya existe no se pisa: ni el que estaba antes de empezar ni el que aparece mientras se exporta
+    for clave in ("srt", "vtt"):
+        for cuando in ("antes", "durante"):
+            nombre = "s_ajeno_%s_%s" % (clave, cuando)
+            carpeta = os.path.join(ex.TMP, "salida-" + nombre)
+            os.makedirs(carpeta)
+            ajeno = os.path.join(carpeta, "%s-v1.%s" % (nombre, clave))
+            puesto = []
+
+            def poner(_=0.0, ajeno=ajeno, puesto=puesto):
+                if not puesto:
+                    with open(ajeno, "w", encoding="utf-8") as fh:
+                        fh.write("lo que ya estaba")
+                    puesto.append(True)
+
+            if cuando == "antes":
+                poner()
+            ra = ex.exportar_a(q, nombre, formato="wav", subtitulos={clave: True},
+                               al_progresar=poner if cuando == "durante" else None)
+            ok(bool(puesto) and open(ajeno, encoding="utf-8").read() == "lo que ya estaba"
+               and os.path.basename(ra["archivo"]) == nombre + "-v2.wav"
+               and ra["subtitulos"] == [os.path.join(carpeta, "%s-v2.%s" % (nombre, clave))],
+               "un .%s que %s no se pisa: la exportación sale como -v2" % (clave, "ya estaba" if cuando == "antes" else "aparece mientras se exporta"),
+               str((os.path.basename(ra["archivo"]), ra["subtitulos"])))
+
     # ------------------------------------------------------------------ 4. transcribir
     print("=== 4. transcribir con whisper ===")
     est = sub.estado_transcripcion()
