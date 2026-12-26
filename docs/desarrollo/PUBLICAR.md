@@ -8,7 +8,7 @@ Una versión de Moviola son cuatro archivos armados desde un mismo commit, con s
 | --- | --- | --- |
 | Instalador de Windows (unos 300 MB) | `python construir_instalador.py` | `dist\Moviola-instalador.zip` |
 | Paquete de Linux | `python construir_deb.py`, desde cualquier sistema | `dist/moviola_<versión>_amd64.deb` |
-| Manual en PDF | `python construir_manual_pdf.py` | `dist/Manual-de-Moviola-<versión>.pdf` |
+| Manual en PDF (castellano e inglés) | `python construir_manual_pdf.py` | `dist/Manual-de-Moviola-<versión>.pdf` y `dist/Moviola-Manual-<versión>-EN.pdf` |
 | APK de Android | GitHub Actions | `Moviola-android.apk` (la variante `release`, sin `debuggable`); se publica como `Moviola-<versión>-android.apk`. El `Moviola-android-debug.apk` es solo para el emulador y no se publica |
 
 La copia portátil (`python construir_portatil.py`) se arma para probar, no se publica aparte.
@@ -34,6 +34,7 @@ La copia portátil (`python construir_portatil.py`) se arma para probar, no se p
 
 - [ ] `api/base.py`: `VERSION = 'X.Y.Z'`. Tienen que ser tres números: Android calcula su código de versión con ellos.
 - [ ] `docs/MANUAL.md`, línea 11: hoy dice «la que sigue a la 1.4.0».
+- [ ] `docs/MANUAL.en.md`: que diga lo mismo que `docs/MANUAL.md`, con la versión nueva.
 - [ ] `CHANGELOG.md`: «Sin publicar» pasa a ser la versión, con su fecha. Queda una sección «Sin publicar» vacía arriba.
 - [ ] `README.md` y la descripción del paquete `.deb`: que digan lo que la versión hace.
 

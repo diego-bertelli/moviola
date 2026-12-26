@@ -6,9 +6,9 @@ Historial de las versiones y estado del proyecto, armado a partir del historial 
 
 Moviola es un editor de video, audio y fotos que corre en la computadora (Windows y Linux) y en Android, sin cuenta, sin internet obligatoria y sin subir nada. Es software libre (GPL-3.0-or-later), gratis, sin publicidad. Lema: «Moviola. Editá fácil.» Lo hacen Diego Bertelli y Claude.
 
-- Repositorio: github.com/diego-bertelli/moviola. 327 commits entre el 10/11/2026 y el 25/12/2026, 24 etiquetas, unos 150 archivos de prueba.
+- Repositorio: github.com/diego-bertelli/moviola. 327 commits entre el 10/11/2026 y el 25/12/2026, 22 etiquetas, unos 150 archivos de prueba.
 - Web: moviola.ar. Vive aparte de este repositorio.
-- Última versión publicada: **2.1.0**, el 25/12/2026 a las 20:13 (hora argentina). Etiqueta firmada `v2.1.0` = `main` = `9edd97d`.
+- Última versión publicada: **2.1.0**, el 25/12/2026 a las 20:13 (hora argentina). Etiqueta firmada `v2.1.0`, en `9edd97d`.
 
 ## 2. La aplicación, versión por versión
 
@@ -30,17 +30,17 @@ Moviola es un editor de video, audio y fotos que corre en la computadora (Window
 | 2.0.0 | 24/12 | **Un video encima de otro**: hasta tres pistas de video (dos en el teléfono), con recuadro, posición, claves y fondo verde. Ajustes de pantalla baja |
 | 2.1.0 | 25/12 | «Borrar y dejar negro». Pasar clips entre pistas. Transiciones entre pistas. «Buscar actualizaciones» (apagado por defecto). Seis correcciones de errores de larga data (memoria al repetir un clip, música cortada al final, color en fundidos, y otras) |
 
-Detalle completo, con fechas y archivos, en `editor-video/CHANGELOG.md` (800 líneas).
+Detalle completo, con fechas y archivos, en `CHANGELOG.md`.
 
 ### Lo que existe hoy
 
 - **Plataformas:** Windows 10/11 (instalador `.zip`), Linux (`.deb`) y Android 7 o más nuevo (APK, 64 bits).
-- **Idiomas:** diez en la interfaz y el instalador de Windows: castellano rioplatense, castellano neutro, inglés, portugués, francés, alemán, italiano, chino, japonés y ruso. El manual está solo en castellano.
+- **Idiomas:** diez en la interfaz y el instalador de Windows: castellano rioplatense, castellano neutro, inglés, portugués, francés, alemán, italiano, chino, japonés y ruso. El manual está en castellano y en inglés.
 - **Edición:** cortes cuadro por cuadro, deshacer, edición borrando palabras de la transcripción, silencios, subtítulos automáticos con whisper (y traducción sin internet), música que baja cuando alguien habla, sincronizar audio, ritmo, claves con curvas, Lottie, hasta tres pistas de video.
 - **IA local:** limpiar la voz, separar voz y música, tapar caras u objetos, quitar el fondo, agrandar, cámara lenta suave.
 - **Fotos y audio:** editor de fotos con capas, quitar fondo, borrar objetos, RAW y HEIC. Edición de audio con onda grande y efectos por tramo.
 - **Exportar:** vertical, horizontal, cuadrado, liviano, solo audio o sin recodificar; GPU de NVIDIA, AMD, Intel y otras; vista previa corta; lotes con presets.
-- **Archivos de lanzamiento 2.1.0:** `Moviola-2.1.0-instalador.zip`, `moviola_2.1.0_amd64.deb`, `Moviola-2.1.0-android.apk` y `Manual-de-Moviola-2.1.0.pdf`, con sumas SHA-256 en las notas. Comprobé en la API de GitHub que los cuatro están.
+- **Archivos de lanzamiento 2.1.0:** `Moviola-2.1.0-instalador.zip`, `moviola_2.1.0_amd64.deb`, `Moviola-2.1.0-android.apk`, `Manual-de-Moviola-2.1.0.pdf` y `Moviola-Manual-2.1.0-EN.pdf`, con sumas SHA-256 en las notas.
 
 ### Hitos de trabajo interno
 
@@ -48,7 +48,7 @@ Detalle completo, con fechas y archivos, en `editor-video/CHANGELOG.md` (800 lí
 - 05/12: sistema de traducción propio (`web/i18n.js`, claves en castellano, 1492 frases) y instalador multilingüe.
 - 05/12 a 09/12: auditoría de Linux (letras, ventana GTK, hijos de procesos, dependencias fijadas con hash).
 - 10/12: Android etapa 2, con FFmpeg propio armado en GitHub Actions y probado en emuladores con Android 10 y 14.
-- 18/12 a 25/12: revisiones de cada versión por un auditor externo, con correcciones aplicadas por Claude.
+- 18/12 a 25/12: revisiones de cada versión hechas por otra sesión de Claude, con las correcciones aplicadas después.
 - 24/12 y 25/12: se retiraron de GitHub los instaladores de Windows de 10 versiones porque traían rutas de la computadora donde se armaron. Quedan los de 1.1.0, 1.2.0 a 1.2.3, 1.6.0 y 2.0.0 (más el de 2.1.0, armado sin rutas).
 
 ## 3. La web (moviola.ar)
