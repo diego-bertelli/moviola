@@ -364,7 +364,8 @@ class _Logica:
                 from motor import abrir_con_el_sistema
                 abrir_con_el_sistema(self.estado.ultimo)           # en el teléfono se abre con la galería
             elif sys.platform == "win32":
-                subprocess.Popen(["explorer", "/select,", os.path.normpath(self.estado.ultimo)])
+                from motor import programa_de_windows
+                subprocess.Popen([programa_de_windows("explorer"), "/select,", os.path.normpath(self.estado.ultimo)])
             elif sys.platform == "darwin":
                 subprocess.Popen(["open", "-R", self.estado.ultimo])
             else:
