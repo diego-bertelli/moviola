@@ -297,7 +297,7 @@ close up**. To keep only that range and throw away the rest, use **Crop**. **Cle
 
 **With the mouse:**
 
-- **Drag a clip** to put it before or after another. The **Clip** tab also has **◀ Move earlier** and **Move later ▶**.
+- **Drag a clip** to put it before or after another. The **Clip** tab also has **◀ Move earlier** and **Move later ▶**. Background music that starts with the film stays where it is.
 - **Pull the edge** of a clip to shorten it (or lengthen it, if the original file has more material).
 - **Snap** sticks edges to the playhead, to marks and to other cuts, so that no one-frame gaps are left. Hold **Alt** while dragging to
   release it for a moment. **Esc** cancels the drag. If you found the beat of a music clip

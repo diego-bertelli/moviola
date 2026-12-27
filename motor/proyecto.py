@@ -1410,6 +1410,21 @@ class Proyecto:
                 if c["grupo"] not in excepto and c["inicio"] >= desde_t - TOL:
                     c["inicio"] = _r(max(0.0, c["inicio"] + delta))
 
+    def _audio_de_fondo(self):
+        """Los grupos del audio suelto que arranca con la película: en cada pista de audio, el clip que empieza en cero y los que le
+        siguen pegados."""
+        fondo = set()
+        for p in self.pistas:
+            if p["tipo"] != "audio" or p["id"] == "A1":
+                continue
+            hasta = 0.0
+            for c in sorted(p["clips"], key=lambda x: x["inicio"]):
+                if c["inicio"] > hasta + TOL or not self._suelto(self.clips_del_grupo(c["grupo"])):
+                    break
+                fondo.add(c["grupo"])
+                hasta = self.fin(c)
+        return fondo
+
     def _sin_pisarse(self):
         """Si despues de un cambio de tiempo dos clips de una misma pista se pisan, la operacion no se puede."""
         for p in self.pistas:
@@ -1669,7 +1684,8 @@ class Proyecto:
     def mover_grupo(self, grupo, t):
         """Cambia de lugar un clip de video (con su audio) a otro borde de clip: el hueco que deja se cierra y se abre uno donde cae.
         Si `t` cae en un tramo en negro, el clip empieza ahí, deja negro donde estaba y no se corre nada.
-        Los videos de arriba que EMPIEZAN sobre ese clip viajan con él (con su audio), a la misma distancia de su inicio."""
+        Los videos de arriba que EMPIEZAN sobre ese clip viajan con él (con su audio), a la misma distancia de su inicio.
+        El audio suelto que arranca con la película (la música de fondo, aunque esté cortada en pedazos pegados) no se mueve."""
         clips = self.clips_del_grupo(grupo)
         if not clips:
             raise ErrorEdicion("Ese clip ya no existe.")
@@ -1688,18 +1704,19 @@ class Proyecto:
                     pasajeros.append((p, c, c["inicio"] - a))
                     p["clips"].remove(c)
             negro = self._negro_para(base, float(t))
+            fondo = self._audio_de_fondo()
             for p, c in clips:
                 p["clips"].remove(c)
             if negro:
                 destino = self._en_el_negro(float(t), dur, *negro)
             else:
-                self._correr(a, -dur, set())                      # se cierra el hueco
+                self._correr(a, -dur, fondo)                      # se cierra el hueco
                 t = float(t) - (dur if t > a else 0.0)            # el destino se medía con el clip todavia adentro
                 destino = self._corte_cercano(t)
             if abs(destino - a) < TOL:
                 raise ErrorEdicion("Ya está en ese lugar.")
             if not negro:
-                self._correr(destino, dur, set())                 # se abre el lugar
+                self._correr(destino, dur, fondo)                 # se abre el lugar
             for p, c in clips:
                 c["inicio"] = _r(destino)
                 p["clips"].append(c)

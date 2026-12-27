@@ -291,7 +291,7 @@ negro y todo lo demás sigue donde estaba, también la música y los videos de e
 **Con el mouse:**
 
 - **Arrastrá un clip** para ponerlo antes o después de otro. En la pestaña **Clip** también están **◀ Mover antes** y
-  **Mover después ▶**.
+  **Mover después ▶**. La música de fondo que arranca con la película se queda en su lugar.
 - **Tirá del borde** de un clip para acortarlo (o alargarlo, si el archivo original tiene más material).
 - El **Imán** pega los bordes al cursor, a las marcas y a los otros cortes, para que no queden huecos de un cuadro. Mantené **Alt**
   mientras arrastrás para soltarlo un momento. **Esc** cancela el arrastre. Si le buscaste el ritmo a una música

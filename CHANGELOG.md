@@ -4,6 +4,11 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+### Arreglado
+
+- **Reordenar clips ya no atrasa la música de fondo.** Al llevar un clip al principio («Mover antes» o arrastrándolo), la música que
+  arrancaba con la película quedaba empezando más tarde. Ahora se queda en su lugar.
+
 ## [2.1.0] - 2026-12-25
 
 Dejar un pedazo en negro, pasar clips de una línea a otra y transiciones entre pistas.

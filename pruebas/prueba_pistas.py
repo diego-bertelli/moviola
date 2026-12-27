@@ -346,6 +346,19 @@ def parte_principal():
         p.deshacer()
     ok(ids(p) == ["V1", "A1"] and not p.validar(), "(todo se deshace)")
 
+    print("=== 4c. reordenar la principal: la música que arranca con la película no se mueve ===")
+    p, fid, otro, mudo, musica = armar()
+    p.dividir(4.0)                                 # principal: A 0-4, B 4-10
+    ga, gb = [c["grupo"] for c in clips(p, "V1")]
+    p.agregar_audio(musica, 0.0, 0.0, 9.0)         # A2: de fondo, 0 a 9
+    p.mover_grupo(gb, 0.0)
+    ok(tramos(p, "A2") == [(0.0, 9.0)] and not p.validar(), "llevar un clip al principio no atrasa la música", str(tramos(p, "A2")))
+    p.mover_grupo(gb, 10.0)
+    ok(tramos(p, "A2") == [(0.0, 9.0)] and not p.validar(), "y devolverlo al final tampoco la mueve", str(tramos(p, "A2")))
+    p.dividir(5.0, clips(p, "A2")[0]["grupo"])     # la música en dos pedazos pegados: 0-5 y 5-9
+    p.mover_grupo(gb, 0.0)
+    ok(tramos(p, "A2") == [(0.0, 5.0), (5.0, 9.0)] and not p.validar(), "cortada en pedazos pegados, tampoco: no se abre un hueco en el medio", str(tramos(p, "A2")))
+
 
 def parte_capa():
     print("=== 5. el lugar en la imagen y sus claves ===")
