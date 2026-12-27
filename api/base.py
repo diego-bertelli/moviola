@@ -281,7 +281,7 @@ FPS_FOTOS = 30.0
 
 # Lo que la interfaz puede pedirle al modelo de edicion (motor/proyecto.py).
 OPERACIONES_EDICION = ('dividir', 'borrar_rango', 'borrar_rangos', 'borrar_grupo', 'recortar_a', 'fade', 'fade_grupo', 'volumen',
-                       'silenciar', 'aplicar_a_tramo', 'mover_clip', 'colocar_audio', 'eliminar_clip', 'desenlazar', 'cambiar_pista_audio',
+                       'silenciar', 'aplicar_a_tramo', 'mover_clip', 'colocar_audio', 'anclar_audio', 'eliminar_clip', 'desenlazar', 'cambiar_pista_audio',
                        'agregar_efecto', 'quitar_efecto', 'cambiar_efecto', 'activar_efecto', 'mover_efecto',
                        'poner_transicion', 'quitar_transicion', 'velocidad', 'reversa', 'repetir_grupo', 'ducking',
                        'insertar_fuente', 'mover_grupo', 'subtitulos_poner', 'subtitulo_agregar', 'subtitulo_cambiar', 'subtitulo_quitar', 'subtitulos_borrar', 'subtitulos_traducidos',

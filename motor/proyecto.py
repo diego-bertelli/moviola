@@ -109,6 +109,11 @@ PISTAS_DE_ARRIBA = ("V2", "V3")            # las pistas de video sueltas, de aba
 # Hasta qué segundo se puede poner un video de arriba. La película dura hasta donde llegue la imagen, así que un clip de arriba
 # puesto en un lugar absurdo (un número que llega mal de la interfaz) la alargaría con días de negro. Es el tope de un archivo.
 LUGAR_MAX = 1e6
+# Qué hace un audio suelto (la música, una voz, el sonido separado de su video) cuando la pista principal cambia de orden o de largo:
+# "video": va con lo que se ve debajo, y si cruza un corte que se separa, se corta ahí, igual que el sonido propio del video;
+# "fijo": se queda en su segundo de la película. Es un campo del clip que una Moviola anterior ignora (no cambia la versión).
+ANCLAS = ("video", "fijo")
+COLGADO_MAX = 1.0                          # lo que un audio puede asomar del otro lado de un corte sin que se lo parta ahí (segundos)
 PISTAS_DE_VIDEO_MAX = 1 + len(PISTAS_DE_ARRIBA)      # tope del formato; el teléfono deja crear una menos (lo decide la API)
 CAPA = _fx.TIPO_CAPA                       # lo que va en el lugar del id de un efecto para hablar del lugar en la imagen de un clip de arriba
 
@@ -1402,28 +1407,180 @@ class Proyecto:
 
     # ------------------------------------------------------------ tiempo
 
-    def _correr(self, desde_t, delta, excepto):
-        """Corre `delta` segundos TODOS los clips (de todas las pistas) que empiezan en `desde_t` o despues, menos los de
-        los grupos en `excepto`. Es lo que pasa en una linea de tiempo cuando un clip se hace mas largo o mas corto."""
+    def _correr(self, desde_t, delta, excepto, sueltos=True):
+        """Corre `delta` segundos los clips de todas las pistas que empiezan en `desde_t` o despues, menos los de los grupos en
+        `excepto`. Es lo que pasa en una linea de tiempo cuando un clip se hace mas largo o mas corto. Los audios sueltos hacen lo que
+        diga su ancla: los fijos no se mueven, y los que van con el video se cortan en `desde_t` si lo cruzan. `sueltos`=False: los
+        audios sueltos no se tocan (se acomodan aparte)."""
+        con_video, fijos = self._audios_sueltos(aun_vacia=not sueltos)
+        if sueltos and con_video - excepto:
+            self._cortar_sueltos([desde_t], con_video - excepto)
+            con_video, fijos = self._audios_sueltos()
         for p in self.pistas:
             for c in p["clips"]:
-                if c["grupo"] not in excepto and c["inicio"] >= desde_t - TOL:
+                if c["grupo"] in excepto or c["grupo"] in fijos or (c["grupo"] in con_video and not sueltos):
+                    continue
+                if (self._medio(c) if c["grupo"] in con_video else c["inicio"]) >= desde_t - TOL:
                     c["inicio"] = _r(max(0.0, c["inicio"] + delta))
 
-    def _audio_de_fondo(self):
-        """Los grupos del audio suelto que arranca con la película: en cada pista de audio, el clip que empieza en cero y los que le
-        siguen pegados."""
-        fondo = set()
+    def _medio(self, c):
+        """El segundo del medio de un audio: dice a qué clip acompaña cuando asoma un poco sobre el de al lado."""
+        return (c["inicio"] + self.fin(c)) / 2.0
+
+    def _audios_sueltos(self, aun_vacia=False):
+        """Los grupos que son solo audio, sin imagen: (los que van con el video, los fijos). Sin nada en la pista principal no hay
+        con qué ir: los dos vacíos. `aun_vacia`: en medio de un cambio de lugar, cuando el único clip está sacado, cuentan igual."""
+        if not aun_vacia and not any(p["id"] == "V1" and p["clips"] for p in self.pistas):
+            return set(), set()
+        con_imagen = {c["grupo"] for p in self.pistas if p["tipo"] == "video" for c in p["clips"]}
+        con_video, fijos = set(), set()
         for p in self.pistas:
-            if p["tipo"] != "audio" or p["id"] == "A1":
+            for c in p["clips"]:
+                if c["grupo"] not in con_imagen:
+                    (fijos if c.get("ancla") == "fijo" else con_video).add(c["grupo"])
+        return con_video - fijos, fijos
+
+    def _ancla_para(self, a, b):
+        """El ancla con la que arranca un audio al que nadie le eligió una: va con el video si entra en el clip (o el tramo en negro)
+        sobre el que empieza; queda fijo si pasa por varios, o si acompaña a toda la película (la música de fondo). [a, b): dónde suena."""
+        v1 = next((p["clips"] for p in self.pistas if p["id"] == "V1"), [])
+        if not v1:
+            return "fijo"
+        fin_v = self._fin_v1()
+        if a <= HUECO_MINIMO and b >= fin_v - COLGADO_MAX:
+            return "fijo"
+        bordes = sorted({x for v in v1 for x in (v["inicio"], self.fin(v))})
+        techo = next((x for x in bordes if x > a + HUECO_MINIMO), math.inf)
+        return "video" if b <= techo + COLGADO_MAX else "fijo"
+
+    def anclar_audio(self, cid, ancla):
+        """Elige si un audio suelto va con el video ("video") o queda fijo en la película ("fijo"). Vale también para los pedazos
+        pegados del mismo archivo (una música cortada). Devuelve cuántos clips cambió. No mueve nada."""
+        if ancla not in ANCLAS:
+            raise ErrorEdicion("Un audio va con el video o queda fijo.")
+        with self._transaccion():
+            p, c = self.clip(cid)
+            if p["tipo"] != "audio" or any(q["tipo"] == "video" for q, _ in self.clips_del_grupo(c["grupo"])):
+                raise ErrorEdicion("Ese sonido está enlazado a su video: usá «Separar audio» primero.")
+            con_imagen = {x["grupo"] for q in self.pistas if q["tipo"] == "video" for x in q["clips"]}
+            clips = sorted(p["clips"], key=lambda x: x["inicio"])
+            i = j = next(k for k, x in enumerate(clips) if x is c)
+
+            def seguidos(x, y):
+                return x["fuente"] == y["fuente"] and abs(self.fin(x) - y["inicio"]) < HUECO_MINIMO and not {x["grupo"], y["grupo"]} & con_imagen
+            while i > 0 and seguidos(clips[i - 1], clips[i]):
+                i -= 1
+            while j + 1 < len(clips) and seguidos(clips[j], clips[j + 1]):
+                j += 1
+            for x in clips[i:j + 1]:
+                x["ancla"] = ancla
+            return j - i + 1
+
+    def _ubicar(self, c, inicio, piso=0.0):
+        """Lleva un audio a `inicio`. Si quedaría antes de `piso`, pierde ese principio en vez de correrse: lo demás sigue justo
+        donde va con la imagen."""
+        sobra = piso - inicio
+        if sobra > TOL and sobra < self.largo(c) - TOL:
+            pedazo = sobra * c.get("velocidad", 1.0)
+            if c.get("reversa"):
+                c["hasta"] = _r(c["hasta"] - pedazo)
+            else:
+                c["desde"] = _r(c["desde"] + pedazo)
+            self._acotar_fundidos(c)
+        c["inicio"] = _r(max(piso, inicio))
+
+    def _tramos_v1(self):
+        return [(c["inicio"], self.fin(c)) for p in self.pistas if p["id"] == "V1" for c in p["clips"]]
+
+    def _cortar_sueltos(self, tiempos, grupos, colgado=COLGADO_MAX, tramos=None):
+        """Corta los audios de `grupos` en cada uno de `tiempos` que crucen. Uno que apenas asoma del otro lado (menos de `colgado`)
+        no se corta: es la cola de un sonido, y va entero con el clip donde tiene la mayor parte. Pero si lo que asoma tiene debajo un
+        clip entero (uno muy corto), es el sonido de ese clip y sí se corta. `tramos`: donde estaban los clips de la principal ANTES
+        del cambio, si ya se movieron."""
+        tramos = self._tramos_v1() if tramos is None else tramos
+        ts = sorted(set(tiempos))
+        for x, y in zip(ts, ts[1:]):
+            if y - x > TOL:
+                colgado = min(colgado, (y - x) / 2.0)
+        for p in self.pistas:
+            if p["tipo"] != "audio":
                 continue
-            hasta = 0.0
-            for c in sorted(p["clips"], key=lambda x: x["inicio"]):
-                if c["inicio"] > hasta + TOL or not self._suelto(self.clips_del_grupo(c["grupo"])):
+            for c in [c for c in p["clips"] if c["grupo"] in grupos]:
+                a, b = c["inicio"], self.fin(c)
+                for t in reversed(ts):                             # de atrás para adelante: `c` sigue siendo la mitad izquierda
+                    if t - a < TOL or b - t < TOL:
+                        continue
+                    if all(largo > colgado + TOL or any(x >= desde - TOL and y <= hasta + TOL for x, y in tramos)
+                           for largo, desde, hasta in ((t - a, a, t), (b - t, t, b))):
+                        self._partir(p, c, t, {}, set())
+
+    def _acompanar_borde(self, a, b, delta, lado, tramos):
+        """Los audios que van con el video, después de que el clip principal que ocupaba [a, b) cambió `delta` segundos por ese lado.
+        Al alargarse, se abre el lugar. Al acortarse, un audio que acompaña al clip entero (la grabación de un micrófono aparte) pierde
+        el mismo pedazo que el video; uno que no (un efecto, una frase) queda entero."""
+        if delta >= 0:
+            t = b if lado == "fin" else a
+            self._cortar_sueltos([t], self._audios_sueltos()[0], tramos=tramos)
+            for _, c in self._con_el_video():
+                if self._medio(c) >= t - TOL:
+                    c["inicio"] = _r(c["inicio"] + delta)
+            return
+        x, y = (b + delta, b) if lado == "fin" else (a, a - delta)       # lo que se sacó
+        enteros = self._enteros(a, b)
+        antes = {c["id"] for _, c in self._con_el_video() if c["grupo"] not in enteros}
+        self._cortar_sueltos([x, y], enteros, 0.0)
+        for p, c in self._con_el_video():
+            if c["id"] not in antes and x - TOL <= c["inicio"] and self.fin(c) <= y + TOL:
+                p["clips"].remove(c)                               # el pedazo que se fue con el video
+            elif self._medio(c) >= y - TOL:
+                self._ubicar(c, c["inicio"] + delta, min(c["inicio"], a))
+
+    def _enteros(self, a, b):
+        """Los audios que van con el video y acompañan al clip de [a, b) de punta a punta (o casi)."""
+        return {c["grupo"] for _, c in self._con_el_video() if self._es_entero(c, a, b)}
+
+    def _es_entero(self, c, a, b):
+        colgado = min(COLGADO_MAX, (b - a) / 4.0)
+        return c["inicio"] <= a + colgado and self.fin(c) >= b - colgado
+
+    def _con_el_video(self):
+        """[(pista, clip)] de los audios sueltos que van con el video."""
+        grupos = self._audios_sueltos()[0]
+        return [(p, c) for p in self.pistas if p["tipo"] == "audio" for c in p["clips"] if c["grupo"] in grupos]
+
+    def _despejar(self):
+        """Si después de un cambio de tiempo un audio suelto quedó encima de otro sonido en su pista, pasa a otra pista de audio con los
+        mismos ajustes (silenciada, «bajar cuando habla»): suenan los dos y la operación se puede hacer igual."""
+        con_video, fijos = self._audios_sueltos()
+        sueltos = con_video | fijos
+        con_imagen = {c["grupo"] for p in self.pistas if p["tipo"] == "video" for c in p["clips"]}
+
+        def ajustes(p):
+            return bool(p.get("silenciada")), p.get("ducking") or None
+
+        def libre(p, c):
+            return not any(o["inicio"] < self.fin(c) - TOL and c["inicio"] < self.fin(o) - TOL for o in p["clips"])
+        for p in [p for p in self.pistas if p["tipo"] == "audio"]:
+            while True:
+                p["clips"].sort(key=lambda x: x["inicio"])
+                par = next(((x, y) for i, x in enumerate(p["clips"]) for y in p["clips"][i + 1:]
+                            if y["inicio"] < self.fin(x) - TOL and (x["grupo"] in sueltos or y["grupo"] in sueltos)), None)
+                if par is None:
                     break
-                fondo.add(c["grupo"])
-                hasta = self.fin(c)
-        return fondo
+                c = min((x for x in par if x["grupo"] in sueltos), key=self.largo)
+                p["clips"].remove(c)
+                otra = next((q for q in self.pistas if q["tipo"] == "audio" and q["id"] != "A1" and q is not p and ajustes(q) == ajustes(p)
+                             and not any(o["grupo"] in con_imagen for o in q["clips"]) and libre(q, c)), None)
+                if otra is None:
+                    n = 2
+                    while any(q["id"] == "A%d" % n for q in self.pistas):
+                        n += 1
+                    otra = {"id": "A%d" % n, "tipo": "audio", "nombre": "Audio %d" % n, "silenciada": bool(p.get("silenciada")), "clips": []}
+                    if p.get("ducking"):
+                        otra["ducking"] = copy.deepcopy(p["ducking"])
+                    self.pistas.append(otra)
+                otra["clips"].append(c)
+                otra["clips"].sort(key=lambda x: x["inicio"])
 
     def _sin_pisarse(self):
         """Si despues de un cambio de tiempo dos clips de una misma pista se pisan, la operacion no se puede."""
@@ -1448,16 +1605,45 @@ class Proyecto:
             valor = _r(valor)
             fin_viejo = max(self.fin(c) for _, c in clips)
             largo_viejo = max(self.largo(c) for _, c in clips)
+            principal, viejo, inicio = any(p["id"] == "V1" for p, _ in clips), clips[0][1].get("velocidad", 1.0), clips[0][1]["inicio"]
+            tramos = self._tramos_v1()
             for _, c in clips:
                 c["velocidad"] = valor
                 c["mantener_tono"] = bool(mantener_tono)
                 c["interpolar"] = "ia" if interpolar == "ia" else bool(interpolar)     # True: FFmpeg; "ia": RIFE
-            if not self._suelto(clips):
-                self._correr(fin_viejo, max(self.largo(c) for _, c in clips) - largo_viejo, {grupo})
+            if principal:
+                self._acompanar_velocidad(inicio, fin_viejo, valor / viejo, mantener_tono, tramos)
+            if principal or not (self._suelto(clips) or self._solo_audio(clips)):
+                self._correr(fin_viejo, max(self.largo(c) for _, c in clips) - largo_viejo, {grupo}, sueltos=not principal)
             for _, c in clips:
                 self._acotar_fundidos(c)
+            self._despejar()
             self._sin_pisarse()
             return round(max(self.largo(c) for _, c in clips), 3)
+
+    def _solo_audio(self, clips):
+        """Si un grupo es un audio sin imagen en una película que tiene pista principal (también el sonido separado, que sigue en A1)."""
+        return bool({c["grupo"] for _, c in clips} & set().union(*self._audios_sueltos()))
+
+    def _acompanar_velocidad(self, a, b, razon, mantener_tono, tramos):
+        """Los audios que van con el video, cuando el clip principal de [a, b) pasa a andar `razon` veces más rápido: el que acompaña al
+        clip entero cambia de velocidad con él (es su sonido); un efecto o una frase siguen a su velocidad, en el mismo momento de la
+        imagen; y lo que viene después se corre."""
+        enteros = self._enteros(a, b)
+        self._cortar_sueltos([a, b], enteros, 0.0)
+        self._cortar_sueltos([a, b], self._audios_sueltos()[0], tramos=tramos)
+        lo, hi = VELOCIDAD
+        delta = (b - a) / razon - (b - a)
+        for _, c in self._con_el_video():
+            m = self._medio(c)
+            if m >= b - TOL:
+                self._ubicar(c, c["inicio"] + delta)
+            elif m >= a - TOL:
+                v = _r(c.get("velocidad", 1.0) * razon)
+                if self._es_entero(c, a, b) and lo - 1e-9 <= v <= hi + 1e-9:
+                    c["velocidad"], c["mantener_tono"] = v, bool(mantener_tono)
+                    self._acotar_fundidos(c)
+                c["inicio"] = _r(max(0.0, a + (c["inicio"] - a) / razon if c["inicio"] > a else c["inicio"]))
 
     def reversa(self, grupo, si=True):
         """Pone o saca la reversa (el clip y su audio se reproducen de atras para adelante). No cambia lo que dura."""
@@ -1488,7 +1674,7 @@ class Proyecto:
                 raise ErrorEdicion("Ese clip ya no existe.")
             largo = max(self.largo(c) for _, c in clips)
             fin_viejo = max(self.fin(c) for _, c in clips)
-            if not self._suelto(clips):
+            if not (self._suelto(clips) or self._solo_audio(clips)):
                 self._correr(fin_viejo, (veces - 1) * largo, {grupo})
             originales = [(p, c) for p, c in clips]
             for k in range(1, veces):
@@ -1506,6 +1692,7 @@ class Proyecto:
                 if veces > 1:
                     c["fade_out"] = 0.0                  # la primera ya no es la ultima
                     c.pop("transicion_salida", None)
+            self._despejar()
             self._sin_pisarse()
             return {"veces": veces, "duracion": _r(veces * largo)}
 
@@ -1604,6 +1791,10 @@ class Proyecto:
                 ca = self._clip(fid, desde, hasta, destino, grupo, pista_audio=0)
                 self.pista("A1")["clips"].append(ca)
                 self.pista("A1")["clips"].sort(key=lambda x: x["inicio"])
+            if fin_v is None:                                      # era un proyecto de solo audio: el audio manda, y las imágenes se acomodan a él
+                for _, c in self._con_el_video():
+                    c.setdefault("ancla", "fijo")
+            self._despejar()
             self._sin_pisarse()
             return {"clip": cv["id"], "grupo": grupo, "inicio": _r(destino), "fin": self.fin(cv)}
 
@@ -1685,7 +1876,7 @@ class Proyecto:
         """Cambia de lugar un clip de video (con su audio) a otro borde de clip: el hueco que deja se cierra y se abre uno donde cae.
         Si `t` cae en un tramo en negro, el clip empieza ahí, deja negro donde estaba y no se corre nada.
         Los videos de arriba que EMPIEZAN sobre ese clip viajan con él (con su audio), a la misma distancia de su inicio.
-        El audio suelto que arranca con la película (la música de fondo, aunque esté cortada en pedazos pegados) no se mueve."""
+        Los audios sueltos hacen lo que diga su ancla: los fijos no se mueven; los que van con el video lo siguen, cortados si hace falta."""
         clips = self.clips_del_grupo(grupo)
         if not clips:
             raise ErrorEdicion("Ese clip ya no existe.")
@@ -1695,7 +1886,7 @@ class Proyecto:
             raise ErrorEdicion("El lugar donde ponerlo no es válido.")
         with self._transaccion():
             base = next(c for p, c in clips if p["id"] == "V1")
-            a, dur = base["inicio"], self.largo(base)
+            a, dur, tramos = base["inicio"], self.largo(base), self._tramos_v1()
             # los pasajeros: cada video de arriba que empieza sobre este clip, con todo su grupo. Se bajan antes de cerrar el hueco
             pasajeros = []
             for g in sorted({c["grupo"] for p in self.pistas if self.es_de_arriba(p) for c in p["clips"]
@@ -1704,19 +1895,18 @@ class Proyecto:
                     pasajeros.append((p, c, c["inicio"] - a))
                     p["clips"].remove(c)
             negro = self._negro_para(base, float(t))
-            fondo = self._audio_de_fondo()
             for p, c in clips:
                 p["clips"].remove(c)
             if negro:
                 destino = self._en_el_negro(float(t), dur, *negro)
             else:
-                self._correr(a, -dur, fondo)                      # se cierra el hueco
+                self._correr(a, -dur, set(), sueltos=False)       # se cierra el hueco
                 t = float(t) - (dur if t > a else 0.0)            # el destino se medía con el clip todavia adentro
                 destino = self._corte_cercano(t)
             if abs(destino - a) < TOL:
                 raise ErrorEdicion("Ya está en ese lugar.")
             if not negro:
-                self._correr(destino, dur, fondo)                 # se abre el lugar
+                self._correr(destino, dur, set(), sueltos=False)  # se abre el lugar
             for p, c in clips:
                 c["inicio"] = _r(destino)
                 p["clips"].append(c)
@@ -1727,7 +1917,22 @@ class Proyecto:
                     self.pistas.append(p)
                 p["clips"].append(c)
                 p["clips"].sort(key=lambda x: x["inicio"])
+            # los audios que van con el video hacen el mismo cambio de lugar que la imagen que tienen debajo
+            cortes = [a, a + dur] + ([] if negro else [destino if destino < a else destino + dur])
+            self._cortar_sueltos(cortes, self._audios_sueltos()[0], tramos=tramos)
+            for _, c in self._con_el_video():
+                m = self._medio(c)
+                if a - TOL <= m < a + dur - TOL:
+                    corre = destino - a
+                elif negro:
+                    corre = 0.0
+                else:
+                    corre = -dur if m >= a + dur - TOL else 0.0
+                    corre += dur if m + corre >= destino - TOL else 0.0
+                self._ubicar(c, c["inicio"] + corre)
+            self._despejar()
             self._sin_pisarse()
+            self._podar_pistas()
             return _r(destino)
 
     def recortar_borde(self, grupo, lado, t):
@@ -1788,12 +1993,13 @@ class Proyecto:
                 raise ErrorEdicion("No sobra más material de ese lado.")
             if (h - d) / v < 0.05:
                 raise ErrorEdicion("El clip quedaría casi sin duración: para sacarlo usá «Borrar».")
-            largo_viejo = self.largo(base)
+            largo_viejo, tramos = self.largo(base), self._tramos_v1()
             corrimiento = signo * (nuevo - base[campo]) / v          # lo que se movio el borde en la linea de tiempo (hacia adelante, +)
             for _, c in clips:
                 c[campo] = nuevo
             if principal and tope is None:
-                self._correr(b, self.largo(base) - largo_viejo, {grupo})
+                self._correr(b, self.largo(base) - largo_viejo, {grupo}, sueltos=False)
+                self._acompanar_borde(a, b, self.largo(base) - largo_viejo, lado, tramos)
             elif lado == "inicio":
                 for _, c in clips:                              # uno solo, o un video de arriba con su audio
                     c["inicio"] = _r(a + corrimiento)
@@ -1801,7 +2007,10 @@ class Proyecto:
                         raise ErrorEdicion("No se puede empezar antes del principio.")
             for _, c in clips:
                 self._acotar_fundidos(c)
+            if principal:
+                self._despejar()
             self._sin_pisarse()
+            self._podar_pistas()
             return {"inicio": base["inicio"], "fin": self.fin(base), "cambio": _r(self.largo(base) - largo_viejo)}
 
     def quitar_fuente(self, fid):
@@ -2515,6 +2724,7 @@ class Proyecto:
             inicio = max(0.0, float(inicio))
             destino = self._pista_extra_libre(inicio, inicio + (hasta - desde))
             c = self._clip(fid, desde, hasta, inicio, self._nuevo_grupo(), pista_audio=0)
+            c["ancla"] = self._ancla_para(c["inicio"], self.fin(c))
             destino["clips"].append(c)
             destino["clips"].sort(key=lambda x: x["inicio"])
             return c["id"]
@@ -2568,6 +2778,7 @@ class Proyecto:
                 self._acotar_fundidos(c)
                 inicio = 0.0
             c["inicio"] = _r(inicio)
+            c["ancla"] = "video"                                   # es el sonido de lo que se ve: tiene que ir con la imagen
             destino = self._pista_extra_libre(c["inicio"], self.fin(c), preferida=p, excepto=c)
             if destino is not p:
                 p["clips"].remove(c)
@@ -2729,6 +2940,7 @@ class Proyecto:
                     p["clips"].remove(c)
                     a1["clips"].append(c)
                 a1["clips"].sort(key=lambda x: x["inicio"])
+            self._despejar()
             self._sin_pisarse()
             self._podar_pistas()
             if al_dia and not corre and abs(destino - antes) < 0.1:      # a lo sumo se arrimo a un cuadro: lo que se dice sigue en su lugar
@@ -2769,6 +2981,8 @@ class Proyecto:
                 raise ErrorEdicion("Ese clip no está enlazado a nada.")
             for _, c in clips[1:]:
                 c["grupo"] = self._nuevo_grupo()
+                if any(p["tipo"] == "audio" and c is x for p, x in clips):
+                    c["ancla"] = "video"                           # separado para cortarlo aparte, pero sigue en su lugar con la imagen
 
     # ----------------------------------------------------------- validacion
 
@@ -2838,6 +3052,8 @@ class Proyecto:
                 if not isinstance(ef, list) or not all(isinstance(e, dict) and isinstance(e.get("id"), str) and isinstance(e.get("tipo"), str)
                                                        and isinstance(e.get("params"), dict) for e in ef):
                     malos.append("%s: efectos invalidos" % c["id"])
+                if "ancla" in c and (p["tipo"] != "audio" or c["ancla"] not in ANCLAS):
+                    malos.append("%s: ancla invalida" % c["id"])
                 if "pista_audio" in c and (isinstance(c["pista_audio"], bool) or not isinstance(c["pista_audio"], int) or not 0 <= c["pista_audio"] < 64):
                     malos.append("%s: pista de audio invalida" % c["id"])
                 # el lugar en la imagen: lo llevan todos los clips de las pistas de video de arriba, y nadie mas
@@ -3087,6 +3303,7 @@ class Proyecto:
                 clip.setdefault("curva_out", "tri")
                 clip.setdefault("color_fundido", "negro")
         p._despisar()
+        p._anclar_viejos()
         p.salida = d.get("salida", {"formato": "original"})
         n = d.get("n") if isinstance(d.get("n"), dict) else {}
         p._n = {k: (v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else 0)
@@ -3126,6 +3343,24 @@ class Proyecto:
                     self._acotar_fundidos(a)
                 except (KeyError, TypeError, ValueError, ZeroDivisionError):
                     continue                          # un clip mal escrito: lo dice validar()
+
+    def _anclar_viejos(self):
+        """Un proyecto de antes de que se pudiera elegir: cada audio suelto recibe el ancla que tendria si se lo agregara ahora. Los
+        pedazos pegados de un mismo archivo (una musica cortada) se miran como uno solo."""
+        try:
+            seguidos = []                             # [[pista, clips]]
+            for p, c in sorted(((p, c) for p, c in self._con_el_video() if "ancla" not in c), key=lambda x: (x[0]["id"], x[1]["inicio"])):
+                previo = seguidos[-1] if seguidos else None
+                if previo and previo[0] is p and previo[1][-1]["fuente"] == c["fuente"] and abs(self.fin(previo[1][-1]) - c["inicio"]) < HUECO_MINIMO:
+                    previo[1].append(c)
+                else:
+                    seguidos.append([p, [c]])
+            for _, cs in seguidos:
+                ancla = self._ancla_para(cs[0]["inicio"], self.fin(cs[-1]))
+                for c in cs:
+                    c["ancla"] = ancla
+        except (KeyError, TypeError, ValueError, ZeroDivisionError):
+            pass                                      # un clip mal escrito: lo dice validar()
 
     def _ajustar_contadores(self):
         """Los contadores nunca quedan por debajo de un id que ya existe: un archivo con «n» en cero (o editado a mano) haria que el
@@ -3171,6 +3406,8 @@ class _Transaccion:
         if tipo is not None:
             self.p._restaurar(self.previo)       # la operacion fallo: nada queda a medias
             return False
+        for _, c in self.p._con_el_video():
+            c.setdefault("ancla", "video")         # un sonido que quedo solo (en negro solo la imagen): sigue yendo con el video
         self.p._normalizar_transiciones()          # un corte o un borrado puede dejar una transicion sin clip pegado: se quita
         self.p._seguir_al_dia(self.voz)
         self.p._deshacer.append(self.previo)

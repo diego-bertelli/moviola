@@ -4,10 +4,27 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+### Agregado
+
+- **Elegir qué hace un audio cuando movés los clips.** En la pestaña **Clip**, con una música, una voz o un sonido separado elegido:
+  **Va con el video** (acompaña a la imagen que tiene debajo, para no perder la sincronía, y sigue sonando si esa parte queda en negro) o
+  **Fijo en la película** (no lo mueve ningún cambio de los clips; se ve con una chinche). Un audio nuevo arranca con la que corresponde:
+  fijo si pasa por varios clips o acompaña a toda la película; con el video si entra en uno. «Sincronizar con el audio de la cámara»
+  y «Separar audio» lo dejan con el video.
+
+### Cambiado
+
+- **Un audio que va con el video y cruza un corte se corta ahí** cuando esos dos clips se separan, igual que el sonido propio del video.
+  Vale al cambiar clips de lugar, insertar, bajar a la principal, acortar o alargar, repetir y cambiar la velocidad. El que acompaña a un
+  clip entero cambia de velocidad con él.
+- **La velocidad y la repetición de un sonido separado ya no corren la película**: es un audio suelto, como la música.
+
 ### Arreglado
 
-- **Reordenar clips ya no atrasa la música de fondo.** Al llevar un clip al principio («Mover antes» o arrastrándolo), la música que
-  arrancaba con la película quedaba empezando más tarde. Ahora se queda en su lugar.
+- **Reordenar clips ya no atrasa la música de fondo**, y tampoco insertar un clip al principio ni bajar uno a la principal.
+- **Cambiar clips de lugar ya no falla con «se pisen» por culpa de un audio suelto**: si dos sonidos caen en el mismo momento, uno pasa a
+  otra pista con los mismos ajustes (silenciada, «bajar cuando habla») y suenan los dos.
+- **Un sonido puesto en el medio de un clip lo sigue** cuando ese clip cambia de lugar. Antes quedaba sobre el de al lado.
 
 ## [2.1.0] - 2026-12-25
 

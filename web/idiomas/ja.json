@@ -1962,5 +1962,14 @@
  "Esa transición es solo para la pista principal.": "そのトランジションはメイントラック専用です。",
  "Ahí solo entra una transición de hasta {} s: el clip no da para más.": "ここには最大 {} 秒のトランジションしか入りません：クリップの長さが足りません。",
  "En la pista principal la transición se pone en la entrada del clip que sigue.": "メイントラックでは、トランジションは次のクリップの開始側に置きます。",
- "En la pista principal las transiciones van entre dos clips pegados: se sacaron las que tenía este. «Deshacer» (Ctrl+Z) lo devuelve.": "メイントラックでは、トランジションは隣り合う 2 つのクリップの間に入ります：このクリップのものは取り除かれました。「元に戻す」(Ctrl+Z) で戻ります。"
+ "En la pista principal las transiciones van entre dos clips pegados: se sacaron las que tenía este. «Deshacer» (Ctrl+Z) lo devuelve.": "メイントラックでは、トランジションは隣り合う 2 つのクリップの間に入ります：このクリップのものは取り除かれました。「元に戻す」(Ctrl+Z) で戻ります。",
+ "Al mover los clips": "クリップを動かすとき",
+ "Va con el video": "動画と一緒に動く",
+ "Fijo en la película": "作品内で固定",
+ "Acompaña a la imagen que tiene debajo: si movés ese clip, este sonido va con él": "対応する映像に付いていきます。そのクリップを動かすと、この音も一緒に動きます",
+ "Se queda en su momento de la película aunque cambies los clips de lugar": "クリップを並べ替えても、作品内の同じ時点に留まります",
+ "Se mueve junto con la imagen, para no perder la sincronía. Si esa parte queda en negro, sigue sonando.": "映像と一緒に動くので、ずれません。その部分が黒になっても、音は鳴り続けます。",
+ "Cambiar los clips de lugar o de largo no lo mueve. Solo se corta si borrás un tramo de la película.": "クリップの順番や長さを変えても動きません。作品の一部を削除したときだけカットされます。",
+ "Un audio va con el video o queda fijo.": "音声は動画と一緒に動くか、固定されるかのどちらかです。",
+ "Ese sonido está enlazado a su video: usá «Separar audio» primero.": "その音声は動画にリンクされています。先に「音声を分離」を使ってください。"
 }

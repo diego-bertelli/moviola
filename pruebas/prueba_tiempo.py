@@ -94,14 +94,17 @@ def main():
     ok(abs(q.pista("A1")["clips"][2]["inicio"] - 12.0) < 1e-6 and abs(q.pista("A2")["clips"][0]["inicio"] - 13.0) < 1e-6, "tambien en el audio enlazado y en la musica que empezaba despues (queda igual de lejos del final)", f"A2 {q.pista('A2')['clips'][0]['inicio']}")
     q.deshacer()
     ok(abs(q.duracion() - 12.0) < 1e-6 and q.pista("A2")["clips"][0]["inicio"] == 9.0, "un solo deshacer lo devuelve todo")
-    # la musica que se pisaria: error limpio y no cambia nada
+    # dos musicas pegadas que el corrimiento habria pisado
     q2, _, _ = ex.armar(src)
     q2.dividir(4.0)
     q2.dividir(8.0)
     ex.agregar_audio_archivo(q2, musica, inicio=0.0, hasta=8.0)
     ex.agregar_audio_archivo(q2, musica, inicio=8.0, hasta=3.0)
-    ok(da_error(q2.velocidad, q2.pista("V1")["clips"][0]["grupo"], 2.0) is not None and abs(q2.duracion() - 12.0) < 1e-6,
-       "si cambiar la velocidad haria que dos musicas se pisen (a 2x lo que sigue se corre 2 s para atras): error claro y no cambia nada", da_error(q2.velocidad, q2.pista("V1")["clips"][0]["grupo"], 2.0))
+    antes = [(c["inicio"], c["desde"], c["hasta"]) for c in q2.pista("A2")["clips"]]
+    for c in q2.pista("A2")["clips"]:
+        q2.anclar_audio(c["id"], "fijo")
+    ok(da_error(q2.velocidad, q2.pista("V1")["clips"][0]["grupo"], 2.0) is None and not q2.validar() and [(c["inicio"], c["desde"], c["hasta"]) for c in q2.pista("A2")["clips"]] == antes,
+       "dos musicas fijas y pegadas: a 2x lo que sigue se corre 2 s para atras y ellas no se mueven (antes daba el error de que se pisen)", str(antes))
     # reversa
     r_, _, _ = ex.armar(src)
     r_.dividir(6.0)
