@@ -158,7 +158,7 @@ def _correr(w):
     agregar(w, "audio", "pasa_altos")
     ok([x["tipo"] for x in efectos_de(w, "A1")] == ["pasa_altos"] and efectos_de(w, "A1")[0]["params"]["frecuencia"] == 80, "el efecto de audio va al clip de audio, con su valor por defecto")
     ok(js(w, "document.querySelector('#fx-audio output').textContent") == "80 Hz", "y se muestra con su unidad")
-    ok("exportar" in js(w, "document.querySelector('#fx-audio .fx__nota').textContent"), "la nota avisa que se oye al exportar")
+    ok("«Vista previa»" in js(w, "document.querySelector('#fx-audio .fx__nota').textContent"), "la nota dice que se escucha con «Vista previa»")
     w.evaluate_js("""(() => { const r = document.querySelector('#fx-audio input[type=range]'); r.value = 200; r.dispatchEvent(new Event('change', {bubbles: true})); })()""")
     time.sleep(0.8)
     ok(efectos_de(w, "A1")[0]["params"]["frecuencia"] == 200, "se puede ajustar")

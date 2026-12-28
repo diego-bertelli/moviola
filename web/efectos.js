@@ -429,7 +429,7 @@ function crearTarjeta(cid, e, def) {
   const notas = [];
   if (def.aviso) notas.push(def.aviso);
   if (def.aviso_telefono) notas.push(def.aviso_telefono);
-  if (def.categoria === 'video' && !def.vista_previa) notas.push('Se ve al exportar: la vista previa todavía no lo muestra.');
+  if (def.categoria === 'video' && !def.vista_previa && def.en_la_muestra) notas.push('Mientras editás no se ve: tocá «Vista previa» para ver cómo queda.');
   notas.forEach((txt) => {
     const nota = document.createElement('p');
     nota.className = 'fx__nota';
@@ -573,7 +573,8 @@ function pintarSeccionEfectos(contenedor, seccion, categoria, entrada) {
   if (categoria === 'audio') {
     const nota = document.createElement('p');
     nota.className = 'fx__nota';
-    nota.textContent = 'Los efectos de audio se oyen al exportar: la vista previa todavía no los reproduce.';
+    nota.textContent = S.soloAudio ? 'Los efectos de audio no se oyen mientras editás: se oyen al exportar.'        // ahí no hay «Vista previa»
+      : 'Los efectos de audio no se oyen mientras editás: tocá «Vista previa» para escuchar cómo quedan.';
     contenedor.appendChild(nota);
   }
 }
@@ -760,7 +761,7 @@ function pintarVelocidad(cs) {
   if (!campoLenta.hidden && c.interpolar === 'ia') {
     const nota = document.createElement('p');
     nota.className = 'fx__nota';
-    nota.textContent = fx.faltaRife || 'Los cuadros los inventa RIFE al exportar, con la placa de video: tarda. La vista previa repite cuadros.';
+    nota.textContent = fx.faltaRife || 'Los cuadros los inventa RIFE al exportar, con la placa de video: tarda. Mientras editás se repiten cuadros.';
     cuerpo.appendChild(nota);
   }
   caja('Al revés', !!c.reversa, true, (si) => operar('reversa', [grupo, si]), 'vel:reves');
@@ -789,8 +790,8 @@ function pintarVelocidad(cs) {
   // un clip suelto (la música, un video de encima) cambia de largo en su lugar: no empuja a nadie
   const suelto = !cs.some((x) => x.pista.id === 'V1' || x.pista.id === 'A1');
   nota.textContent = suelto
-    ? 'La velocidad cambia lo que dura el clip; lo demás no se mueve. La vista previa la reproduce; el «al revés» y la cámara lenta suave se ven al exportar.'
-    : 'La velocidad cambia lo que dura el clip y corre todo lo que sigue. La vista previa la reproduce; el «al revés» y la cámara lenta suave se ven al exportar.';
+    ? 'La velocidad cambia lo que dura el clip; lo demás no se mueve. Se nota al reproducir; el «al revés» y la cámara lenta suave se ven al exportar.'
+    : 'La velocidad cambia lo que dura el clip y corre todo lo que sigue. Se nota al reproducir; el «al revés» y la cámara lenta suave se ven al exportar.';
   cuerpo.appendChild(nota);
 }
 

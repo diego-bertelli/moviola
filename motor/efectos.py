@@ -20,8 +20,8 @@ de cuadros exacta y necesitan su propio diseño (fase 4 del plan).
 Etapa de un efecto de video (clave "etapa"): los que cambian el TAMAÑO de la imagen (rotar 90°, recortar bordes)
 van "antes" de encuadrar: así el encuadre final (recortar o dejar barras, 9:16, 16:9...) trabaja ya con la imagen
 nueva y todos los clips salen del mismo tamaño. El resto va "despues" (es el valor por defecto).
-Un efecto puede declarar "vista_previa": True si el visor sabe mostrarlo (si no, la interfaz avisa que se ve al
-exportar) y "aviso" con una nota para la persona (por ejemplo, que es lento).
+Un efecto puede declarar "vista_previa": True si el visor sabe mostrarlo (si no, la interfaz manda al botón
+«Vista previa») y "aviso" con una nota para la persona (por ejemplo, que es lento).
 """
 
 import math
@@ -144,7 +144,7 @@ EFECTOS = {
         "nombre": "Estabilizar",
         "categoria": "video",
         "descripcion": "Calma las sacudidas de una toma hecha a mano. Una fuerza mayor suaviza movimientos más lentos, pero acerca un poco la imagen.",
-        "aviso": "Se calcula al exportar, en una pasada de análisis aparte (por eso tarda más), y la vista previa no lo muestra.",
+        "aviso": "Se calcula al exportar, en una pasada de análisis aparte: por eso tarda más.",
         "params": [
             {"id": "fuerza", "nombre": "Fuerza", "tipo": "num", "min": 1, "max": 30, "paso": 1, "defecto": 10, "unidad": ""},
         ],
@@ -154,7 +154,7 @@ EFECTOS = {
         "categoria": "video",
         "etapa": "antes",
         "descripcion": "Agranda la imagen y recupera detalle con una red neuronal (Real-ESRGAN): para un video chico o viejo. Con «Original» el video sale más grande; con otro formato, se ve más nítido.",
-        "aviso": "Se calcula al exportar, cuadro por cuadro con la placa de video: puede tardar mucho. La vista previa no lo muestra.",
+        "aviso": "Se calcula al exportar, cuadro por cuadro con la placa de video: puede tardar mucho. «Vista previa» no lo incluye: se ve en el archivo exportado.",
         "requiere": "realesrgan",
         "params": [
             {"id": "escala", "nombre": "Agrandar", "tipo": "opcion", "defecto": "2",
@@ -168,7 +168,7 @@ EFECTOS = {
         "categoria": "video",
         "etapa": "antes",
         "descripcion": "Busca las caras en cada cuadro y las tapa: para publicar un video sin mostrar quién aparece. Una cara que se pierde un instante sigue tapada un rato.",
-        "aviso": "Se calcula al exportar, cuadro por cuadro, y la vista previa no lo muestra: usá «Ver las caras en este cuadro» y revisá el resultado. Ningún detector encuentra todas las caras: las de perfil, muy chicas o tapadas se le pueden escapar.",
+        "aviso": "Se calcula al exportar, cuadro por cuadro: usá «Ver las caras en este cuadro» y revisá el resultado. Ningún detector encuentra todas las caras: las de perfil, muy chicas o tapadas se le pueden escapar.",
         "requiere": "caras",
         "params": [
             {"id": "forma", "nombre": "Tapar con", "tipo": "opcion", "defecto": "difuminar",
@@ -202,7 +202,7 @@ EFECTOS = {
         "categoria": "video",
         "etapa": "antes",
         "descripcion": "Separa a la persona del fondo sin pantalla verde y pone otro atrás: el mismo fondo difuminado, un color o una imagen.",
-        "aviso": "Se calcula al exportar, cuadro por cuadro, y la vista previa no lo muestra: usá «Ver cómo queda en este cuadro». Funciona mejor con personas; con cosas que se mueven rápido o pelo suelto el borde puede quedar imperfecto.",
+        "aviso": "Se calcula al exportar, cuadro por cuadro: usá «Ver cómo queda en este cuadro». Funciona mejor con personas; con cosas que se mueven rápido o pelo suelto el borde puede quedar imperfecto.",
         "requiere": "fondo",
         "params": [
             {"id": "fondo", "nombre": "Poner atrás", "tipo": "opcion", "defecto": "difuminar",
@@ -574,6 +574,7 @@ def catalogo():
     """El catálogo completo, listo para mandar a la interfaz (JSON)."""
     return {tipo: {"nombre": d["nombre"], "categoria": d["categoria"], "descripcion": d["descripcion"],
                    "aviso": d.get("aviso", ""), "vista_previa": bool(d.get("vista_previa")),
+                   "en_la_muestra": not es_preparado_video(tipo),       # si «Vista previa» (motor/previa.py) lo incluye
                    "etapa": d.get("etapa", "despues"), "requiere": d.get("requiere", ""),
                    "params": [dict(p) for p in d["params"]]} for tipo, d in EFECTOS.items()}
 

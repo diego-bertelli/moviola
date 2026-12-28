@@ -170,9 +170,9 @@ def _correr(w, datos):
     time.sleep(0.5)
     t = js(w, """(() => { const f = document.querySelector('#fx-video .fx'); return {nombre: f.querySelector('.fx__nombre').textContent, archivo: f.querySelector('.fx__archivo').textContent,
                       nota: f.querySelector('.fx__nota--animacion').textContent, oculta: f.querySelector('.fx__nota--animacion').hidden, repetir: f.querySelector('input[data-fxk$=":repetir"]').checked,
-                      veAlExportar: /la vista previa todavía no/.test(f.textContent)}; })()""")
+                      veAlExportar: /Mientras editás no se ve/.test(f.textContent)}; })()""")
     ok(t["nombre"] == "Animación encima" and t["archivo"] == "Ningún archivo" and t["repetir"] is True, "la tarjeta se arma sola: sin archivo todavía y con «Repetir» marcado", str(t))
-    ok("Lottie JSON" in t["nota"] and not t["oculta"] and not t["veAlExportar"], "y dice qué archivo elegir (no dice que se ve recién al exportar)", t["nota"])
+    ok("Lottie JSON" in t["nota"] and not t["oculta"] and not t["veAlExportar"], "y dice qué archivo elegir (no dice que no se ve: el visor la muestra)", t["nota"])
     ok(js(w, LIENZO) is None, "sin archivo, en el visor no hay nada")
     PEGAR = """(() => { const b = document.querySelector('#fx-video .fx [data-fxk$=":pegar-marcar"]');
                 return b && {texto: b.textContent, titulo: b.title, apagado: b.disabled, falta: fx.faltaObjetos || ''}; })()"""

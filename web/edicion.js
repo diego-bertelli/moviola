@@ -963,7 +963,7 @@ async function accionBorrar() {
   if (S.hueco) { await cerrarHueco(); return; }
   const clips = elegidos();
   if (!clips.length) {
-    avisar('Elegí un clip con un clic en la línea de tiempo, o marcá una entrada (I) y una salida (O).', 'ojo');
+    avisar('Tocá un clip en la línea de tiempo, o marcá una entrada (I) y una salida (O).', 'ojo');
     return;
   }
   const soloExtra = clips.length === 1 && clips[0].pista.id !== 'V1' && clips[0].pista.id !== 'A1';
@@ -981,7 +981,7 @@ async function accionNegro(que) {
   const rango = S.marcaIn != null && S.marcaOut != null;
   const v = principalElegido();
   if (!rango && !v) {
-    avisar('Elegí un clip con un clic en la línea de tiempo, o marcá una entrada (I) y una salida (O).', 'ojo');
+    avisar('Tocá un clip en la línea de tiempo, o marcá una entrada (I) y una salida (O).', 'ojo');
     return;
   }
   const r = rango ? await operar('dejar_en_negro_rango', [Math.min(S.marcaIn, S.marcaOut), Math.max(S.marcaIn, S.marcaOut), que])

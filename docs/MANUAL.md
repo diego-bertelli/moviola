@@ -323,6 +323,11 @@ lo podés arrastrar adonde quieras.
 **Volumen y fundidos:** se ajustan en la pestaña **Clip**. Un **fundido** es una entrada o salida gradual: el sonido sube o baja de a
 poco, o la imagen aparece desde negro (o blanco). **Silenciar el audio** apaga una pista entera sin borrarla.
 
+**Si la música dura más que el video**, el archivo exportado termina con la última imagen y la música se corta ahí. En la línea de
+tiempo se ve entera, pero el tiempo total (al lado del tiempo actual) dice lo que va a durar el video. Para que no termine de golpe:
+llevá la línea roja al final del video, tocá la música, **Dividir**, borrá lo que sobra y dale un fundido de **Salida** de 2 o 3
+segundos.
+
 **Que la música baje cuando alguien habla:** elegí un clip de la pista de música y activá **Bajar cuando habla el audio del video**.
 Esta técnica se llama **ducking**: mientras suena la voz, la música baja; cuando la voz calla, vuelve. Cuenta también la voz de los
 videos puestos encima.
@@ -544,8 +549,8 @@ unas 25 veces más rápido.
 (cuántos puntos oscuros, medios y claros hay). Muestran el cuadro que se ve, con los efectos aplicados, y se actualizan al mover el
 cursor.
 
-> La vista previa del visor es **aproximada** para algunos efectos. El archivo exportado siempre es el resultado exacto, y la tarjeta
-> de cada efecto avisa cuándo algo se ve recién al exportar.
+> Lo que muestra el visor mientras editás es **aproximado** para algunos efectos, y otros no se ven ni se oyen (la tarjeta de cada uno
+> lo avisa). Para verlos y escucharlos está **Vista previa**, acá abajo. El archivo exportado siempre es el resultado exacto.
 
 **Vista previa.** Para ver el resultado de verdad sin exportar todo, tocá **Vista previa** (o la tecla **P**) arriba, junto a **Exportar…**. Moviola arma unos 5 segundos desde donde está el cursor con el mismo exportador que usa al final, así que se ven los efectos, las transiciones, los fundidos y los subtítulos como van a salir. Se ve en calidad reducida y el tramo se repite solo; con **Ver otra vez** vuelve al principio. No guarda ningún archivo y se puede cancelar mientras se arma. Si estás cerca del final, muestra los últimos 5 segundos. No está en los proyectos de solo audio. Si el tramo tiene efectos de inteligencia artificial (cámara lenta con IA, difuminar caras u objetos, quitar el fondo, limpiar la voz, separar voz y música), antes de empezar te dice cuánto puede tardar y podés cancelar; el tiempo es aproximado y se ajusta con lo que tarda tu computadora. **«Mejorar la resolución (IA)» no se incluye en la muestra** (a ese tamaño casi no se nota y tardaría muchísimo): el cuadro te lo dice, el efecto sigue en tu proyecto y al exportar se aplica. La vista previa no aplica «normalizar el volumen», porque para eso hay que medir todo el video: el volumen de la muestra puede no ser el del archivo final.
 

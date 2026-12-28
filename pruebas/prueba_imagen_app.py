@@ -112,11 +112,11 @@ def _correr(w):
     agregar(w, "video", "rotar")
     e = js(w, """({n: S.proy.pistas[0].clips[0].efectos.length, selects: document.querySelectorAll('#fx-video .fx select').length,
                    opciones: [...document.querySelectorAll('#fx-video .fx select option')].map(o => o.textContent), nota: !!document.querySelector('#fx-video .fx .fx__nota')})""")
-    ok(e["n"] == 1 and e["selects"] == 1 and "90° a la derecha" in e["opciones"] and e["nota"], "Rotar: una tarjeta con una lista de opciones y la nota 'se ve al exportar'", str(e))
+    ok(e["n"] == 1 and e["selects"] == 1 and "90° a la derecha" in e["opciones"] and e["nota"], "Rotar: una tarjeta con una lista de opciones y la nota de que mientras se edita no se ve", str(e))
     poner(w, "#fx-video .fx select", "270")
     ok(js(w, "S.proy.pistas[0].clips[0].efectos[0].params.grados") == "270", "cambiar la opcion se guarda en el motor")
     agregar(w, "video", "color_basico")
-    ok(js(w, "document.querySelectorAll('#fx-video .fx')[1].querySelector('.fx__nota') === null"), "Brillo/contraste (que SI tiene vista previa) no lleva la nota de 'se ve al exportar'")
+    ok(js(w, "document.querySelectorAll('#fx-video .fx')[1].querySelector('.fx__nota') === null"), "Brillo/contraste (que SI tiene vista previa) no lleva esa nota")
     agregar(w, "video", "estabilizar")
     ok("análisis" in js(w, "document.querySelectorAll('#fx-video .fx')[2].querySelector('.fx__nota').textContent"), "Estabilizar avisa que se calcula al exportar", js(w, "document.querySelectorAll('#fx-video .fx')[2].querySelector('.fx__nota').textContent"))
     agregar(w, "video", "lut")

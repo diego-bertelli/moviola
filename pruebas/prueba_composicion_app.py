@@ -120,7 +120,7 @@ def _correr(w):
                    rangos: document.querySelectorAll('#fx-video input[type=range]').length, casillas: document.querySelectorAll('#fx-video input[type=checkbox]').length,
                    nota: (document.querySelector('#fx-video .fx__nota') || {}).textContent})""")
     ok(e["area"] == 1 and e["selects"] >= 3 and e["rangos"] == 4 and e["casillas"] == 3, "la tarjeta se arma sola con el catalogo: un cuadro de texto, listas, controles y casillas (contorno, fondo oscuro y el de prender y apagar)", str(e))
-    ok(e["nota"] and "exportar" in e["nota"], "y avisa que se ve al exportar", e["nota"])
+    ok(e["nota"] and "Mientras editás no se ve" in e["nota"], "y avisa que mientras se edita no se ve", e["nota"])
     w.evaluate_js("""(() => { const a = document.querySelector('#fx-video textarea'); a.value = 'Hola desde la ventana'; a.dispatchEvent(new Event('change', {bubbles: true})); })()""")
     time.sleep(0.8)
     ok(efectos_de(w, "V1")[0]["params"]["texto"] == "Hola desde la ventana", "al salir del cuadro el texto se guarda en el motor")
@@ -153,8 +153,8 @@ def _correr(w):
        "con la misma cuenta que al exportar: 20 % del ancho, abajo a la derecha, con su margen", str(caja))
     ok(js(w, "document.querySelectorAll('#fx-video .fx')[1].querySelector('input[data-fxk$=\":x\"]').closest('label').hidden") is True,
        "los controles del lugar libre se esconden mientras la posicion es una de las 9 fijas")
-    ok(not js(w, "[...document.querySelectorAll('#fx-video .fx')].some(t => /exportar: la vista previa/.test(t.textContent) && t.querySelector('[data-fxk$=\":archivo\"]'))"),
-       "la tarjeta del logo ya no dice que solo se ve al exportar")
+    ok(not js(w, "[...document.querySelectorAll('#fx-video .fx')].some(t => /Mientras editás no se ve/.test(t.textContent) && t.querySelector('[data-fxk$=\":archivo\"]'))"),
+       "la tarjeta del logo no dice que no se ve: el visor lo muestra")
     # arrastrarlo hasta la esquina de arriba a la izquierda (mas alla del borde: queda contra el borde)
     w.evaluate_js("""(() => { const i = document.querySelector('#logos-visor img'); const r = i.getBoundingClientRect();
         const ev = (t, x, y) => i.dispatchEvent(new PointerEvent(t, {clientX: x, clientY: y, button: 0, pointerId: 7, bubbles: true}));

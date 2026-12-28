@@ -194,7 +194,7 @@ async function probarMarca() {
   try { r = await llamar('objeto_probar', [m.fid, m.s, m.puntos]); } catch (err) { r = { error: 'No pude marcar el objeto: ' + mensajeDe(err) }; }
   if (n !== obj.pedido || obj.marca !== m) return;
   m.probando = false;
-  if (r && r.png) { m.png = r.png; m.caja = r.caja; m.error = r.caja ? '' : 'No encuentro un objeto ahí: probá con un clic más en el medio.'; }
+  if (r && r.png) { m.png = r.png; m.caja = r.caja; m.error = r.caja ? '' : 'No encuentro un objeto ahí: probá más en el medio.'; }
   else { m.png = ''; m.caja = null; m.error = (r && r.error) || 'No pude marcar el objeto.'; }
   pintarMarca();
 }
@@ -327,8 +327,8 @@ function pintarMarca() {
   }
   texto.textContent = m.error ? m.error
     : (m.probando ? 'Buscando el objeto…'
-      : (m.caja ? 'Lo pintado es lo que se va a seguir. Si sobra algo, clic con Mayús sobre eso.'
-        : 'Hacé clic sobre el objeto. Con Mayús, sobre lo que no es.'));
+      : (m.caja ? 'Lo pintado es lo que se va a seguir. Si sobra algo, tocalo con Mayús.'
+        : 'Tocá el objeto. Con Mayús, lo que no es.'));
   barra.appendChild(texto);
   const tasas = fx.tasasObjetos && fx.tasasObjetos.length ? fx.tasasObjetos : [1, 2, 3, 5, 10];
   const lista = document.createElement('select');

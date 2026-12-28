@@ -329,6 +329,11 @@ can drag it wherever you like.
 **Volume and fades:** they are set in the **Clip** tab. A **fade** is a gradual entry or exit: the sound rises or falls little by
 little, or the picture appears from black (or white). **Mute the audio** switches off a whole track without deleting it.
 
+**If the music is longer than the video**, the exported file ends with the last picture and the music is cut there. On the timeline you
+see all of it, but the total time (next to the current time) tells you how long the video will be. To keep it from ending abruptly:
+move the playhead to the end of the video, click the music, **Split**, delete what is left over and give it a fade **Out** of 2 or 3
+seconds.
+
 **Making the music go down when someone talks:** select a clip on the music track and turn on **Lower it when the video's audio is
 talking**. This technique is called **ducking**: while the voice sounds, the music goes down; when the voice stops, it comes back. The
 voice of videos placed on top counts too.
@@ -550,8 +555,8 @@ animation is about 25 times faster.
 of the picture), the **Vectorscope** (how much color there is and of what hue) and the **Histogram** (how many dark, medium and light
 points there are). They show the frame on screen, with the effects applied, and update as you move the playhead.
 
-> The viewer's preview is **approximate** for some effects. The exported file is always the exact result, and each effect's card warns
-> you when something is only seen on export.
+> What the viewer shows while you edit is **approximate** for some effects, and others can't be seen or heard (each one's card tells
+> you). To see and hear them there is **Preview**, just below. The exported file is always the exact result.
 
 **Preview.** To see the real result without exporting everything, press **preview** (or the **P** key) at the top, next to **Export…**.
 Moviola builds about 5 seconds from where the playhead is with the same exporter it uses at the end, so you see effects, transitions,

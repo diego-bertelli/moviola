@@ -4,6 +4,21 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+### Cambiado
+
+- **Los avisos de los efectos ya no confunden el visor con «Vista previa».** Decían «la vista previa todavía no lo muestra», y ese botón
+  sí lo muestra. Ahora dicen que mientras se edita no se ve o no se oye, y mandan a «Vista previa». Donde ese botón no está (los
+  proyectos de solo audio) o no incluye el efecto («Mejorar la resolución»), no lo nombran.
+- **Los números de Fotos van con coma** («+0,60 EV»), como en el resto. En inglés, chino y japonés siguen con punto.
+
+### Arreglado
+
+- **El tiempo total es el del video que se va a exportar.** Con una música más larga que el video contaba la música, y el archivo salía
+  más corto que lo que decía la pantalla.
+- **En el teléfono, la pantalla ya no habla de la computadora**, ni de soltar un archivo en la ventana, ni de la tecla Mayús para marcar
+  un tramo de audio. Fotos invita a abrir una foto, no a soltarla.
+- **Reproducir un audio invertido explica que se oye al exportar**, en vez de mandar a unas flechas que en solo audio no están.
+
 ## [2.1.0] - 2026-12-25
 
 Dejar un pedazo en negro, pasar clips de una línea a otra y transiciones entre pistas.

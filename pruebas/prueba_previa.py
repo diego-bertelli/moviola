@@ -8,7 +8,7 @@ Uso:  python -I -X utf8 pruebas/prueba_previa.py
 
 Arma proyectos con cortes, velocidad, al revés, fundidos, transición, texto con «desde/hasta», zoom lento y claves; exporta cada uno
 entero y pide muestras desde varios momentos. Cuadro por cuadro, la imagen de la muestra tiene que ser la de la exportación completa en
-ese mismo momento. El audio se compara por su nivel.
+ese mismo momento. El audio se compara por su nivel, y un efecto de sonido se tiene que oír en la muestra: la pantalla lo promete.
 """
 import os
 import shutil
@@ -124,6 +124,18 @@ def main():
             p.agregar_efecto(audio["id"], tipo, {})
             seg = previa.estimar_ia(previa.recortar(p, 2.0)[0])
             ok(piso < seg < techo, "%s avisa (está en la pista de audio)" % tipo, "%.1f s" % seg)
+
+        grave = os.path.join(trabajo, "grave.mp4")
+        ex.ffmpeg("-f", "lavfi", "-i", "color=c=gray:s=320x180:r=30:d=8", "-f", "lavfi", "-i", "sine=f=60:d=8:r=48000", "-c:v", "libx264", "-c:a", "aac", "-shortest", grave)
+        niveles = []
+        for con in (False, True):
+            p, _, _ = ex.armar(grave)
+            if con:
+                p.agregar_efecto(next(c for x in p.pistas if x["tipo"] == "audio" for c in x["clips"])["id"], "pasa_altos", {"frecuencia": 400})
+            copia, referencia, desde, hasta = previa.recortar(p, 2.0)
+            r = exportar.exportar(copia, os.path.join(trabajo, "graves-%d" % con), "previa", previa={"referencia": referencia, "alto": 540})
+            niveles.append(ex.goertzel(ex.muestras(r["archivo"]), 1.0, 3.0, 60))
+        ok(niveles[0] > 5 * niveles[1] > 0, "un efecto de sonido («Quitar graves») se oye en la muestra", "%.4f sin el efecto, %.4f con él" % tuple(niveles))
 
         p, _, _ = ex.armar(video)
         p.subtitulos["palabras"] = [{"id": i, "inicio": float(i), "fin": i + 0.5, "texto": "x"} for i in (1, 12)]

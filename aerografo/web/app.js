@@ -10,7 +10,7 @@ const clonar = o => JSON.parse(JSON.stringify(o));
 // ------------------------------------------------------------------------------------------------ ajustes
 const AJUSTES = {
   luz: [
-    { k: 'exposicion', n: 'Exposición', min: -3, max: 3, paso: 0.01, f: v => (v > 0 ? '+' : '') + v.toFixed(2) + ' EV' },
+    { k: 'exposicion', n: 'Exposición', min: -3, max: 3, paso: 0.01, f: v => (v > 0 ? '+' : '') + decimales(v, 2) + ' EV' },
     { k: 'contraste', n: 'Contraste', min: -1, max: 1, paso: 0.01 },
     { k: 'luces', n: 'Luces', min: -1, max: 1, paso: 0.01 },
     { k: 'sombras', n: 'Sombras', min: -1, max: 1, paso: 0.01 },
@@ -26,6 +26,11 @@ const AJUSTES = {
     { k: 'vineta', n: 'Viñeta', min: -1, max: 1, paso: 0.01 },
   ],
 };
+// Como en el resto de Moviola: coma decimal, salvo en los idiomas que escriben punto (los mismos que en web/i18n.js)
+function decimales(v, n) {
+  const s = v.toFixed(n);
+  return ['en', 'zh-CN', 'ja'].includes(window.idiomaActual) ? s : s.replace('.', ',');
+}
 const pct = v => (v > 0 ? '+' : '') + Math.round(v * 100);
 
 let P = null;        // lo que el servidor sabe de la foto abierta
@@ -227,7 +232,7 @@ function refrescarControles() {
   for (const lista of Object.values(AJUSTES)) for (const a of lista) pintarSlider(a, $('.ctl[data-k="' + a.k + '"]'));
   $('#bn').checked = est.aj.blanco_negro;
   const ang = $('.ctl[data-rango="angulo"]'); $('input', ang).value = est.geo.angulo;
-  $('.ctl__valor', ang).textContent = (+est.geo.angulo).toFixed(1) + '°'; ang.classList.toggle('cambiado', est.geo.angulo !== 0);
+  $('.ctl__valor', ang).textContent = decimales(+est.geo.angulo, 1) + '°'; ang.classList.toggle('cambiado', est.geo.angulo !== 0);
   $('#b-deshacer').disabled = !P.puede_deshacer; $('#b-rehacer').disabled = !P.puede_rehacer;
   $('#b-antes').disabled = $('#b-restablecer').disabled = $('#b-exportar').disabled = false;
   const hay = JSON.stringify(est) !== JSON.stringify(P.defecto);
@@ -911,9 +916,9 @@ async function exportar() {
 function iniciar() {
   armarSliders(); armarFondo(); armarBorrar(); armarObjeto(); armarCapas(); armarLote();
   $$('.ctl[data-rango="angulo"]').forEach(d => {
-    d.innerHTML = '<div class="ctl__cab"><span>Enderezar</span><span class="ctl__valor" title="Doble clic: volver a cero">0.0°</span></div><input type="range" min="-45" max="45" step="0.1" value="0" aria-label="Enderezar">';
+    d.innerHTML = '<div class="ctl__cab"><span>Enderezar</span><span class="ctl__valor" title="Doble clic: volver a cero">' + decimales(0, 1) + '°</span></div><input type="range" min="-45" max="45" step="0.1" value="0" aria-label="Enderezar">';
     const r = $('input', d);
-    r.addEventListener('input', () => { est.geo.angulo = +r.value; $('.ctl__valor', d).textContent = (+r.value).toFixed(1) + '°'; pedirVista(); });
+    r.addEventListener('input', () => { est.geo.angulo = +r.value; $('.ctl__valor', d).textContent = decimales(+r.value, 1) + '°'; pedirVista(); });
     r.addEventListener('change', () => { est.geo.recorte = null; rc = [0, 0, 1, 1]; cambiar({ geo: { angulo: +r.value, recorte: null } }); });
     const reset = () => { r.value = 0; est.geo.angulo = 0; est.geo.recorte = null; rc = [0, 0, 1, 1]; cambiar({ geo: { angulo: 0, recorte: null } }); pedirVista(); };
     $('.ctl__valor', d).addEventListener('dblclick', reset); r.addEventListener('dblclick', reset);
@@ -929,6 +934,8 @@ function iniciar() {
     if (!d.android) return;
     document.documentElement.classList.add('android');
     $('#x-mostrar').textContent = 'Ver';                       // en el teléfono no hay carpeta que mostrar: se abre
+    $('.vacio__titulo').textContent = 'Abrí una foto';         // ni una ventana donde soltarla
+    $('#b-abrir2').textContent = 'elegila de tus carpetas';
   }).catch(() => {});
   // lo que Moviola le pide a este marco (la barra de arriba es la suya) y lo que este marco le avisa
   window.Fotos = { abrir, abrirRuta, exportarPara, exportar: () => { if (P) abrirExportar(); }, estado: () => estadoParaArriba() };

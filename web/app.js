@@ -597,6 +597,17 @@ function reconstruirLinea() {
   S.totalCuadros = Math.max(1, total);
 }
 
+const AUDIO_AL_REVES = 'Ese tramo está al revés y mientras editás no suena: se oye al exportar.';      // en solo audio no hay «Vista previa»
+
+/** Lo que va a durar el video exportado: hasta donde llega la imagen (motor/exportar.py). Una música más larga se corta ahí, y en la
+ *  línea de tiempo se sigue viendo entera: su escala es S.duracion. */
+function duracionDeLaPelicula() {
+  if (S.soloAudio || !S.proy) return S.duracion;
+  let fin = 0;
+  S.proy.pistas.forEach((p) => { if (p.tipo === 'video') p.clips.forEach((c) => { fin = Math.max(fin, finClip(c)); }); });
+  return fin || S.duracion;
+}
+
 /** Pone el proyecto que mando el motor. Conserva la posicion en el tiempo (acotada a lo que queda).
  *  Una respuesta parcial (una edicion) se completa con lo que ya tiene la pagina (web/parcial.js). */
 function aplicarProyecto(p, dibujar) {
@@ -610,7 +621,7 @@ function aplicarProyecto(p, dibujar) {
   S.cuadro = S.info ? acotar(cuadroDe(t)) : 0;
   if (S.info) {
     el.cuadroTotal.textContent = rellenarCuadro(Math.max(0, S.totalCuadros - 1));
-    el.tiempoTotal.textContent = formatoTiempo(S.duracion);
+    el.tiempoTotal.textContent = formatoTiempo(duracionDeLaPelicula());
   }
   if (S.reproduciendo) {
     // se edito mientras se reproduce. Si el tramo que sonaba ya no es el mismo, se vuelve a encontrar el lugar en la linea nueva
@@ -1312,7 +1323,7 @@ function pasarAlSiguienteTramo() {
   if (sig.negro) { entrarAlNegro(sig.inicio); return true; }     // la principal no tiene nada ahi: cambia el reloj
   if (sig.rev) {                      // un tramo al revés no se puede reproducir: se frena ahí
     S.raf = 0;
-    avisar('El siguiente tramo está al revés y la vista previa no lo reproduce: recorrelo con las flechas. Se ve bien al exportar.', 'ojo');
+    avisar(S.soloAudio ? AUDIO_AL_REVES : 'El siguiente tramo está al revés y mientras editás no se reproduce: tocá «Vista previa» para verlo, o recorrelo con «−1» y «+1».', 'ojo');
     pausar().then(() => { irA(cuadroDe(sig.inicio), ANCHO_NITIDO); });
     return false;
   }
@@ -1438,7 +1449,7 @@ async function reproducir() {
     const s = S.segs[S.segIdx];
     if (s.negro) { reproducirElNegro(t); return; }      // el cursor se fue al tramo negro mientras se preparaba el <video>
     if (s.rev) {
-      avisar('Este tramo está al revés y la vista previa no lo reproduce: recorrelo con las flechas. Se ve bien al exportar.', 'ojo');
+      avisar(S.soloAudio ? AUDIO_AL_REVES : 'Este tramo está al revés y mientras editás no se reproduce: tocá «Vista previa» para verlo, o recorrelo con «−1» y «+1».', 'ojo');
       return;
     }
     aplicarVelocidadTramo(s);
@@ -1764,7 +1775,10 @@ window.abrirDesdePython = function (ruta) {
   quieto.addEventListener('change', aplicar);
 })();
 
-// En el teléfono no se puede «mostrar en la carpeta»: esos botones abren el archivo con el reproductor que haya.
+// En el teléfono no se puede «mostrar en la carpeta»: esos botones abren el archivo con el reproductor que haya. Tampoco se arrastra un
+// archivo hasta la ventana, ni hay una tecla Mayús.
 if (/Android/i.test(navigator.userAgent)) {
   ['yt-mostrar', 'pre-mostrar', 'exp-mostrar'].forEach((id) => { const b = document.getElementById(id); if (b) b.textContent = 'Ver'; });
+  $('ini-arrastrar').hidden = true;
+  $('tramo-aviso').textContent = 'Marcá un tramo con Entrada y Salida.';
 }

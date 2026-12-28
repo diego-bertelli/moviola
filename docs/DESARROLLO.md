@@ -207,6 +207,7 @@ Para aislarse usan dos variables de entorno: `EDITOR_AJUSTES` (otro archivo de a
 | `prueba_exportar_app.py` | el diálogo **Exportar…** en la ventana real: se maneja con clics y teclas, y se lee el código de barras del archivo que sale |
 | `prueba_portatil.py` | arma la **versión portátil** y la hace trabajar en un entorno hostil: su propio Python, sin ffmpeg ni ffprobe del sistema |
 | `prueba_auditoria.py` | regresiones de la auditoría del código: NaN/Infinity rechazados, una sola exportación a la vez, archivo dañado no queda abierto |
+| `prueba_avisos_app.py` | que lo que dice la pantalla sea lo que pasa, en la **ventana real**: el tiempo total contra lo que se exporta, qué avisos mandan a «Vista previa», los números de Fotos, y en otra ventana que se presenta como un teléfono, que nada hable de la computadora |
 | `prueba_efectos_app.py` | los efectos en la **ventana real**: agregar, ajustar (un cambio por vez), apagar, ordenar, quitar, deshacer y la vista previa en el visor |
 | `prueba_previa.py` | la vista previa corta del motor: cada tramo sale igual que el mismo tramo del archivo exportado entero (cortes, velocidad y reversa, fundidos y transición, texto y claves, zoom) |
 | `prueba_previa_app.py` | «Vista previa» en la **ventana real**: el botón, el cuadro, el tramo que se repite, la tecla P, cancelar y el proyecto de solo audio |
