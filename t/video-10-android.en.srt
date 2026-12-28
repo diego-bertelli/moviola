@@ -1,0 +1,143 @@
+1
+00:00:09,000 --> 00:00:12,850
+To wrap up the course, let's put together
+everything you've learned.
+
+2
+00:00:12,850 --> 00:00:18,857
+As in video 8. It was saved
+in "Images", in the "Moviola" folder.
+
+3
+00:00:18,857 --> 00:00:22,853
+As in the first videos.
+It was saved in "Videos".
+
+4
+00:00:22,853 --> 00:00:27,873
+As in video 9. In this example
+it's in the "Music" folder.
+
+5
+00:00:27,873 --> 00:00:32,010
+A "project" is the place
+where you gather and arrange everything.
+
+6
+00:00:32,010 --> 00:00:35,617
+When Moviola opens, tap
+"Create a project".
+
+7
+00:00:35,617 --> 00:00:41,556
+The folders open. Here you'll choose
+the three files, one by one.
+
+8
+00:00:41,556 --> 00:00:45,776
+Go into "Videos" and tap your video.
+It gets marked.
+
+9
+00:00:45,776 --> 00:00:50,853
+Tap "Images", go into "Moviola"
+and tap your photo.
+
+10
+00:00:50,853 --> 00:00:57,694
+Tap "Music", choose your audio
+and when 3 are selected, tap "Open".
+
+11
+00:00:57,694 --> 00:01:01,337
+Give the project a name
+and tap "Save".
+
+12
+00:01:01,337 --> 00:01:07,430
+Moviola lines them up: "V1" holds
+the video and then the photo.
+
+13
+00:01:07,430 --> 00:01:14,463
+Below, on "A2", is your audio.
+It plays at the same time as the pictures.
+
+14
+00:01:14,463 --> 00:01:19,993
+To add a title: tap the video,
+then "Effects", and choose "Text or title".
+
+15
+00:01:19,993 --> 00:01:25,231
+Tap "Add" and type the title.
+For example, "My trip".
+
+16
+00:01:25,231 --> 00:01:33,568
+Tap the photo, swipe to "Clip" and set
+"In" and "Out" to 1: it appears smoothly.
+
+17
+00:01:33,568 --> 00:01:39,193
+The music is longer than the pictures.
+Tap this button to go to the end.
+
+18
+00:01:39,193 --> 00:01:43,454
+Tap the music (at the bottom)
+and then "Split".
+
+19
+00:01:43,454 --> 00:01:48,527
+Tap the leftover piece, on the right,
+and tap "Delete".
+
+20
+00:01:48,527 --> 00:01:54,553
+Tap the music and set "Out" to 2 seconds,
+so it doesn't cut off abruptly.
+
+21
+00:01:54,553 --> 00:02:01,463
+If someone talks in your video, check "Lower it
+when talking": the music lowers by itself.
+
+22
+00:02:01,463 --> 00:02:09,084
+Want subtitles? Swipe the button bar
+and tap "Subtitles…", as in video 4.
+
+23
+00:02:09,084 --> 00:02:15,863
+Tap "Save". The dot next to the name
+meant there were unsaved changes.
+
+24
+00:02:15,863 --> 00:02:22,491
+"Preview" shows a few seconds from the red
+line, as they'll come out, title included.
+
+25
+00:02:22,491 --> 00:02:25,676
+When you like it, tap "Export…".
+
+26
+00:02:25,676 --> 00:02:33,147
+Choose the shape: "Vertical" for stories,
+"Horizontal" for YouTube, or "Original".
+
+27
+00:02:33,147 --> 00:02:37,345
+Give it a name and tap "Export".
+
+28
+00:02:37,345 --> 00:02:43,034
+Done! Your video is saved,
+with footage, photo, music and title.
+
+29
+00:02:43,034 --> 00:02:50,350
+Now try it with your own photos,
+videos and audio. Thanks for watching!
+
