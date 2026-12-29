@@ -59,6 +59,24 @@ def de_partida(extra=()):
     return salida
 
 
+def del_usuario(nombre):
+    """La ruta de una carpeta del usuario («Imágenes», «Videos»…, como en _DEL_USUARIO) según el sistema, o None si no la dice, no
+    existe o está en la red. En Windows no siempre es la de adentro de la carpeta personal (OneDrive y «Mover…» la cambian de lugar);
+    en Linux el nombre depende del idioma del sistema."""
+    from motor.proyecto import es_ruta_de_red
+    _, guid, clave = next(x for x in _DEL_USUARIO if x[0] == nombre)
+    if os.name == "nt":
+        ruta = _carpeta_conocida(guid)
+        en_red = bool(ruta) and es_ruta_de_red(ruta)
+    else:
+        casa = os.path.expanduser("~")
+        ruta = _user_dirs(casa).get(clave)
+        if ruta and os.path.realpath(ruta) == os.path.realpath(casa):       # así marca xdg-user-dirs a la que no se usa
+            ruta = None
+        en_red = bool(ruta) and _es_de_red(ruta, _montajes_de_red())
+    return ruta if ruta and not en_red and os.path.isdir(ruta) else None
+
+
 # ------------------------------------------------------------------ Windows
 
 def _windows():

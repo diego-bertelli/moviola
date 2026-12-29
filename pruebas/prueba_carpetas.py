@@ -30,6 +30,15 @@ def ok(cond, etiqueta, extra=""):
         fallos.append(etiqueta)
 
 
+def salida_de_fotos():
+    """La carpeta donde el modo Fotos guarda si no se elige otra (aerografo/servidor.py)."""
+    os.environ.pop("AEROGRAFO_SALIDA", None)
+    if os.path.join(RAIZ, "aerografo") not in sys.path:
+        sys.path.append(os.path.join(RAIZ, "aerografo"))
+    import servidor
+    return servidor.Estado().salida
+
+
 def main():
     if os.name == "nt":
         from motor import carpetas
@@ -45,6 +54,20 @@ def main():
         conmas = carpetas.de_partida([("Carpeta del proyecto", TMP), ("No existe", os.path.join(TMP, "nada")), ("Vacía", "")])
         ok(("Carpeta del proyecto" in [n for n, _ in conmas]) and "No existe" not in [n for n, _ in conmas], "las de más se suman si existen")
         ok(carpetas._carpeta_conocida("00000000-0000-0000-0000-000000000000") is None, "una carpeta conocida que no existe da None, no falla")
+        ok(carpetas.del_usuario("Imágenes") == dict(lista).get("Imágenes") or os.path.samefile(carpetas.del_usuario("Imágenes"), dict(lista)["Imágenes"]),
+           "del_usuario da la misma carpeta «Imágenes» que muestra el selector", str(carpetas.del_usuario("Imágenes")))
+        # con OneDrive, «Imágenes» no está en la carpeta personal: Windows dice dónde
+        nube = os.path.join(TMP, "OneDrive", "Imágenes")
+        os.makedirs(nube)
+        real_ck = carpetas._carpeta_conocida
+        try:
+            carpetas._carpeta_conocida = lambda guid: nube
+            ok(carpetas.del_usuario("Imágenes") == nube, "si «Imágenes» está en OneDrive, es esa")
+            ok(salida_de_fotos() == os.path.join(nube, "Aerografo"), "y Fotos guarda ahí", salida_de_fotos())
+            carpetas._carpeta_conocida = lambda guid: "\\\\servidor\\imagenes"
+            ok(carpetas.del_usuario("Imágenes") is None, "una de la red no se usa (ni se la toca)")
+        finally:
+            carpetas._carpeta_conocida = real_ck
     # la parte de Linux (user-dirs.dirs en castellano) se corre en cualquier sistema: lee archivos y no llama a nada del sistema
     casa = os.path.join(TMP, "casa")
     for d in ("Escritorio", "Vídeos", "Descargas", "Música"):
@@ -65,6 +88,18 @@ def main():
        "una que es la personal misma no se repite")
     ok(os.path.basename(dict(lista)["Videos"]) == "Vídeos", "y la ruta es la real, con su nombre")
     ok(carpetas._user_dirs(os.path.join(TMP, "no-hay")) == {}, "sin user-dirs.dirs no falla")
+    if os.name != "nt":
+        # Fotos guardaba en ~/Pictures, escrito a mano: en un Linux en castellano la foto no aparecía en «Imágenes»
+        ok(carpetas.del_usuario("Videos") == os.path.join(casa, "Vídeos"), "del_usuario: la carpeta con su nombre de verdad")
+        ok(carpetas.del_usuario("Documentos") is None and carpetas.del_usuario("Imágenes") is None, "la que es la personal misma, o no existe, no")
+        ok(salida_de_fotos() == os.path.join(casa, "Pictures", "Aerografo"), "sin «Imágenes», Fotos guarda en Pictures, como antes", salida_de_fotos())
+        os.makedirs(os.path.join(casa, "Imágenes"))
+        ok(salida_de_fotos() == os.path.join(dict(carpetas._linux())["Imágenes"], "Aerografo"), "Fotos guarda en la «Imágenes» que muestra el selector", salida_de_fotos())
+        os.environ["AEROGRAFO_SALIDA"] = os.path.join(TMP, "telefono")
+        import servidor
+        ok(servidor.Estado().salida == os.path.join(TMP, "telefono"), "y en el teléfono, donde dice su arranque")
+        del os.environ["AEROGRAFO_SALIDA"]
+        os.rmdir(os.path.join(casa, "Imágenes"))
     # lo montado por la red no entra (se lee un /proc/self/mounts de mentira: corre en cualquier sistema)
     mnt = os.path.join(TMP, "mnt")
     for d in ("disco", "nas", "nube sshfs", "usb", "atajo-al-nas-destino", ".oculta", "nube rclone", "bucket", "gcs"):

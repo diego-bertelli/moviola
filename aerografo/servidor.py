@@ -28,7 +28,15 @@ TOPE_SUBIDA = 400 * 1024 * 1024
 EXT_FOTO = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".gif", ".webp", ".heic", ".heif"}
 TOPE_JSON = 8 * 1024 * 1024
 TOPE_CAPA = 40 * 1024 * 1024
-CARPETA_SALIDA = os.environ.get("AEROGRAFO_SALIDA") or os.path.join(os.path.expanduser("~"), "Pictures", "Aerografo")   # Android: «Imágenes» del teléfono
+
+
+def carpeta_salida():
+    """Dónde se guarda una foto si no se elige otro lugar: la carpeta «Aerografo» de las Imágenes del usuario, las que muestra el selector
+    de archivos. En el teléfono la da android/python/arranque.py."""
+    if os.environ.get("AEROGRAFO_SALIDA"):
+        return os.environ["AEROGRAFO_SALIDA"]
+    from motor import carpetas
+    return os.path.join(carpetas.del_usuario("Imágenes") or os.path.join(os.path.expanduser("~"), "Pictures"), "Aerografo")
 
 
 def sobre_tablero(img):
@@ -50,7 +58,7 @@ class Estado:
 
     def __init__(self):
         self.proyecto = None
-        self.salida = CARPETA_SALIDA
+        self.salida = carpeta_salida()
         self.ultimo = None
         self.candado = threading.Lock()
 

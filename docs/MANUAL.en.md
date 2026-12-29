@@ -795,7 +795,8 @@ and also iPhone HEIC and camera RAW). **The original is never modified**: a new 
 While you experiment: **Undo** (`Ctrl + Z`), **View original** (hold it down, or the **B** key) and **Reset**.
 
 **Export…** saves as **JPG** (light) or **PNG** (lossless; it's the one that keeps transparency). You can reduce the size and enlarge
-with AI, seeing a sample first. Camera data (model, date and **location**) is not saved unless you check the option to keep it.
+with AI, seeing a sample first. Camera data (model, date and **location**) is not saved unless you check the option to keep it. If you
+don't choose another folder, the photo goes to **Aerografo**, inside your Pictures (on the phone, to **Moviola**).
 
 **From video to photo and back.** With a video open, **Edit in Photos** takes the frame on screen to Photos mode (useful for a
 thumbnail). And in Photos, **Use in the video** puts the retouched photo as a clip at the end of the edit.
