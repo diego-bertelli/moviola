@@ -18,7 +18,7 @@ const sel = {
   cancelar: $('sel-cancelar'), aceptar: $('sel-aceptar'), cuantos: $('sel-cuantos'), orden: $('sel-orden'), traer: $('sel-traer'),
   sistema: $('sel-sistema'), truncada: $('sel-truncada'), ruta: $('sel-ruta'), vista: $('sel-vista'),
   pc: false, marcado: null, ancla: null, enLista: false, ordenado: 'fecha', enfocar: false, volverA: null, tipeo: '', tipeoPlazo: 0,
-  pedido: null, carpeta: null, subir: null, elegidos: [], reemplazar: false, alTerminar: null, ocupado: false,
+  pedido: null, carpeta: null, subir: null, elegidos: [], reemplazar: false, alTerminar: null, ocupado: false, enCarpeta: 0,
   entradas: [], pendientes: [], dibujadas: 0,
   // las miniaturas: se piden solo para lo que se ve, de a pocas, y lo ya pedido se recuerda mientras Moviola está abierta
   minis: new Map(), cola: [], pidiendo: 0, tanda: 0, mirador: null
@@ -179,10 +179,20 @@ function selFila(e) {
     if (sel.pedido.modo === 'varios') b.setAttribute('aria-pressed', sel.elegidos.includes(e.ruta) ? 'true' : 'false');
     else if (sel.pedido.modo === 'uno' && sel.pc) b.setAttribute('aria-pressed', sel.marcado === e.ruta ? 'true' : 'false');
   }
-  b.addEventListener('click', (ev) => { if (e.carpeta) selIr(e.ruta); else selTocarArchivo(e, b, ev); });
-  if (!e.carpeta) b.addEventListener('dblclick', () => selDoble(e));
+  b.addEventListener('click', (ev) => { if (selEsRebote(e, ev)) return; if (e.carpeta) selIr(e.ruta); else selTocarArchivo(e, b, ev); });
+  if (!e.carpeta) b.addEventListener('dblclick', () => { if (!sel.enCarpeta) selDoble(e); });
   li.appendChild(b);
   return li;
+}
+
+/* Doble clic en una carpeta: el primer clic entra y el segundo cae sobre lo que haya quedado debajo del mouse, que es otra cosa. No cuenta
+   (elegía o abría un archivo cualquiera). Es el segundo de un doble clic si el navegador lo cuenta así (`detail` 2 o más) o si llegó
+   enseguida (con el dedo, dos toques son dos clics sueltos). `detail` 0 es el teclado, que no apunta a ningún lugar. */
+const SEL_REBOTE = 300;              // ms
+function selEsRebote(e, ev) {
+  if (sel.enCarpeta && (ev.detail > 1 || (ev.detail === 1 && ev.timeStamp - sel.enCarpeta < SEL_REBOTE))) return true;
+  sel.enCarpeta = e.carpeta && ev.detail > 0 ? ev.timeStamp : 0;       // cuándo se tocó la carpeta; 0: el último clic no fue en una
+  return false;
 }
 
 async function selIr(carpeta) {

@@ -13,6 +13,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ### Arreglado
 
+- **Doble clic en una carpeta del selector ya no abre un archivo.** El primer clic entraba en la carpeta y el segundo elegía el archivo
+  que había quedado debajo del mouse, y lo abría.
 - **El tiempo total es el del video que se va a exportar.** Con una música más larga que el video contaba la música, y el archivo salía
   más corto que lo que decía la pantalla.
 - **En el teléfono, la pantalla ya no habla de la computadora**, ni de soltar un archivo en la ventana, ni de la tecla Mayús para marcar

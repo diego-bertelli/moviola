@@ -480,6 +480,30 @@ def _pc(w, tel, api, real):
     sobre_fila(w, "clip 2.mp4", "dblclick")
     ok(esperar(w, "!" + ABIERTO, 10) and esperar(w, "S.ruta === %s" % json.dumps(real(os.path.join(movies, "clip 2.mp4"))), 30), "doble clic abre ese archivo", str(js(w, "S.ruta")))
 
+    # doble clic en una carpeta: el segundo clic cae sobre lo que quedó debajo, ya en la otra carpeta. Abría un archivo cualquiera
+    for boton, modo in (("btn-abrir-barra", "uno"), ("btn-agregar-videos", "varios")):
+        abrir_en_videos(boton)
+        antes = js(w, "S.ruta")
+        sobre_fila(w, "Viaje", "click", "{detail: 1}")
+        ok(filas_son(w, ["playa.mp4"]), "(%s) un clic entra en la carpeta" % modo, str(js(w, FILAS)))
+        sobre_fila(w, "playa.mp4", "click", "{detail: 2}")
+        sobre_fila(w, "playa.mp4", "dblclick", "{detail: 2}")
+        time.sleep(0.5)
+        ok(js(w, ABIERTO) and js(w, "S.ruta") == antes and js(w, "document.getElementById('sel-aceptar').disabled") and js(w, "sel.elegidos.length") == 0,
+           "(%s) el segundo clic de un doble clic no marca ni abre lo que quedó debajo" % modo, str(js(w, "[sel.marcado, sel.elegidos, S.ruta]")))
+        time.sleep(0.4)
+        sobre_fila(w, "playa.mp4", "click", "{detail: 1}")
+        ok(js(w, "document.getElementById('sel-aceptar').disabled") is False, "(%s) y después, un clic lo marca como siempre" % modo)
+        clic(w, "sel-cancelar")
+        esperar(w, "!" + ABIERTO, 10)
+    # con el dedo, dos toques seguidos son dos clics sueltos (detail 1)
+    abrir_en_videos("btn-agregar-videos")
+    sobre_fila(w, "Viaje", "click", "{detail: 1}")
+    sobre_fila(w, "clip 2.mp4", "click", "{detail: 1}")
+    ok(js(w, "sel.elegidos.length") == 0 and filas_son(w, ["playa.mp4"]), "dos toques seguidos: entra en la carpeta y no elige nada", str(js(w, "sel.elegidos")))
+    clic(w, "sel-cancelar")
+    esperar(w, "!" + ABIERTO, 10)
+
     ok(abrir_en_videos("btn-agregar-videos"), "(para sumar varios)")
     sobre_fila(w, "clip 10.mp4", "click")
     sobre_fila(w, "clip 2.mp4", "click", "{shiftKey: true}")
