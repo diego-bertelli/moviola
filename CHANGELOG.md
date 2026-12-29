@@ -10,6 +10,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   sí lo muestra. Ahora dicen que mientras se edita no se ve o no se oye, y mandan a «Vista previa». Donde ese botón no está (los
   proyectos de solo audio) o no incluye el efecto («Mejorar la resolución»), no lo nombran.
 - **Los números de Fotos van con coma** («+0,60 EV»), como en el resto. En inglés, chino y japonés siguen con punto.
+- **«Quitar el fondo verde o azul» saca una tela de verdad sin tocar nada.** «Cuánto se parece» venía en 0,15, que alcanza para el
+  verde puro de un dibujo: de una tela común quedaba entre casi la mitad y todo. Ahora viene en 0,26. Lo que ya está puesto en un proyecto
+  guardado no cambia.
 
 ### Arreglado
 

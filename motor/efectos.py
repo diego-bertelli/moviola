@@ -308,7 +308,9 @@ EFECTOS = {
         "params": [
             {"id": "color", "nombre": "Color a quitar", "tipo": "opcion", "defecto": "verde",
              "opciones": [{"valor": "verde", "nombre": "Verde"}, {"valor": "azul", "nombre": "Azul"}]},
-            {"id": "similitud", "nombre": "Cuánto se parece", "tipo": "num", "min": 0.01, "max": 0.5, "paso": 0.01, "defecto": 0.15, "unidad": ""},
+            # 0,26: con 0,15 salía el verde puro de un dibujo, pero de una tela de verdad (#00B140, #3C9646) quedaba entre la mitad y todo.
+            # Medido en pruebas/prueba_composicion.py. Más alto se empieza a comer la ropa verde oliva y el jean (con fondo azul)
+            {"id": "similitud", "nombre": "Cuánto se parece", "tipo": "num", "min": 0.01, "max": 0.5, "paso": 0.01, "defecto": 0.26, "unidad": ""},
             {"id": "mezcla", "nombre": "Suavizar el borde", "tipo": "num", "min": 0.0, "max": 0.5, "paso": 0.01, "defecto": 0.05, "unidad": ""},
             {"id": "fondo", "nombre": "Poner atrás", "tipo": "opcion", "defecto": "negro",
              "opciones": [{"valor": "negro", "nombre": "Negro"}, {"valor": "blanco", "nombre": "Blanco"}, {"valor": "gris", "nombre": "Gris"},

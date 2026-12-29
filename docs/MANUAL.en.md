@@ -610,7 +610,9 @@ can't be opened in Moviola 1.6 or earlier** (it warns that it comes from another
 
 **Another background with green screen:** **Remove a green or blue background** makes a plain-colored background transparent and puts
 another one behind (a color, an image or, if the clip is [placed on top of another](#putting-one-video-on-top-of-another), the video
-underneath). This technique is called **chroma key**. To remove the background **without** a green screen, see
+underneath). This technique is called **chroma key**. Check the result with **Preview** (**P** key): if a tint of the backdrop color
+remains, raise **How similar** little by little; if clothes start to disappear, lower it. A plain, well-lit backdrop works better, and
+it's best not to wear that color. To remove the background **without** a green screen, see
 [chapter 14](#14-covering-faces-or-objects-and-changing-the-background).
 
 ---

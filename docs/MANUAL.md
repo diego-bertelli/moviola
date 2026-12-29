@@ -595,8 +595,9 @@ El proyecto guarda dónde está el `.json`, no la animación: si lo movés o lo 
 
 **Otro fondo con pantalla verde:** **Quitar el fondo verde o azul** vuelve transparente un fondo de color liso y pone otro detrás
 (un color, una imagen o, si el clip está [puesto encima de otro](#poner-un-video-encima-de-otro), el video de abajo). Esta técnica se
-llama **chroma key**. Para quitar el fondo **sin** pantalla verde, ver el
-[capítulo 14](#14-tapar-caras-u-objetos-y-cambiar-el-fondo).
+llama **chroma key**. Mirá el resultado con **Vista previa** (tecla **P**): si queda un tinte del color de la tela, subí de a poco
+**Cuánto se parece**; si se empieza a borrar la ropa, bajalo. Una tela lisa y bien iluminada sale mejor, y conviene no vestirse de ese
+color. Para quitar el fondo **sin** pantalla verde, ver el [capítulo 14](#14-tapar-caras-u-objetos-y-cambiar-el-fondo).
 
 ---
 

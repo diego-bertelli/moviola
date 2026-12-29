@@ -192,6 +192,18 @@ def main():
     p, *_ = im.con_efecto(azul, "quitar_fondo", {"color": "azul", "fondo": "blanco"}, "a")
     cu = im.todos_los_cuadros(im.exportar(p, "c_chroma_azul")[0])
     ok(cerca(cu[10].getpixel((50, 50)), (255, 255, 255), 14) and cerca(cu[10].getpixel((320, 180)), (255, 255, 0), 40), "pantalla azul sobre blanco: el azul pasa a blanco y el amarillo se queda", f"{cu[10].getpixel((50, 50))} / {cu[10].getpixel((320, 180))}")
+    # una tela de verdad no es el verde puro de un dibujo: con el valor de fábrica tiene que salir igual, y la piel y la ropa quedar
+    telas = [("verde", "00B140"), ("verde", "3C9646"), ("azul", "0047BB"), ("azul", "2060C0")]
+    for color, tela in telas:
+        src_t = os.path.join(TMP, "tela %s.mp4" % tela)
+        ex.ffmpeg("-f", "lavfi", "-i", "color=c=0x%s:s=640x360:r=30:d=1,drawbox=x=220:y=100:w=100:h=160:color=0xE0AC8A:t=fill,"
+                  "drawbox=x=320:y=100:w=100:h=160:color=0x202020:t=fill,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" % tela, "-c:v", "libx264", "-crf", "12",
+                  "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", src_t)
+        p, *_ = im.con_efecto(src_t, "quitar_fondo", {"color": color, "fondo": "blanco"}, "t" + tela)
+        q = im.todos_los_cuadros(im.exportar(p, "c_tela_" + tela)[0])[10]
+        ok(cerca(q.getpixel((50, 50)), (255, 255, 255), 6) and cerca(q.getpixel((265, 180)), (224, 172, 138), 14) and cerca(q.getpixel((370, 180)), (32, 32, 32), 14),
+           "una tela %s de verdad (#%s) sale entera con el valor de fábrica; la piel y el negro quedan" % (color, tela),
+           f"{q.getpixel((50, 50))} / {q.getpixel((265, 180))} / {q.getpixel((370, 180))}")
     fondo = os.path.join(carpeta, "fondo naranja.png")
     Image.new("RGB", (300, 200), (255, 128, 0)).save(fondo)
     p, *_ = im.con_efecto(verde, "quitar_fondo", {"fondo": "imagen", "imagen": fondo}, "i")
