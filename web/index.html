@@ -22,11 +22,13 @@
     <button id="modo-video" class="modos__op" type="button" aria-pressed="true" title="Editar videos">Video</button>
   </div>
   <span class="barra__hilo" aria-hidden="true"></span>
-  <div class="barra__archivo">
-    <h1 id="nombre-archivo">Ningún video abierto</h1>
-    <p id="meta-archivo"></p>
+  <div class="barra__quien">
+    <div class="barra__archivo">
+      <h1 id="nombre-archivo">Ningún video abierto</h1>
+      <p id="meta-archivo"></p>
+    </div>
+    <span id="marca-proyecto" class="marca-proyecto" hidden></span>
   </div>
-  <span id="marca-proyecto" class="marca-proyecto" hidden></span>
   <button id="btn-ir-inicio" class="boton boton--fantasma" type="button" hidden title="Ir a la pantalla de inicio. El proyecto sigue abierto: volvés con «Volver al proyecto» o Esc">Inicio</button>
   <button id="btn-abrir-barra" class="boton" type="button">Abrir…</button>
   <button id="btn-usar-en-video" class="boton" type="button" hidden title="Exportar esta foto a la carpeta del proyecto y ponerla en el video, al final">Usar en el video</button>
@@ -51,12 +53,14 @@
   </div>
   <button id="btn-acerca" class="boton boton--fantasma boton--icono" type="button" title="Acerca de Moviola (F1)" aria-label="Acerca de Moviola">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.01"/></svg></button>
-  <button id="btn-presets" class="boton" type="button" disabled
-          title="Reel en un clic: cortar silencios, subtitular, nivelar el volumen y exportar, todo junto">Con un preset…</button>
-  <button id="btn-previa" class="boton" type="button" disabled hidden
-          title="Ver unos segundos desde el cursor tal como van a salir al exportar, con los efectos, las transiciones y los subtítulos (P)">Vista previa</button>
-  <button id="btn-exportar" class="boton boton--primario" type="button" disabled
-          title="Guardar lo editado como un archivo nuevo (Ctrl+E)">Exportar…</button>
+  <div class="barra__salida">
+    <button id="btn-presets" class="boton" type="button" disabled
+            title="Reel en un clic: cortar silencios, subtitular, nivelar el volumen y exportar, todo junto">Con un preset…</button>
+    <button id="btn-previa" class="boton" type="button" disabled hidden
+            title="Ver unos segundos desde el cursor tal como van a salir al exportar, con los efectos, las transiciones y los subtítulos (P)">Vista previa</button>
+    <button id="btn-exportar" class="boton boton--primario" type="button" disabled
+            title="Guardar lo editado como un archivo nuevo (Ctrl+E)">Exportar…</button>
+  </div>
 </header>
 
 <!-- ============ avisos ============ -->

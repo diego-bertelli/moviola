@@ -142,6 +142,24 @@ def _correr(w, src):
            "%dx%d con un proyecto sin guardar: la barra de arriba va en una sola fila, con «Exportar» arriba" % (an, al), "barra %s px, exportar %s" % (m["barra"]["h"], m["exportar"]))
         ok(nom[0] >= 80, "%dx%d: el nombre del archivo se sigue viendo (cortado con «…»)" % (an, al), "%s de %s px" % tuple(nom))
 
+    # el nombre del proyecto no se cortaba: con uno de largo común y cambios sin guardar, «Exportar» caía solo a otra fila, a la
+    # izquierda, en 1280, 1440 y 1600 px. Ahora los dos nombres se reparten el lugar que dejan los botones.
+    for nombre in ("Mi proyecto final.moviola", "Campamento de verano en las sierras, día 3 (versión final).moviola"):
+        w.evaluate_js("""((n) => { document.getElementById('marca-proyecto').textContent = n + '  •'; document.getElementById('marca-proyecto').classList.add('marca-proyecto--sin');
+            document.getElementById('btn-guardar').textContent = 'Guardar •'; document.getElementById('btn-previa').hidden = false; })(%s)""" % json.dumps(nombre))
+        for an in (1280, 1366, 1440, 1541, 1600, 1720, 1900):
+            poner(w, an, 768)
+            time.sleep(0.6)
+            m = js(w, MEDIR)
+            marca = js(w, "Math.round(document.getElementById('marca-proyecto').getBoundingClientRect().width)")
+            ok(m["barra"]["h"] <= 60 and m["exportar"]["t"] < m["barra"]["t"] + 20 and marca >= 60,
+               "%d px con el proyecto «%s…»: una sola fila, con «Exportar» arriba, y se ve de qué proyecto es" % (an, nombre[:22]), "barra %s px, marca %s px" % (m["barra"]["h"], marca))
+        poner(w, 1100, 768)                              # acá no entra todo: bajan juntos los tres de la derecha
+        time.sleep(0.6)
+        m = js(w, MEDIR)
+        ok(m["exportar"]["r"] > m["iw"] - 40 and m["sw"] <= m["iw"] + 1, "1100 px: si pasa a dos filas, «Exportar» queda a la derecha", "hasta %s de %s" % (m["exportar"]["r"], m["iw"]))
+    w.evaluate_js("document.getElementById('btn-guardar').textContent = 'Guardar'")
+
     print("=== 2c. un video solo: sus carriles van enteros en cualquier ventana, con piso y todo ===")
     # El piso del medio (parte 2b) nunca pide mas que lo que le queda al medio con el proyecto mas simple. Si lo pidiera, en una
     # ventana chica el carril de audio de un video solo quedaba cortado y el panel, con una barra para desplazar esos pocos

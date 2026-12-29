@@ -141,9 +141,18 @@ body {
 
 .barra__hilo { width: 1px; height: 22px; background: var(--borde); flex: 0 0 auto; margin: 0 4px; }
 
+/* lo que se está editando: el archivo y el proyecto. Los dos nombres se reparten lo que dejan los botones y se cortan con «…»: un
+   nombre largo no empuja «Exportar…» a otra fila */
+.barra__quien {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  column-gap: 8px;
+}
+
 /* el archivo abierto: el nombre y, debajo, sus datos técnicos (en una sola línea no entraban) */
 .barra__archivo {
-  flex: 1 1 0;                     /* toma lo que sobra (y corta el nombre con «…») en vez de empujar Exportar a otra fila */
+  flex: 1 1 0;
   min-width: 0;                    /* el mínimo real (14ch) está más abajo, en #barra .barra__archivo */
   display: grid;
   gap: 1px;
@@ -1634,10 +1643,13 @@ body.lt-arrastrando, body.lt-arrastrando * { cursor: grabbing !important; user-s
 body { grid-template-columns: minmax(0, 1fr); height: 100vh; height: 100dvh; }
 #barra, #espacio, #zona-tiempo, #centro, #escena { min-width: 0; }
 #barra > * { min-width: 0; }
-#barra .boton, #barra .acel, #barra .marca, #barra .barra__hilo, #barra .marca-proyecto { flex: none; }
-#barra .barra__archivo { min-width: 14ch; }   /* «#barra > *» le pondría 0 y el nombre desaparecería antes de pasar a dos filas */
+#barra .boton, #barra .acel, #barra .marca, #barra .barra__hilo { flex: none; }
+#barra .barra__quien { min-width: 22ch; }     /* «#barra > *» le pondría 0 y los nombres desaparecerían antes de pasar a dos filas */
+#barra .barra__archivo { min-width: 14ch; }
+#barra .marca-proyecto { flex: 0 1 auto; min-width: 0; max-width: 65%; overflow: hidden; text-overflow: ellipsis; }
 #nombre-archivo { max-width: 48ch; }
-#btn-presets { margin-left: auto; }        /* si el encabezado pasa a dos filas, «Con un preset…» y «Exportar» quedan juntos a la derecha */
+/* «Con un preset…», «Vista previa» y «Exportar…» van juntos: si el encabezado pasa a dos filas, bajan los tres y quedan a la derecha */
+.barra__salida { display: flex; align-items: center; column-gap: inherit; flex: none; margin-left: auto; }
 dialog { max-width: 94vw; }
 dialog[open] { max-height: 94vh; max-height: 94dvh; }
 
@@ -1653,6 +1665,9 @@ dialog[open] { max-height: 94vh; max-height: 94dvh; }
 @media (max-width: 1250px) { .barra__hilo { display: none; } }        /* los datos del archivo siguen: van debajo del nombre */
 @media (max-width: 1000px) {
   #barra { flex-wrap: wrap; height: auto; min-height: 54px; padding: 6px 12px; row-gap: 6px; }
+  .barra__quien, .barra__salida { display: contents; }         /* en una ventana angosta y en el teléfono, cada cosa va suelta */
+  #barra .marca-proyecto { flex: none; max-width: 100%; }
+  #btn-presets { margin-left: auto; }
   #nombre-archivo { max-width: 18ch; }
   .atajos { display: none; }                                   /* los atajos son una ayuda: en una ventana chica estorban mas de lo que ayudan */
   #lt-barra { justify-content: flex-end; }
@@ -1883,16 +1898,18 @@ body.modo-fotos #panel-texto, body.modo-fotos #dlg-medidores, body.modo-fotos #p
 @media (max-width: 1400px) {
   #barra { column-gap: 8px; }
   #barra .barra__hilo { display: none; }
+  #barra .barra__quien { min-width: 20ch; }
   #barra .barra__archivo { min-width: 10ch; }
 }
-@media (max-width: 1540px) {        /* hasta 1540: con «Audio» en el conmutador, a 1366 y 1440 px «Exportar…» bajaba a otra fila (medido en rioplatense) */
+@media (max-width: 1680px) {        /* con «Audio» en el conmutador los botones no entraban en una fila; el tope sale del idioma con las palabras más largas (ruso) */
   .modos__op { padding: 3px 5px; }
   #barra { column-gap: 6px; }
   #barra .boton { padding-inline: 8px; }
 }
-@media (max-width: 1400px) {        /* con «Vista previa» al lado de «Exportar…», la barra de un proyecto sin guardar dejaba de entrar en una fila (en Linux, ya a 1360 px: las letras son un poco más anchas) */
+@media (max-width: 1500px) {        /* con «Vista previa» al lado de «Exportar…», la barra de un proyecto sin guardar dejaba de entrar en una fila */
   #barra { column-gap: 4px; }
   #barra .boton { padding-inline: 6px; }
+  #barra .barra__quien { min-width: 18ch; }
   #barra .barra__archivo { min-width: 8ch; }
 }
 @media (max-width: 1320px) {        /* a 1280 px en Linux faltaban unos píxeles y al nombre del archivo le quedaban menos de 80 */
