@@ -1,1 +1,1 @@
-Rama temporal ya usada. Se puede borrar.
+Rama temporal vacia. Se puede borrar.
