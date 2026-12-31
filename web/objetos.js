@@ -83,6 +83,12 @@ function campoObjeto(campo, cid, e, spec, valor) {
     empezarMarca(cid, (oid) => operar('cambiar_efecto', [cid, e.id, { [spec.id]: oid }]));
   });
   campo.appendChild(nuevo);
+  if (fx.faltaObjetos) {                       // en una pantalla táctil no hay «title»: el motivo se escribe
+    const motivo = document.createElement('p');
+    motivo.className = 'fx__nota';
+    motivo.textContent = fx.faltaObjetos;
+    campo.appendChild(motivo);
+  }
   if (fx.faltaObjetos && typeof moAcceso === 'function') { const acceso = moAcceso('objetos'); if (acceso) campo.appendChild(acceso); }
 }
 

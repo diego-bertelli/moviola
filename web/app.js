@@ -1381,7 +1381,7 @@ function bucle() {
           return;
         }
         S.raf = 0;                                   // el tramo negro es el ultimo: ahi termina la pelicula
-        pausar().then(() => { irA(S.totalCuadros - 1, ANCHO_NITIDO); });
+        terminarPelicula();
         return;
       }
     } else {
@@ -1393,7 +1393,7 @@ function bucle() {
         } else if (S.segs.length > 1 || ct >= s.hasta) {
           // fin del proyecto
           S.raf = 0;
-          pausar().then(() => { irA(S.totalCuadros - 1, ANCHO_NITIDO); });
+          terminarPelicula();
           return;
         }
       }
@@ -1503,6 +1503,13 @@ async function pausar() {
   video.hidden = true;
 }
 
+/* La película llegó al final: queda en el último cuadro. Pedirlo tarda; si mientras tanto la persona fue a otro lado, se respeta. */
+function terminarPelicula() {
+  const pausa = pausar();               // deja S.cuadro donde se frenó antes de esperar nada
+  const donde = S.cuadro;
+  pausa.then(() => { if (!S.reproduciendo && S.cuadro === donde) irA(S.totalCuadros - 1, ANCHO_NITIDO); });
+}
+
 function alternarReproduccion() {
   if (S.reproduciendo) pausar();
   else reproducir();
@@ -1597,7 +1604,7 @@ el.capaVideo.addEventListener('seeking', () => {
   if (el.capaVideo.currentTime > 0.05 || S.ultimoCt < s.hasta - 1) return;
   if (S.segIdx + 1 < S.segs.length) { pasarAlSiguienteTramo(); return; }
   detenerBucle();
-  pausar().then(() => { irA(S.totalCuadros - 1, ANCHO_NITIDO); });
+  terminarPelicula();
 });
 el.capaVideo.addEventListener('ended', () => {
   if (S.negro) return;            // ya se paso a un tramo negro: la pelicula sigue con el reloj, sin este <video>

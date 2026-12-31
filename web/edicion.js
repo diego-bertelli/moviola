@@ -1285,7 +1285,11 @@ ed.btnAPrincipal.addEventListener('click', () => { if (S.sel) bajarALaPrincipal(
 ed.btnNegroImagen.addEventListener('click', () => { accionNegro('imagen'); ed.btnNegroImagen.blur(); });
 ed.btnCerrarHueco.addEventListener('click', () => { cerrarHueco(); ed.btnCerrarHueco.blur(); });
 ed.btnSeparar.addEventListener('click', async () => {
-  if (S.sel) { await operar('desenlazar', [S.sel.grupo]); pintarInspector(); }
+  if (S.sel) {
+    await operar('desenlazar', [S.sel.grupo]);
+    pintarInspector();
+    avisar('Para guardar solo el audio, tocá «Exportar…» y elegí un formato de audio, como MP3.', 'info');
+  }
   ed.btnSeparar.blur();
 });
 

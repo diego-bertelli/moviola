@@ -534,6 +534,14 @@ function pruebaFondo(cid, e) {
   return caja;
 }
 
+/* Muchos efectos no se notan mientras se edita y parece que el botón no anduvo: se dice al agregarlo, una vez por sesión. */
+function avisarSinMuestra(def) {
+  if (!def || fx.avisoMuestra || S.soloAudio) return;
+  if (def.categoria === 'video' && (def.vista_previa || !def.en_la_muestra)) return;
+  fx.avisoMuestra = true;
+  avisar('Ese efecto no se ve ni se oye mientras editás: tocá «Vista previa» para probarlo.', 'info');
+}
+
 function pintarSeccionEfectos(contenedor, seccion, categoria, entrada) {
   contenedor.textContent = '';
   seccion.hidden = !entrada;
@@ -566,7 +574,12 @@ function pintarSeccionEfectos(contenedor, seccion, categoria, entrada) {
   boton.className = 'boton boton--chico';
   boton.textContent = 'Agregar';
   boton.dataset.fxk = categoria + ':agregar';
-  boton.addEventListener('click', () => { if (lista_tipos.value) operar('agregar_efecto', [cid, lista_tipos.value]); });
+  boton.addEventListener('click', async () => {
+    const tipo = lista_tipos.value;
+    if (!tipo) return;
+    await operar('agregar_efecto', [cid, tipo]);
+    avisarSinMuestra(fx.catalogo[tipo]);
+  });
   fila.appendChild(lista_tipos);
   fila.appendChild(boton);
   contenedor.appendChild(fila);

@@ -17,6 +17,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 - **Los avisos de los efectos ya no confunden el visor con «Vista previa».** Decían «la vista previa todavía no lo muestra», y ese botón
   sí lo muestra. Ahora dicen que mientras se edita no se ve o no se oye, y mandan a «Vista previa». Donde ese botón no está (los
   proyectos de solo audio) o no incluye el efecto («Mejorar la resolución»), no lo nombran.
+- **Dos avisos nuevos.** Al agregar un efecto que no se ve ni se oye mientras se edita, manda a «Vista previa»; y al usar «Separar audio»,
+  dice cómo guardar solo el audio. «Marcar uno en el visor», apagado, ahora dice por qué.
 - **Los números de Fotos van con coma** («+0,60 EV»), como en el resto. En inglés, chino y japonés siguen con punto.
 - **«Quitar el fondo verde o azul» saca una tela de verdad sin tocar nada.** «Cuánto se parece» venía en 0,15, que alcanza para el
   verde puro de un dibujo: de una tela común quedaba entre casi la mitad y todo. Ahora viene en 0,26. Lo que ya está puesto en un proyecto
@@ -39,6 +41,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 - **En el teléfono, la pantalla ya no habla de la computadora**, ni de soltar un archivo en la ventana, ni de la tecla Mayús para marcar
   un tramo de audio. Fotos invita a abrir una foto, no a soltarla.
 - **Reproducir un audio invertido explica que se oye al exportar**, en vez de mandar a unas flechas que en solo audio no están.
+- **Al terminar la película, un clic en otro lado ya no te devuelve el cursor al final.** Se veía en computadoras lentas.
 - **El audio separado se escucha mientras editás.** Si se corría, o quedaba debajo de una foto o de otro video, el visor no lo hacía sonar (al
   exportar salía bien).
 - **Reordenar clips ya no atrasa la música de fondo**, y tampoco insertar un clip al principio ni bajar uno a la principal.
