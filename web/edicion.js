@@ -466,6 +466,14 @@ function dibujarPistaAudio(lienzo, pista, vista) {
       ctx.fillStyle = lampara;
       ctx.fillText('fx', x1 - 18, 14);
     }
+    if (c.ancla === 'fijo' && !S.soloAudio && x1 - x0 > 44) {       // una chinche: este audio está fijo en la película (ancla.js)
+      const px = x1 - (c.efectos && c.efectos.length ? 28 : 12);
+      ctx.fillStyle = lampara;
+      ctx.beginPath();
+      ctx.arc(px, 7, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(px - 0.75, 9, 1.5, 7);
+    }
     if (sel) {
       ctx.fillStyle = 'rgba(255, 109, 90, 0.16)';
       ctx.fillRect(x0, 0, x1 - x0, h);

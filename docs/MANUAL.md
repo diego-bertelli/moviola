@@ -291,14 +291,15 @@ negro y todo lo demás sigue donde estaba, también la música y los videos de e
 **Con el mouse:**
 
 - **Arrastrá un clip** para ponerlo antes o después de otro. En la pestaña **Clip** también están **◀ Mover antes** y
-  **Mover después ▶**.
+  **Mover después ▶**. Qué hace la música o una voz lo elegís vos: ver
+  [Al mover los clips](#al-mover-los-clips-qué-hace-cada-audio).
 - **Tirá del borde** de un clip para acortarlo (o alargarlo, si el archivo original tiene más material).
 - El **Imán** pega los bordes al cursor, a las marcas y a los otros cortes, para que no queden huecos de un cuadro. Mantené **Alt**
   mientras arrastrás para soltarlo un momento. **Esc** cancela el arrastre. Si le buscaste el ritmo a una música
   ([sección 6](#6-sumar-videos-fotos-música-y-voces)), también pega a cada pulso.
 
 **Editar la imagen y el sonido por separado:** **Separar audio** (en la pestaña **Clip**) despega el sonido del video, para cortar
-uno sin el otro.
+uno sin el otro. Sigue yendo con la imagen; si querés que quede quieto, elegí **Fijo en la película**.
 
 **Si hay un video puesto encima** ([capítulo 6](#poner-un-video-encima-de-otro)): **Dividir** corta todo lo que cruza la línea
 roja, también lo de arriba. Al borrar un clip o un tramo se va también lo que tenía encima, y al cambiar un clip de lugar, lo que
@@ -319,6 +320,19 @@ ver [Poner un video encima de otro](#poner-un-video-encima-de-otro)).
 
 **Sumar música o una voz:** con **Agregar audio…**, en la misma pestaña. El audio va a una pista nueva (A2, A3…) desde el cursor, y
 lo podés arrastrar adonde quieras.
+
+### Al mover los clips: qué hace cada audio
+
+Elegí el clip de la música, de una voz o de un sonido que separaste del video. En la pestaña **Clip**, sección **Al mover los clips**:
+
+- **Va con el video:** acompaña a la imagen que tiene debajo. Si movés ese clip, el sonido va con él, y si cruza un corte que se separa, se
+  corta ahí. Si esa parte queda en negro, sigue sonando. Es para una voz, un efecto o un micrófono aparte.
+- **Fijo en la película:** no lo mueve ningún cambio de los clips. Es para la música de fondo. En la línea de tiempo lleva una **chinche**.
+
+Un audio nuevo ya viene con una puesta: **fijo** si pasa por varios clips o acompaña a toda la película, y **con el video** si entra en uno
+solo. La podés cambiar cuando quieras. **Borrar** un tramo es otra cosa: saca ese tiempo de toda la película, también de la música fija.
+
+Si al mover un clip dos sonidos caen en el mismo momento, uno pasa a otra pista y suenan los dos.
 
 **Volumen y fundidos:** se ajustan en la pestaña **Clip**. Un **fundido** es una entrada o salida gradual: el sonido sube o baja de a
 poco, o la imagen aparece desde negro (o blanco). **Silenciar el audio** apaga una pista entera sin borrarla.

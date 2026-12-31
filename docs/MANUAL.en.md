@@ -297,14 +297,15 @@ close up**. To keep only that range and throw away the rest, use **Crop**. **Cle
 
 **With the mouse:**
 
-- **Drag a clip** to put it before or after another. The **Clip** tab also has **◀ Move earlier** and **Move later ▶**.
+- **Drag a clip** to put it before or after another. The **Clip** tab also has **◀ Move earlier** and **Move later ▶**. You choose what music or a voice does: see
+  [When clips move](#when-clips-move-what-each-audio-does).
 - **Pull the edge** of a clip to shorten it (or lengthen it, if the original file has more material).
 - **Snap** sticks edges to the playhead, to marks and to other cuts, so that no one-frame gaps are left. Hold **Alt** while dragging to
   release it for a moment. **Esc** cancels the drag. If you found the beat of a music clip
   ([section 6](#6-adding-videos-photos-music-and-voices)), it also snaps to each beat.
 
 **Editing picture and sound separately:** **Detach audio** (in the **Clip** tab) unsticks the sound from the video, so you can cut one
-without the other.
+without the other. It still goes with the picture; if you want it to stay put, choose **Fixed in the film**.
 
 **If there is a video placed on top** ([chapter 6](#putting-one-video-on-top-of-another)): **Split** cuts everything the red line
 crosses, including what is on top. When you delete a clip or a range, what was on top of it goes too, and when you move a clip, what is
@@ -325,6 +326,19 @@ see [Putting one video on top of another](#putting-one-video-on-top-of-another))
 
 **Adding music or a voice:** with **Add audio…**, in the same tab. The audio goes to a new track (A2, A3…) from the playhead, and you
 can drag it wherever you like.
+
+### When clips move: what each audio does
+
+Select the clip of the music, a voice, or a sound you detached from its video. In the **Clip** tab, **When clips move** section:
+
+- **Goes with the video:** it follows the picture it plays over. If you move that clip, the sound goes with it, and if it crosses a cut that
+  comes apart, it is cut there. If that part is left black, it keeps playing. For a voice, an effect or a separate microphone.
+- **Fixed in the film:** no change to the clips moves it. For background music. It has a **pin** on the timeline.
+
+A new audio already comes with one set: **fixed** if it spans several clips or accompanies the whole film, and **with the video** if it fits in
+one. You can change it at any time. **Deleting** a range is different: it removes that time from the whole film, fixed music included.
+
+If moving a clip makes two sounds fall at the same moment, one goes to another track and both are heard.
 
 **Volume and fades:** they are set in the **Clip** tab. A **fade** is a gradual entry or exit: the sound rises or falls little by
 little, or the picture appears from black (or white). **Mute the audio** switches off a whole track without deleting it.

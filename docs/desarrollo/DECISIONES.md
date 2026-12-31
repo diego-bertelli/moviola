@@ -1116,3 +1116,18 @@ Cómo quedó hecho el motor (la página y las transiciones van más abajo), y po
 - **Lo hace Python**, así que la CSP de la página no cambia.
 - **Una consulta por día**; si falla, no se avisa nada y se vuelve a probar al abrir otra vez.
 - **No baja ni instala.** La 2.0 y las anteriores no se enteran solas.
+
+## Un audio suelto va con el video o queda fijo (`ancla`, motor/proyecto.py)
+
+2026-12-27. Diego pidió que sea una opción de la persona: que el sonido no se desincronice (y siga sonando sobre el negro), o que quede separado.
+
+- **Es un campo del clip**, `ancla`: `video` o `fijo`. No cambia la versión del formato: una Moviola anterior lo ignora y abre igual.
+- **Un proyecto viejo recibe la misma que tendría un audio nuevo** (`_ancla_para`). La página siempre muestra cuál es.
+- **«Con el video» se corta en los cortes que se separan**, como A1. Lo que asoma menos de 1 s (`COLGADO_MAX`) no se corta: es la cola de
+  un sonido, y va con el clip donde tiene la mayor parte. Salvo que debajo haya un clip entero de menos de 1 s: ahí sí.
+- **La velocidad cambia solo el audio que acompaña al clip entero** (`_es_entero`): ese es su sonido. Un efecto o una frase no se deforman.
+  Con la reversa no se toca ninguno.
+- **Borrar un tramo corta también lo fijo.** Borrar saca tiempo de toda la película (decisión del 2026-11-08), y de ahí salen «Silencios» y
+  «Por texto»: si no cortara una voz fija, la desincronizaría sin avisar.
+- **Los audios nunca frenan un cambio de lugar**: si se pisan, `_despejar` pasa uno a otra pista. Entre videos de encima el error sigue.
+- **En un proyecto que empezó siendo solo audio**, al poner la primera imagen el audio que ya estaba queda fijo: las imágenes se acomodan a él.

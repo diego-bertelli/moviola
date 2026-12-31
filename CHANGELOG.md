@@ -4,6 +4,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+### Agregado
+
+- **Elegir qué hace un audio cuando movés los clips.** En la pestaña **Clip**, con una música, una voz o un sonido separado elegido:
+  **Va con el video** (acompaña a la imagen que tiene debajo, para no perder la sincronía, y sigue sonando si esa parte queda en negro) o
+  **Fijo en la película** (no lo mueve ningún cambio de los clips; se ve con una chinche). Un audio nuevo arranca con la que corresponde:
+  fijo si pasa por varios clips o acompaña a toda la película; con el video si entra en uno. «Sincronizar con el audio de la cámara»
+  y «Separar audio» lo dejan con el video.
+
 ### Cambiado
 
 - **Los avisos de los efectos ya no confunden el visor con «Vista previa».** Decían «la vista previa todavía no lo muestra», y ese botón
@@ -13,6 +21,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 - **«Quitar el fondo verde o azul» saca una tela de verdad sin tocar nada.** «Cuánto se parece» venía en 0,15, que alcanza para el
   verde puro de un dibujo: de una tela común quedaba entre casi la mitad y todo. Ahora viene en 0,26. Lo que ya está puesto en un proyecto
   guardado no cambia.
+- **Un audio que va con el video y cruza un corte se corta ahí** cuando esos dos clips se separan, igual que el sonido propio del video.
+  Vale al cambiar clips de lugar, insertar, bajar a la principal, acortar o alargar, repetir y cambiar la velocidad. El que acompaña a un
+  clip entero cambia de velocidad con él.
+- **La velocidad y la repetición de un sonido separado ya no corren la película**: es un audio suelto, como la música.
 
 ### Arreglado
 
@@ -27,6 +39,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 - **En el teléfono, la pantalla ya no habla de la computadora**, ni de soltar un archivo en la ventana, ni de la tecla Mayús para marcar
   un tramo de audio. Fotos invita a abrir una foto, no a soltarla.
 - **Reproducir un audio invertido explica que se oye al exportar**, en vez de mandar a unas flechas que en solo audio no están.
+- **Reordenar clips ya no atrasa la música de fondo**, y tampoco insertar un clip al principio ni bajar uno a la principal.
+- **Cambiar clips de lugar ya no falla con «se pisen» por culpa de un audio suelto**: si dos sonidos caen en el mismo momento, uno pasa a
+  otra pista con los mismos ajustes (silenciada, «bajar cuando habla») y suenan los dos.
+- **Un sonido puesto en el medio de un clip lo sigue** cuando ese clip cambia de lugar. Antes quedaba sobre el de al lado.
 
 ## [2.1.0] - 2026-12-25
 
