@@ -1996,5 +1996,13 @@
  "Ardilla": "リス",
  "Monstruo": "怪物",
  "Túnel": "トンネル",
- "Teléfono": "電話"
+ "Teléfono": "電話",
+ "Más": "もっと見る",
+ "Menos": "閉じる",
+ "Escuchar unos segundos desde el cursor tal como van a salir al exportar, con los efectos (P)": "カーソル位置から数秒間を、書き出し後と同じようにエフェクト付きで聴く（P）",
+ "Son unos segundos desde donde está el cursor, con los efectos como van a salir. No guarda nada.": "カーソル位置から数秒間を、仕上がりどおりのエフェクト付きで作ります。何も保存しません。",
+ "El tramo se repite solo.": "この区間は自動で繰り返します。",
+ "Escuchar otra vez": "もう一度聴く",
+ "Ese tramo está al revés y mientras editás no suena: tocá «Vista previa» para escucharlo.": "この区間は逆再生のため、編集中は音が出ません。「プレビュー」を押すと聴けます。",
+ "No hay nada para mostrar.": "表示するものがありません。"
 }

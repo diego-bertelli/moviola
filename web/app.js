@@ -597,7 +597,7 @@ function reconstruirLinea() {
   S.totalCuadros = Math.max(1, total);
 }
 
-const AUDIO_AL_REVES = 'Ese tramo está al revés y mientras editás no suena: se oye al exportar.';      // en solo audio no hay «Vista previa»
+const AUDIO_AL_REVES = 'Ese tramo está al revés y mientras editás no suena: tocá «Vista previa» para escucharlo.';
 
 /** Lo que va a durar el video exportado: hasta donde llega la imagen (motor/exportar.py). Una música más larga se corta ahí, y en la
  *  línea de tiempo se sigue viendo entera: su escala es S.duracion. */

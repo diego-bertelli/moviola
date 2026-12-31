@@ -1996,5 +1996,13 @@
  "Ardilla": "Esquilo",
  "Monstruo": "Monstro",
  "Túnel": "Túnel",
- "Teléfono": "Telefone"
+ "Teléfono": "Telefone",
+ "Más": "Mais",
+ "Menos": "Menos",
+ "Escuchar unos segundos desde el cursor tal como van a salir al exportar, con los efectos (P)": "Ouvir alguns segundos a partir do cursor como vão sair na exportação, com os efeitos (P)",
+ "Son unos segundos desde donde está el cursor, con los efectos como van a salir. No guarda nada.": "São alguns segundos a partir do cursor, com os efeitos como vão sair. Nada é salvo.",
+ "El tramo se repite solo.": "O trecho se repete sozinho.",
+ "Escuchar otra vez": "Ouvir de novo",
+ "Ese tramo está al revés y mientras editás no suena: tocá «Vista previa» para escucharlo.": "Esse trecho está invertido e não toca durante a edição: toque em «Pré-visualização» para ouvi-lo.",
+ "No hay nada para mostrar.": "Não há nada para mostrar."
 }

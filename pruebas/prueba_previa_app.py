@@ -7,7 +7,7 @@
 Uso:  python -I pruebas/prueba_previa_app.py
 
 Se aprieta el botón como una persona y se comprueba que el motor arma el tramo, que el cuadro lo muestra y lo repite, que se puede
-cancelar, que la tecla P lo abre y que en un proyecto de solo audio el botón no está.
+cancelar, que la tecla P lo abre y que en un proyecto de solo audio la muestra se escucha.
 """
 
 import json
@@ -154,10 +154,18 @@ def _correr(w):
 
     print("=== 6. otro pedido mientras exporta, y solo audio ===")
     ok(abrir(w, musica), "abre un audio")
-    ok(js(w, "document.getElementById('btn-previa').hidden"), "en un proyecto de solo audio el botón no se ve")
+    ok(js(w, "!document.getElementById('btn-previa').hidden && !document.getElementById('btn-previa').disabled"), "en un proyecto de solo audio el botón está")
+    clip_a = next(c for x in API_EN_USO.proyecto.pistas for c in x["clips"])
+    API_EN_USO.proyecto.agregar_efecto(clip_a["id"], "ecualizador", {"b400": -9})
     w.evaluate_js("document.dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyP', key: 'p', bubbles: true}))")
-    time.sleep(0.8)
-    ok(not js(w, "document.getElementById('dlg-previa').open"), "y la tecla P no hace nada")
+    ok(esperar(w, "document.getElementById('dlg-previa').open", 5), "y la tecla P abre el cuadro")
+    ok(esperar(w, "!document.getElementById('vp-lista').hidden", 90), "arma la muestra del audio", str(API_EN_USO.tr_previa.estado()))
+    ok(esperar(w, "document.getElementById('vp-video').duration > 0 && !document.getElementById('vp-video').error", 20), "y se puede reproducir")
+    ok(esperar(w, "document.getElementById('vp-video').currentTime > 0.3", 10), "suena sola", str(js(w, "document.getElementById('vp-video').currentTime")))
+    ok(js(w, "document.querySelector('#dlg-previa video').getBoundingClientRect().height < 100"), "sin un cuadro negro vacío")
+    ok(js(w, "document.getElementById('sin-audio').hidden"), "no aparece «Este video no tiene pista de audio»")
+    w.evaluate_js("document.getElementById('vp-cerrar').click()")
+    ok(esperar(w, "!document.getElementById('dlg-previa').open", 5), "se cierra")
     ok(not os.path.exists(os.path.join(RAIZ, "ultimo-error.log")), "no se escribio ultimo-error.log")
 
 

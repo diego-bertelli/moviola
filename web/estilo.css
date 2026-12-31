@@ -1111,6 +1111,7 @@ select { color-scheme: dark; }
 #vp-form * { box-sizing: border-box; }
 #vp-barra { display: block; height: 100%; width: 0; border-radius: 5px; background: var(--coral); transition: width .25s linear; }
 #vp-video { width: 100%; max-height: 62vh; max-height: 62dvh; background: #000; border-radius: 6px; }
+.previa--audio #vp-video { height: 56px; }      /* solo audio: quedan los controles, sin un cuadro negro vacío */
 #dlg-previa .exp__pie { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 
 #exp-resultado-lineas { margin: 0; padding-left: 18px; font-size: 12.5px; line-height: 1.6; color: var(--texto-2); }
@@ -1962,6 +1963,17 @@ body.modo-fotos #barra .acel, body.modo-fotos #btn-presets, body.modo-fotos #met
     font-size: 26px; line-height: 1; color: var(--texto-2); pointer-events: none;
     background: linear-gradient(to right, transparent, var(--panel) 70%);
   }
+}
+
+/* ---- en el teléfono, sin franja que se desliza: a la vista lo de todos los días, con su nombre, y «Más» abre el resto ---- */
+.herr--mas { display: none; }
+@media (pointer: coarse) and (max-width: 700px) {
+  #herramientas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; width: 100%; }
+  #herramientas .herr__grupo { display: contents; }
+  #herramientas .herr { min-width: 0; width: auto; white-space: normal; line-height: 1.2; }
+  #herramientas .herr--mas { display: flex; order: 1; }
+  #herramientas .herr:not(#btn-dividir):not(#btn-borrar):not(#btn-deshacer):not(#btn-rehacer):not(.herr--mas) { order: 2; }
+  #herramientas:not(.abierta) .herr:not(#btn-dividir):not(#btn-borrar):not(#btn-deshacer):not(#btn-rehacer):not(.herr--mas) { display: none; }
 }
 
 /* ============ un video encima de otro (2.0): las pistas «Video 2» y «Video 3» ============ */

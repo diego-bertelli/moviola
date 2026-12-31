@@ -1996,5 +1996,13 @@
  "Ardilla": "Ardilla",
  "Monstruo": "Monstruo",
  "Túnel": "Túnel",
- "Teléfono": "Teléfono"
+ "Teléfono": "Teléfono",
+ "Más": "Más",
+ "Menos": "Menos",
+ "Escuchar unos segundos desde el cursor tal como van a salir al exportar, con los efectos (P)": "Escuchar unos segundos desde el cursor tal como van a salir al exportar, con los efectos (P)",
+ "Son unos segundos desde donde está el cursor, con los efectos como van a salir. No guarda nada.": "Son unos segundos desde donde está el cursor, con los efectos como van a salir. No guarda nada.",
+ "El tramo se repite solo.": "El tramo se repite solo.",
+ "Escuchar otra vez": "Escuchar otra vez",
+ "Ese tramo está al revés y mientras editás no suena: tocá «Vista previa» para escucharlo.": "Ese tramo está al revés y mientras editás no suena: tocá «Vista previa» para escucharlo.",
+ "No hay nada para mostrar.": "No hay nada para mostrar."
 }

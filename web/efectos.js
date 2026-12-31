@@ -536,7 +536,7 @@ function pruebaFondo(cid, e) {
 
 /* Muchos efectos no se notan mientras se edita y parece que el botón no anduvo: se dice al agregarlo, una vez por sesión. */
 function avisarSinMuestra(def) {
-  if (!def || fx.avisoMuestra || S.soloAudio) return;
+  if (!def || fx.avisoMuestra) return;
   if (def.categoria === 'video' && (def.vista_previa || !def.en_la_muestra)) return;
   fx.avisoMuestra = true;
   avisar('Ese efecto no se ve ni se oye mientras editás: tocá «Vista previa» para probarlo.', 'info');
@@ -586,8 +586,7 @@ function pintarSeccionEfectos(contenedor, seccion, categoria, entrada) {
   if (categoria === 'audio') {
     const nota = document.createElement('p');
     nota.className = 'fx__nota';
-    nota.textContent = S.soloAudio ? 'Los efectos de audio no se oyen mientras editás: se oyen al exportar.'        // ahí no hay «Vista previa»
-      : 'Los efectos de audio no se oyen mientras editás: tocá «Vista previa» para escuchar cómo quedan.';
+    nota.textContent = 'Los efectos de audio no se oyen mientras editás: tocá «Vista previa» para escuchar cómo quedan.';
     contenedor.appendChild(nota);
   }
 }

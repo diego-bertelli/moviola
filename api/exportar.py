@@ -222,8 +222,8 @@ class ExportarAPI:
         with self._lock_proyecto:
             if self.proyecto is None:
                 return {'error': 'No hay nada abierto para exportar.'}
-            if not any(p['tipo'] == 'video' and p['clips'] for p in self.proyecto.pistas):
-                return {'error': 'Este proyecto no tiene video.'}
+            if not any(p['clips'] for p in self.proyecto.pistas):
+                return {'error': 'No hay nada para mostrar.'}
             from motor import previa
             copia, referencia, desde, hasta = previa.recortar(self.proyecto, t)
         faltan = self._animaciones_que_faltan(copia, 'original', referencia)
@@ -259,9 +259,12 @@ class ExportarAPI:
             except OSError:
                 pass                    # el visor todavía lo está leyendo: se borra la próxima vez, o al cerrar
         empezo = time.time()
-        r = exportar_mod.exportar(copia, carpeta, 'previa', 'original', 'recortar', al_progresar=trabajo.avance, cancelar=evento,
-                                  subtitulos={'quemar': bool(copia.subtitulos['frases'])}, calidad='liviana',
-                                  previa={'referencia': referencia, 'alto': 540})
+        if referencia is None:          # solo audio: sale un WAV, que lo reproduce cualquiera
+            r = exportar_mod.exportar(copia, carpeta, 'previa', 'wav', al_progresar=trabajo.avance, cancelar=evento)
+        else:
+            r = exportar_mod.exportar(copia, carpeta, 'previa', 'original', 'recortar', al_progresar=trabajo.avance, cancelar=evento,
+                                      subtitulos={'quemar': bool(copia.subtitulos['frases'])}, calidad='liviana',
+                                      previa={'referencia': referencia, 'alto': 540})
         if ia:
             self._aprender_previa_ia(time.time() - empezo, ia)
         return {'url': self.servidor.publicar_extra(r['archivo']), 'desde': round(desde, 3), 'hasta': round(hasta, 3)}

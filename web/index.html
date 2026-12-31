@@ -402,6 +402,9 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M6 16c2-6 4-8 6-4s4 2 6-5"/></svg>
           <span class="herr__txt">Medidores</span></button>
       </div>
+      <button id="btn-mas-herr" class="herr herr--mas" type="button" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
+        <span class="herr__txt" id="btn-mas-herr-txt">Más</span></button>
       </div>
     </section>
   <div id="lt-barra" role="toolbar" aria-label="Zoom e imán de la línea de tiempo">
@@ -924,7 +927,7 @@
     <div id="vp-armando">
       <p id="vp-estado" class="exp__estado" role="status">Armando la vista previa…</p>
       <div class="exp__riel" aria-hidden="true"><span id="vp-barra"></span></div>
-      <p class="exp__nota">Son unos segundos desde donde está el cursor, con los efectos, las transiciones y los subtítulos como van a salir. No guarda nada.</p>
+      <p id="vp-nota-armando" class="exp__nota">Son unos segundos desde donde está el cursor, con los efectos, las transiciones y los subtítulos como van a salir. No guarda nada.</p>
       <div class="exp__pie">
         <button id="vp-cancelar" class="boton" type="button">Cancelar</button>
       </div>
@@ -932,7 +935,7 @@
 
     <div id="vp-lista" hidden>
       <video id="vp-video" controls playsinline preload="auto"></video>
-      <p class="exp__nota">El tramo se repite solo. Acá se ve en calidad reducida: el archivo exportado se ve mejor.</p>
+      <p id="vp-nota-lista" class="exp__nota">El tramo se repite solo. Acá se ve en calidad reducida: el archivo exportado se ve mejor.</p>
       <div class="exp__pie">
         <button id="vp-repetir" class="boton" type="button">Ver otra vez</button>
         <button id="vp-cerrar" class="boton boton--primario" type="button">Cerrar</button>

@@ -100,7 +100,7 @@ async function previaSondear(gen) {
 }
 
 async function abrirPrevia() {
-  if (!S.info || !S.proy || S.soloAudio || pv.dlg.open) return;
+  if (!S.info || !S.proy || pv.dlg.open) return;
   if (document.querySelector('dialog[open]')) return;
   if (S.reproduciendo) { try { await pausar(); } catch (e) { /* sigue */ } }
   pv.momento = tiempoDe(S.cuadro);
@@ -197,12 +197,20 @@ window.addEventListener('keydown', (e) => {
   abrirPrevia();
 });
 
-// El botón está cuando hay un proyecto con video
+// El botón está con cualquier proyecto abierto. En uno de solo audio la muestra se escucha: cambian los textos y no hay cuadro
 const _alActualizarProyectoPrevia = typeof alActualizarProyecto === 'function' ? alActualizarProyecto : null;
 window.alActualizarProyecto = function () {
   if (_alActualizarProyectoPrevia) _alActualizarProyectoPrevia();
-  pv.boton.hidden = !S.proy || S.soloAudio;
-  pv.boton.disabled = !S.proy || S.soloAudio;
+  pv.boton.hidden = !S.proy;
+  pv.boton.disabled = !S.proy;
+  pv.boton.title = S.soloAudio ? 'Escuchar unos segundos desde el cursor tal como van a salir al exportar, con los efectos (P)'
+    : 'Ver unos segundos desde el cursor tal como van a salir al exportar, con los efectos, las transiciones y los subtítulos (P)';
+  pv.dlg.classList.toggle('previa--audio', !!S.soloAudio);
+  $('vp-nota-armando').textContent = S.soloAudio ? 'Son unos segundos desde donde está el cursor, con los efectos como van a salir. No guarda nada.'
+    : 'Son unos segundos desde donde está el cursor, con los efectos, las transiciones y los subtítulos como van a salir. No guarda nada.';
+  $('vp-nota-lista').textContent = S.soloAudio ? 'El tramo se repite solo.'
+    : 'El tramo se repite solo. Acá se ve en calidad reducida: el archivo exportado se ve mejor.';
+  pv.repetir.textContent = S.soloAudio ? 'Escuchar otra vez' : 'Ver otra vez';
   // Se abrió otro archivo con el cuadro abierto: lo que muestra ya es de otro proyecto
   if (pv.dlg.open && S.ruta !== pv.rutaAlAbrir) {
     if (!pv.armando.hidden) previaCancelar();          // lo que se estaba armando ya no le sirve a nadie

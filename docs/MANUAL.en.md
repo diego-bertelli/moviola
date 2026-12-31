@@ -240,7 +240,7 @@ Moviola only shows what belongs to the user and isn't hidden or part of the syst
 | **The viewer** | What you see in the current frame, with effects, logo and subtitles |
 | **Below the viewer** | The **frame** number and the **time**, and the buttons to play, step forward and step back |
 | **The right panel** | Three tabs: **Clip** (volume, fades, speed and everything else about the selected clip), **Effects** (its effects and transition) and **Files** (the project's videos and audio, and the buttons to add more). The number on each tab says how many effects or files there are |
-| **The tool strip** | Just above the timeline, in five groups: mark a range, cut, undo and redo, what is said (silences, subtitles, edit by text) and picture (scenes, edit in Photos, scopes). On the right, snap and zoom |
+| **The tool strip** | Just above the timeline, in five groups: mark a range, cut, undo and redo, what is said (silences, subtitles, edit by text) and picture (scenes, edit in Photos, scopes). On the right, snap and zoom. On the phone, Split, Delete, Undo and Redo stay in view, and the **More** button shows the rest. |
 | **The timeline** | The edit. Each track is a row: **V1** is the video, **A1** its sound, and **A2**, **A3**… the music or voices you add |
 
 **The selector at the top** shows what you have open. If you press **Audio** with a video open (or **Video** with an audio file),
@@ -575,8 +575,8 @@ points there are). They show the frame on screen, with the effects applied, and 
 **Preview.** To see the real result without exporting everything, press **preview** (or the **P** key) at the top, next to **Export…**.
 Moviola builds about 5 seconds from where the playhead is with the same exporter it uses at the end, so you see effects, transitions,
 fades and subtitles as they will come out. It is shown at reduced quality and the stretch loops; **Watch again** goes back to the start.
-It saves no file and can be cancelled while it is being built. If you are near the end, it shows the last 5 seconds. It isn't available
-in audio-only projects. If the stretch has artificial intelligence effects (AI slow motion, blurring faces or objects, removing the
+It saves no file and can be cancelled while it is being built. If you are near the end, it shows the last 5 seconds. In an **audio-only** project it
+is there too: it builds about 10 seconds and plays them, so you can hear the effects before exporting. If the stretch has artificial intelligence effects (AI slow motion, blurring faces or objects, removing the
 background, cleaning the voice, separating voice and music), before starting it tells you how long it may take and you can cancel; the
 time is approximate and adjusts to how long your computer takes. **“Upscale (AI)” is not included in the sample** (at that size it is
 barely noticeable and would take very long): the dialog tells you so, the effect stays in your project and is applied on export. The

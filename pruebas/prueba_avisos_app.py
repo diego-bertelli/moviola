@@ -153,14 +153,14 @@ def en_la_computadora(w, api):
     ok([t for t, d in catalogo.items() if not d["en_la_muestra"]] == ["mejorar_resolucion"], "es el único que la muestra deja afuera")
     ok(not [t for t, d in catalogo.items() if "la vista previa" in d["aviso"].lower().replace("«vista previa»", "")], "ningún aviso confunde el visor con el botón")
 
-    print("=== 4. solo audio: ahí no hay «Vista previa» ===")
-    ok(abrir(w, musica) and js(w, "S.soloAudio && document.getElementById('btn-previa').offsetParent === null"), "abre un audio, y el botón no está")
+    print("=== 4. solo audio: «Vista previa» también está ===")
+    ok(abrir(w, musica) and js(w, "S.soloAudio && document.getElementById('btn-previa').offsetParent !== null"), "abre un audio, y el botón está")
     ok(elegir(w, "A1"), "se elige el clip")
     notas = js(w, NOTAS)
-    ok("Los efectos de audio no se oyen mientras editás: se oyen al exportar." in notas and not [n for n in notas if "Vista previa" in n], "la nota dice que se oyen al exportar, y no nombra un botón que no está", notas)
+    ok("Los efectos de audio no se oyen mientras editás: tocá «Vista previa» para escuchar cómo quedan." in notas, "la nota manda a «Vista previa», que acá también está", notas)
     ok(pedir(w, "editar_aplicar_a_tramo", 0, 10, "invertir", None) == "", "se invierte entero")
     w.evaluate_js("alternarReproduccion()")
-    ok(esperar(w, "(" + AVISOS + ").includes('Ese tramo está al revés y mientras editás no suena: se oye al exportar.')", 10), "al reproducirlo lo explica", js(w, AVISOS)[:200])
+    ok(esperar(w, "(" + AVISOS + ").includes('Ese tramo está al revés y mientras editás no suena: tocá «Vista previa» para escucharlo.')", 10), "al reproducirlo lo explica", js(w, AVISOS)[:200])
 
     print("=== 5. los números de Fotos ===")
     d = fotos(w)

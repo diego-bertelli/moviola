@@ -1996,5 +1996,13 @@
  "Ardilla": "Бурундук",
  "Monstruo": "Монстр",
  "Túnel": "Туннель",
- "Teléfono": "Телефон"
+ "Teléfono": "Телефон",
+ "Más": "Ещё",
+ "Menos": "Меньше",
+ "Escuchar unos segundos desde el cursor tal como van a salir al exportar, con los efectos (P)": "Прослушать несколько секунд от курсора так, как они выйдут при экспорте, с эффектами (P)",
+ "Son unos segundos desde donde está el cursor, con los efectos como van a salir. No guarda nada.": "Несколько секунд от курсора, с эффектами как в итоге. Ничего не сохраняется.",
+ "El tramo se repite solo.": "Отрезок повторяется сам.",
+ "Escuchar otra vez": "Прослушать ещё раз",
+ "Ese tramo está al revés y mientras editás no suena: tocá «Vista previa» para escucharlo.": "Этот отрезок перевёрнут и при монтаже не звучит: нажмите «Предпросмотр», чтобы услышать его.",
+ "No hay nada para mostrar.": "Нечего показывать."
 }

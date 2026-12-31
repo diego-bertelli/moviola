@@ -822,7 +822,7 @@ function renderizarAudios() {
   renderizarOndaGrande();
   // A1: el carril de siempre
   const a1 = pistaDe('A1');
-  el.sinAudio.hidden = !!(a1 && a1.clips.length && S.picos.length);
+  el.sinAudio.hidden = S.soloAudio || !!(a1 && a1.clips.length && S.picos.length);
   el.onda.hidden = !(a1 && a1.clips.length && S.picos.length);
   if (a1 && a1.clips.length && S.picos.length) dibujarPistaAudio(el.onda, a1);
 

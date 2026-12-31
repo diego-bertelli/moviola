@@ -23,6 +23,7 @@ from motor.exportar import _fusionar
 from motor.proyecto import hay_huecos
 
 SEGUNDOS = 5.0
+SEGUNDOS_AUDIO = 10.0     # sin imagen, armarla cuesta poco, y con cinco segundos casi no da para juzgar un sonido
 
 
 def _zonas(p):
@@ -114,14 +115,21 @@ def _sin_agrandar(copia):
     return habia
 
 
-def recortar(p, t, segundos=SEGUNDOS):
+def recortar(p, t, segundos=None):
     """(copia, referencia, desde, hasta): la copia recortada, el clip que da tamaño y cuadros por segundo, y dónde empieza y
-    termina lo pedido DENTRO de lo que se va a renderizar (segundos). ValueError si no hay video."""
+    termina lo pedido DENTRO de lo que se va a renderizar (segundos). En un proyecto de solo audio no hay clip de referencia
+    (None) y la muestra es de SEGUNDOS_AUDIO. ValueError si no hay nada."""
     pistas_v = [x for x in p.pistas if x["tipo"] == "video" and x["clips"]]
+    con_clips = [x for x in p.pistas if x["clips"]]
+    if not con_clips:
+        raise ValueError("No hay nada para mostrar.")
+    segundos = segundos or (SEGUNDOS if pistas_v else SEGUNDOS_AUDIO)
+    # las dos cosas las arma el exportador por el reloj común
+    con_capas = bool(pistas_v) and (any(x["id"] != "V1" for x in pistas_v) or hay_huecos(p.pistas))
     if not pistas_v:
-        raise ValueError("Este proyecto no tiene video.")
-    con_capas = any(x["id"] != "V1" for x in pistas_v) or hay_huecos(p.pistas)      # las dos cosas las arma el exportador por el reloj común
-    if con_capas:
+        total = max(p.fin(c) for x in con_clips for c in x["clips"])
+        referencia = None
+    elif con_capas:
         # la película dura hasta donde llegue la imagen, y manda la pista principal (o, si quedó vacía, la de más abajo con algo)
         total = max(p.fin(c) for x in pistas_v for c in x["clips"])
         referencia = dict(_fusionar(exportar._pista_de_referencia(p)["clips"])[0])

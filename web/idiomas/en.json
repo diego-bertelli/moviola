@@ -1996,5 +1996,13 @@
  "Ardilla": "Chipmunk",
  "Monstruo": "Monster",
  "Túnel": "Tunnel",
- "Teléfono": "Telephone"
+ "Teléfono": "Telephone",
+ "Más": "More",
+ "Menos": "Less",
+ "Escuchar unos segundos desde el cursor tal como van a salir al exportar, con los efectos (P)": "Listen to a few seconds from the cursor exactly as they will be exported, with the effects (P)",
+ "Son unos segundos desde donde está el cursor, con los efectos como van a salir. No guarda nada.": "A few seconds from where the cursor is, with the effects as they will come out. Nothing is saved.",
+ "El tramo se repite solo.": "The section repeats by itself.",
+ "Escuchar otra vez": "Listen again",
+ "Ese tramo está al revés y mientras editás no suena: tocá «Vista previa» para escucharlo.": "That section is reversed and doesn’t play while you edit: tap “Preview” to hear it.",
+ "No hay nada para mostrar.": "There is nothing to show."
 }

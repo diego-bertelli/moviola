@@ -64,7 +64,23 @@ function pedirAjusteFranja() {
   if (!franja.pedido) franja.pedido = requestAnimationFrame(ajustarFranja);
 }
 
+// En el teléfono (estilo.css) la franja es una grilla: cuatro herramientas y «Más». Quien abre el resto lo encuentra abierto la próxima vez.
+function abrirHerramientas(abierta) {
+  const boton = $('btn-mas-herr');
+  franja.botones.classList.toggle('abierta', abierta);
+  boton.setAttribute('aria-expanded', String(abierta));
+  $('btn-mas-herr-txt').textContent = abierta ? 'Menos' : 'Más';
+}
+
 if (franja.mesa && franja.caja) {
+  let abierta = false;
+  try { abierta = localStorage.getItem('herramientas-abiertas') === '1'; } catch (e) { /* sin almacenamiento: empieza cerrada */ }
+  abrirHerramientas(abierta);
+  $('btn-mas-herr').addEventListener('click', () => {
+    const ahora = !franja.botones.classList.contains('abierta');
+    abrirHerramientas(ahora);
+    try { localStorage.setItem('herramientas-abiertas', ahora ? '1' : '0'); } catch (e) { /* ídem */ }
+  });
   // la mesa cambia de tamaño con la ventana, y de alto cuando la franja aparece (al abrir un proyecto)
   if (typeof ResizeObserver === 'function') new ResizeObserver(pedirAjusteFranja).observe(franja.mesa);
   window.addEventListener('resize', pedirAjusteFranja);

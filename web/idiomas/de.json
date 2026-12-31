@@ -1996,5 +1996,13 @@
  "Ardilla": "Streifenhörnchen",
  "Monstruo": "Monster",
  "Túnel": "Tunnel",
- "Teléfono": "Telefon"
+ "Teléfono": "Telefon",
+ "Más": "Mehr",
+ "Menos": "Weniger",
+ "Escuchar unos segundos desde el cursor tal como van a salir al exportar, con los efectos (P)": "Ein paar Sekunden ab dem Cursor anhören, so wie sie beim Export herauskommen, mit den Effekten (P)",
+ "Son unos segundos desde donde está el cursor, con los efectos como van a salir. No guarda nada.": "Ein paar Sekunden ab dem Cursor, mit den Effekten, wie sie herauskommen. Es wird nichts gespeichert.",
+ "El tramo se repite solo.": "Der Abschnitt wiederholt sich von selbst.",
+ "Escuchar otra vez": "Noch einmal anhören",
+ "Ese tramo está al revés y mientras editás no suena: tocá «Vista previa» para escucharlo.": "Dieser Abschnitt läuft rückwärts und ist beim Bearbeiten nicht zu hören: Tippe auf „Vorschau“, um ihn zu hören.",
+ "No hay nada para mostrar.": "Es gibt nichts anzuzeigen."
 }

@@ -16,6 +16,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ### Cambiado
 
+- En el teléfono, las herramientas de edición ya no van en una franja que se desliza de costado: quedan a la vista Dividir, Borrar, Deshacer y Rehacer, y el botón «Más» muestra todas las demás con su nombre. Si las dejás abiertas, la próxima vez siguen abiertas.
 - **Los avisos de los efectos ya no confunden el visor con «Vista previa».** Decían «la vista previa todavía no lo muestra», y ese botón
   sí lo muestra. Ahora dicen que mientras se edita no se ve o no se oye, y mandan a «Vista previa». Donde ese botón no está (los
   proyectos de solo audio) o no incluye el efecto («Mejorar la resolución»), no lo nombran.
@@ -32,6 +33,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ### Arreglado
 
+- En el modo Audio no había forma de escuchar los efectos antes de exportar. Ahora está «Vista previa» (y la tecla **P**): arma diez segundos desde el cursor, con los efectos como van a salir.
+- En un proyecto de solo audio ya no aparece el cartel «Este video no tiene pista de audio».
 - **Doble clic en una carpeta del selector ya no abre un archivo.** El primer clic entraba en la carpeta y el segundo elegía el archivo
   que había quedado debajo del mouse, y lo abría.
 - **Fotos guarda en la carpeta «Imágenes» de verdad.** Usaba `Pictures`, dentro de la carpeta personal: con «Imágenes» en OneDrive, o en

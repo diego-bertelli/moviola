@@ -1996,5 +1996,13 @@
  "Ardilla": "efectos de audio nuevos (ecualizador y voces)",
  "Monstruo": "efectos de audio nuevos (ecualizador y voces)",
  "Túnel": "efectos de audio nuevos (ecualizador y voces)",
- "Teléfono": "efectos de audio nuevos (ecualizador y voces)"
+ "Teléfono": "efectos de audio nuevos (ecualizador y voces)",
+ "Más": "Botón del teléfono que muestra las demás herramientas",
+ "Menos": "Botón del teléfono que esconde las herramientas de más",
+ "Escuchar unos segundos desde el cursor tal como van a salir al exportar, con los efectos (P)": "Vista previa de un proyecto de solo audio",
+ "Son unos segundos desde donde está el cursor, con los efectos como van a salir. No guarda nada.": "Vista previa de un proyecto de solo audio",
+ "El tramo se repite solo.": "Vista previa de un proyecto de solo audio",
+ "Escuchar otra vez": "Vista previa de un proyecto de solo audio",
+ "Ese tramo está al revés y mientras editás no suena: tocá «Vista previa» para escucharlo.": "Vista previa de un proyecto de solo audio",
+ "No hay nada para mostrar.": "Vista previa de un proyecto de solo audio"
 }

@@ -1996,5 +1996,13 @@
  "Ardilla": "花栗鼠",
  "Monstruo": "怪兽",
  "Túnel": "隧道",
- "Teléfono": "电话"
+ "Teléfono": "电话",
+ "Más": "更多",
+ "Menos": "收起",
+ "Escuchar unos segundos desde el cursor tal como van a salir al exportar, con los efectos (P)": "从光标处试听几秒，与导出结果一致，包含效果（P）",
+ "Son unos segundos desde donde está el cursor, con los efectos como van a salir. No guarda nada.": "从光标处开始的几秒，效果与导出一致。不会保存任何内容。",
+ "El tramo se repite solo.": "片段会自动重复播放。",
+ "Escuchar otra vez": "再听一次",
+ "Ese tramo está al revés y mientras editás no suena: tocá «Vista previa» para escucharlo.": "该片段已倒放，编辑时不会发声：点击“预览”即可试听。",
+ "No hay nada para mostrar.": "没有可显示的内容。"
 }

@@ -532,7 +532,7 @@ y su traducción. Hoy hay tres de ejemplo: **Brillo, contraste y saturación** (
   fundidos. Se pueden subir y bajar.
 - **Un valor fuera de rango se rechaza**, no se recorta en silencio: si no, lo que se ve y lo que se exporta podrían no coincidir.
 - **Al cortar un clip, cada mitad lleva su propia copia** de los efectos. El exportador solo une dos clips contiguos si sus efectos son iguales.
-- **Vista previa**: los de video se ven en el visor con un filtro del navegador (aproximado); los de audio se oyen al exportar. Lo exportado es lo exacto,
+- **Vista previa**: los de video se ven en el visor con un filtro del navegador (aproximado); los de audio se oyen en «Vista previa» y al exportar. Lo exportado es lo exacto,
   y se verificó midiendo la imagen y el audio del archivo que sale.
 - No entran acá los efectos que cambian el tiempo (velocidad): rompen la cuenta de cuadros exacta y necesitan su propio diseño.
 

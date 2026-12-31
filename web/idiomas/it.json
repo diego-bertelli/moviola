@@ -1996,5 +1996,13 @@
  "Ardilla": "Scoiattolo",
  "Monstruo": "Mostro",
  "Túnel": "Tunnel",
- "Teléfono": "Telefono"
+ "Teléfono": "Telefono",
+ "Más": "Altro",
+ "Menos": "Meno",
+ "Escuchar unos segundos desde el cursor tal como van a salir al exportar, con los efectos (P)": "Ascoltare alcuni secondi dal cursore così come usciranno nell’esportazione, con gli effetti (P)",
+ "Son unos segundos desde donde está el cursor, con los efectos como van a salir. No guarda nada.": "Alcuni secondi da dove si trova il cursore, con gli effetti come usciranno. Non salva nulla.",
+ "El tramo se repite solo.": "Il tratto si ripete da solo.",
+ "Escuchar otra vez": "Riascolta",
+ "Ese tramo está al revés y mientras editás no suena: tocá «Vista previa» para escucharlo.": "Questo tratto è al contrario e durante il montaggio non si sente: tocca «Anteprima» per ascoltarlo.",
+ "No hay nada para mostrar.": "Non c’è niente da mostrare."
 }

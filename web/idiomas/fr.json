@@ -1996,5 +1996,13 @@
  "Ardilla": "Écureuil",
  "Monstruo": "Monstre",
  "Túnel": "Tunnel",
- "Teléfono": "Téléphone"
+ "Teléfono": "Téléphone",
+ "Más": "Plus",
+ "Menos": "Moins",
+ "Escuchar unos segundos desde el cursor tal como van a salir al exportar, con los efectos (P)": "Écouter quelques secondes à partir du curseur telles qu’elles sortiront à l’export, avec les effets (P)",
+ "Son unos segundos desde donde está el cursor, con los efectos como van a salir. No guarda nada.": "Quelques secondes à partir du curseur, avec les effets tels qu’ils sortiront. Rien n’est enregistré.",
+ "El tramo se repite solo.": "Le passage se répète tout seul.",
+ "Escuchar otra vez": "Réécouter",
+ "Ese tramo está al revés y mientras editás no suena: tocá «Vista previa» para escucharlo.": "Ce passage est à l’envers et ne s’entend pas pendant le montage : touchez « Aperçu » pour l’écouter.",
+ "No hay nada para mostrar.": "Il n’y a rien à montrer."
 }
