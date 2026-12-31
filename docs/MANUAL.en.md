@@ -712,6 +712,8 @@ Select an audio clip (or the video, for its sound) and in the **Effects** tab lo
 | Remove background noise | Lowers steady noise (hiss, fan, hum). If overdone, the voice sounds metallic |
 | Remove lows / Remove highs | Cuts microphone thumps or hissing |
 | Bass and treble | Like the tone control of a stereo |
+| Equalizer | Seven areas of the sound, from 60 Hz to 12 kHz, each raised or lowered by up to 12 dB |
+| Voice effects | Robot, alien, child, chipmunk, monster, tunnel or telephone, in one click. You hear them in “Preview” and on export |
 | Remove clicks | Repairs short crackles |
 | Reverb | As if it were sounding inside a place. **Length** sets the size: 0.5 s a small room, 1.8 s a hall, 4 s or more a church. **Amount**, how much is heard (on a voice, 15 to 30 is enough). Low **Brightness** is a place with curtains; high, one with tiles. The tail ends with the clip: if it gets cut off, lengthen the clip |
 | Vinyl record | To sound like an old record: **Crackle** (pops and a knock on each turn), **Hiss** and **Age** (less bass and treble, almost mono and wavering pitch). With all three at 0, nothing changes |

@@ -6,6 +6,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ### Agregado
 
+- **Ecualizador de audio** de siete bandas, de 60 Hz a 12 kHz (±12 dB).
+- **Efectos de voz:** robot, extraterrestre, niño, ardilla, monstruo, túnel y teléfono.
 - **Elegir qué hace un audio cuando movés los clips.** En la pestaña **Clip**, con una música, una voz o un sonido separado elegido:
   **Va con el video** (acompaña a la imagen que tiene debajo, para no perder la sincronía, y sigue sonando si esa parte queda en negro) o
   **Fijo en la película** (no lo mueve ningún cambio de los clips; se ve con una chinche). Un audio nuevo arranca con la que corresponde:

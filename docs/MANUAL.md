@@ -696,6 +696,8 @@ Elegí un clip de audio (o el video, para su sonido) y en la pestaña **Efectos*
 | Quitar ruido de fondo | Baja el ruido parejo (soplido, ventilador, zumbido). Si se exagera, la voz suena metálica |
 | Quitar graves / Quitar agudos | Corta los golpes de micrófono o el siseo |
 | Graves y agudos | Como el control de tono de un equipo de música |
+| Ecualizador | Siete zonas del sonido por separado, de 60 Hz a 12 kHz, para subir o bajar cada una hasta 12 dB |
+| Efectos de voz | Robot, extraterrestre, niño, ardilla, monstruo, túnel o teléfono, con un solo toque. Se oyen en «Vista previa» y al exportar |
 | Quitar clics | Repara chasquidos cortos |
 | Reverberación | Como si sonara adentro de un lugar. **Cuánto dura** decide el tamaño: 0,5 s una pieza, 1,8 s un salón, 4 s o más una iglesia. **Cantidad**, cuánto se oye (en una voz, con 15 a 30 alcanza). **Brillo** bajo es un lugar con cortinas; alto, uno de azulejos. La cola termina con el clip: si se corta, alargá el clip |
 | Disco de vinilo | Para que suene a disco viejo: **Fritura** (chasquidos y un golpe en cada vuelta), **Soplido** y **Antigüedad** (menos graves y agudos, casi mono y el tono que flota). En 0 los tres, no cambia nada |

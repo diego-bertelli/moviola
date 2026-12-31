@@ -381,6 +381,17 @@ EFECTOS = {
             {"id": "agudos", "nombre": "Agudos", "tipo": "num", "min": -15.0, "max": 15.0, "paso": 0.5, "defecto": 0.0, "unidad": "dB"},
         ],
     },
+    "ecualizador": {
+        "nombre": "Ecualizador",
+        "categoria": "audio",
+        "descripcion": "Sube o baja siete zonas del sonido por separado, de las más graves a las más agudas.",
+        "neutro": {b: 0.0 for b in ("b60", "b150", "b400", "b1000", "b2400", "b6000", "b12000")},
+        "params": [
+            {"id": "b%d" % hz, "nombre": nombre, "tipo": "num", "min": -12.0, "max": 12.0, "paso": 0.5, "defecto": 0.0, "unidad": "dB"}
+            for hz, nombre in ((60, "60 Hz (retumbe)"), (150, "150 Hz (graves)"), (400, "400 Hz (cuerpo)"), (1000, "1 kHz (medios)"),
+                               (2400, "2,4 kHz (claridad)"), (6000, "6 kHz (brillo)"), (12000, "12 kHz (aire)"))
+        ],
+    },
     "quitar_ruido": {
         "nombre": "Quitar ruido de fondo",
         "categoria": "audio",
@@ -501,6 +512,18 @@ EFECTOS = {
         "neutro": {"semitonos": 0.0},
         "params": [
             {"id": "semitonos", "nombre": "Semitonos", "tipo": "num", "min": -12.0, "max": 12.0, "paso": 0.5, "defecto": 0.0, "unidad": "st"},
+        ],
+    },
+    "voz": {
+        "nombre": "Efectos de voz",
+        "categoria": "audio",
+        "descripcion": "Cambia cómo suena una voz. Para eco o para sonar adentro de un salón están «Eco» y «Reverberación».",
+        "params": [
+            {"id": "cual", "nombre": "Voz", "tipo": "opcion", "defecto": "robot",
+             "opciones": [{"valor": "robot", "nombre": "Robot"}, {"valor": "alien", "nombre": "Extraterrestre"},
+                          {"valor": "nino", "nombre": "Niño"}, {"valor": "ardilla", "nombre": "Ardilla"},
+                          {"valor": "monstruo", "nombre": "Monstruo"}, {"valor": "tunel", "nombre": "Túnel"},
+                          {"valor": "telefono", "nombre": "Teléfono"}]},
         ],
     },
     "invertir_audio": {
@@ -1125,6 +1148,18 @@ def _reverb(params, e):
     return ";".join(lineas)
 
 
+# «Efectos de voz»: cada uno es una cadena fija de filtros de FFmpeg (rubberband cambia el tono sin cambiar la duración)
+VOCES = {
+    "robot": "afftfilt=real='hypot(re,im)':imag='0':win_size=512:overlap=0.75,volume=3.5",
+    "alien": "rubberband=pitch=1.18,vibrato=f=9:d=0.7,aecho=0.8:0.7:12:0.5",
+    "nino": "rubberband=pitch=1.35:formant=shifted",
+    "ardilla": "rubberband=pitch=1.75",
+    "monstruo": "rubberband=pitch=0.68,bass=g=5",
+    "tunel": "aecho=0.8:0.85:45|90|150:0.6|0.45|0.3,lowpass=f=3800",
+    "telefono": "highpass=f=400,highpass=f=400,lowpass=f=3000,lowpass=f=3000,acompressor=threshold=0.1:ratio=4:makeup=2",
+}
+
+
 def filtro_audio(tipo, params, etiqueta="fx"):
     """Filtro de ffmpeg (texto) o None si el efecto no cambia nada o no es de audio. Va en una cadena, entre comas. `etiqueta`:
     con qué empiezan los nombres de las conexiones de un efecto que tiene ramas adentro (el exportador da una distinta a cada uno)."""
@@ -1141,6 +1176,11 @@ def filtro_audio(tipo, params, etiqueta="fx"):
         if abs(params["agudos"]) > 1e-9:
             partes.append("treble=g=%.2f" % params["agudos"])
         return ",".join(partes) or None
+    if tipo == "ecualizador":
+        return ",".join("equalizer=f=%s:t=o:w=1.3:g=%.2f" % (k[1:], params[k])
+                        for k in ("b60", "b150", "b400", "b1000", "b2400", "b6000", "b12000") if abs(params[k]) > 1e-9) or None
+    if tipo == "voz":
+        return VOCES[params["cual"]]
     if tipo == "quitar_ruido":
         return "afftdn=nr=%d:nf=%d" % (int(params["reduccion"]), int(params["piso"]))
     if tipo == "quitar_clics":

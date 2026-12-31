@@ -181,6 +181,24 @@ def main():
     ok(abs(f - 880) < 40, "Cambiar el tono +12 semitonos: 440 Hz pasa a ~880 Hz", f"{f:.0f} Hz")
     ok(abs(r["duracion"] - 5.0) < 0.03, "sin cambiar la duracion", r["duracion"])
 
+    # -------------------- ecualizador: cada banda toca su zona y no las otras
+    medio = audio("t1k.wav", "0.2*sin(2*PI*1000*t)", 5)
+    b1k = ex.rms(ex.muestras(ex.exportar_a(proyecto_de_audio(medio), "a_base1k", formato="wav")["archivo"]), 1, 4)
+    for params, minimo, maximo, que in (({"b1000": 12.0}, 2.5, 5.0, "subir 1 kHz"), ({"b1000": -12.0}, 0.15, 0.4, "bajar 1 kHz"), ({"b60": 12.0}, 0.9, 1.1, "subir 60 Hz")):
+        p, _ = con_efecto(medio, "ecualizador", params)
+        m, r = exportado(p, "a_eq_" + que.replace(" ", "_"))
+        ok(minimo < ex.rms(m, 1, 4) / b1k < maximo and abs(r["duracion"] - 5.0) < 0.03, "Ecualizador, %s: un tono de 1000 Hz" % que, f"{ex.rms(m, 1, 4) / b1k:.2f} veces")
+    ok(efectos.filtro_audio("ecualizador", efectos.defectos("ecualizador")) is None, "ecualizador con todo en 0 no cambia nada")
+
+    # -------------------- efectos de voz: todos suenan, no alargan el clip y no saturan
+    voz = audio("voz.wav", "0.15*(sin(2*PI*150*t)+sin(2*PI*450*t)+sin(2*PI*900*t)+sin(2*PI*1800*t))", 5)
+    seca = ex.rms(ex.muestras(ex.exportar_a(proyecto_de_audio(voz), "a_base_voz", formato="wav")["archivo"]), 1, 4)
+    for cual in efectos.VOCES:
+        p, _ = con_efecto(voz, "voz", {"cual": cual})
+        m, r = exportado(p, "a_voz_" + cual)
+        ok(0.2 < ex.rms(m, 1, 4) / seca < 2.5 and abs(r["duracion"] - 5.0) < 0.05 and pico(m, 0.5, 4.5) < 0.999,
+           "Efecto de voz «%s»: suena, dura lo mismo y no satura" % cual, f"{ex.rms(m, 1, 4) / seca:.2f} veces, pico {pico(m, 0.5, 4.5):.2f}")
+
     barrido = audio("barrido.wav", "0.5*sin(2*PI*(400*t+50*t*t))", 5)         # sube de 400 a 900 Hz
     mb = ex.muestras(ex.exportar_a(proyecto_de_audio(barrido), "a_base_barrido", formato="wav")["archivo"])
     p, _ = con_efecto(barrido, "invertir_audio")
