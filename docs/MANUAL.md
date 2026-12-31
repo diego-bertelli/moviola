@@ -798,8 +798,7 @@ Mientras probás: **Deshacer** (`Ctrl + Z`), **Ver original** (mantenelo apretad
 
 **Exportar…** guarda en **JPG** (liviano) o **PNG** (sin pérdida; es el que conserva la transparencia). Podés achicar el tamaño y
 agrandar con IA, viendo antes una muestra. Los datos de la cámara (modelo, fecha y **ubicación**) no se guardan salvo que marques
-**Conservar los datos de la cámara**. Si no elegís otra carpeta, la foto queda en **Aerografo**, adentro de tus Imágenes (en el
-teléfono, en **Moviola**).
+**Conservar los datos de la cámara**. Si no elegís otra carpeta, la foto queda en **Moviola**, adentro de tus Imágenes.
 
 **Del video a la foto y vuelta.** Con un video abierto, **Editar en Fotos** lleva al modo Fotos el cuadro que se ve (sirve para una
 miniatura). Y en Fotos, **Usar en el video** pone la foto retocada como un clip al final del montaje.

@@ -217,7 +217,7 @@ with tempfile.TemporaryDirectory() as tmp:
         if not d["lote"]["activo"]:
             break
         time.sleep(0.1)
-    chequear(d["lote"]["hechas"] == 1 and not d["lote"]["fallas"] and os.path.isfile(os.path.join(ent, "Aerografo", "a-v1.jpg")), "lote: procesó y guardó")
+    chequear(d["lote"]["hechas"] == 1 and not d["lote"]["fallas"] and os.path.isfile(os.path.join(ent, "Moviola", "a-v1.jpg")), "lote: procesó y guardó")
     import time as _t
     sal_e = os.path.join(tmp, "sal_e")
     s, d = api("exportar_iniciar", {"carpeta": sal_e, "formato": "png"})

@@ -31,12 +31,12 @@ TOPE_CAPA = 40 * 1024 * 1024
 
 
 def carpeta_salida():
-    """Dónde se guarda una foto si no se elige otro lugar: la carpeta «Aerografo» de las Imágenes del usuario, las que muestra el selector
+    """Dónde se guarda una foto si no se elige otro lugar: la carpeta «Moviola» de las Imágenes del usuario, las que muestra el selector
     de archivos. En el teléfono la da android/python/arranque.py."""
     if os.environ.get("AEROGRAFO_SALIDA"):
         return os.environ["AEROGRAFO_SALIDA"]
     from motor import carpetas
-    return os.path.join(carpetas.del_usuario("Imágenes") or os.path.join(os.path.expanduser("~"), "Pictures"), "Aerografo")
+    return os.path.join(carpetas.del_usuario("Imágenes") or os.path.join(os.path.expanduser("~"), "Pictures"), "Moviola")
 
 
 def sobre_tablero(img):

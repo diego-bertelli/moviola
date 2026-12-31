@@ -18,6 +18,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ### Cambiado
 
+- **Fotos guarda en la carpeta «Moviola»** de tus Imágenes (antes, «Aerografo»), igual que en el teléfono. Lo mismo la subcarpeta que se crea al procesar un lote. Las fotos que ya guardaste quedan donde estaban.
 - En el teléfono, las herramientas de edición ya no van en una franja que se desliza de costado: quedan a la vista Dividir, Borrar, Deshacer y Rehacer, y el botón «Más» muestra todas las demás con su nombre. Si las dejás abiertas, la próxima vez siguen abiertas.
 - **Los avisos de los efectos ya no confunden el visor con «Vista previa».** Decían «la vista previa todavía no lo muestra», y ese botón
   sí lo muestra. Ahora dicen que mientras se edita no se ve o no se oye, y mandan a «Vista previa». Donde la muestra no incluye el

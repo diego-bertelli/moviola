@@ -63,7 +63,7 @@ def main():
         try:
             carpetas._carpeta_conocida = lambda guid: nube
             ok(carpetas.del_usuario("Imágenes") == nube, "si «Imágenes» está en OneDrive, es esa")
-            ok(salida_de_fotos() == os.path.join(nube, "Aerografo"), "y Fotos guarda ahí", salida_de_fotos())
+            ok(salida_de_fotos() == os.path.join(nube, "Moviola"), "y Fotos guarda ahí", salida_de_fotos())
             carpetas._carpeta_conocida = lambda guid: "\\\\servidor\\imagenes"
             ok(carpetas.del_usuario("Imágenes") is None, "una de la red no se usa (ni se la toca)")
         finally:
@@ -92,9 +92,9 @@ def main():
         # Fotos guardaba en ~/Pictures, escrito a mano: en un Linux en castellano la foto no aparecía en «Imágenes»
         ok(carpetas.del_usuario("Videos") == os.path.join(casa, "Vídeos"), "del_usuario: la carpeta con su nombre de verdad")
         ok(carpetas.del_usuario("Documentos") is None and carpetas.del_usuario("Imágenes") is None, "la que es la personal misma, o no existe, no")
-        ok(salida_de_fotos() == os.path.join(casa, "Pictures", "Aerografo"), "sin «Imágenes», Fotos guarda en Pictures, como antes", salida_de_fotos())
+        ok(salida_de_fotos() == os.path.join(casa, "Pictures", "Moviola"), "sin «Imágenes», Fotos guarda en Pictures, como antes", salida_de_fotos())
         os.makedirs(os.path.join(casa, "Imágenes"))
-        ok(salida_de_fotos() == os.path.join(dict(carpetas._linux())["Imágenes"], "Aerografo"), "Fotos guarda en la «Imágenes» que muestra el selector", salida_de_fotos())
+        ok(salida_de_fotos() == os.path.join(dict(carpetas._linux())["Imágenes"], "Moviola"), "Fotos guarda en la «Imágenes» que muestra el selector", salida_de_fotos())
         os.environ["AEROGRAFO_SALIDA"] = os.path.join(TMP, "telefono")
         import servidor
         ok(servidor.Estado().salida == os.path.join(TMP, "telefono"), "y en el teléfono, donde dice su arranque")

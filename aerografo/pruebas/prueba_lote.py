@@ -47,10 +47,10 @@ with tempfile.TemporaryDirectory() as tmp:
     L.iniciar(ent, "Mi look", None, "png", 90, 200, False)
     L.esperar(60)
     e = L.estado()
-    sal = os.path.join(ent, "Aerografo")
+    sal = os.path.join(ent, "Moviola")
     out = sorted(os.listdir(sal)) if os.path.isdir(sal) else []
     chequear(not e["activo"] and e["hechas"] == 4 and len(e["fallas"]) == 1 and e["fallas"][0][0] == "rota.jpg", "lote: 3 bien y la rota se informa")
-    chequear(out == ["f0-v1.png", "f1-v1.png", "f2-v1.png"], "salida en subcarpeta Aerografo: %s" % out)
+    chequear(out == ["f0-v1.png", "f1-v1.png", "f2-v1.png"], "salida en subcarpeta Moviola: %s" % out)
     with Image.open(os.path.join(sal, "f0-v1.png")) as im:
         im.load(); a = np.asarray(im.convert("RGB")).astype(int)
     chequear(im.size == (200, 150) and a[0, 0, 0] > 100, "se aplicó el preset (más claro) y el tamaño")
@@ -74,7 +74,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for malo in ({"factor": 3}, {"factor": True}, {"factor": 2, "modelo": "otro"}, {"factor": 2, "x": 1}, "x4"):
         chequear(isinstance(lanza(Lote().iniciar, ent2, None, None, "png", 90, None, False, malo), ErrorLote), "ampliar inválido rechazado: %r" % (malo,))
     L3 = Lote(); L3.iniciar(ent2, None, None, "png", 90, None, False, {"factor": 4, "modelo": "foto"}); L3.esperar(120)
-    sal2 = os.path.join(ent2, "Aerografo")
+    sal2 = os.path.join(ent2, "Moviola")
     with Image.open(os.path.join(sal2, "c0-v1.png")) as im:
         tam = im.size
     chequear(not L3.estado()["fallas"] and tam == (160, 120), "lote con ×4: las fotos salen de 160×120 (%s)" % (tam,))
@@ -123,7 +123,7 @@ with tempfile.TemporaryDirectory() as tmp:
     Image.new("RGB", (400, 300), (90, 90, 90)).save(os.path.join(ent3, "h.jpg"), "JPEG")
     Image.new("RGB", (300, 400), (90, 90, 90)).save(os.path.join(ent3, "v.jpg"), "JPEG")
     L6 = Lote(); L6.iniciar(ent3, "Con recorte", None, "png", 90, None, False); L6.esperar(60)
-    with Image.open(os.path.join(ent3, "Aerografo", "h-v1.png")) as im1, Image.open(os.path.join(ent3, "Aerografo", "v-v1.png")) as im2:
+    with Image.open(os.path.join(ent3, "Moviola", "h-v1.png")) as im1, Image.open(os.path.join(ent3, "Moviola", "v-v1.png")) as im2:
         t1, t2 = im1.size, im2.size
     chequear(not L6.estado()["fallas"] and t1 == (200, 180) and abs(t2[0] / t2[1] - 200 / 180) < 0.02, "el lote aplica el recorte (%s y %s)" % (t1, t2))
 print("TODO OK" if not fallas else "FALLARON %d: %s" % (len(fallas), fallas))

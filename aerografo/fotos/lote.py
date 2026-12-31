@@ -56,7 +56,7 @@ class Lote:
             cont = presets.obtener(preset) if preset else {"aj": {}, "capas": []}
         except presets.ErrorPreset as e:
             raise ErrorLote(str(e))
-        salida = salida if isinstance(salida, str) and salida.strip() else os.path.join(entrada, "Aerografo")
+        salida = salida if isinstance(salida, str) and salida.strip() else os.path.join(entrada, "Moviola")
         if formato not in ("jpg", "png"):
             raise ErrorLote("Formato no admitido: solo JPG o PNG.")
         if ampliar is not None:
