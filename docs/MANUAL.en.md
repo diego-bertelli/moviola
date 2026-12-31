@@ -8,7 +8,7 @@ YouTube or for your archive.
 This manual is organized **by what you want to do**. You don't need to know anything about editing: each technical word is explained
 the first time it appears, and there is a [glossary](#strange-words-explained) at the end.
 
-> **Version:** 2.1.0 · **License:** GNU GPL v3 or later (free software) · **Code:** https://github.com/diego-bertelli/moviola
+> **Version:** 2.2.0 · **License:** GNU GPL v3 or later (free software) · **Code:** https://github.com/diego-bertelli/moviola
 >
 > The screenshots show the program in Spanish. Moviola's interface is also available in English: change the language at the top right
 > of the start screen. The buttons named in this manual are the English ones.

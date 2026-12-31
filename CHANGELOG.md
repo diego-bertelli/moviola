@@ -4,6 +4,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ## [Sin publicar]
 
+## [2.2.0] - 2026-12-31
+
 ### Agregado
 
 - **Ecualizador de audio** de siete bandas, de 60 Hz a 12 kHz (±12 dB).
@@ -18,8 +20,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 - En el teléfono, las herramientas de edición ya no van en una franja que se desliza de costado: quedan a la vista Dividir, Borrar, Deshacer y Rehacer, y el botón «Más» muestra todas las demás con su nombre. Si las dejás abiertas, la próxima vez siguen abiertas.
 - **Los avisos de los efectos ya no confunden el visor con «Vista previa».** Decían «la vista previa todavía no lo muestra», y ese botón
-  sí lo muestra. Ahora dicen que mientras se edita no se ve o no se oye, y mandan a «Vista previa». Donde ese botón no está (los
-  proyectos de solo audio) o no incluye el efecto («Mejorar la resolución»), no lo nombran.
+  sí lo muestra. Ahora dicen que mientras se edita no se ve o no se oye, y mandan a «Vista previa». Donde la muestra no incluye el
+  efecto («Mejorar la resolución»), no lo nombran.
 - **Dos avisos nuevos.** Al agregar un efecto que no se ve ni se oye mientras se edita, manda a «Vista previa»; y al usar «Separar audio»,
   dice cómo guardar solo el audio. «Marcar uno en el visor», apagado, ahora dice por qué.
 - **Los números de Fotos van con coma** («+0,60 EV»), como en el resto. En inglés, chino y japonés siguen con punto.
