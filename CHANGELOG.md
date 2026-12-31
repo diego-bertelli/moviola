@@ -39,6 +39,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 - **En el teléfono, la pantalla ya no habla de la computadora**, ni de soltar un archivo en la ventana, ni de la tecla Mayús para marcar
   un tramo de audio. Fotos invita a abrir una foto, no a soltarla.
 - **Reproducir un audio invertido explica que se oye al exportar**, en vez de mandar a unas flechas que en solo audio no están.
+- **El audio separado se escucha mientras editás.** Si se corría, o quedaba debajo de una foto o de otro video, el visor no lo hacía sonar (al
+  exportar salía bien).
 - **Reordenar clips ya no atrasa la música de fondo**, y tampoco insertar un clip al principio ni bajar uno a la principal.
 - **Cambiar clips de lugar ya no falla con «se pisen» por culpa de un audio suelto**: si dos sonidos caen en el mismo momento, uno pasa a
   otra pista con los mismos ajustes (silenciada, «bajar cuando habla») y suenan los dos.

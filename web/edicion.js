@@ -1456,7 +1456,7 @@ function previaCebar() {
     if (p.tipo !== 'audio') return;
     p.clips.forEach((c) => {
       if (n >= CEBAR_MAX || finClip(c) <= tl) return;          // los que ya pasaron no suenan en esta reproducción
-      if (p.id === 'A1' && !tocaUnHueco(c)) return;            // el sonido del video lo da el <video>, menos sobre un tramo negro
+      if (p.id === 'A1' && !suenaAparte(c)) return;            // el sonido del video lo da el <video>, menos cuando no es el suyo
       const a = audioExtra(c, S.proy.fuentes[c.fuente]);
       if (!a || a.cebado || a.cebando || !a.paused) return;
       n += 1;
@@ -1471,12 +1471,32 @@ function previaCebar() {
   });
 }
 
-/** Si el <video> de la principal va mudo en el segundo tl: donde A1 no tiene nada, o esta silenciada. Al salir de un tramo negro se lo
+/** Si el sonido `ca` de A1 es, en el segundo tl, el del video que se esta viendo (mismo archivo, mismo momento y misma velocidad):
+ *  solo entonces lo puede dar el <video> de la principal. Un audio separado que se corrio, o que quedo debajo de una foto, no. */
+function sonidoDelVideo(ca, tl) {
+  const cv = clipEn(pistaDe('V1'), tl);
+  if (!cv || cv.fuente !== ca.fuente) return false;
+  const vv = cv.velocidad || 1, va = ca.velocidad || 1;
+  return vv === va && Math.abs((cv.desde + (tl - cv.inicio) * vv) - (ca.desde + (tl - ca.inicio) * va)) < 0.05;
+}
+
+/** Si el clip `c` de A1 necesita su propio <audio> en algun tramo: pisa un negro, o hay un momento en que el video no es el suyo. */
+function suenaAparte(c) {
+  if (tocaUnHueco(c)) return true;
+  const v1 = pistaDe('V1');
+  return !!v1 && v1.clips.some((cv) => {
+    const a = Math.max(cv.inicio, c.inicio), b = Math.min(finClip(cv), finClip(c));
+    return b - a > 1e-3 && !sonidoDelVideo(c, (a + b) / 2);
+  });
+}
+
+/** Si el <video> de la principal va mudo en el segundo tl: donde A1 no tiene nada, esta silenciada, o su sonido no es el del video. Al salir de un tramo negro se lo
  *  llama ANTES de darle play: en WebKitGTK, cambiar «muted» mientras el <video> esta arrancando lo deja esperando para siempre. Por lo
  *  mismo no se lo toca adentro del negro (esta frenado: no suena). */
 function previaSilencio(tl) {
   const a1 = pistaDe('A1');
-  const mudo = !clipEn(a1, tl) || !!(a1 && a1.silenciada);
+  const ca = clipEn(a1, tl);
+  const mudo = !ca || !!a1.silenciada || !sonidoDelVideo(ca, tl);
   if (el.capaVideo.muted !== mudo) el.capaVideo.muted = mudo;
 }
 
@@ -1492,12 +1512,12 @@ function previaTick(tl) {
   if (ca) video.volume = clamp01(valorAnimado(ca, ca, 'volumen', tl, ca.volumen) * gananciaFundido(ca, tl));
   // los audios extra
   S.proy.pistas.forEach((p) => {
-    if (p.tipo !== 'audio' || (p.id === 'A1' && !hayHuecos())) return;
+    if (p.tipo !== 'audio') return;
     p.clips.forEach((c) => {
-      if (p.id === 'A1' && !tocaUnHueco(c)) return;
+      if (p.id === 'A1' && !suenaAparte(c)) return;
       const a = audioExtra(c, S.proy.fuentes[c.fuente]);
       if (!a || a.cebando) return;
-      const activo = !p.silenciada && tl >= c.inicio && tl < finClip(c) && (p.id !== 'A1' || !!S.negro);
+      const activo = !p.silenciada && tl >= c.inicio && tl < finClip(c) && (p.id !== 'A1' || !!S.negro || !sonidoDelVideo(c, tl));
       if (activo) {
         a.volume = clamp01(valorAnimado(c, c, 'volumen', tl, c.volumen) * gananciaFundido(c, tl));
         if (a.paused) {
