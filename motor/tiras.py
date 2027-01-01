@@ -14,6 +14,8 @@ from motor import SOLO_ARCHIVOS, herramienta            # FFmpeg solo abre archi
 
 _BANDERAS = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
 _CUADRO = re.compile(r"showinfo.* n:\s*(\d+)")
+_MOMENTO = re.compile(r"showinfo.* n:\s*\d+ .*?pts_time:\s*(-?[\d.]+)")
+CLAVE_LEJOS = 2.0          # cuántas miniaturas puede haber, a lo sumo, entre un cuadro clave y el siguiente
 
 
 def tira(ruta: str, destino: str, duracion: float, cantidad: int = 120,
@@ -25,6 +27,11 @@ def tira(ruta: str, destino: str, duracion: float, cantidad: int = 120,
     `cantidad` es la cantidad REAL de miniaturas útiles que quedaron en la
     imagen, y `ancho_mini` el ancho exacto de cada una (medido con ffprobe
     sobre el archivo generado, no estimado).
+
+    Leer solo los cuadros clave evita decodificar el video entero (en uno de
+    cinco minutos grabado con un celular, 6 s en vez de 45). Se usa si están
+    lo bastante juntos: cada miniatura muestra el último cuadro clave, así que
+    atrasa a lo sumo CLAVE_LEJOS lugares. Si no, se decodifica todo.
     """
     if cantidad <= 0:
         raise ValueError("cantidad tiene que ser mayor que cero")
@@ -43,7 +50,7 @@ def tira(ruta: str, destino: str, duracion: float, cantidad: int = 120,
         raise RuntimeError("no pude determinar la duración de %s" % ruta)
 
     fps = cantidad / duracion
-    emitidos = _generar(ruta, destino, fps, alto, cantidad)
+    emitidos = cantidad if _con_claves(ruta, destino, duracion, fps, alto, cantidad) else _generar(ruta, destino, fps, alto, cantidad)
     reales = min(emitidos, cantidad)
     if reales <= 0:
         raise RuntimeError("ffmpeg no generó ninguna miniatura de %s" % ruta)
@@ -68,12 +75,37 @@ def tira(ruta: str, destino: str, duracion: float, cantidad: int = 120,
     }
 
 
+def _con_claves(ruta: str, destino: str, duracion: float, fps: float, alto: int, celdas: int) -> bool:
+    """Arma la tira leyendo solo los cuadros clave. False si no se pudo o si están demasiado separados: hay que decodificar todo."""
+    lejos = CLAVE_LEJOS / fps
+    if lejos < 1.0:            # un video corto: ningún celular pone dos cuadros clave por segundo, y decodificarlo entero es rápido
+        return False
+    # tpad repite el último cuadro clave: sin eso, a la tira le faltan las miniaturas que vienen después de él
+    filtros = "showinfo,tpad=stop=-1:stop_mode=clone,fps=%.9f,scale=-2:%d,tile=%dx1" % (fps, alto, celdas)
+    try:
+        registro = _correr(ruta, destino, filtros, ["-discard:v", "nokey", "-skip_frame", "nokey"])      # ni leerlos del disco (MP4), ni decodificarlos
+    except (OSError, RuntimeError):
+        return False
+    momentos = sorted(float(x) for x in _MOMENTO.findall(registro))
+    if not momentos:
+        return False
+    bordes = [0.0] + momentos + [duracion]
+    return max(b - a for a, b in zip(bordes, bordes[1:])) <= lejos
+
+
 def _generar(ruta: str, destino: str, fps: float, alto: int, celdas: int) -> int:
-    """Corre el único ffmpeg y devuelve cuántos cuadros entraron a `tile`."""
+    """Decodifica el video entero y devuelve cuántos cuadros entraron a `tile`."""
     filtros = "fps=%.9f,scale=-2:%d,showinfo,tile=%dx1" % (fps, alto, celdas)
+    # showinfo imprime una línea por cuadro: así sabemos qué salió de verdad
+    # del filtro fps en vez de confiar en cantidad/duracion.
+    return len(_CUADRO.findall(_correr(ruta, destino, filtros)))
+
+
+def _correr(ruta: str, destino: str, filtros: str, al_leer=()) -> str:
+    """El único ffmpeg. Devuelve lo que dijo. `al_leer`: opciones del decodificador."""
     orden = [
         herramienta("ffmpeg"), "-nostdin", "-hide_banner", "-nostats", "-v", "info", "-y",
-        *SOLO_ARCHIVOS, "-i", ruta,
+        *al_leer, *SOLO_ARCHIVOS, "-i", ruta,
         "-map", "0:v:0", "-an", "-sn", "-dn",
         "-vf", filtros,
         "-frames:v", "1",
@@ -89,9 +121,7 @@ def _generar(ruta: str, destino: str, fps: float, alto: int, celdas: int) -> int
     registro = proceso.stderr.decode("utf-8", "replace")
     if proceso.returncode != 0 or not os.path.isfile(destino):
         raise RuntimeError("ffmpeg falló con %s: %s" % (ruta, registro.strip()[-400:]))
-    # showinfo imprime una línea por cuadro: así sabemos qué salió de verdad
-    # del filtro fps en vez de confiar en cantidad/duracion.
-    return len(_CUADRO.findall(registro))
+    return registro
 
 
 def _medidas(imagen: str) -> tuple:
