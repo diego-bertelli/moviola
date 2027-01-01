@@ -12,6 +12,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 - **La reproducción ya no se traba con muchos cortes.** Pasaba desde la 2.2.0 en un video largo al que se le sacaron los silencios: en cada
   cuadro se comparaba el sonido de cada clip con toda la película. Ahora se hace una vez por cambio.
 - **En el teléfono, los nombres de «Más» ya no se pisan** cuando son largos (en ruso, o con la letra del teléfono agrandada).
+- **En Windows, lo que se baja de YouTube va a tu carpeta Videos de verdad**, aunque la hayas movido a otro disco o esté en OneDrive.
 
 ## [2.2.0] - 2026-12-31
 

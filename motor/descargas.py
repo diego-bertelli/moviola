@@ -124,9 +124,14 @@ def validar_url(url):
 
 def _carpeta_de_videos():
     """La carpeta de videos del usuario. En Linux tiene el nombre del idioma del sistema («Vídeos», «Videos», «Filme»...):
-    la dice xdg-user-dir (auditoria, L8)."""
+    la dice xdg-user-dir (auditoria, L8). En Windows puede estar en otro disco («Mover…») o en OneDrive: la dice el sistema."""
     casa = os.path.expanduser("~")
-    if os.name != "nt":
+    if os.name == "nt":
+        from motor import carpetas
+        ruta = carpetas.del_usuario("Videos")
+        if ruta:
+            return ruta
+    else:
         xdg = shutil.which("xdg-user-dir")
         if xdg:
             try:

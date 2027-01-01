@@ -100,6 +100,22 @@ def main():
     ok(da_error(descargas.descargar, "https://youtu.be/dQw4w9WgXcQ", TMP) is not None, "y bajar sin la herramienta da ese mismo error")
     os.environ["MOVIOLA_YTDLP"] = os.path.join(AQUI, "falso_ytdlp.py")
 
+    # en Windows, «Videos» puede estar en otro disco o en OneDrive: la dice el sistema. Se bajaba siempre a la de adentro de la carpeta personal
+    from motor import carpetas
+    otra = os.path.join(TMP, "otro disco", "Mis videos")
+    os.makedirs(otra)
+    real, sistema = carpetas.del_usuario, os.name
+    try:
+        os.name = "nt"
+        carpetas.del_usuario = lambda nombre: otra if nombre == "Videos" else None
+        dio = descargas.carpeta_por_defecto()
+        carpetas.del_usuario = lambda nombre: None
+        sin = descargas.carpeta_por_defecto()
+    finally:
+        os.name, carpetas.del_usuario = sistema, real
+    ok(dio == os.path.join(otra, "Moviola descargas"), "Windows: se baja a la carpeta «Videos» que dice el sistema", dio)
+    ok(sin.startswith(os.path.expanduser("~")) and sin.endswith("Moviola descargas"), "y si no la dice, a la de la carpeta personal, como antes", sin)
+
     print("=== 3. bajar (con el yt-dlp de mentira) ===")
     carpeta = os.path.join(TMP, "directo")
     avances = []
