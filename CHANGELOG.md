@@ -9,6 +9,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 - **Abrir un video tarda mucho menos.** Para armar las miniaturas de la línea de tiempo se decodificaba el video entero, cada vez que se
   abría. Ahora se leen solo los cuadros clave, si están lo bastante juntos: las de cinco minutos grabados con un celular pasan de 45 s a
   menos de 6 en una máquina de dos núcleos. Los videos cortos, o con pocos cuadros clave, siguen como antes.
+- **La reproducción ya no se traba con muchos cortes.** Pasaba desde la 2.2.0 en un video largo al que se le sacaron los silencios: en cada
+  cuadro se comparaba el sonido de cada clip con toda la película. Ahora se hace una vez por cambio.
 
 ## [2.2.0] - 2026-12-31
 

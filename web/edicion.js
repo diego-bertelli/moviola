@@ -1484,8 +1484,18 @@ function sonidoDelVideo(ca, tl) {
   return vv === va && Math.abs((cv.desde + (tl - cv.inicio) * vv) - (ca.desde + (tl - ca.inicio) * va)) < 0.05;
 }
 
-/** Si el clip `c` de A1 necesita su propio <audio> en algun tramo: pisa un negro, o hay un momento en que el video no es el suyo. */
+/** Si el clip `c` de A1 necesita su propio <audio> en algun tramo: pisa un negro, o hay un momento en que el video no es el suyo.
+ *  Se pregunta por cada clip en cada cuadro de la reproduccion y la cuenta recorre toda la principal: con 600 cortes trababa la imagen.
+ *  Se hace una vez por clip y se guarda hasta que cambie el proyecto (reconstruirLinea arma otra lista de tramos). */
+const aparte = { segs: null, proy: null, de: new Map() };
 function suenaAparte(c) {
+  if (aparte.segs !== S.segs || aparte.proy !== S.proy) { aparte.segs = S.segs; aparte.proy = S.proy; aparte.de.clear(); }
+  let r = aparte.de.get(c.id);
+  if (r === undefined) { r = calcularAparte(c); aparte.de.set(c.id, r); }
+  return r;
+}
+
+function calcularAparte(c) {
   if (tocaUnHueco(c)) return true;
   const v1 = pistaDe('V1');
   return !!v1 && v1.clips.some((cv) => {

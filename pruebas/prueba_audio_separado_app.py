@@ -115,6 +115,19 @@ def _correr(w, video):
     ok(e["mudo"] and len(e["a"]) == 1 and abs(e["a"][0] - (e["t"] - 2)) < 0.4, "suena desde su lugar y el video va mudo", str(e))
     e = sonar(w, 0.3)
     ok(e["mudo"] and not e["a"], "y antes de que empiece no suena nada", str(e))
+
+    # para saber qué suena se miraba, en cada cuadro de la reproducción, cada clip contra toda la principal: con 600 cortes (una charla sin
+    # silencios) eran 360.000 cuentas por cuadro y la imagen se trababa. Se cuentan las cuentas, no el tiempo: no depende de la máquina
+    w.evaluate_js("""window.__cuentas = 0; window.__sdv = sonidoDelVideo; sonidoDelVideo = (a, b) => { __cuentas++; return __sdv(a, b); };
+        operar('dividir_varios', [Array.from({length: 120}, (_, i) => (i + 1) * 2 / 30)]);""")
+    ok(esperar(w, "pistaDe('V1').clips.length > 100 && pistaDe('A1').clips.length >= 1", 20), "muchos cortes", str(js(w, "[pistaDe('V1').clips.length, pistaDe('A1').clips.length]")))
+    primera = js(w, "(previaTick(3), __cuentas)")
+    n = js(w, "(__cuentas = 0, Array.from({length: 30}, (_, i) => previaTick(3 + i / 30)), __cuentas)")
+    ok(n <= 30 * 4, "reproduciendo no se vuelve a mirar cada clip contra toda la principal", "%d cuentas en 30 cuadros (la primera vez, %d)" % (n, primera))
+    w.evaluate_js("operar('mover_clip', [pistaDe('A1').clips[0].id, 0])")
+    time.sleep(1.0)
+    ok(js(w, "pistaDe('A1').clips.every((c) => suenaAparte(c) === calcularAparte(c))"), "y al cambiar algo se hace de nuevo: lo guardado es lo de ahora")
+    w.evaluate_js("sonidoDelVideo = __sdv")
     ok(not os.path.exists(os.path.join(RAIZ, "ultimo-error.log")), "no se escribió ultimo-error.log")
 
 
