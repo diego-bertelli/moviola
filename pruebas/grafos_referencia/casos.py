@@ -278,8 +278,8 @@ def efectos_con_archivo(b):
     p.clave_poner(c[1], logo, "tamano", 3.5, 40)
     p.clave_poner(c[1], logo, "opacidad", 2.2, 0.2)
     p.clave_poner(c[1], logo, "opacidad", 3.5, 1.0)
-    p.agregar_efecto(c[2], "quitar_fondo", {})
-    p.agregar_efecto(c[2], "quitar_fondo", {"fondo": "imagen", "imagen": b.ruta("fondo.png")})
+    p.agregar_efecto(c[2], "quitar_fondo", {"similitud": 0.15})
+    p.agregar_efecto(c[2], "quitar_fondo", {"fondo": "imagen", "imagen": b.ruta("fondo.png"), "similitud": 0.15})
     return p
 
 
@@ -480,14 +480,14 @@ def capas_pantalla_verde(b):
     p = b.proyecto()
     cid = p.poner_encima(b.fuente(p, "otra.mp4"), 1.0)["clip"]
     p.agregar_efecto(cid, "color_basico", {"contraste": 1.1})                 # antes de quitar el fondo: un filtro más de la cadena
-    p.agregar_efecto(cid, "quitar_fondo", {"fondo": "transparente"})
+    p.agregar_efecto(cid, "quitar_fondo", {"fondo": "transparente", "similitud": 0.15})
     p.agregar_efecto(cid, "temperatura", {"kelvin": 4500})                    # dos que solo cambian el color: se aparta la transparencia
     p.agregar_efecto(cid, "enfocar", {"cantidad": 1.5})
     p.agregar_efecto(cid, "voltear", {})                                      # uno que mueve la imagen: la lleva consigo
-    p.agregar_efecto(cid, "quitar_fondo", {"fondo": "transparente", "color": "azul"})   # otro color: se junta con la anterior
+    p.agregar_efecto(cid, "quitar_fondo", {"fondo": "transparente", "color": "azul", "similitud": 0.15})   # otro color: se junta con la anterior
     p.clave_poner(cid, CAPA, "opacidad", 2.0, 0.4)
     p.clave_poner(cid, CAPA, "opacidad", 3.0, 1.0)
-    p.agregar_efecto(v1(p)[0]["id"], "quitar_fondo", {"fondo": "transparente"})   # en la principal no hay nada abajo: negro
+    p.agregar_efecto(v1(p)[0]["id"], "quitar_fondo", {"fondo": "transparente", "similitud": 0.15})   # en la principal no hay nada abajo: negro
     return p
 
 
@@ -549,6 +549,14 @@ def capas_subtitulos(b):
     return p, {"subtitulos": True}
 
 
+def capas_voz_ecualizador(b):
+    p = capas_encima(b)
+    c = a1(p)[0]["id"]
+    p.agregar_efecto(c, "ecualizador", {"b60": 4.0, "b2400": -3.0})
+    p.agregar_efecto(c, "voz", {"cual": "robot"})
+    return p
+
+
 CASOS = {
     "entero": entero, "cortes": cortes, "tramos-de-audio": tramos_de_audio, "tiempo": tiempo, "transiciones": transiciones,
     "todas-las-transiciones": todas_las_transiciones, "claves": claves,
@@ -566,7 +574,7 @@ CASOS = {
     "capas-encima": capas_encima, "capas-recuadro": capas_recuadro, "capas-claves": capas_claves, "capas-islas": capas_islas,
     "capas-sobrante": capas_sobrante, "capas-principal-vacia": capas_principal_vacia, "capas-pantalla-verde": capas_pantalla_verde,
     "capas-tiempo": capas_tiempo, "capas-vertical": capas_vertical, "capas-a-60": capas_a_60, "capas-gif": capas_gif,
-    "capas-vista-previa": capas_vista_previa, "capas-solo-audio": capas_solo_audio, "capas-subtitulos": capas_subtitulos,
+    "capas-vista-previa": capas_vista_previa, "capas-solo-audio": capas_solo_audio, "capas-subtitulos": capas_subtitulos, "capas-voz-ecualizador": capas_voz_ecualizador,
     "capas-archivo-dos-pistas": _archivo("dos-pistas"), "capas-transiciones": capas_transiciones,
 }
 # los que tienen video en las pistas de arriba (o lo dejan ver): no existían en la 1.7

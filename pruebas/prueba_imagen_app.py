@@ -128,8 +128,8 @@ def _correr(w):
     ok(e["txt"] == "look.cube" and e["boton"] == "Cambiar…", "con un archivo elegido muestra su nombre y ofrece Cambiar…", str(e))
     w.evaluate_js("operar('cambiar_efecto', [S.proy.pistas[0].clips[0].id, S.proy.pistas[0].clips[0].efectos[3].id, {archivo: 'C:/no/existe.cube'}])")
     time.sleep(0.8)
-    ok(esperar(w, "document.querySelectorAll('#avisos .aviso').length >= 1", 5) and "No encuentro" in js(w, "document.querySelector('#avisos .aviso__texto').textContent"),
-       "un archivo que no existe: aviso claro", js(w, "document.querySelector('#avisos .aviso__texto').textContent"))
+    ok(esperar(w, "document.querySelectorAll('#avisos .aviso').length >= 1", 5) and "No encuentro" in js(w, "document.querySelector('#avisos').textContent"),
+       "un archivo que no existe: aviso claro", js(w, "document.querySelector('#avisos').textContent"))
     ok(js(w, "S.proy.pistas[0].clips[0].efectos[3].params.archivo").endswith("look.cube"), "y el proyecto no cambia")
 
     print("=== 2. transiciones ===")
