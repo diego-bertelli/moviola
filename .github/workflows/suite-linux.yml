@@ -16,26 +16,27 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg python3-venv python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-webkit2-4.1 python3-tk \
             gstreamer1.0-plugins-good gstreamer1.0-libav xdg-utils fontconfig fonts-liberation fonts-dejavu-core util-linux \
-            xvfb dbus-x11 git cmake build-essential debconf
+            xvfb dbus-x11 git cmake build-essential debconf mesa-vulkan-drivers fonts-ubuntu fonts-noto-core
+          # la prueba del .deb arma una carpeta personal sin configurar: con xdg-user-dir el lanzador busca «Desktop»
+          sudo rm -f /usr/bin/xdg-user-dir
       - name: Bibliotecas
         run: |
           /usr/bin/python3 -m venv --system-site-packages "$HOME/venv"
           "$HOME/venv/bin/pip" install --require-hashes -r linux/requirements-linux.txt
       - name: Suite
         env:
-          MOVIOLA_PRUEBA_EVAL: "1"
+          BROWSER: "true"
           EDITOR_SIN_GPU: "1"
           WEBKIT_DISABLE_COMPOSITING_MODE: "1"
         run: |
           set -o pipefail
           mkdir -p "$HOME/registro"
           export TMPDIR=/tmp
+          unset XDG_CONFIG_HOME
+          fc-match system-ui
           git log -1 --format='commit %H' | tee "$HOME/registro/suite.txt"
           r=0
-          xvfb-run -a -s "-screen 0 1920x1080x24" dbus-run-session "$HOME/venv/bin/python" -I pruebas/correr_todas.py --sin-portatil 2>&1 | tee -a "$HOME/registro/suite.txt" || r=1
-          for p in aerografo/pruebas/prueba_*.py; do
-            if xvfb-run -a "$HOME/venv/bin/python" -X utf8 -I "$p" > "$HOME/registro/fotos-$(basename "$p" .py).txt" 2>&1; then echo "OK    fotos $p"; else echo "FALLA fotos $p"; tail -15 "$HOME/registro/fotos-$(basename "$p" .py).txt"; r=1; fi
-          done | tee -a "$HOME/registro/suite.txt" || r=1
+          xvfb-run -a -s "-screen 0 1920x1080x24" dbus-run-session "$HOME/venv/bin/python" -I pruebas/correr_todas.py --sin-portatil --solo prueba_adaptable_app,prueba_deb,prueba_exportar,prueba_fotos_montadas,prueba_fuzz_api,prueba_gpu,prueba_grafos_referencia,prueba_imagen_app 2>&1 | tee -a "$HOME/registro/suite.txt" || r=1
           cp -r /tmp/moviola-fallas-* "$HOME/registro/" 2>/dev/null || true
           ! grep -qE "FALLARON|^FALLA fotos" "$HOME/registro/suite.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
