@@ -262,6 +262,23 @@ def _correr(w, src):
                   " afuera: v.filter((x) => document.getElementById('barra').contains(document.getElementById(x[0])) && x[1].right > innerWidth + 1).map((x) => x[0]), sw: document.documentElement.scrollWidth, iw: innerWidth}; })()")
         ok({"modo-video", "modo-audio-btn", "btn-acerca"} <= set(d["vistos"]) and not d["chicos"], "%dx%d: ningun boton a la vista mide menos de 44 px (el conmutador Video | Audio | Fotos media 21)" % (an, al), str(d["chicos"]))
         ok(not d["afuera"] and d["sw"] <= d["iw"] + 1, "%dx%d: y la barra sigue entrando en el ancho" % (an, al), "%s, %s de %s" % (d["afuera"], d["sw"], d["iw"]))
+
+    # la botonera abierta («Más»), con las palabras más largas (ruso): los nombres quedaban en un solo renglón, uno encima del otro
+    with open(os.path.join(RAIZ, "web", "idiomas", "ru.json"), encoding="utf-8") as f:
+        ruso = json.load(f)
+    NOMBRES = ("(() => { const r = [...document.querySelectorAll('#herramientas .herr')].filter((b) => b.offsetParent).map((b) => { const g = document.createRange();"
+               " g.selectNodeContents(b.querySelector('.herr__txt')); const c = g.getBoundingClientRect(); return [b.textContent.trim(), c.left, c.right, c.top, c.bottom]; });"
+               " const p = []; r.forEach((x, i) => r.slice(i + 1).forEach((y) => { if (x[1] < y[2] - 1 && y[1] < x[2] - 1 && x[3] < y[4] - 2 && y[3] < x[4] - 2) p.push(x[0] + ' / ' + y[0]); }));"
+               " return {n: r.length, pisan: p, afuera: r.filter((x) => x[1] < 0 || x[2] > innerWidth).map((x) => x[0])}; })()")
+    w.evaluate_js("((ru) => { document.querySelectorAll('#herramientas .herr__txt').forEach((t) => { t.dataset.antes = t.textContent; t.textContent = ru[t.textContent.trim()] || t.textContent; });"
+                  " abrirHerramientas(true); document.getElementById('btn-mas-herr-txt').textContent = ru['Menos'] || 'Menos'; })(%s)" % json.dumps(ruso.get("textos", ruso)))
+    for an in (360, 393):
+        poner(w, an, 800)
+        w.evaluate_js("pedirAjusteFranja()")
+        time.sleep(0.9)
+        d = js(w, NOMBRES)
+        ok(d["n"] >= 14 and not d["pisan"] and not d["afuera"], "%d px: con la botonera abierta y las palabras más largas, ningún nombre pisa a otro" % an, str(d))
+    w.evaluate_js("abrirHerramientas(false); document.querySelectorAll('#herramientas .herr__txt').forEach((t) => { if (t.dataset.antes) t.textContent = t.dataset.antes; })")
     poner(w, 1400, 900)
 
     print("=== 5. errores ===")

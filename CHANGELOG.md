@@ -11,6 +11,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   menos de 6 en una máquina de dos núcleos. Los videos cortos, o con pocos cuadros clave, siguen como antes.
 - **La reproducción ya no se traba con muchos cortes.** Pasaba desde la 2.2.0 en un video largo al que se le sacaron los silencios: en cada
   cuadro se comparaba el sonido de cada clip con toda la película. Ahora se hace una vez por cambio.
+- **En el teléfono, los nombres de «Más» ya no se pisan** cuando son largos (en ruso, o con la letra del teléfono agrandada).
 
 ## [2.2.0] - 2026-12-31
 
