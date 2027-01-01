@@ -59,7 +59,7 @@ lo traen. Todavía no traduce los subtítulos ni agranda con IA.
 La interfaz está en diez idiomas: castellano (rioplatense y de España), inglés, portugués, francés, alemán, italiano, chino,
 japonés y ruso.
 
-El [**manual**](docs/MANUAL.md) explica todo paso a paso, sin palabras técnicas, empezando por un primer video en cinco minutos.
+El [**manual**](docs/MANUAL.md) ([in English](docs/MANUAL.en.md)) explica todo paso a paso, sin palabras técnicas, empezando por un primer video en cinco minutos.
 
 ## Tus archivos son tuyos
 

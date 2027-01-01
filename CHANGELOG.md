@@ -58,7 +58,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
   más corto que lo que decía la pantalla.
 - **En el teléfono, la pantalla ya no habla de la computadora**, ni de soltar un archivo en la ventana, ni de la tecla Mayús para marcar
   un tramo de audio. Fotos invita a abrir una foto, no a soltarla.
-- **Reproducir un audio invertido explica que se oye al exportar**, en vez de mandar a unas flechas que en solo audio no están.
+- **Reproducir un audio invertido manda a «Vista previa»**, que es donde se oye, y no a unas flechas que en solo audio no están.
+- **Exportar ya no pisa unos subtítulos que estaban** (`.srt` o `.vtt`) con el mismo nombre, tampoco si aparecen mientras se exporta.
 - **Al terminar la película, un clic en otro lado ya no te devuelve el cursor al final.** Se veía en computadoras lentas.
 - **El audio separado se escucha mientras editás.** Si se corría, o quedaba debajo de una foto o de otro video, el visor no lo hacía sonar (al
   exportar salía bien).
