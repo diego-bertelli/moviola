@@ -270,8 +270,8 @@ mancha de vista previa (`backdrop-filter`).
 **Medido:** en el disco de prueba, SAM 2 en el procesador acierta el centro a menos de 5 px en los cuadros analizados, a unos
 3,7 s por cuadro.
 
-**Paso actual:** terminada sin ventana. Falta una prueba con ventana (`prueba_objetos_app.py`, por escribir), la batería entera,
-medir SAM 2 con DirectML (`MOVIOLA_SAM2_GPU=1`) cuando Diego no esté usando Moviola, y que Diego la pruebe.
+**Paso actual:** terminada. La prueba con ventana es `prueba_objetos_app.py` (1/1/2027). Falta medir SAM 2 con DirectML
+(`MOVIOLA_SAM2_GPU=1`), que solo se puede en Windows.
 
 ## Fase 20, rehacer la interfaz (anotada el 2026-12-02)
 
