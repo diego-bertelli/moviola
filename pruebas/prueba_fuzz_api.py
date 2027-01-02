@@ -43,7 +43,22 @@ ok = ex.ok
 # metodos que abren dialogos del sistema o arrancan trabajos largos de verdad: no se fuzzean con basura
 SALTEAR = {"elegir_archivo", "elegir_audio", "elegir_fotos", "elegir_lut", "elegir_carpeta", "elegir_proyecto", "elegir_videos", "elegir_medios", "guardar_proyecto_como", "mostrar_en_carpeta",
            "descarga_mostrar", "latido", "exportar_iniciar", "transcribir_iniciar", "descargar_iniciar", "gpu_comprobar", "gpu_modo",
-           "abrir", "abrir_proyecto", "abrir_recuperacion", "agregar_audio", "agregar_medio", "inicial"}
+           "abrir", "abrir_proyecto", "abrir_recuperacion", "agregar_audio", "agregar_medio", "inicial",
+           "actualizaciones_abrir", "acerca_licencia"}      # estos dos abren de verdad el navegador y el visor de la licencia: con cientos de llamadas, cientos de ventanas
+
+# red de seguridad: si algun metodo nuevo abre algo afuera, que no lo abra de verdad (una prueba nunca tiene que abrir ventanas de la PC)
+import webbrowser  # noqa: E402
+webbrowser.open = lambda *a, **k: False
+if hasattr(os, "startfile"):
+    os.startfile = lambda *a, **k: None
+import api.base as _base  # noqa: E402
+import api.sistema as _sistema  # noqa: E402
+import api.exportar as _exportar  # noqa: E402
+import api.descargas as _descargas  # noqa: E402
+for _m in (_base, _sistema, _exportar, _descargas):
+    if hasattr(_m, "abrir_con_el_sistema"):
+        _m.abrir_con_el_sistema = lambda *a, **k: None
+
 
 
 def basura(azar):
