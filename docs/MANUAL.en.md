@@ -988,7 +988,7 @@ later in *Settings → Apps → Moviola → Permissions*.
 - Exporting uses the processor, unless you choose **Acceleration → GPU**: on phones that allow it, Moviola exports in H.264 (and H.265,
   if the phone can) with the **phone's own encoder**, much faster (on a Poco X7, one minute in under 20 seconds, against about 40 with
   the processor). It tests it at startup, and the *Acceleration* panel says whether it works on yours. Exporting to **WebM** takes a
-  lot longer than H.264, and the phone doesn't export **AV1** yet: the app only offers the formats it can make.
+  lot longer than H.264, and so does **AV1**: the app only offers the formats the phone can make.
 - **AI features are downloaded separately**, one by one, from **About Moviola → Download AI features…** (or by tapping the notice of the
   missing feature): covering or blurring faces, removing a video's background, tracking an object (and in Photos, selecting an object),
   separating voice from music, and in Photos removing a photo's background and erasing. They are downloaded once and then work without

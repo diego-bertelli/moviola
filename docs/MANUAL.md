@@ -972,7 +972,7 @@ en *Ajustes → Aplicaciones → Moviola → Permisos*.
   H.264 (y en H.265, si el teléfono puede) con el **codificador del teléfono**, mucho más rápido (en un Poco X7, un minuto en
   menos de 20 segundos, contra unos 40 con el procesador). Al arrancar lo prueba, y el panel *Aceleración* dice si anda en el
   tuyo. Exportar en **WebM**
-  tarda bastante más que en H.264, y el teléfono todavía no exporta en **AV1**: la app solo ofrece los formatos que puede hacer.
+  tarda bastante más que en H.264, y **AV1** también tarda más: la app solo ofrece los formatos que el teléfono puede hacer.
 
 - **Las funciones de IA se bajan aparte**, una por una, desde **Acerca de Moviola → Bajar funciones de IA…** (o tocando el
   aviso de la función que falta): tapar o difuminar caras, quitar el fondo de un video, seguir un objeto (y en Fotos, elegir un
