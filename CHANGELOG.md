@@ -6,7 +6,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
 
 ### Arreglado
 
-- **Los textos sobre AV1 en el teléfono estaban desactualizados.** El manual decía que el teléfono no exporta en AV1; en un Poco X7 con la 2.2.1, «Exportar…» lo ofrece («MP4 · AV1»). Todavía no se probó que una exportación en AV1 salga bien.
+- **Los textos sobre AV1 en el teléfono estaban desactualizados.** El manual decía que el teléfono no exporta en AV1; en un Poco X7 con la 2.2.1, «Exportar…» lo ofrece («MP4 · AV1»). Se exportó un video en AV1 en ese teléfono y se reproduce bien.
 
 ## [2.2.1] - 2027-01-02
 
